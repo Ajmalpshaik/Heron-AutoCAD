@@ -8,7 +8,20 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-11-24 (release v1.9.0 published, D-155)
+## Latest - 2026-12-01 (release v1.9.1 prepared: the same tools as 1.9.0)
+
+The owner asked on 2026-12-01 for a new release, marked Latest, although v1.9.0 was already the
+newest. One PR prepared it: **plug-in 1.9.1, server 1.11.0** (unchanged: nothing under `src/` changed
+since 1.9.0, so the server keeps its version, as the 1.8.1 entry in the CHANGELOG explains); the
+CHANGELOG has a `## 1.9.1` section in plain words; README, docs/README and INSTALL name v1.9.1. No
+tool, test or plug-in code changed; the "from plug-in 1.9.0" markers (`READS_1_9_SINCE`, the manifest,
+the catalogue) stay, since those reads did arrive in 1.9.0. **Tag `v1.9.1` and the GitHub release
+(marked Latest) are the parent session's job**, after a build-only check. **Nothing in 1.9.x has been
+run in AutoCAD; unsigned (#164).**
+**Next (on this PC, on the owner's word):** install v1.9.1 (plug-in and server together), restart the
+server, then the live rows in the order the 2026-11-23 entry below gives.
+
+## Earlier - 2026-11-24 (release v1.9.0 published, D-155)
 
 The owner asked for the release. One PR prepared it: **plug-in 1.9.0, server 1.11.0**, 200 tools; the
 CHANGELOG's Unreleased became `## 1.9.0` with a plain-words summary; the reads after 1.8.1 left

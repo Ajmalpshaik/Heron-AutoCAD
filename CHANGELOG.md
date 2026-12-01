@@ -6,6 +6,19 @@ Newest first. Dates are when the change was made.
 
 Nothing yet.
 
+## 1.9.1 - 2026-12-01 - The same tools as 1.9.0, released again
+
+**Heron AI for AutoCAD plug-in 1.9.1, with server 1.11.0 inside.** Prepared for tag `v1.9.1` with
+`HeronAutoCAD-1.9.1-setup.exe`, `HeronAutoCAD-1.9.1-win64.zip` and `checksums.txt`, built by
+`release.yml` from the tagged code. The owner asked on 2026-12-01 for a new release, marked Latest,
+although 1.9.0 was already the newest. **It carries the same tools and the same code as 1.9.0:**
+nothing a tool does changed. Since 1.9.0 only the session handover note changed on `main`; this
+release moves the plug-in's version (`autocad/Directory.Build.props`) and the pages that name the
+current release. The server stays 1.11.0 because nothing under `src/` changed (for 1.8.1 the server
+moved only because its code had). **Everything in it is still tested offline only; none of it has
+been run in AutoCAD: its live rows are NOT RUN.** Not code-signed, by the owner's decision (#164).
+Install the plug-in and the server together, as for 1.9.0.
+
 ## 1.9.0 - 2026-11-24 - Faster reads, safer undo, and the fixes since 1.8.1
 
 **Heron AI for AutoCAD plug-in 1.9.0, with server 1.11.0 inside.** Prepared for tag `v1.9.0` with
