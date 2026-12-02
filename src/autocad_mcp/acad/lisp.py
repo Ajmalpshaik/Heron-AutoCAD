@@ -37,6 +37,7 @@ stay under CHUNK_LIMIT, as measured (D-98).
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -257,6 +258,22 @@ _HELPER = (
 _END_UNDO = "(while (= 8 (logand 8 (getvar 'undoctl))) (vla-endundomark *heron-doc*))"
 
 
+def go_path(output_path: str) -> str:
+    """The file whose presence lets a batch start (D-156): the output file's path plus ``.go``."""
+    return output_path + ".go"
+
+
+def batch_token(output_path: str) -> str:
+    """The batch's own word, from its output file's name: every piece checks it before it draws.
+
+    Short on purpose (``mcp_batch_<hex>.txt`` gives the hex, a retry's ``_2``
+    with it): every piece carries it, and a piece holds at most CHUNK_LIMIT.
+    """
+    name = re.split(r"[\\/]", output_path)[-1]
+    found = re.fullmatch(r"mcp_batch_([0-9a-f]+(?:_\d+)?)\.txt", name)
+    return found.group(1) if found else name
+
+
 def build_chunks(
     entities: Sequence[Sequence[str]],
     capture_handle: bool,
@@ -273,22 +290,34 @@ def build_chunks(
 
     Every operation writes one line (handle or marker) to the output file,
     which ``parse_output`` reads, exactly as the old single-file script did.
+
+    A try that never starts can be called off (D-156, live 2026-12-02: the
+    first batch after a zoom sat unrun for 60 s). Step 2 runs only while the
+    batch's go file (``go_path``) is there, and it sets ``*heron-tok*`` to
+    the batch's token; every later piece runs only while ``*heron-tok*`` is
+    that token. The server deletes the go file to call a try off: if its
+    pieces run later after all, none of them draws.
     """
+    token = lisp_string(batch_token(output_path))
     start = (
-        "(progn (vl-load-com)"
+        f"(progn (if (findfile {lisp_path(go_path(output_path))}) (progn (vl-load-com)"
+        f" (setq *heron-tok* {token})"
         " (setq *heron-doc* (vla-get-activedocument (vlax-get-acad-object)))"
         f" {_END_UNDO} (vla-startundomark *heron-doc*)"
-        f' (setq *heron-f* (open {lisp_path(output_path)} "w")) (princ))'
+        f' (setq *heron-f* (open {lisp_path(output_path)} "w")))) (princ))'
     )
     finish = (
-        f"(progn {_END_UNDO}"
+        f"(progn (if (= *heron-tok* {token}) (progn {_END_UNDO}"
         ' (if *heron-f* (progn (write-line "DONE" *heron-f*) (close *heron-f*)))'
-        " (setq *heron-f* nil *heron-doc* nil *heron-p* nil) (princ))"
+        " (setq *heron-f* nil *heron-doc* nil *heron-p* nil *heron-tok* nil))) (princ))"
     )
     chunks = [_HELPER, start]
 
     def wrap(statements: list[str]) -> str:
-        return f"(heron-run (function (lambda (f) {' '.join(statements)})))"
+        return (
+            f"(progn (if (= *heron-tok* {token})"
+            f" (heron-run (function (lambda (f) {' '.join(statements)})))) (princ))"
+        )
 
     pending: list[str] = []
     for index, pairs in enumerate(entities):
@@ -302,7 +331,7 @@ def build_chunks(
         if len(wrap([statement])) <= limit:
             pending.append(statement)
             continue
-        chunks.extend(_built_up(index, list(pairs), capture_handle, limit))
+        chunks.extend(_built_up(index, list(pairs), capture_handle, limit, token))
     if pending:
         chunks.append(wrap(pending))
     chunks.append(finish)
@@ -353,10 +382,16 @@ def pack(chunks: Sequence[str], limit: int) -> list[str]:
     return packed
 
 
-def _built_up(index: int, pairs: list[str], capture_handle: bool, limit: int) -> list[str]:
+def _built_up(index: int, pairs: list[str], capture_handle: bool, limit: int, token: str) -> list[str]:
     """One entity too long for a single expression, assembled in *heron-p*."""
     # (princ) at the end: the command line prints whatever comes back, and a
-    # bare setq would print the whole growing list.
+    # bare setq would print the whole growing list. The pieces that only fill
+    # *heron-p* draw nothing and carry no token check (it would not fit beside
+    # a long text's piece); the piece that draws it checks the token, as every
+    # drawing piece does (build_chunks). A called-off try's pieces were typed
+    # before the retry's, and typed input runs in order, so they never land
+    # between the retry's pieces.
+    guard = f"(= *heron-tok* {token})"
     opener = "(progn (setq *heron-p* (list {})) (princ))"
     adder = "(progn (setq *heron-p* (append *heron-p* (list {}))) (princ))"
     chunks: list[str] = []
@@ -376,7 +411,10 @@ def _built_up(index: int, pairs: list[str], capture_handle: bool, limit: int) ->
         group = [pair]
     template = adder if chunks else opener
     chunks.append(template.format(" ".join(group)))
-    chunks.append(f"(heron-run (function (lambda (f) {_entmake_expr('*heron-p*', capture_handle)})))")
+    chunks.append(
+        f"(progn (if {guard} (heron-run (function (lambda (f) "
+        f"{_entmake_expr('*heron-p*', capture_handle)})))) (princ))"
+    )
     return chunks
 
 

@@ -60,6 +60,14 @@ namespace Heron.AutoCAD.Addin
             return ok;
         }
 
+        /// <summary>
+        /// Post an empty message to the main thread, so AutoCAD goes round its
+        /// message loop once more. Called after typing input (D-156): on
+        /// 2026-12-02 a batch typed right after a zoom sat unrun until it was
+        /// sent again, the way queued work could wait for the next mouse move.
+        /// </summary>
+        public static void Nudge() => Wake();
+
         private static void Wake()
         {
             try

@@ -26,6 +26,7 @@ from ..acad.lisp import (
     CHUNK_LIMIT,
     build_chunks,
     dotted,
+    go_path,
     lisp_number,
     lisp_point,
     lisp_string,
@@ -49,6 +50,13 @@ MAX_OPERATIONS = 5000
 # does not.
 OUTPUT_TIMEOUT = 60.0
 OUTPUT_POLL = 0.02
+# How long a typed batch may take to start (open its output file) before that
+# try is called off and sent once more (D-156). A batch's first piece opens the
+# file at once; on 2026-12-02 one sat unstarted for the whole 60 s.
+FIRST_OUTPUT_WAIT = 15.0
+# After calling a try off: how long a first piece already past its check takes
+# to open its output file.
+CALL_OFF_SETTLE = 0.5
 
 
 def _variable(doc: Any, name: str, default: Any) -> Any:
@@ -951,9 +959,25 @@ async def draw_operations(
 
     token = uuid.uuid4().hex[:12]
     output_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}.txt")
+    # A second try, only if the first never starts (D-156): its own output file and token.
+    again_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}_2.txt")
     # Built before anything is sent, so an operation too long to send fails
     # with its index and nothing half-drawn.
     chunks = build_chunks(entities, return_handles, output_path)
+
+    def send(doc: Any, path: str, pieces: list[str]) -> None:
+        # The go file first: the batch's first piece starts only while it is
+        # there, so deleting it calls a try off (acad/lisp.py build_chunks).
+        with open(go_path(path), "w", encoding="utf-8"):
+            pass
+        # Short expressions, never a loaded file: a .lsp loaded from %TEMP%
+        # makes AutoCAD's SECURELOAD ask about an unsigned executable. The
+        # Heron plug-in types them with echo off, in pieces as long as it says
+        # it takes (fewer Command: prompts, #45); without it (or an older
+        # plug-in) they go over COM in the short pieces and show in the history.
+        if not _sent_quietly(entities, return_handles, path, pieces):
+            for chunk in pieces:
+                doc.SendCommand(chunk + "\n")
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -983,25 +1007,40 @@ async def draw_operations(
             raise exc
 
         started = time.monotonic()
-        # Short expressions, never a loaded file: a .lsp loaded from %TEMP%
-        # makes AutoCAD's SECURELOAD ask about an unsigned executable. The
-        # Heron plug-in types them with echo off, in pieces as long as it says
-        # it takes (fewer Command: prompts, #45); without it (or an older
-        # plug-in) they go over COM in the short pieces and show in the history.
-        if not _sent_quietly(entities, return_handles, output_path, chunks):
-            for chunk in chunks:
-                doc.SendCommand(chunk + "\n")
+        path = output_path
+        send(doc, path, chunks)
+        retried = None
+        # Live, 2026-12-02: the first batch on a fresh drawing after a zoom (or a
+        # CTAB set by LISP) was typed but never run, and timed out with nothing
+        # drawn; the same batch again ran at once. A try that has not even
+        # opened its output file has drawn nothing: it is called off (it can
+        # then never draw) and sent once more.
+        if not _appeared(path, FIRST_OUTPUT_WAIT) and _called_off(path):
+            retried = (
+                f"AutoCAD had not started the batch {FIRST_OUTPUT_WAIT:.0f} s after it was "
+                "typed, and nothing of it was drawn. That try was called off, so it can never "
+                "draw later, and the batch was sent once more."
+            )
+            path = again_path
+            send(doc, path, build_chunks(entities, return_handles, path))
 
-        text = ""
-        while time.monotonic() - started < OUTPUT_TIMEOUT:
-            if os.path.isfile(output_path):
-                with open(output_path, encoding="utf-8", errors="replace") as handle:
-                    text = handle.read()
-                if "DONE" in text or "ERROR " in text:
-                    break
-            time.sleep(OUTPUT_POLL)
-        elapsed = time.monotonic() - started
-
+        text, _ = _read_until_done(path, OUTPUT_TIMEOUT)
+        if not os.path.isfile(path) and _called_off(path):
+            # Never started, and now it never will: nothing was drawn, so the
+            # sheet in front can be put back as it was.
+            back = ""
+            if put_back is not None:
+                try:
+                    put_back()
+                except BaseException as exc:  # noqa: BLE001 - the refusal below is the answer
+                    raise_if_busy(exc)
+                    back = " The Model tab is still in front; click the sheet's tab to go back."
+            raise AutocadError(
+                f"AutoCAD never started the batch ({'sent twice, ' if retried else ''}"
+                f"waited {OUTPUT_TIMEOUT:.0f} s): nothing was drawn, and it was called off, so "
+                "it can never draw later. Check AutoCAD's command line (F2) for a prompt or a "
+                "box waiting there, press Esc, then call again." + back
+            )
         if not text:
             left = (
                 f" The Model tab was put in front for it and left there (the sheet was "
@@ -1015,6 +1054,7 @@ async def draw_operations(
                 "prompt or an error waiting there, press Esc, and read the drawing "
                 "back before retrying: part of the batch may already be drawn." + left
             )
+        elapsed = time.monotonic() - started
 
         result = parse_output(text, expected=len(entities))
         result["space"] = where["space"]
@@ -1032,6 +1072,8 @@ async def draw_operations(
                     " (AutoCAD was busy.)" if is_busy(exc) else ""
                 )
         result["layers_created"] = created_layers
+        if retried:
+            result["retried"] = retried
         if ucs is not None:
             result["converted_from_ucs"] = ucs.describe()
         result["elapsed_seconds"] = round(elapsed, 3)
@@ -1042,7 +1084,48 @@ async def draw_operations(
     try:
         return await run(work)
     finally:
-        try:
-            os.remove(output_path)
-        except OSError:
-            pass
+        for leftover in (output_path, go_path(output_path), again_path, go_path(again_path)):
+            try:
+                os.remove(leftover)
+            except OSError:
+                pass
+
+
+def _appeared(path: str, wait: float) -> bool:
+    """Whether the batch's output file is there within ``wait`` seconds: its first piece ran."""
+    until = time.monotonic() + wait
+    while True:
+        if os.path.isfile(path):
+            return True
+        if time.monotonic() >= until:
+            return False
+        time.sleep(OUTPUT_POLL)
+
+
+def _called_off(path: str) -> bool:
+    """Call off a try that has not started; True when it is called off before it started.
+
+    Deleting the go file stops its first piece from starting (acad/lisp.py). A
+    piece already past that check opens the output file at once, so the file is
+    looked for again after a moment: there, the try did start, and is not off.
+    """
+    try:
+        os.remove(go_path(path))
+    except OSError:
+        pass
+    time.sleep(CALL_OFF_SETTLE)
+    return not os.path.isfile(path)
+
+
+def _read_until_done(path: str, wait: float) -> tuple[str, bool]:
+    """The output file's text once it says DONE or ERROR, or what it holds after ``wait`` seconds."""
+    text = ""
+    until = time.monotonic() + wait
+    while time.monotonic() < until:
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                text = handle.read()
+            if "DONE" in text or "ERROR " in text:
+                return text, True
+        time.sleep(OUTPUT_POLL)
+    return text, False
