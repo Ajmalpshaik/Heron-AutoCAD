@@ -557,6 +557,59 @@ def _on_screen_for_plot(doc: Any) -> tuple[Any, str | None]:
     )
 
 
+def _window_off_extents(doc: Any, layout: Any, box: Box) -> str | None:
+    """A warning when a preview window misses everything in the space it plots, else None.
+
+    On 2026-12-02 a window given in model coordinates while a sheet was in
+    front plotted that sheet's paper space there: a blank picture, no word
+    why. EXTMIN/EXTMAX (a sheet: PEXTMIN/PEXTMAX) can only be bigger than the
+    objects (#269), so a window outside them is outside everything.
+    """
+    model = bool(layout.ModelType)
+    try:
+        extents = _box(
+            point_to_list(doc.GetVariable("EXTMIN" if model else "PEXTMIN")),
+            point_to_list(doc.GetVariable("EXTMAX" if model else "PEXTMAX")),
+        )
+    except BaseException as exc:  # noqa: BLE001 - no extents to compare with: no warning
+        raise_if_busy(exc)
+        return None
+    if extents is None:
+        return None
+    (x1, y1), (x2, y2) = box
+    (ex1, ey1), (ex2, ey2) = extents
+    if x1 <= ex2 and ex1 <= x2 and y1 <= ey2 and ey1 <= y2:
+        return None
+    where = "model space" if model else f"the sheet '{layout.Name}' (paper space, in sheet units)"
+    other = (
+        "If the window is on a sheet, pass that sheet as layout and the window in its paper units."
+        if model
+        else "If the window is in model coordinates, pass layout='Model'."
+    )
+    return (
+        f"The window {_round_point(box[0])} to {_round_point(box[1])} is outside everything in "
+        f"{where}, whose extents run {_round_point(extents[0])} to {_round_point(extents[1])}: "
+        f"the picture is likely blank. {other}"
+    )
+
+
+def _tab_named(doc: Any, name: str) -> str:
+    """The exact name of the tab asked for ('Model' or a sheet), or a refusal naming the tabs there are."""
+    wanted = str(name).strip().lower()
+    names = []
+    layouts = doc.Layouts
+    for i in range(int(layouts.Count)):
+        names.append(str(layouts.Item(i).Name))
+    for found in names:
+        if found.strip().lower() == wanted:
+            return found
+    raise AutocadError(
+        f"This drawing has no tab named '{name}'. Tabs: "
+        + ", ".join(sorted(names, key=lambda n: (n != "Model", n.lower())))
+        + "."
+    )
+
+
 def _plot_png(
     doc: Any,
     target: str,
@@ -616,6 +669,10 @@ def _plot_png(
         elif area == "window":
             box = _box(corner1, corner2)
             why_not = None if box else "the window has no area"
+            if box:
+                away = _window_off_extents(doc, layout, box)
+                if away:
+                    result["window_warning"] = away
             if box and detail > 1 and bool(layout.ModelType) and not _plan_view(doc):
                 # The close-ups split the window in world X and Y; in a 3D view or a
                 # turned UCS those parts do not match the picture (D-102, #218).
@@ -1841,6 +1898,17 @@ async def autocad_preview(
             ),
         ),
     ] = None,
+    layout: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Which tab to picture: 'Model' or a sheet's name. Omit for the tab "
+                "on screen. Another tab is opened for the picture and the tab "
+                "on screen opened again after it. A window is in that tab's own "
+                "units: model coordinates for 'Model', paper units on a sheet."
+            ),
+        ),
+    ] = None,
 ) -> list | str:
     """See the drawing: plot it to a PNG and return the picture.
 
@@ -1858,9 +1926,14 @@ async def autocad_preview(
     text cannot read in one picture gets the four close-ups by itself, and
     `detail_added` says why; `detail=1` keeps it to one picture.
 
+    `layout` pictures another tab than the one on screen: 'Model' or a
+    sheet. With a sheet on screen, a window in model coordinates plots that
+    sheet's paper space; `window_warning` says so when the window misses
+    everything in the space plotted.
+
     Returns:
         The PNG image (then one per close-up, top left first), then JSON:
-        {"area", "layout", "size", "pixels", "plotted": {"min", "max",
+        {"area", "layout", "layout_switched", "window_warning", "size", "pixels", "plotted": {"min", "max",
         "width", "height"}, "smallest_clear_text", "detail": [{"picture",
         "part", "corner1", "corner2"}], "detail_smallest_clear_text",
         "detail_added", "extents_note", "tip"}.
@@ -1875,6 +1948,8 @@ async def autocad_preview(
         - Use when: checking crossings, overlaps, text on lines, crowding.
         - Use when: "check the whole sheet": `detail=2` for an A1 or A0, so
           the text can be read.
+        - Use when: a sheet is on screen but the model is to be checked:
+          layout='Model' (or a sheet's name to see that sheet).
         - Don't use when: a PDF to keep or send is wanted: autocad_export.
     """
     if area == "window" and (not corner1 or not corner2):
@@ -1889,7 +1964,29 @@ async def autocad_preview(
     target = os.path.join(folder, "preview.png")
 
     def work() -> dict[str, Any]:
-        return _plot_png(get_doc(), target, area, corner1, corner2, width_px, detail)
+        doc = get_doc()
+        if layout is None:
+            return _plot_png(doc, target, area, corner1, corner2, width_px, detail)
+        wanted = _tab_named(doc, layout)
+        on_screen = _layout_name(doc)
+        if wanted.lower() == on_screen.lower():
+            return _plot_png(doc, target, area, corner1, corner2, width_px, detail)
+        # PlotToFile plots the tab in front, and EXTMIN or PEXTMIN are the front
+        # tab's: the tab asked for goes in front for the picture, then back.
+        # The plug-in leaves a tab switch's own viewport events out of its
+        # count (D-125), so the read changes nothing.
+        doc.SetVariable("CTAB", wanted)
+        try:
+            info = _plot_png(doc, target, area, corner1, corner2, width_px, detail)
+        finally:
+            try:
+                doc.SetVariable("CTAB", on_screen)
+                back = f"'{wanted}' was put in front for the picture and '{on_screen}' put back."
+            except BaseException as exc:  # noqa: BLE001 - the picture is still the answer
+                raise_if_busy(exc)
+                back = f"'{wanted}' was put in front for the picture; AutoCAD would not put '{on_screen}' back."
+        info["layout_switched"] = back
+        return info
 
     try:
         info = await run(work)

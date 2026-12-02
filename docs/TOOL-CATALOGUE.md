@@ -6439,6 +6439,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 - You have drawn something and want to see it before saying it is done. Drafting rule: look at the picture, then fix it.
 - Checking crossings, overlaps, text on lines, crowding.
 - "check the whole sheet": `detail=2` for an A1 or A0, so the text can be read.
+- A sheet is on screen but the model is to be checked: layout='Model' (or a sheet's name to see that sheet).
 - *Not for:* a PDF to keep or send is wanted: autocad_export.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
@@ -6449,16 +6450,16 @@ Use after drawing something, to check it looks right before reporting it done. P
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `area`, `corner1`, `corner2`, `width_px`, `detail`.
+- Optional: `area`, `corner1`, `corner2`, `width_px`, `detail`, `layout`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `The PNG image (then one per close-up, top left first), then JSON: {"area", "layout", "size", "pixels", "plotted": {"min", "max", "width", "height"}, "smallest_clear_text", "detail": [{"picture", "part", "corner1", "corner2"}] ...`
+- Technical shape of the answer: `The PNG image (then one per close-up, top left first), then JSON: {"area", "layout", "layout_switched", "window_warning", "size", "pixels", "plotted": {"min", "max", "width", "height"}, "smallest_clear_text", "detail": [{"picture", "part" ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1).
+**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6).
 
 ### `autocad_project_notes`
 
