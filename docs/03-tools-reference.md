@@ -53,7 +53,7 @@ The group headings below give the level.
 | `autocad_show` | **View, done by the plug-in.** Selects the objects given by handle and zooms to them, so "which ones?" is answered in the drawing; `isolate` hides the rest for now (ISOLATEOBJECTS, not saved), `end_isolation` brings it back. At most 500 at once |
 | `autocad_publish_pdf` | **Publish, done by the plug-in.** The drawing's sheets in ONE multi-page PDF through AutoCAD's publisher, in tab order, each with its own page setup; `layouts` to choose, `include_model`, `overwrite`. Made from the drawing as last saved: unsaved changes are refused ([D-41](DECISIONS.md)). `folder` (with `recursive`) or `drawings` publishes several drawings into one PDF, drawing by drawing; each must be saved and have its xrefs, or nothing is published ([D-91](DECISIONS.md)) |
 | `autocad_get_variable` | Read a system variable |
-| `autocad_set_variable` | Write a system variable |
+| `autocad_set_variable` | Write a system variable; the value may be a number or text (Admin padlock) |
 
 ## Drawing (Change)
 
@@ -67,6 +67,12 @@ current UCS; a rectangle comes out square to it, a horizontal dimension measures
 
 `autocad_add_hatch` takes a pattern from acad.pat, or a custom one written by
 `autocad_create_hatch_pattern` (it tries acad.pat first, then a NAME.pat on the support path).
+Several outlines each closed on their own are sorted by point in polygon: each outline inside no
+other is a hatch of its own, and an outline inside it is its island (left empty). A loop AutoCAD
+refuses leaves no empty hatch behind ([D-156](DECISIONS.md)).
+
+Every tool here takes `space` (`model`, the default, or `paper` for the sheet in front) and
+writes into that space whatever tab is on screen.
 
 `autocad_add_text`, `autocad_add_mtext` and `autocad_add_dimension` take `annotative=true`: the
 object is made annotative at the drawing's current annotation scale, by the plug-in
@@ -157,6 +163,13 @@ its own outline, arcs and holes included: arrowheads, north points, filled symbo
 **dimension** (aligned, horizontal, vertical, rotated; the drawing's DIMSCALE) ([D-96](DECISIONS.md)).
 Patterns, and radial, diametric and angular dimensions, stay with `autocad_add_hatch` and
 `autocad_add_dimension`. Speeds are in [02](02-architecture.md#why-python-and-autolisp).
+
+`space` says where the objects land: `model` (the default) puts the Model tab in front for the
+batch when a sheet is in front and puts the sheet back after it; `paper` draws on the sheet in
+front. The answer names `space` and `layout`. `autocad_make_shape` and `autocad_add_revision_cloud`
+draw through the same engine and take the same `space`. A batch AutoCAD has not started 15 s after
+it was typed is called off (it can then never draw) and sent once more; the answer says so in
+`retried` ([D-156](DECISIONS.md)).
 
 ## Querying (Read)
 
@@ -303,7 +316,7 @@ One named area, used for a plot, a viewport and a measurement. Detail:
 
 | Tool | Purpose |
 |---|---|
-| `autocad_drawing_setup` | Units, precision, the drawing `scale` (which sets DIMSCALE, the annotation scale and LTSCALE), `paper_text_height`, object snaps, point style, linetype scaling, limits. `dry_run` shows the plan; writes only from a fixed list ([D-28](DECISIONS.md)) |
+| `autocad_drawing_setup` | Units, precision, the drawing `scale` (which sets DIMSCALE, the annotation scale and LTSCALE), `paper_text_height`, object snaps, point style, linetype scaling, limits, and whether a new sheet gets AutoCAD's own viewport (`new_layout_viewport`, LAYOUTCREATEVIEWPORT; D-156). `dry_run` shows the plan; writes only from a fixed list ([D-28](DECISIONS.md)) |
 | `autocad_create_styles` | Text styles (font, height, width factor, oblique) and dimension styles (scale, text height, arrows, precision, or raw `DIM...` variables; the drawing's own DIM variables are put back). Multileader styles (text style, height, arrow, dogleg, landing gap, attachment; Ajmal's TLD label by default) and table styles (text heights, margins, left / centre / right in the vertical middle) made by the plug-in ([D-104](DECISIONS.md)). Not plot style tables: AutoCAD's .NET API cannot write one ([D-105](DECISIONS.md)) |
 
 ## An import into a shop drawing (Change)
@@ -356,7 +369,7 @@ bend and flange (`join=true` makes one), each checked against the box it should 
 | `autocad_list_annotation_scales` | **Read.** The drawing's scale list, the current one (CANNOSCALE), and which scales each object carries, with its paper height |
 | `autocad_add_centre_marks` | The cross on every circle and arc, by handle or by layer; `extend` makes full centre lines |
 | `autocad_add_multileader` | One note with **as many arrows as it needs**; text or block content; `annotative` |
-| `autocad_add_table` | A schedule as a real AutoCAD table, with title and headings; `text_height` and `text_style` on every row; text in the vertical middle of each cell |
+| `autocad_add_table` | A schedule as a real AutoCAD table, with title and headings; `text_height` and `text_style` on every row; text in the vertical middle of each cell. The answer gives the table's real `extents`, `width` and `height` (rows grow for wrapped text) and `grew` when it did (D-156) |
 | `autocad_table_from_excel` | An Excel range as a table: a real **Data Link** made by the plug-in, so it can be updated; filled from the sheet with `"linked": false` and the reason when a link cannot be made. Cells Excel only shows as a date or percent are listed, not written ([D-83](DECISIONS.md)) |
 | `autocad_update_table_links` | Update linked tables from their sheets (DATALINKUPDATE), keeping the table's formatting |
 | `autocad_set_table_cells` | Change cells of a table by address (`B3`) or row / column, counted from 1 at the top-left cell, title and header rows included; old -> new; `grow` adds rows or columns; linked and locked cells are listed and left alone |
@@ -478,7 +491,7 @@ which COM has no call for; the rest is COM. Not proven in AutoCAD yet:
 
 | Tool | Purpose |
 |---|---|
-| `autocad_preview` | Plot the extents, the current view or a window to PNG and return the **picture** to the AI. Use after drawing, before saying it is done. Says the area plotted and the smallest text that reads; `detail=2` or `3` adds close-ups of the same area, for a full sheet whose small text one picture cannot show (D-102). Page setup put back |
+| `autocad_preview` | Plot the extents, the current view or a window to PNG and return the **picture** to the AI. Use after drawing, before saying it is done. Says the area plotted and the smallest text that reads; `detail=2` or `3` adds close-ups of the same area, for a full sheet whose small text one picture cannot show (D-102). `layout` pictures another tab ('Model' or a sheet), put back afterwards; a window that misses everything in the space plotted gets `window_warning` (D-156). Page setup put back |
 | `autocad_check_standards` | Check layers and objects against rules: `layer_name_pattern`, `layers {name: {color, linetype}}`, `forbid_entities_on_layer_0`, `require_bylayer_color`, `require_bylayer_linetype`, `max_findings`. Inline or a JSON file. Or against a `reference` drawing (`.dws`, `.dwt`, `.dwg`, `.dxf`): layers, text styles, dimension styles (name only) and linetypes (name only) missing, different, or not in the standard (`flag_extra`); the answer says what read the reference ([D-92](DECISIONS.md)). Or a `layer_standard` (`office`, `example`, or a `.csv` / `.json` file): each listed layer, or one a pattern row covers, by colour, linetype, lineweight, plot and description; an unlisted layer against its name pattern; its required layers; `office` with none loaded is checked against the example and not decided ([D-120](DECISIONS.md)). `passed` means the rules given were met against the named `source`, never that the drawing complies; `null` when only part of the objects was read ([D-64](DECISIONS.md)). The objects' facts are read by the plug-in in one go, COM for an older one ([D-145](DECISIONS.md)) |
 | `autocad_extract_attributes` | Every block reference with attributes as rows (block, handle, layer, insertion, tags), JSON or CSV - for schedules (read by the plug-in in one go, COM for an older one, [D-138](DECISIONS.md)) |
 

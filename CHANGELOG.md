@@ -4,7 +4,34 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
-Nothing yet.
+**Fixes from the live run of 2026-12-02** ([D-156](docs/DECISIONS.md)): about 3,400 prepared steps
+played on AutoCAD 2027 (plug-in 1.9.0, server 1.11.0) finished, but only with workarounds. These make
+the workarounds unneeded. **Tested offline only; live rows BL1 to BL8 in
+[NEEDS-CHECKING](docs/NEEDS-CHECKING.md) are NOT RUN.** BL4 and BL5 need the plug-in built from this
+code.
+
+- **A batch draws where it is told.** `autocad_batch_draw`, `autocad_make_shape` and
+  `autocad_add_revision_cloud` take `space` (`model` by default, or `paper` for the sheet in front).
+  After making a sheet, a batch used to land on that sheet at model coordinates, out of sight; now it
+  goes into model space and the sheet is put back. The answer names the space and layout.
+- **Hatching separate pieces works.** `autocad_add_hatch` with several separate closed outlines makes
+  one hatch per piece, and an outline inside another is left empty as its island (found by point in
+  polygon, so a piece in the gap of a U is not taken for an island). A hatch AutoCAD refuses is erased:
+  no empty hatch on layer 0, and the answer says nothing was kept.
+- **New sheets without AutoCAD's viewport, with Changes only.** `autocad_drawing_setup
+  new_layout_viewport=false` sets LAYOUTCREATEVIEWPORT. `autocad_set_variable` (still Admin) takes a
+  number as the value, not only text.
+- **Full paper names.** `autocad_create_layout` and `autocad_page_setup` take the exact name, such as
+  `ISO_full_bleed_A1_(841.00_x_594.00_MM)`, as well as `ISO A1` (server and plug-in).
+- **A batch AutoCAD never starts is sent once more, safely.** If AutoCAD has not started a typed batch
+  after 15 s, that try is called off (it can then never draw) and the batch is sent again; the answer
+  says `retried`. The plug-in also wakes AutoCAD after typing.
+- **Preview any tab.** `autocad_preview layout='Model'` (or a sheet's name) pictures that tab and puts the
+  one on screen back; a window that misses everything gets `window_warning` instead of a silent blank.
+- **Tables say their real size.** `autocad_add_table` answers with the table's `extents`, `width` and
+  `height` as built (rows grow for wrapped text), and `grew` when they did.
+- **A clearer refusal after AutoCAD restarts.** The "AutoCAD was started again" refusal names the drawing
+  Heron checked and the one in front, and says to call `autocad_status`.
 
 ## 1.9.1 - 2026-12-01 - The same tools as 1.9.0, released again
 

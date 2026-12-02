@@ -1314,6 +1314,15 @@ OWN_BY_EYE: dict[str, str] = {
     "F18": "needs a drawing with materials already in it, and a look at the counts",
     "F20": "whether it looks like steel is a judgement, not a measurement",
     "F22": "autocad_render was removed on 2026-11-21 (D-87, #158), so there is nothing to run",
+    # The fixes from the live run of 2026-12-02 (D-156): played by hand first, as they were found.
+    "BL1": "which tab is in front, and back, after each batch is clearest watched on screen",
+    "BL2": "the islands and the separate pieces are judged by looking at the fills",
+    "BL3": "a sheet made by hand (right-click a layout tab) is a click, not a call",
+    "BL4": "which sheet sizes a plotter offers depends on the plotter installed",
+    "BL5": "the fault needs a fresh drawing right after a zoom; whether it still happens is watched",
+    "BL6": "a blank picture and the tab put back are judged by eye",
+    "BL7": "where the table's bottom edge is against the line is judged in the picture",
+    "BL8": "needs AutoCAD started again, or a second AutoCAD, between two calls",
 }
 
 
@@ -1338,7 +1347,7 @@ RUNNER_GROUPS = (
     "D", "E", "F", "M", "N", "O", "P", "Q", "R", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AE",
     "AD", "AG", "AH", "AJ", "AL", "AM", "AN", "AO", "AP", "AQ", "AS", "RV",
     "AF", "AI", "AK", "AR", "AT", "AY", "AU", "AV", "AW", "AX", "AZ", "BA", "BB", "BC", "BD", "BE", "BF",
-    "BG", "BH", "BI", "BJ", "BK",
+    "BG", "BH", "BI", "BJ", "BK", "BL",
 )
 
 CHANGES_OFF = (

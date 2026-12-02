@@ -8,7 +8,22 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-01 (release v1.9.1 prepared: the same tools as 1.9.0)
+## Latest - 2026-12-02 (fixes from the live run of 2026-12-02, D-156; one PR, not merged)
+
+A local session played about 3,400 prepared steps on AutoCAD 2027 (plug-in 1.9.0, server 1.11.0) and
+worked round eight tool problems in its step files. One cloud session fixed them in the tools, one commit
+each, in one PR against `main` (not merged): batch `space`, separate hatch pieces and islands,
+LAYOUTCREATEVIEWPORT through `autocad_drawing_setup` plus numbers for `autocad_set_variable`, full media
+names (server and plug-in), a first batch that never starts (called off and sent once more, plus a nudge
+in the plug-in), `autocad_preview layout=`, a table's real size, and the other-session refusal's words.
+Offline gates green (ruff, pytest, `dotnet test` of the bridge, the add-in builds). **Nothing was run in
+AutoCAD.**
+**Next (on the owner's PC):** merge when happy, build and install the plug-in from it (BL4, BL5 need it),
+restart the server, then play group **BL** in [NEEDS-CHECKING](NEEDS-CHECKING.md) by hand. The step files
+in the drawings folder can then drop their workarounds; BL5 says whether the nudge alone cured the first
+batch.
+
+## Earlier - 2026-12-01 (release v1.9.1 prepared: the same tools as 1.9.0)
 
 The owner asked on 2026-12-01 for a new release, marked Latest, although v1.9.0 was already the
 newest. One PR prepared it: **plug-in 1.9.1, server 1.11.0** (unchanged: nothing under `src/` changed
