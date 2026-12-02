@@ -318,11 +318,13 @@ Each is a closed polyline of two half circles with one width: the line runs midw
 ### `autocad_add_hatch`
 
 **What it does.** Fill a closed boundary with a solid fill or a hatch pattern.
-The boundary must already exist and be closed — draw it first with autocad_draw_polyline (closed=true), autocad_draw_rectangle or autocad_draw_circle, then pass the handle that tool returned.
+The boundary must already exist and be closed — draw it first with autocad_draw_polyline (closed=true), autocad_draw_rectangle or autocad_draw_circle, then pass the handle that tool returned. Several outlines, each closed on its own, are sorted by what lies inside what (point in polygon, not bounding boxes): each outline inside no other is a hatch of its own, and an outline inside it is left empty as its island. Pieces side by side, touching or overlapping each get their own hatch.
 
 **The problem it solves.**
 - "hatch that slab as concrete" -> pattern="AR-CONC" round the slab's boundary.
 - You want a solid fill - pattern="SOLID".
+- "fill these four wall pieces" - pass all their outlines; each piece gets its own hatch in one call.
+- "hatch the slab but not the shaft openings" - the slab outline and the openings' outlines together; the openings stay empty.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -333,19 +335,20 @@ The boundary must already exist and be closed — draw it first with autocad_dra
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `boundary_handles`: Handles of the CLOSED entities forming the hatch boundary — closed polylines, circles or ellipses.
+- Needs `boundary_handles`: Handles of the CLOSED entities forming the hatch boundary — closed polylines, circles or ellipses. Several separate pieces each get their own hatch;
 - Optional: `pattern`, `scale`, `angle`, `associative`, `layer`, `color`, `space`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "hatch", "layer": str, "pattern": str, "area": float}`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "hatch", "layer": str, "pattern": str, "area": float, "islands": int}. Several pieces add "handles" (one hatch each), "hatches" ([{"handle", "area", "outer", "islands"}]) and a "note";`
 
 **Limits and versions.**
 - Names the offending handle when a boundary entity is an open shape, which is the usual cause of a failed hatch.
+- When AutoCAD refuses a loop, the hatch it had begun is erased and the refusal says nothing was kept: no empty hatch is left on layer 0.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G10, S4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G10, S4, BL2).
 
 ### `autocad_add_region`
 
@@ -706,7 +709,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2).
 
 ### `autocad_draw_multiline`
 
@@ -1690,7 +1693,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2).
 
 ### `autocad_list_groups`
 
