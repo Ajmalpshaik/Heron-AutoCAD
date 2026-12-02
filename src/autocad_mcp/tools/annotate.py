@@ -35,6 +35,7 @@ from ._shared import (
     COLOR_OPT,
     COORDS_OPT,
     LAYER_OPT,
+    SPACE_OPT,
     discard_new,
     not_flipped,
     point,
@@ -640,6 +641,7 @@ async def autocad_add_revision_cloud(
     color: Annotated[str | StrictInt | None, COLOR_OPT] = None,
     dry_run: Annotated[bool, Field(default=False, description="Report the cloud it would draw and draw nothing.")] = False,
     coords: Annotated[str, COORDS_OPT] = "world",
+    space: Annotated[str, SPACE_OPT] = "model",
 ) -> str:
     """Draw a revision cloud, as one polyline with its arcs bulging outward.
 
@@ -662,9 +664,11 @@ async def autocad_add_revision_cloud(
         color (Optional[str | int]): colour — a cloud is usually red.
         dry_run (bool): report only.
         coords (str): 'world' or 'ucs'.
+        space (str): 'model' (default), or 'paper' to cloud on the sheet in
+            front - the cloud lands there whatever tab is in front.
 
     Returns:
-        str: JSON: {"created": int, "handles": [str], "arcs": int,
+        str: JSON: {"created": int, "handles": [str], "arcs": int, "space", "layout",
              "boundary": [[x, y]], "arc_length": float, "from": str}
 
     Examples:
@@ -762,6 +766,6 @@ async def autocad_add_revision_cloud(
         return dumps({**head, "dry_run": True,
                       "hint": "Nothing was drawn. Call again with dry_run=false."})
 
-    result = await draw_operations(prepared["operations"], return_handles=True, coords="world")
+    result = await draw_operations(prepared["operations"], return_handles=True, coords="world", space=space)
     result.update(head)
     return dumps(result)

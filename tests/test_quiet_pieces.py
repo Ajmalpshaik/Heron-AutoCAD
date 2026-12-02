@@ -161,7 +161,8 @@ class FakeDoc:
         self.out = None
 
     def GetVariable(self, name):
-        return 0
+        # A fresh drawing: the Model tab in front (the batch draws into the space in front).
+        return {"TILEMODE": 1, "CTAB": "Model", "CVPORT": 2}.get(name, 0)
 
     def run(self, text):
         found = re.search(r'\(open "([^"]+)" "w"\)', text)

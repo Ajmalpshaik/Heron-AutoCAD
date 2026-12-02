@@ -20,7 +20,7 @@ from ..acad import shapes3d
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
-from ._shared import COORDS_OPT, current_ucs
+from ._shared import COORDS_OPT, SPACE_OPT, current_ucs
 from ._solid_pieces import draw_pieces
 from .batch import draw_operations
 
@@ -130,6 +130,7 @@ async def autocad_make_shape(
         ),
     ] = False,
     coords: Annotated[str, COORDS_OPT] = "world",
+    space: Annotated[str, SPACE_OPT] = "model",
 ) -> str:
     """Draw a shape from its name and its dimensions: flange, slot, stair, flat pattern, a 3D duct run or pipe spool.
 
@@ -149,10 +150,12 @@ async def autocad_make_shape(
         centreline_layer (Optional[str]): layer for the shape's centre lines.
         dry_run (bool): return the geometry, draw nothing.
         coords (str): 'world' or 'ucs'.
+        space (str): 'model' (default) or 'paper' for the sheet in front, as
+            for autocad_batch_draw. The 3D shapes are always model space.
 
     Returns:
         str: JSON. Drawing: {"shape", "created", "failed", "handles",
-             "layers_created", "elapsed_seconds", ...} as autocad_batch_draw
+             "layers_created", "space", "layout", "elapsed_seconds", ...} as autocad_batch_draw
              reports. With dry_run: {"shape", "operations": [...],
              "entity_count"}.
 
@@ -217,7 +220,7 @@ async def autocad_make_shape(
             }
         )
 
-    result = await draw_operations(operations, return_handles=True, coords=coords)
+    result = await draw_operations(operations, return_handles=True, coords=coords, space=space)
     result["shape"] = name
     return dumps(result)
 

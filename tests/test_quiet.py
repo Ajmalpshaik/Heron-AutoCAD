@@ -184,7 +184,7 @@ class TestSequence:
 
 
 def test_batch_quiet_names_the_ucs_instead_of_describing_it(monkeypatch):
-    async def draw(operations, return_handles, coords):
+    async def draw(operations, return_handles, coords, space="model"):
         return {"created": 2, "failed": 0, "requested": 2, "handles": ["A", "B"], "completed": True,
                 "layers_created": [], "converted_from_ucs": {"name": "GRID-B", "origin": [1.0, 2.0, 0.0]}}
 

@@ -398,19 +398,19 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Optional: `points`, `corner1`, `corner2`, `handle`, `handles`, `arc_length`, `margin`, `closed`, `layer`, `color`, and 1 more.
+- Optional: `points`, `corner1`, `corner2`, `handle`, `handles`, `arc_length`, `margin`, `closed`, `layer`, `color`, and 2 more.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": int, "handles": [str], "arcs": int, "boundary": [[x, y]], "arc_length": float, "from": str}`
+- Technical shape of the answer: `JSON: {"created": int, "handles": [str], "arcs": int, "space", "layout", "boundary": [[x, y]], "arc_length": float, "from": str}`
 
 **Limits and versions.**
 - Says so when the thing named reports no extents to cloud round.
 - An arc length that would need thousands of arcs is refused with the count, rather than filling the drawing.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E20).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E20, BL1).
 
 ### `autocad_add_wipeout`
 
@@ -455,6 +455,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - "draw this 20 x 15 m grid at 1 m spacing" — 36 lines in one call rather than 36.
 - Placing a room's worth of walls, doors and labels together.
 - A symbol needs a solid head or a filled half - a hatch operation with the outline's points beside its polyline.
+- A border, a key plan or a stamp goes on the sheet itself - space="paper" with that sheet's tab in front.
 - *Not for:* creating one or two entities, or when you need the richer validation and per-entity feedback of autocad_draw_* tools.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -467,7 +468,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 
 **What it needs from you.**
 - Needs `operations`: Entities to create, in order. Each is an object with a 'type' and that type's fields, plus optional 'layer' and 'color'. Angles are DEGREES;
-- Optional: `return_handles`, `coords`, `quiet`.
+- Optional: `return_handles`, `coords`, `space`, `quiet`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -479,7 +480,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1).
+**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1).
 
 ### `autocad_convert_points`
 
@@ -1000,12 +1001,12 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 **What it needs from you.**
 - Needs `shape`: Which shape to draw. Each line below is the name and the settings it must be given;
 - Needs `settings`: The shape's settings, e.g. {"outer_diameter": 200, "bolt_count": 8, "pitch_diameter": 160, "hole_diameter": 18, "bore": 100}.
-- Optional: `layer`, `color`, `centreline_layer`, `coords`.
+- Optional: `layer`, `color`, `centreline_layer`, `coords`, `space`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON. Drawing: {"shape", "created", "failed", "handles", "layers_created", "elapsed_seconds", ...} as autocad_batch_draw reports. With dry_run: {"shape", "operations": [...], "entity_count"}.`
+- Technical shape of the answer: `JSON. Drawing: {"shape", "created", "failed", "handles", "layers_created", "space", "layout", "elapsed_seconds", ...} as autocad_batch_draw reports. With dry_run: {"shape", "operations": [...], "entity_count"}.`
 
 **Limits and versions.**
 - An unknown shape name lists every shape there is.
@@ -1013,7 +1014,7 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - Dimensions that cannot make the shape are refused with the reason and the limit — a fillet bigger than half the side, a slot no longer than it is wide, a cone that opens past a full circle.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E1, E9, E10, W3, AH1, AH2, AI14).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
 
 ### `autocad_set_ucs`
 
@@ -1689,7 +1690,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1).
 
 ### `autocad_list_groups`
 
@@ -4216,7 +4217,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - copy_from naming a layout that is not there lists the ones that are.
 - The plug-in does part of the work (`create_layout`); it needs plug-in **1.9.1** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1).
 
 ### `autocad_list_layouts`
 

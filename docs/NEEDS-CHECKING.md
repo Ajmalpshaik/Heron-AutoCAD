@@ -1466,3 +1466,15 @@ below is NOT RUN.**
 | BH9 | Lengthen a closed polyline, a circle, a line by -400 (its whole length), and a line on a locked layer; fillet a circle with a line | Each refused with its reason (closed, not a line / arc / polyline, would vanish, the locked layer named, "two lines ..."); nothing changes and no undo step is opened | NOT RUN |
 | BH10 | BH1 to BH5 again with AutoCAD's own LENGTHEN (Delta, Total, Percent) and FILLET typed by hand on the same objects | The same lengths and the same fillet arc; record any difference (the arc end AutoCAD picks when no point is given) | NOT RUN |
 | BH11 | AutoCAD 2025 / 2026 and 2021-2024 builds: BH1, BH3, BH5, BH7 | As in AutoCAD 2027 | NO MACHINE |
+
+## Group BL - Fixes from the live run of 2026-12-02 (D-156) (AutoCAD 2027, this PC)
+
+Added on 2026-12-02 ([D-156](DECISIONS.md)). Each row is a tool problem met while playing about 3,400
+prepared steps (a 3D house, a 23-sheet architectural set, a 13-sheet electrical SLD set) on AutoCAD
+2027 with plug-in 1.9.0 and server 1.11.0. Built and tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a
+scratch drawing in millimetres, `autocad_status` first. **Every row below is NOT RUN.**
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BL1 | `autocad_create_layout` name=BL-1, activate=true. Then `autocad_batch_draw` with one line 300000,0 to 301000,0 (no `space`). Then `autocad_batch_draw` space="paper" with a rectangle 10,10 to 100,60. Then click into a viewport on BL-1 (MSPACE) and run the space="paper" batch again | First batch: the answer says `"space": "model", "layout": "Model"` and a `space_note` that BL-1 was put back; the line is in model space (`autocad_list_entities` on the Model tab finds it; nothing at x 300,000 on BL-1) and BL-1 is in front again. Second: `"space": "paper", "layout": "BL-1"`, the rectangle on the sheet. Third: the rectangle on the sheet, and the viewport active again afterwards. `autocad_make_shape` and `autocad_add_revision_cloud` with a sheet in front land in model space too | NOT RUN |
