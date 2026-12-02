@@ -349,6 +349,41 @@ async def autocad_add_multileader(
 TABLE_ALL_ROWS = 1 + 2 + 4
 
 
+def table_size(table: Any, planned_height: float) -> dict[str, Any]:
+    """How big a new table really is: its extents, width and height, and whether its rows grew.
+
+    On 2026-12-02 schedules stacked at position minus rows x row_height
+    overlapped: AutoCAD grows a row for wrapped text and the style's cell
+    margins, so the table ends lower than planned. The table is rebuilt
+    first, so the box is the one on screen.
+    """
+    try:
+        table.RecomputeTableBlock(True)
+    except BaseException as exc:  # noqa: BLE001 - the box below is read either way
+        raise_if_busy(exc)
+    out: dict[str, Any] = {"planned_height": round(float(planned_height), 6)}
+    box = bounding_box(table)
+    if box:
+        out["extents"] = {"min": [round(v, 6) for v in box["min"]], "max": [round(v, 6) for v in box["max"]]}
+        out["width"] = round(box["max"][0] - box["min"][0], 6)
+        out["height"] = round(box["max"][1] - box["min"][1], 6)
+    for key, name in (("width", "Width"), ("height", "Height")):
+        if key in out:
+            continue
+        try:
+            out[key] = round(float(getattr(table, name)), 6)
+        except BaseException as exc:  # noqa: BLE001 - not known: left out
+            raise_if_busy(exc)
+    height = out.get("height")
+    if isinstance(height, float) and height > planned_height * 1.001 + 1e-9:
+        out["grew"] = (
+            f"The table is {height:g} high, not the {planned_height:g} its rows x row_height "
+            "make: AutoCAD grew rows for the text and the cell margins. Place anything below "
+            "it under extents.min."
+        )
+    return out
+
+
 @mcp.tool(name="autocad_add_table", **tool_meta("Add A Table"))
 @tool_errors
 async def autocad_add_table(
@@ -424,12 +459,20 @@ async def autocad_add_table(
 
     Returns:
         str: JSON: {"created": true, "handle": str, "rows": int, "columns": int,
-             "data_rows": int, "cells_written": int, "not_set": [str]}
+             "data_rows": int, "cells_written": int, "not_set": [str],
+             "extents": {"min": [x, y, z], "max": [x, y, z]}, "width": float,
+             "height": float, "planned_height": float, "grew": str}
+        "extents" is the table as AutoCAD built it, in world coordinates:
+        rows grow past row_height for wrapped text or the style's margins, so
+        place anything below the table under extents.min, never at
+        position minus rows x row_height. "grew" is there when it did.
 
     Examples:
         - Use when: "make a camera schedule from the CAM blocks" —
           autocad_extract_attributes, then this.
         - Use when: "put this door schedule on the sheet".
+        - Use when: stacking a legend or notes under a schedule: the answer's
+          extents.min[1] is where the table really ends.
         - Don't use when: you want the data back as text or CSV
           (autocad_extract_attributes already does that).
 
@@ -574,6 +617,7 @@ async def autocad_add_table(
                     pass
 
             notes = apply_properties(doc, table, layer, None, None)
+            size = table_size(table, total_rows * row_h)
 
         result: dict[str, Any] = {
             "created": True,
@@ -586,6 +630,7 @@ async def autocad_add_table(
             "has_title": bool(title),
             "has_header": bool(head),
             "rows_aligned_middle": aligned,
+            **size,
         }
         if suppressed:
             result["suppressed"] = suppressed

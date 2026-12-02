@@ -1496,7 +1496,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11, BL7).
 
 ### `autocad_get_extents`
 
@@ -2382,6 +2382,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 **The problem it solves.**
 - "make a camera schedule from the CAM blocks" — autocad_extract_attributes, then this.
 - "put this door schedule on the sheet".
+- Stacking a legend or notes under a schedule: the answer's extents.min[1] is where the table really ends.
 - *Not for:* you want the data back as text or CSV (autocad_extract_attributes already does that).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -2400,7 +2401,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "rows": int, "columns": int, "data_rows": int, "cells_written": int, "not_set": [str]}`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "rows": int, "columns": int, "data_rows": int, "cells_written": int, "not_set": [str], "extents": {"min": [x, y, z], "max": [x, y, z]}, "width": float, "height": float, "planned_height": float ...`
 
 **Limits and versions.**
 - A table style the drawing does not have is named.
@@ -2408,7 +2409,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 - A text height or text style AutoCAD refuses is in "not_set" with its reason; the table keeps its style's own.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7).
 
 ### `autocad_add_text`
 
@@ -6459,7 +6460,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6).
+**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7).
 
 ### `autocad_project_notes`
 
