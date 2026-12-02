@@ -74,19 +74,34 @@ def _media_sizes(names: list[str] | tuple[str, ...]) -> list[str]:
 def _match_media(names: list[str] | tuple[str, ...], wanted: str, plotter: str = PDF_PLOTTER) -> str:
     """Pick the plotter's canonical media name for a paper size.
 
-    Exact canonical or display names are used as given. Short names such as
-    "A3", "ANSI D" or "A1 portrait" match on their size words: the landscape
-    sheet unless "portrait" is asked for, and the full-bleed variant first
-    because it leaves no unprintable margin round a PDF.
+    Exact canonical or display names are used as given, also with an
+    orientation word after them. Short names such as "A3", "ANSI D" or
+    "A1 portrait" match on their size words: the landscape sheet unless
+    "portrait" is asked for, and the full-bleed variant first because it
+    leaves no unprintable margin round a PDF. A full media name the plotter
+    does not offer word for word matches on its size words the same way.
     """
     request = _normalize_media(wanted)
+    # The exact name, with any orientation word the caller (or create_layout's
+    # own orientation) put after it: "ISO_full_bleed_A1_(841.00_x_594.00_MM)
+    # landscape" was refused on 2026-12-02 although the plotter offers it.
+    bare = " ".join(word for word in request.split() if word not in _ORIENTATIONS)
     for name in names:
-        if _normalize_media(name) == request:
+        if _normalize_media(name) in (request, bare):
             return name
 
     words = set(request.split())
     portrait = "portrait" in words
     words -= _ORIENTATIONS
+    exact = _MEDIA_NAME.match(bare)
+    if exact is not None:
+        # A full media name this plotter does not offer word for word (another
+        # plotter's, or another variant): its size words, the way round its
+        # own dimensions say, unless an orientation was asked for.
+        # The variant (full bleed, expand) is a preference, not the size.
+        words = set(exact["label"].split()) - {"full", "bleed", "expand"}
+        if "portrait" not in request.split() and "landscape" not in request.split():
+            portrait = float(exact["h"]) > float(exact["w"])
 
     ranked = []
     for index, name in enumerate(names):

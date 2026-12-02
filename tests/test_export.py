@@ -385,6 +385,20 @@ class TestMatchMedia:
     def test_picks_the_expected_sheet(self, wanted, expected):
         assert _match_media(MEDIA, wanted) == expected
 
+    @pytest.mark.parametrize("orientation", ["", " landscape", " Landscape"])
+    def test_an_exact_name_with_an_orientation_after_it_is_still_that_name(self, orientation):
+        # 2026-12-02: the full name was refused once an orientation went after it.
+        assert _match_media(MEDIA, "ISO_full_bleed_A3_(420.00_x_297.00_MM)" + orientation) == (
+            "ISO_full_bleed_A3_(420.00_x_297.00_MM)"
+        )
+
+    def test_a_full_name_this_plotter_lacks_matches_on_its_size_and_way_round(self):
+        # Only ISO_A1 here: the full-bleed name finds it rather than being refused.
+        assert _match_media(MEDIA, "ISO_full_bleed_A1_(841.00_x_594.00_MM)") == "ISO_A1_(841.00_x_594.00_MM)"
+        assert _match_media(MEDIA, "ISO_A3_(297.00_x_420.00_MM) portrait") == "ISO_A3_(297.00_x_420.00_MM)"
+        with pytest.raises(AutocadError):
+            _match_media(MEDIA, "ISO_full_bleed_A0_(1189.00_x_841.00_MM)")
+
     def test_unknown_size_lists_the_sizes_on_offer(self):
         with pytest.raises(AutocadError) as exc:
             _match_media(MEDIA, "A7")

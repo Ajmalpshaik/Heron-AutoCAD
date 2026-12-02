@@ -23,7 +23,8 @@ namespace Heron.AutoCAD.Bridge
 
         /// <summary>
         /// A plotter's canonical media name for a paper size, or null when it has none.
-        /// Exact canonical or display names are used as given. Short names such as "A3",
+        /// Exact canonical or display names are used as given, also with an orientation word
+        /// after them; a full name not offered word for word matches on its size words. Short names such as "A3",
         /// "ANSI D" or "A1 portrait" match on their size words: the landscape sheet unless
         /// "portrait" is asked for, and the full-bleed variant first, because it leaves
         /// no unprintable margin round a PDF. The same rule as the server's _match_media.
@@ -31,12 +32,32 @@ namespace Heron.AutoCAD.Bridge
         public static string? MatchMedia(IList<string> names, string wanted)
         {
             var request = Normal(wanted);
+            var given = request.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            // The exact name, with any orientation word put after it: the full name
+            // "ISO_full_bleed_A1_(841.00_x_594.00_MM)" with create_layout's orientation
+            // was refused on 2026-12-02 although the plotter offers it (D-156).
+            var bare = string.Join(" ", given.Where(w => !Orientations.Contains(w)));
             foreach (var name in names)
-                if (Normal(name) == request) return name;
+            {
+                var normal = Normal(name);
+                if (normal == request || normal == bare) return name;
+            }
 
-            var words = new HashSet<string>(request.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            var words = new HashSet<string>(given);
             var portrait = words.Contains("portrait");
             words.ExceptWith(Orientations);
+            var exact = MediaName.Match(bare);
+            if (exact.Success)
+            {
+                // A full media name this plotter does not offer word for word: its size
+                // words, the way round its own dimensions say unless an orientation was asked.
+                words = new HashSet<string>(exact.Groups["label"].Value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+                words.ExceptWith(new[] { "full", "bleed", "expand" }); // the variant is a preference, not the size
+                if (!given.Contains("portrait") && !given.Contains("landscape")
+                    && double.TryParse(exact.Groups["w"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var w)
+                    && double.TryParse(exact.Groups["h"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var h))
+                    portrait = h > w;
+            }
             if (words.Count == 0) return null;
 
             string? best = null;
