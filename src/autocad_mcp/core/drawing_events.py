@@ -76,10 +76,24 @@ def _has_folder(name: str) -> bool:
     return "\\" in name or "/" in name
 
 
-def other_session(checked: str) -> str:
+def other_session(checked: str, current: str = "") -> str:
+    """The refusal when the plug-in's events come from another AutoCAD session than Heron's check.
+
+    Names both drawings (2026-12-02: the sentence named only the drawing
+    checked in an earlier chat, so the modeller could not tell which drawing
+    was meant) and says the one call that clears it.
+    """
+    if not current:
+        now = "no drawing is in front now"
+    elif _eq(current, checked):
+        now = f"{short(current)} is in front now, the same name but opened in that new session"
+    else:
+        now = f"{short(current)} is in front now"
     return (
-        f"AutoCAD was started again, or another AutoCAD is in front, since Heron checked {short(checked)}. "
-        "Call autocad_status first, so Heron knows the units of the drawing open now. " + NOTHING_SENT
+        f"Heron last checked {short(checked)}, and since then AutoCAD was started again, or another "
+        f"AutoCAD is in front: {now}. Call autocad_status now. It checks "
+        f"{short(current) if current else 'the drawing in front'} and gives its units; then call this "
+        "tool again. " + NOTHING_SENT
     )
 
 
@@ -146,7 +160,7 @@ def judge(checked: str, current: str, mark: Mark | None, pid: int | None, histor
     if mark is None or history is None:
         return Verdict()
     if pid != mark.pid or history.get("epoch") != mark.epoch:
-        return Verdict(refusal=other_session(checked))
+        return Verdict(refusal=other_session(checked, current))
     # Some dropped off unread: what is left is still judged, but nothing is
     # followed on it, and the mark stays, so the name compare decides the rest.
     lost = history.get("lost") is True
