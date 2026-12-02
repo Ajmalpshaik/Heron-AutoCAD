@@ -1691,11 +1691,12 @@ async def autocad_set_variable(
         Field(description="System variable name, e.g. 'DIMSCALE'.", min_length=1),
     ],
     value: Annotated[
-        str,
+        str | int | float,
         Field(
             description=(
-                "New value as text. Numeric variables accept '50' or '0.25'; "
-                "string variables take the text directly."
+                "New value: a number (0, 50, 0.25) or text. Numeric variables "
+                "also accept '50' or '0.25'; string variables take the text "
+                "directly; a point takes 'x,y'."
             )
         ),
     ],
@@ -1704,7 +1705,8 @@ async def autocad_set_variable(
 
     Args:
         name (str): The variable name.
-        value (str): New value; converted to the variable's existing type.
+        value (str | int | float): New value; converted to the variable's
+            existing type. 0 and "0" are the same.
 
     Returns:
         str: JSON: {"name": str, "previous": Any, "value": Any,
@@ -1720,8 +1722,18 @@ async def autocad_set_variable(
         - Use when: a variable is needed that autocad_drawing_setup does not
           cover. It needs the Admin padlock, because it can set anything.
         - Don't use when: autocad_drawing_setup can do it - that needs only
-          Changes, and it works from a fixed list.
+          Changes, and it works from a fixed list. That includes
+          LAYOUTCREATEVIEWPORT (new_layout_viewport), DIMSCALE, LTSCALE,
+          OSMODE, PDMODE, ATTDIA and the units.
     """
+    # A number is taken as it is (2026-12-02: value=0 failed the schema, as
+    # only text was allowed). True / False are 1 / 0, as AutoCAD holds them.
+    if isinstance(value, bool):
+        value = "1" if value else "0"
+    elif isinstance(value, float) and value.is_integer():
+        value = str(int(value)) if abs(value) < 1e15 else repr(value)
+    else:
+        value = str(value)
 
     def work() -> dict[str, Any]:
         doc = get_doc()

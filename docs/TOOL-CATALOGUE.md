@@ -899,7 +899,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Optional: `units`, `scale`, `ltscale_from_scale`, `paper_text_height`, `linear_format`, `linear_precision`, `angle_format`, `angle_precision`, `osnaps`, `point_style`, and 13 more.
+- Optional: `units`, `scale`, `ltscale_from_scale`, `paper_text_height`, `linear_format`, `linear_precision`, `angle_format`, `angle_precision`, `osnaps`, `point_style`, and 14 more.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -911,7 +911,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 - A variable this AutoCAD will not accept is reported in "failed"; the rest of the plan still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D21, D22, D32, G11, AB1, S5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D21, D22, D32, G11, AB1, S5, BL3).
 
 ### `autocad_get_ucs`
 
@@ -6428,7 +6428,7 @@ System variables carry drawing settings no other tool exposes — dimension scal
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, Q4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, Q4, BL3).
 
 ### `autocad_preview`
 
@@ -6668,7 +6668,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **The problem it solves.**
 - A variable is needed that autocad_drawing_setup does not cover. It needs the Admin padlock, because it can set anything.
-- *Not for:* autocad_drawing_setup can do it - that needs only Changes, and it works from a fixed list.
+- *Not for:* autocad_drawing_setup can do it - that needs only Changes, and it works from a fixed list. That includes LAYOUTCREATEVIEWPORT (new_layout_viewport), DIMSCALE, LTSCALE, OSMODE, PDMODE, ATTDIA and the units.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
 
@@ -6680,7 +6680,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **What it needs from you.**
 - Needs `name`: System variable name, e.g. 'DIMSCALE'.
-- Needs `value`: New value as text. Numeric variables accept '50' or '0.25'; string variables take the text directly.
+- Needs `value`: New value: a number (0, 50, 0.25) or text. Numeric variables also accept '50' or '0.25'; string variables take the text directly; a point takes 'x,y'.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -6692,7 +6692,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A point variable (LIMMAX, UCSORG) takes "x,y" or "x,y,z"; the wrong count of numbers is refused before anything is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5, BL3).
 
 ### `autocad_show`
 
