@@ -35,7 +35,7 @@ namespace Heron.AutoCAD.Bridge
             var given = request.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             // The exact name, with any orientation word put after it: the full name
             // "ISO_full_bleed_A1_(841.00_x_594.00_MM)" with create_layout's orientation
-            // was refused on 2026-12-02 although the plotter offers it (D-156).
+            // was refused on 2026-12-02 although the plotter offers it (D-157).
             var bare = string.Join(" ", given.Where(w => !Orientations.Contains(w)));
             foreach (var name in names)
             {

@@ -88,6 +88,8 @@ namespace Heron.AutoCAD.Bridge
             ["close_multiline"] = Risk.Change,
             ["add_cv_spline"] = Risk.Change,
             ["edit_spline_fit_points"] = Risk.Change,
+            // A wipeout made in .NET, not by typing WIPEOUT, which made none (#291, D-156).
+            ["add_wipeout"] = Risk.Change,
             // A model cut and looked at in 2D, surfaces and meshes (D-95).
             ["flat_views"] = Risk.Change,
             ["section_plane"] = Risk.Change,

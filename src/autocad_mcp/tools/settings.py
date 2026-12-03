@@ -107,7 +107,7 @@ DRAWING_VARIABLES: tuple[str, ...] = (
     "TEXTSIZE", "OSMODE", "PDMODE", "PDSIZE", "LWDISPLAY", "CELWEIGHT",
     "ATTDIA", "ATTREQ", "LIMMIN", "LIMMAX", "LIMCHECK", "UCSICON", "ELEVATION",
     "THICKNESS", "FILLMODE", "MIRRTEXT", "ANGBASE", "ANGDIR", "SPLFRAME",
-    # Whether a new sheet gets AutoCAD's own viewport (D-156). Kept in AutoCAD's
+    # Whether a new sheet gets AutoCAD's own viewport (D-157). Kept in AutoCAD's
     # settings, not in the drawing, like OSMODE.
     "LAYOUTCREATEVIEWPORT",
 )

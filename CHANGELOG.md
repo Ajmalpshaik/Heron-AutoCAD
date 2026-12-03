@@ -4,7 +4,7 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
-**Fixes from the live run of 2026-12-02** ([D-156](docs/DECISIONS.md)): about 3,400 prepared steps
+**Fixes from the live run of 2026-12-02** ([D-157](docs/DECISIONS.md)): about 3,400 prepared steps
 played on AutoCAD 2027 (plug-in 1.9.0, server 1.11.0) finished, but only with workarounds. These make
 the workarounds unneeded. **Tested offline only; live rows BL1 to BL8 in
 [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) are NOT RUN.** BL4 and BL5 need the plug-in built from this
@@ -32,6 +32,17 @@ code.
   `height` as built (rows grow for wrapped text), and `grew` when they did.
 - **A clearer refusal after AutoCAD restarts.** The "AutoCAD was started again" refusal names the drawing
   Heron checked and the one in front, and says to call `autocad_status`.
+
+**Wipeout, flat views and section planes (#291, #292, [D-156](docs/DECISIONS.md)):**
+
+- **`autocad_add_wipeout` makes its wipeout again (#291, D-156).** Typing the WIPEOUT command made no
+  wipeout on any try, so Heron's plug-in now makes it directly (new plug-in operation `add_wipeout`).
+  Nothing is typed on the command line. Needs the plug-in from this change: an older one answers
+  "Update Heron so both sides match".
+- **`autocad_flatten_views` and `autocad_section_plane` no longer stop at "InvalidInput" (#292, D-156).**
+  Heron tried to switch off the cut outline of a section plane, which AutoCAD does not allow; it no
+  longer does. If AutoCAD refuses a later step, the answer now names that step.
+- Run live on 2026-12-03, AutoCAD 2027, with a test build: AH14, AH22 and AH23 PASS, and the #291 outline made its wipeout. G5 as a whole and G6 are NOT RUN.
 
 ## 1.9.1 - 2026-12-01 - The same tools as 1.9.0, released again
 

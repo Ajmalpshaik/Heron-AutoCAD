@@ -69,7 +69,7 @@ current UCS; a rectangle comes out square to it, a horizontal dimension measures
 `autocad_create_hatch_pattern` (it tries acad.pat first, then a NAME.pat on the support path).
 Several outlines each closed on their own are sorted by point in polygon: each outline inside no
 other is a hatch of its own, and an outline inside it is its island (left empty). A loop AutoCAD
-refuses leaves no empty hatch behind ([D-156](DECISIONS.md)).
+refuses leaves no empty hatch behind ([D-157](DECISIONS.md)).
 
 Every tool here takes `space` (`model`, the default, or `paper` for the sheet in front) and
 writes into that space whatever tab is on screen.
@@ -86,7 +86,7 @@ reply gives the paper height. An annotative dimension is not given the drawing's
 | `autocad_draw_spline` | A smooth curve through fit points (flexible duct, a curved edge). The ends follow the first and last segments unless tangents are given; `closed` closes it smoothly; `coords="ucs"`. `method="control_points"` with `degree` (1-10, 3 default) draws SPLINE's CV method instead, by the plug-in ([D-97](DECISIONS.md)) |
 | `autocad_edit_spline` | Move, insert or remove a drawn spline's fit points (SPLINEDIT Fit data), in order, numbered from 0 as `autocad_get_entity` lists them; the handle is kept. By the plug-in, which reads the points back and changes nothing unless they match ([D-97](DECISIONS.md)) |
 | `autocad_draw_multiline` | MLINE: a wall or double-line duct in one object. `scale` is the thickness with the STANDARD style; `justification` zero / top / bottom; `style` from the drawing (put back afterwards). `closed` is MLINE's own Close, the last corner mitred, by the plug-in; without it the first point is repeated and `mitred` is false ([D-97](DECISIONS.md)) |
-| `autocad_add_wipeout` | Mask an area, from corners or a closed straight-sided polyline (`erase_boundary`); `frames` sets WIPEOUTFRAME. No Automation call exists: it types WIPEOUT with world, unsnapped points (`_non *x,y`), in the current space ([D-38](DECISIONS.md)) |
+| `autocad_add_wipeout` | Mask an area, from corners or a closed straight-sided polyline (`erase_boundary`); `frames` sets WIPEOUTFRAME. No Automation call exists: Heron's plug-in makes it from world corners, in the current space; typing WIPEOUT made none ([D-156](DECISIONS.md), #291) |
 | `autocad_add_construction_line` | XLINE (endless both ways) or RAY (endless one way, `kind="ray"`) through `base`, towards `through` or at `angle` degrees. COM `AddXline` / `AddRay` ([D-108](DECISIONS.md)) |
 | `autocad_add_region` | REGION: closed outlines (closed polylines, circles, ellipses, splines, or lines and arcs meeting end to end) to regions, in the outlines' own space; gives each one's area, perimeter and centre. Outlines stay unless `erase_outlines`. COM `AddRegion` ([D-108](DECISIONS.md)) |
 | `autocad_add_donut` | DONUT at one or many `centers`: a closed polyline of two half circles, width = (outside - inside) / 2, run midway; `inside_diameter=0` is a filled dot. Says when FILLMODE is 0 ([D-108](DECISIONS.md)) |
@@ -169,7 +169,7 @@ batch when a sheet is in front and puts the sheet back after it; `paper` draws o
 front. The answer names `space` and `layout`. `autocad_make_shape` and `autocad_add_revision_cloud`
 draw through the same engine and take the same `space`. A batch AutoCAD has not started 15 s after
 it was typed is called off (it can then never draw) and sent once more; the answer says so in
-`retried` ([D-156](DECISIONS.md)).
+`retried` ([D-157](DECISIONS.md)).
 
 ## Querying (Read)
 
@@ -316,7 +316,7 @@ One named area, used for a plot, a viewport and a measurement. Detail:
 
 | Tool | Purpose |
 |---|---|
-| `autocad_drawing_setup` | Units, precision, the drawing `scale` (which sets DIMSCALE, the annotation scale and LTSCALE), `paper_text_height`, object snaps, point style, linetype scaling, limits, and whether a new sheet gets AutoCAD's own viewport (`new_layout_viewport`, LAYOUTCREATEVIEWPORT; D-156). `dry_run` shows the plan; writes only from a fixed list ([D-28](DECISIONS.md)) |
+| `autocad_drawing_setup` | Units, precision, the drawing `scale` (which sets DIMSCALE, the annotation scale and LTSCALE), `paper_text_height`, object snaps, point style, linetype scaling, limits, and whether a new sheet gets AutoCAD's own viewport (`new_layout_viewport`, LAYOUTCREATEVIEWPORT; D-157). `dry_run` shows the plan; writes only from a fixed list ([D-28](DECISIONS.md)) |
 | `autocad_create_styles` | Text styles (font, height, width factor, oblique) and dimension styles (scale, text height, arrows, precision, or raw `DIM...` variables; the drawing's own DIM variables are put back). Multileader styles (text style, height, arrow, dogleg, landing gap, attachment; Ajmal's TLD label by default) and table styles (text heights, margins, left / centre / right in the vertical middle) made by the plug-in ([D-104](DECISIONS.md)). Not plot style tables: AutoCAD's .NET API cannot write one ([D-105](DECISIONS.md)) |
 
 ## An import into a shop drawing (Change)
@@ -369,7 +369,7 @@ bend and flange (`join=true` makes one), each checked against the box it should 
 | `autocad_list_annotation_scales` | **Read.** The drawing's scale list, the current one (CANNOSCALE), and which scales each object carries, with its paper height |
 | `autocad_add_centre_marks` | The cross on every circle and arc, by handle or by layer; `extend` makes full centre lines |
 | `autocad_add_multileader` | One note with **as many arrows as it needs**; text or block content; `annotative` |
-| `autocad_add_table` | A schedule as a real AutoCAD table, with title and headings; `text_height` and `text_style` on every row; text in the vertical middle of each cell. The answer gives the table's real `extents`, `width` and `height` (rows grow for wrapped text) and `grew` when it did (D-156) |
+| `autocad_add_table` | A schedule as a real AutoCAD table, with title and headings; `text_height` and `text_style` on every row; text in the vertical middle of each cell. The answer gives the table's real `extents`, `width` and `height` (rows grow for wrapped text) and `grew` when it did (D-157) |
 | `autocad_table_from_excel` | An Excel range as a table: a real **Data Link** made by the plug-in, so it can be updated; filled from the sheet with `"linked": false` and the reason when a link cannot be made. Cells Excel only shows as a date or percent are listed, not written ([D-83](DECISIONS.md)) |
 | `autocad_update_table_links` | Update linked tables from their sheets (DATALINKUPDATE), keeping the table's formatting |
 | `autocad_set_table_cells` | Change cells of a table by address (`B3`) or row / column, counted from 1 at the top-left cell, title and header rows included; old -> new; `grow` adds rows or columns; linked and locked cells are listed and left alone |
@@ -491,7 +491,7 @@ which COM has no call for; the rest is COM. Not proven in AutoCAD yet:
 
 | Tool | Purpose |
 |---|---|
-| `autocad_preview` | Plot the extents, the current view or a window to PNG and return the **picture** to the AI. Use after drawing, before saying it is done. Says the area plotted and the smallest text that reads; `detail=2` or `3` adds close-ups of the same area, for a full sheet whose small text one picture cannot show (D-102). `layout` pictures another tab ('Model' or a sheet), put back afterwards; a window that misses everything in the space plotted gets `window_warning` (D-156). Page setup put back |
+| `autocad_preview` | Plot the extents, the current view or a window to PNG and return the **picture** to the AI. Use after drawing, before saying it is done. Says the area plotted and the smallest text that reads; `detail=2` or `3` adds close-ups of the same area, for a full sheet whose small text one picture cannot show (D-102). `layout` pictures another tab ('Model' or a sheet), put back afterwards; a window that misses everything in the space plotted gets `window_warning` (D-157). Page setup put back |
 | `autocad_check_standards` | Check layers and objects against rules: `layer_name_pattern`, `layers {name: {color, linetype}}`, `forbid_entities_on_layer_0`, `require_bylayer_color`, `require_bylayer_linetype`, `max_findings`. Inline or a JSON file. Or against a `reference` drawing (`.dws`, `.dwt`, `.dwg`, `.dxf`): layers, text styles, dimension styles (name only) and linetypes (name only) missing, different, or not in the standard (`flag_extra`); the answer says what read the reference ([D-92](DECISIONS.md)). Or a `layer_standard` (`office`, `example`, or a `.csv` / `.json` file): each listed layer, or one a pattern row covers, by colour, linetype, lineweight, plot and description; an unlisted layer against its name pattern; its required layers; `office` with none loaded is checked against the example and not decided ([D-120](DECISIONS.md)). `passed` means the rules given were met against the named `source`, never that the drawing complies; `null` when only part of the objects was read ([D-64](DECISIONS.md)). The objects' facts are read by the plug-in in one go, COM for an older one ([D-145](DECISIONS.md)) |
 | `autocad_extract_attributes` | Every block reference with attributes as rows (block, handle, layer, insertion, tags), JSON or CSV - for schedules (read by the plug-in in one go, COM for an older one, [D-138](DECISIONS.md)) |
 

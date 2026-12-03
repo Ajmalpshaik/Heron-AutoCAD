@@ -5,7 +5,7 @@
 
 ---
 
-## D-156 - Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
+## D-157 - Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
 
 **Decided:** 2026-12-02, in one cloud session, from the brief of the local session that played about 3,400
 prepared steps through Heron's gate that day (a 3D house of 640 steps, a 23-sheet architectural set of 2,060,
@@ -79,6 +79,38 @@ offline only; live rows BL1 to BL8 are NOT RUN.** BL4 and BL5 need the plug-in b
    epoch or pid differed in that run is not known from here; BL8 plays the case that gives it.
 
 ---
+## D-156 - A wipeout is made by the plug-in, never typed; a section plane's setting AutoCAD refuses is named
+
+**Decided:** 2026-12-03, after the owner hit #291 and #292 on AutoCAD 2027 and said "we need to fix
+that". **Status:** in force. **Supersedes [D-38](#d-38---a-wipeout-is-typed-because-automation-cannot-make-one)**
+for `autocad_add_wipeout`. **Run live 2026-12-03 on AutoCAD 2027** with a test build of this plug-in: AH14 (a wipeout tile), AH22 and AH23 PASS, and the #291 outline made its wipeout (G5 in part); G5 as a whole and G6 NOT RUN.
+
+- **#291, the wipeout.** Typing `_.WIPEOUT` with `_non *x,y` corners and a closing blank line made no
+  wipeout on any live try (the audit log has one failure on 2026-11-24 and one on 2026-12-03, and no
+  success). Why AutoCAD did not take the typed lines was not found; it no longer matters. The tool now
+  hands the corners to the plug-in's new operation **`add_wipeout`** (Change): `new Wipeout()`,
+  `SetFrom(Point2dCollection, Vector3d.ZAxis)` with the first corner repeated at the end, as WIPEOUT
+  stores its frame, appended to the space the server names. The server still picks the space as
+  before (model on the Model tab or in an active layout viewport, else the layout) and still checks a
+  boundary polyline. Layer and colour are set by the plug-in; WIPEOUTFRAME and `erase_boundary` stay
+  COM calls inside the same undo mark. The outline is checked twice: by the server (`wipeout_corners`)
+  and by the Bridge (`WipeoutCheck.Outline`, tested offline). **There is no typed fallback**: with
+  `--no-bridge`, or a 1.9.x plug-in that does not know `add_wipeout`, the call is refused in plain
+  words ("Update Heron so both sides match"). Nothing is typed, so the typed-text safety check for the
+  wipeout (D-133's list) no longer applies; its tests now check that nothing is typed.
+- **#292, flat views and sections.** The plug-in log of 2026-12-03 shows every `flat_views` call
+  failing in `SectionSettings.SetVisibility` inside `NewSection`, before anything was cut. AutoCAD's
+  own section settings (COM `IAcadSectionTypeSettings`) have no on/off switch for the **intersection
+  boundary** (the cut outline is always drawn), and Heron switched it off for a flat view. `NewSection`
+  no longer sets it; `Generate` already throws the boundary away when nothing is cut. The foreground
+  switch is gone too (a 2D section has no foreground lines). Each remaining setting goes through
+  `Setting(what, needed, ...)`: when the lines it governs are kept (background, hidden lines, a cut's
+  hatch, tangency lines when asked) a refusal stops the job and **names the setting**; when they are
+  thrown away anyway, the refusal is logged and the job goes on. Making the section plane and
+  `GenerateSectionGeometry` are named in the same way. `autocad_section_plane` uses the same
+  `NewSection`, so it had the same fault and has the same fix.
+- **Not claimed:** older AutoCAD versions (2021-2026: AH16 NOT RUN), the UCS / snaps / viewport cases
+  of G5, or G6. A refusal from a later step now names the step and logs the full error.
 
 ## D-155 - Release v1.9.0: plug-in 1.9.0, server 1.11.0; the reads after 1.8.1 are named for plug-in 1.9.0
 

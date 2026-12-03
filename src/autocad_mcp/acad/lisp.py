@@ -259,7 +259,7 @@ _END_UNDO = "(while (= 8 (logand 8 (getvar 'undoctl))) (vla-endundomark *heron-d
 
 
 def go_path(output_path: str) -> str:
-    """The file whose presence lets a batch start (D-156): the output file's path plus ``.go``."""
+    """The file whose presence lets a batch start (D-157): the output file's path plus ``.go``."""
     return output_path + ".go"
 
 
@@ -291,7 +291,7 @@ def build_chunks(
     Every operation writes one line (handle or marker) to the output file,
     which ``parse_output`` reads, exactly as the old single-file script did.
 
-    A try that never starts can be called off (D-156, live 2026-12-02: the
+    A try that never starts can be called off (D-157, live 2026-12-02: the
     first batch after a zoom sat unrun for 60 s). Step 2 runs only while the
     batch's go file (``go_path``) is there, and it sets ``*heron-tok*`` to
     the batch's token; every later piece runs only while ``*heron-tok*`` is

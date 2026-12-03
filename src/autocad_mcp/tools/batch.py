@@ -51,7 +51,7 @@ MAX_OPERATIONS = 5000
 OUTPUT_TIMEOUT = 60.0
 OUTPUT_POLL = 0.02
 # How long a typed batch may take to start (open its output file) before that
-# try is called off and sent once more (D-156). A batch's first piece opens the
+# try is called off and sent once more (D-157). A batch's first piece opens the
 # file at once; on 2026-12-02 one sat unstarted for the whole 60 s.
 FIRST_OUTPUT_WAIT = 15.0
 # After calling a try off: how long a first piece already past its check takes
@@ -959,7 +959,7 @@ async def draw_operations(
 
     token = uuid.uuid4().hex[:12]
     output_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}.txt")
-    # A second try, only if the first never starts (D-156): its own output file and token.
+    # A second try, only if the first never starts (D-157): its own output file and token.
     again_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}_2.txt")
     # Built before anything is sent, so an operation too long to send fails
     # with its index and nothing half-drawn.

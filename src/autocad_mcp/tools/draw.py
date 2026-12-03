@@ -1392,7 +1392,7 @@ async def autocad_add_hatch(
             boundaries.append(obj)
 
         # Several outlines each closed on its own: one hatch per outer outline,
-        # with the outlines inside it as its islands (point-in-polygon, D-156).
+        # with the outlines inside it as its islands (point-in-polygon, D-157).
         # Anything else (lines or arcs that join into one outline, a spline) is
         # one outer loop of them all, as before.
         groups: list[dict[str, Any]] = [{"outer": None, "islands": []}]

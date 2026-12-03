@@ -1314,7 +1314,7 @@ OWN_BY_EYE: dict[str, str] = {
     "F18": "needs a drawing with materials already in it, and a look at the counts",
     "F20": "whether it looks like steel is a judgement, not a measurement",
     "F22": "autocad_render was removed on 2026-11-21 (D-87, #158), so there is nothing to run",
-    # The fixes from the live run of 2026-12-02 (D-156): played by hand first, as they were found.
+    # The fixes from the live run of 2026-12-02 (D-157): played by hand first, as they were found.
     "BL1": "which tab is in front, and back, after each batch is clearest watched on screen",
     "BL2": "the islands and the separate pieces are judged by looking at the fills",
     "BL3": "a sheet made by hand (right-click a layout tab) is a click, not a call",

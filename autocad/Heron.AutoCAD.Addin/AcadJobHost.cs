@@ -156,7 +156,7 @@ namespace Heron.AutoCAD.Addin
                     return QuietAnswer.NotKnown(ex.Message);
                 }
                 // Typed input runs when AutoCAD next reads its input: make sure it goes
-                // round its message loop, rather than wait for a mouse move (D-156).
+                // round its message loop, rather than wait for a mouse move (D-157).
                 IdleQueue.Nudge();
                 return QuietAnswer.Typed;
             }, QuietStartWait, out var answer);

@@ -62,7 +62,7 @@ namespace Heron.AutoCAD.Addin
 
         /// <summary>
         /// Post an empty message to the main thread, so AutoCAD goes round its
-        /// message loop once more. Called after typing input (D-156): on
+        /// message loop once more. Called after typing input (D-157): on
         /// 2026-12-02 a batch typed right after a zoom sat unrun until it was
         /// sent again, the way queued work could wait for the next mouse move.
         /// </summary>
