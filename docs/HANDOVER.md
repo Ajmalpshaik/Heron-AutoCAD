@@ -8,7 +8,17 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-03 (#291 wipeout and #292 flat views fixed in code, D-156)
+## Latest - 2026-12-03 (release v1.9.2 prepared: the wipeout and flat views / section fixes)
+
+The owner asked on 2026-12-03 for this release after PR #293 (entry below) was merged. One PR prepared
+it: **plug-in 1.9.2, server 1.11.1** (both moved: `src/` and the plug-in changed); the CHANGELOG's
+Unreleased became `## 1.9.2`; README, docs/README and INSTALL name v1.9.2; TOOL-CATALOGUE regenerated.
+The owner's AutoCAD 2027 still has the PR #293 test plug-in, on his word. **Tag `v1.9.2` and the GitHub
+release (marked Latest) follow a build-only check. Unsigned (#164).**
+**Next (on this PC, on the owner's word):** install v1.9.2 (plug-in and server together; stop the chats
+that run the server first), restart the server, then AH14 / AH22 / AH23 again from the installed release.
+
+## Earlier - 2026-12-03 (#291 wipeout and #292 flat views fixed in code, D-156)
 
 The owner hit both on AutoCAD 2027 with 1.9.0 and said "we need to fix that". **#291:** the typed
 WIPEOUT never made a wipeout (audit log: failed 2026-11-24 and 2026-12-03, never passed); the plug-in now
