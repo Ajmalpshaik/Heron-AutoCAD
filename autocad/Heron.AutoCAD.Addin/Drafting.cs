@@ -92,6 +92,7 @@ namespace Heron.AutoCAD.Addin
             catch (Autodesk.AutoCAD.Runtime.Exception ex)
             {
                 wipeout.Dispose();
+                HeronLog.Error("Wipeout.SetFrom", ex);
                 throw new RunRefusal("AutoCAD would not take that outline for a wipeout (" + ex.ErrorStatus + ").");
             }
             var space = Space(db, tr, args.Text("space"));

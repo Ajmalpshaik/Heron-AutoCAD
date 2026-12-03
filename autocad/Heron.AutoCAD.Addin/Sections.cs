@@ -359,6 +359,7 @@ namespace Heron.AutoCAD.Addin
             }
             catch (AcException ex)
             {
+                HeronLog.Error("Section plane", ex);
                 throw new RunRefusal("AutoCAD would not make the section plane (" + ex.ErrorStatus + ").");
             }
             if (section.Settings.IsNull)
@@ -373,7 +374,7 @@ namespace Heron.AutoCAD.Addin
             // for what is kept may not, and its refusal names the setting.
             Setting("cut hatch (intersection fill)", cut && hatch, () => settings.SetVisibility(Flat, SectionGeometry.IntersectionFill, cut && hatch));
             Setting("cut hatch (intersection fill)", cut && hatch, () => settings.SetHatchVisibility(Flat, SectionGeometry.IntersectionFill, cut && hatch));
-            Setting("lines seen beyond (background lines)", true, () => settings.SetVisibility(Flat, SectionGeometry.BackgroundGeometry, background));
+            Setting("lines seen beyond (background lines)", background, () => settings.SetVisibility(Flat, SectionGeometry.BackgroundGeometry, background));
             if (background)
                 Setting("hidden lines of the lines seen beyond", true, () => settings.SetHiddenLine(Flat, SectionGeometry.BackgroundGeometry, hiddenLines));
             Setting("curve tangency lines", tangents, () => settings.SetVisibility(Flat, SectionGeometry.CurveTangencyLines, tangents));
@@ -397,6 +398,7 @@ namespace Heron.AutoCAD.Addin
             }
             catch (AcException ex)
             {
+                HeronLog.Error("Section setting '" + what + "'", ex);
                 throw new RunRefusal("AutoCAD would not set the section plane's " + what + " (" + ex.ErrorStatus + ").");
             }
         }
@@ -420,6 +422,7 @@ namespace Heron.AutoCAD.Addin
             catch (AcException ex)
             {
                 // Named, so a refusal says which step failed (#292), not only the status.
+                HeronLog.Error("GenerateSectionGeometry", ex);
                 throw new RunRefusal("AutoCAD could not generate the 2D section of " + source.Handle + " (" + ex.ErrorStatus + ").");
             }
             wasCut = Count(boundary) > 0;
