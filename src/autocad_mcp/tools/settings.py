@@ -107,6 +107,9 @@ DRAWING_VARIABLES: tuple[str, ...] = (
     "TEXTSIZE", "OSMODE", "PDMODE", "PDSIZE", "LWDISPLAY", "CELWEIGHT",
     "ATTDIA", "ATTREQ", "LIMMIN", "LIMMAX", "LIMCHECK", "UCSICON", "ELEVATION",
     "THICKNESS", "FILLMODE", "MIRRTEXT", "ANGBASE", "ANGDIR", "SPLFRAME",
+    # Whether a new sheet gets AutoCAD's own viewport (D-157). Kept in AutoCAD's
+    # settings, not in the drawing, like OSMODE.
+    "LAYOUTCREATEVIEWPORT",
 )
 
 UNIT_CODES = {name: code for code, name in INSUNITS.items()}
@@ -275,6 +278,8 @@ def plan_settings(wanted: dict[str, Any]) -> dict[str, Any]:
         out["UCSICON"] = 1 if wanted["ucs_icon"] else 0
     if wanted.get("attribute_dialog") is not None:
         out["ATTDIA"] = 1 if wanted["attribute_dialog"] else 0
+    if wanted.get("new_layout_viewport") is not None:
+        out["LAYOUTCREATEVIEWPORT"] = 1 if wanted["new_layout_viewport"] else 0
 
     if wanted.get("osnaps") is not None:
         out["OSMODE"] = osnap_bits(list(wanted["osnaps"]))
@@ -477,6 +482,7 @@ async def autocad_drawing_setup(
     mirror_text: Annotated[bool | None, Field(default=None, description="MIRRTEXT: whether mirroring also reverses text. Normally off.")] = None,
     ucs_icon: Annotated[bool | None, Field(default=None, description="Show the UCS icon — worth having on when a UCS is set.")] = None,
     attribute_dialog: Annotated[bool | None, Field(default=None, description="ATTDIA: ask for block attributes in a dialog. Turn off for scripted inserts.")] = None,
+    new_layout_viewport: Annotated[bool | None, Field(default=None, description="LAYOUTCREATEVIEWPORT: a new sheet made by hand (or by LAYOUT in AutoCAD) gets AutoCAD's own viewport. Turn off before making sheets whose viewports you place yourself. AutoCAD keeps it in its own settings, so it stays for later drawings and Undo does not put it back.")] = None,
     dry_run: Annotated[bool, Field(default=False, description="Report what would change and write nothing.")] = False,
 ) -> str:
     """Set the drawing up the way a draftsman does before starting: units, scale, snaps, precision.
@@ -514,6 +520,8 @@ async def autocad_drawing_setup(
         - Use when: "set DIMSCALE and LTSCALE for 1:50" — scale='1:50' does
           both, and needs only the Changes padlock.
         - Use when: dashed lines look solid — scale sets LTSCALE too.
+        - Use when: "new sheets should come without AutoCAD's default viewport"
+          (LAYOUTCREATEVIEWPORT 0) — new_layout_viewport=false, with Changes on.
         - Don't use when: you need a variable outside the drafting list; that
           is autocad_set_variable, which needs the Admin padlock.
 
@@ -536,6 +544,7 @@ async def autocad_drawing_setup(
                 "lineweight_display": lineweight_display, "limits": limits,
                 "metric": metric, "fill": fill, "mirror_text": mirror_text,
                 "ucs_icon": ucs_icon, "attribute_dialog": attribute_dialog,
+                "new_layout_viewport": new_layout_viewport,
             }
         )
     except ValueError as exc:

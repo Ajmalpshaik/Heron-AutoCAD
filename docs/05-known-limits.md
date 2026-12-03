@@ -695,3 +695,23 @@ From [D-106](DECISIONS.md); all NOT RUN live (NEEDS-CHECKING group AO).
   answer is OUTCOME UNKNOWN and what came in is not counted or moved: let it finish and look.
 - **Layers.** With `layer`, everything goes onto that one layer and the PDF layers AutoCAD made are
   left empty (named in `layers_added`, for `autocad_purge`). Without it, PDFIMPORTLAYERS decides.
+
+## 37. The fixes of 2026-12-02 have their own limits
+
+[D-157](DECISIONS.md); live rows BL1 to BL8 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **A model batch with a sheet in front switches tabs.** The Model tab comes in front for the batch and
+  the sheet goes back after it, so the screen flicks. If the batch times out, the Model tab stays in
+  front (the answer says so): a tab moved while the LISP may still run would send the rest elsewhere.
+- **Hatch islands only for outlines closed on their own.** Closed polylines (arcs included), circles and
+  whole ellipses are nested. A boundary of lines or arcs that join, or a spline, goes in as one loop with
+  the rest, as before, and several separate such loops are still refused (cleanly now).
+- **LAYOUTCREATEVIEWPORT is an AutoCAD setting, not the drawing's.** Undo and Discard do not put it back,
+  and it stays for later drawings.
+- **The first-batch fault is not explained.** A batch not started 15 s after it was typed is called off
+  and sent once more; a slow AutoCAD that starts a batch later than 15 s gets it sent again too (the
+  first never draws). Why AutoCAD sat on the input after a zoom is not known (BL5).
+- **The preview's window warning reads EXTMIN/EXTMAX** (PEXTMIN/PEXTMAX on a sheet). Those are only ever
+  too big, so a warning is never wrong, but a window just beside the objects inside stale extents gets
+  none.
+

@@ -41,6 +41,23 @@ public class SheetMathTests
     }
 
     [Fact]
+    public void An_exact_name_with_an_orientation_after_it_is_still_that_name()
+    {
+        // 2026-12-02: create_layout put its orientation after the full name and the sheet was refused.
+        Assert.Equal("ISO_full_bleed_A1_(841.00_x_594.00_MM)", SheetMath.MatchMedia(PdfSizes, "ISO_full_bleed_A1_(841.00_x_594.00_MM) landscape"));
+        Assert.Equal("ISO_full_bleed_A1_(841.00_x_594.00_MM)", SheetMath.MatchMedia(PdfSizes, "ISO_full_bleed_A1_(841.00_x_594.00_MM)"));
+    }
+
+    [Fact]
+    public void A_full_name_this_plotter_lacks_matches_on_its_size_and_way_round()
+    {
+        string[] plain = { "ISO_A1_(594.00_x_841.00_MM)", "ISO_A1_(841.00_x_594.00_MM)" };
+        Assert.Equal("ISO_A1_(841.00_x_594.00_MM)", SheetMath.MatchMedia(plain, "ISO_full_bleed_A1_(841.00_x_594.00_MM)"));
+        Assert.Equal("ISO_A1_(594.00_x_841.00_MM)", SheetMath.MatchMedia(plain, "ISO_full_bleed_A1_(594.00_x_841.00_MM)"));
+        Assert.Null(SheetMath.MatchMedia(plain, "ISO_full_bleed_A0_(1189.00_x_841.00_MM)"));
+    }
+
+    [Fact]
     public void A_size_the_plotter_does_not_have_is_null()
     {
         Assert.Null(SheetMath.MatchMedia(PdfSizes, "A0"));

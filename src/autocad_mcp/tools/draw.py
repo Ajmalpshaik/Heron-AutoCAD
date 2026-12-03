@@ -13,6 +13,7 @@ from typing import Annotated, Any
 
 from pydantic import Field, StrictInt
 
+from ..acad import hatch_loops
 from ..acad.entities import describe, resolve_handle
 from ..acad.tables import apply_properties
 from ..acad.units import rad
@@ -33,6 +34,7 @@ from ._shared import (
     LINETYPE_OPT,
     SPACE_OPT,
     created_payload,
+    discard_new,
     not_flipped,
     point,
     ucs_for,
@@ -1185,6 +1187,83 @@ async def autocad_insert_block(
 
 AC_HATCH_PREDEFINED = 1
 AC_HATCH_CUSTOM = 2
+FULL_TURN = 2.0 * math.pi
+
+
+def _hatch_outline(obj: Any) -> list[tuple[float, float]] | None:
+    """A boundary closed on its own, as a polygon; None for anything else (a line, an arc, a spline)."""
+    try:
+        kind = str(obj.ObjectName)
+        if kind in {"AcDbPolyline", "AcDb2dPolyline"}:
+            if not bool(obj.Closed):
+                return None
+            flat = [float(v) for v in obj.Coordinates]
+            step = 2 if kind == "AcDbPolyline" else 3
+            vertices = [flat[i:i + 2] for i in range(0, len(flat) - step + 1, step)]
+            bulges = [float(obj.GetBulge(i)) for i in range(len(vertices))]
+            return hatch_loops.polygon(vertices, bulges) if len(vertices) >= 3 or any(bulges) else None
+        if kind == "AcDbCircle":
+            return hatch_loops.circle_polygon(list(obj.Center), float(obj.Radius))
+        if kind == "AcDbEllipse":
+            sweep = (float(obj.EndAngle) - float(obj.StartAngle)) % FULL_TURN
+            if sweep > 1e-9 and abs(sweep - FULL_TURN) > 1e-9:
+                return None  # part of an ellipse: not closed on its own
+            return hatch_loops.ellipse_polygon(list(obj.Center), list(obj.MajorAxis), float(obj.RadiusRatio))
+    except BaseException as exc:  # noqa: BLE001 - unreadable: the boundaries go in as one loop, as before
+        raise_if_busy(exc)
+    return None
+
+
+def _new_hatch(target: Any, pattern_name: str, associative: bool) -> Any:
+    """An empty hatch with its pattern: acad.pat first, then the pattern's own .pat file."""
+    # AcPatternType: 0 user-defined, 1 predefined (a name from acad.pat,
+    # SOLID included), 2 custom (its own NAME.pat on the support path,
+    # as autocad_create_hatch_pattern writes). Type 0 with 'ANSI31' is
+    # refused as a bad name, so it is never sent.
+    try:
+        return target.AddHatch(AC_HATCH_PREDEFINED, pattern_name, associative)
+    except BaseException as first:  # noqa: BLE001 - not in acad.pat: try its own file
+        if is_retryable(first) or is_dispatch_failure(first):
+            raise  # busy or disconnected, not a missing pattern
+        try:
+            return target.AddHatch(AC_HATCH_CUSTOM, pattern_name, associative)
+        except BaseException as exc:  # noqa: BLE001
+            raise_if_busy(exc)
+            raise AutocadError(
+                f"There is no hatch pattern called '{pattern_name}' in acad.pat, nor a "
+                f"{pattern_name}.pat on the support path ({com_message(first)}). Check the "
+                "name, or make it with autocad_create_hatch_pattern."
+            ) from first
+
+
+def _handle_of(entity: Any) -> str:
+    try:
+        return str(entity.Handle)
+    except BaseException as exc:  # noqa: BLE001 - only for naming it in the refusal
+        raise_if_busy(exc)
+        return ""
+
+
+def _hatch_refused(exc: BaseException, count: int, groups: list[dict[str, Any]], left: list[str]) -> str:
+    """The refusal of a hatch AutoCAD would not make: why, and that nothing was left behind."""
+    why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
+    text = f"AutoCAD would not make the hatch ({why})."
+    if count > 1 and groups and groups[0]["outer"] is None:
+        text += (
+            " The boundaries were sent as one outline, so they must join end to end. Give "
+            "outlines that are each closed on their own (closed polylines, circles, ellipses) "
+            "and each separate piece gets its own hatch."
+        )
+    elif count > 1:
+        text += " Check each outline is closed and does not cross itself."
+    if left:
+        text += (
+            f" AutoCAD would not erase the empty hatch it had begun ({', '.join(left)}): delete "
+            "it with autocad_delete_entities."
+        )
+    else:
+        text += " The empty hatch it had begun was erased: nothing was kept."
+    return text
 
 
 @mcp.tool(
@@ -1198,8 +1277,10 @@ async def autocad_add_hatch(
         Field(
             description=(
                 "Handles of the CLOSED entities forming the hatch boundary — "
-                "closed polylines, circles or ellipses. Get handles from "
-                "autocad_list_entities or from the tool that drew them."
+                "closed polylines, circles or ellipses. Several separate pieces "
+                "each get their own hatch; an outline inside another is left "
+                "empty as its island. Get handles from autocad_list_entities or "
+                "from the tool that drew them."
             ),
             min_length=1,
         ),
@@ -1247,6 +1328,13 @@ async def autocad_add_hatch(
     autocad_draw_polyline (closed=true), autocad_draw_rectangle or
     autocad_draw_circle, then pass the handle that tool returned.
 
+    Several outlines, each closed on its own, are sorted by what lies inside
+    what (point in polygon, not bounding boxes): each outline inside no other
+    is a hatch of its own, and an outline inside it is left empty as its
+    island. Pieces side by side, touching or overlapping each get their own
+    hatch. Lines or arcs that join end to end into one outline are one loop,
+    as AutoCAD's own HATCH takes them.
+
     Args:
         boundary_handles (list[str]): Handles of closed boundary entities.
         pattern (str): "SOLID" or a predefined pattern name.
@@ -1259,16 +1347,25 @@ async def autocad_add_hatch(
 
     Returns:
         str: JSON: {"created": true, "handle": str, "type": "hatch",
-             "layer": str, "pattern": str, "area": float}
+             "layer": str, "pattern": str, "area": float, "islands": int}.
+             Several pieces add "handles" (one hatch each), "hatches"
+             ([{"handle", "area", "outer", "islands"}]) and a "note"; "area"
+             is then their total.
 
     Error Handling:
         - Names the offending handle when a boundary entity is an open shape,
           which is the usual cause of a failed hatch.
+        - When AutoCAD refuses a loop, the hatch it had begun is erased and the
+          refusal says nothing was kept: no empty hatch is left on layer 0.
 
     Examples:
         - Use when: "hatch that slab as concrete" -> pattern="AR-CONC" round
           the slab's boundary.
         - Use when: you want a solid fill - pattern="SOLID".
+        - Use when: "fill these four wall pieces" - pass all their outlines;
+          each piece gets its own hatch in one call.
+        - Use when: "hatch the slab but not the shaft openings" - the slab
+          outline and the openings' outlines together; the openings stay empty.
     """
     aci = to_aci(color)
     pattern_name = pattern.strip().upper()
@@ -1294,36 +1391,71 @@ async def autocad_add_hatch(
                 )
             boundaries.append(obj)
 
+        # Several outlines each closed on its own: one hatch per outer outline,
+        # with the outlines inside it as its islands (point-in-polygon, D-157).
+        # Anything else (lines or arcs that join into one outline, a spline) is
+        # one outer loop of them all, as before.
+        groups: list[dict[str, Any]] = [{"outer": None, "islands": []}]
+        if len(boundaries) > 1:
+            outlines = [_hatch_outline(obj) for obj in boundaries]
+            if all(outline is not None for outline in outlines):
+                groups = hatch_loops.nest(outlines)  # type: ignore[arg-type]
+
+        made: list[Any] = []
+        notes: dict[str, Any] = {}
         with undo_mark(doc):
-            # AcPatternType: 0 user-defined, 1 predefined (a name from acad.pat,
-            # SOLID included), 2 custom (its own NAME.pat on the support path,
-            # as autocad_create_hatch_pattern writes). Type 0 with 'ANSI31' is
-            # refused as a bad name, so it is never sent.
             target = get_space(doc, space)
             try:
-                entity = target.AddHatch(AC_HATCH_PREDEFINED, pattern_name, associative)
-            except BaseException as first:  # noqa: BLE001 - not in acad.pat: try its own file
-                if is_retryable(first) or is_dispatch_failure(first):
-                    raise  # busy or disconnected, not a missing pattern
-                try:
-                    entity = target.AddHatch(AC_HATCH_CUSTOM, pattern_name, associative)
-                except BaseException as exc:  # noqa: BLE001
-                    raise_if_busy(exc)
-                    raise AutocadError(
-                        f"There is no hatch pattern called '{pattern_name}' in acad.pat, nor a "
-                        f"{pattern_name}.pat on the support path ({com_message(first)}). Check the "
-                        "name, or make it with autocad_create_hatch_pattern."
-                    ) from first
-            entity.AppendOuterLoop(object_array(boundaries))
-            if pattern_name != "SOLID":
-                entity.PatternScale = float(scale)
-                entity.PatternAngle = rad(angle)
-            notes = apply_properties(doc, entity, layer, aci, None)
-            entity.Evaluate()
+                for group in groups:
+                    entity = _new_hatch(target, pattern_name, associative)
+                    made.append(entity)
+                    if group["outer"] is None:
+                        entity.AppendOuterLoop(object_array(boundaries))
+                    else:
+                        entity.AppendOuterLoop(object_array([boundaries[group["outer"]]]))
+                        for island in group["islands"]:
+                            entity.AppendInnerLoop(object_array([boundaries[island]]))
+                    if pattern_name != "SOLID":
+                        entity.PatternScale = float(scale)
+                        entity.PatternAngle = rad(angle)
+                    noted = apply_properties(doc, entity, layer, aci, None)
+                    notes = notes or noted
+                    entity.Evaluate()
+            except BaseException as exc:  # noqa: BLE001 - never leave an empty hatch behind
+                if is_retryable(exc) or is_dispatch_failure(exc):
+                    raise  # busy or disconnected: the gate says what may be there
+                left = [h for h in (_handle_of(e) for e in made if not discard_new(e)) if h]
+                if isinstance(exc, AutocadError) and not made:
+                    raise
+                raise AutocadError(_hatch_refused(exc, len(boundaries), groups, left)) from exc
 
-        info = describe(entity)
-        return created_payload(
-            entity, notes, pattern=info.get("pattern"), area=info.get("area")
+        if len(made) == 1:
+            info = describe(made[0])
+            return created_payload(
+                made[0], notes, pattern=info.get("pattern"), area=info.get("area"),
+                islands=len(groups[0]["islands"]) or None,
+            )
+        hatches = []
+        for entity, group in zip(made, groups, strict=True):
+            info = describe(entity)
+            hatches.append({
+                "handle": str(entity.Handle),
+                "area": info.get("area"),
+                "outer": str(boundary_handles[group["outer"]]),
+                "islands": [str(boundary_handles[i]) for i in group["islands"]],
+            })
+        areas = [h["area"] for h in hatches if isinstance(h["area"], (int, float))]
+        payload = created_payload(
+            made[0], notes, pattern=describe(made[0]).get("pattern"),
+            area=round(sum(areas), 6) if len(areas) == len(hatches) else None,
         )
+        payload["handles"] = [h["handle"] for h in hatches]
+        payload["hatches"] = hatches
+        payload["note"] = (
+            f"The {len(boundaries)} outlines are {len(hatches)} separate pieces, so they were "
+            f"hatched as {len(hatches)} hatches, each with the outlines inside it left empty as "
+            "its islands."
+        )
+        return payload
 
     return dumps(await run(work))

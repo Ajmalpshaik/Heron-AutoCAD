@@ -5,6 +5,80 @@
 
 ---
 
+## D-157 - Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
+
+**Decided:** 2026-12-02, in one cloud session, from the brief of the local session that played about 3,400
+prepared steps through Heron's gate that day (a 3D house of 640 steps, a 23-sheet architectural set of 2,060,
+a 13-sheet electrical SLD set of 372) on AutoCAD 2027, plug-in 1.9.0, server 1.11.0. Everything finished,
+but only with workarounds in the step files. **Status:** in force. One PR, one commit per fix. **Tested
+offline only; live rows BL1 to BL8 are NOT RUN.** BL4 and BL5 need the plug-in built from this change.
+
+1. **A batch says where it draws.** `entmake` writes into the space in front, so after
+   `autocad_create_layout(activate=true)` every later `autocad_batch_draw` landed on that sheet at model
+   coordinates, invisible in its viewports. `draw_operations` (behind `autocad_batch_draw`,
+   `autocad_make_shape`, `autocad_add_revision_cloud`, `autocad_add_centre_marks`) takes `space`: `model`
+   by default, or `paper` for the sheet in front. With a sheet in front, a model batch sets TILEMODE 1,
+   draws, and sets CTAB back to the sheet once the output says DONE (never while the LISP still waits:
+   the rest would go to the other space); with a viewport active it draws as it is (model space through
+   the viewport). A paper batch with a viewport active sets CVPORT 1 and puts the viewport back; with
+   the Model tab in front it is refused before anything is sent. The answer names `space` and `layout`.
+   The COM tools that take `space` (`autocad_draw_*`, `autocad_add_text` / `_mtext` / `_table` /
+   `_hatch`, `autocad_add_dimension`, `autocad_insert_block`) already wrote to the named space whatever
+   tab was in front; `autocad_add_solid` always writes model space. `autocad_add_centre_marks` keeps
+   model space (where it finds its circles) and takes no `space`. **Not chosen:** DXF group 67/410 in
+   each entity (whether `entmake` honours them from another space is not proven here), refusing a model
+   batch with a sheet in front (the default must just work).
+2. **One hatch per separate piece.** `autocad_add_hatch` put every boundary into one outer loop; several
+   separate closed pieces were refused "Invalid input", answered OUTCOME UNKNOWN, and left an empty hatch
+   on layer 0. Outlines each closed on their own (closed polylines with their arcs, circles, whole
+   ellipses) are now nested by point in polygon (`acad/hatch_loops.py`), never by bounding boxes (a
+   U-shaped ring's box holds a piece that is not inside it): depth 0 is a hatch of its own, depth 1 its
+   island, depth 2 a hatch again (AutoCAD's Normal island style). Anything else (lines or arcs that join
+   into one outline, a spline) is one loop as before. A refused loop erases the hatches begun in the call
+   (`discard_new`, #191) and the refusal says nothing was kept; the plug-in counts an object made and
+   erased in one job as never made, so the plain line is REFUSED, not OUTCOME UNKNOWN.
+3. **LAYOUTCREATEVIEWPORT with Changes; numbers for set_variable.** The brief asked to allow it in
+   `autocad_set_variable`. That tool stays **Admin**: `core/risk.py` holds that a tool's level is a property
+   of the tool and never moves with what a caller writes. The harmless setting goes on
+   `autocad_drawing_setup`'s fixed list instead (`new_layout_viewport`, D-28), which needs only Changes.
+   AutoCAD keeps it in its own settings, not in the drawing, so Undo or Discard does not put it back (as
+   OSMODE). `autocad_set_variable`'s `value` takes a number as well as text (0 failed the schema).
+4. **The full media name.** Both matchers (`document._match_media` and the plug-in's
+   `SheetMath.MatchMedia`) put the orientation after the paper name before looking for the exact name, so
+   `ISO_full_bleed_A1_(841.00_x_594.00_MM)` with create_layout's orientation never matched. The exact name
+   is now looked for without the orientation word; a full name a plotter does not offer word for word
+   matches on its size words (the variant words left out), the way round its own dimensions say.
+5. **A first batch that never starts.** The first batch on a fresh drawing right after `autocad_zoom` (or a
+   CTAB set by `run_lisp`) timed out at 60 s with nothing drawn, twice; replayed, it ran at once.
+   *What is known:* the plug-in types the batch with `SendStringToExecute` and answers "typed" when it is
+   queued, not when it runs; the batch's first piece opens its output file before anything is drawn.
+   *Not known:* why AutoCAD did not pick the input up then; it cannot be found without AutoCAD and is not
+   guessed. *Defensive fix:* every piece is guarded. The first runs only while the batch's go file
+   (`<output>.go`) exists and sets `*heron-tok*`; every drawing piece and the end run only under that token
+   (the pieces that only fill `*heron-p*` draw nothing and are not guarded: the check would not fit beside
+   a long text's piece, and typed input runs in order, so a called-off try's pieces never land between a
+   retry's). No output file 15 s after typing: the go file is deleted (the try is called off and can
+   never draw), and after 0.5 s for a piece already past its check, the batch is sent once more with its
+   own token; `retried` says so. Never started twice: refused as nothing drawn, and a sheet moved for the
+   batch is put back. The plug-in now also posts an empty message to the main thread after typing
+   (`IdleQueue.Nudge`), as queued work already does so as not to wait for a mouse move. BL5 records which
+   part cured it.
+6. **Preview of a named tab.** `autocad_preview` plotted the tab in front only; a window in model
+   coordinates with a sheet in front plotted paper space there, blank, with no word. `layout` takes
+   'Model' or a sheet: another tab is put in front by CTAB for the picture and the first put back (the
+   plug-in already leaves a tab switch's viewport events out of its count, D-125, so it stays a read). A
+   window that misses the plotted space's EXTMIN/EXTMAX (a sheet: PEXTMIN/PEXTMAX; these are only ever
+   too big, #269) gets `window_warning`. **Not chosen:** `Plot.SetLayoutsToPlot` without a switch (the
+   extents and the measured box read the tab in front).
+7. **A table's real size.** AutoCAD grows rows past `row_height` for wrapped text and the cell margins,
+   so items stacked at position minus rows x row_height overlapped. `autocad_add_table` rebuilds the table
+   (RecomputeTableBlock) and answers its bounding box as built (`extents`), `width`, `height`,
+   `planned_height` and `grew`.
+8. **The other-session refusal.** Kept, but its sentence now names the drawing checked and the one in
+   front (or says it is the same name in the new session) and says: call autocad_status now. Why the
+   epoch or pid differed in that run is not known from here; BL8 plays the case that gives it.
+
+---
 ## D-156 - A wipeout is made by the plug-in, never typed; a section plane's setting AutoCAD refuses is named
 
 **Decided:** 2026-12-03, after the owner hit #291 and #292 on AutoCAD 2027 and said "we need to fix

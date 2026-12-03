@@ -26,6 +26,7 @@ from ..acad.lisp import (
     CHUNK_LIMIT,
     build_chunks,
     dotted,
+    go_path,
     lisp_number,
     lisp_point,
     lisp_string,
@@ -35,12 +36,12 @@ from ..acad.lisp import (
 from ..acad.tables import ensure_layer
 from ..acad.units import rad
 from ..core.connection import get_doc, mark_writing, require_idle, run
-from ..core.errors import AutocadError
+from ..core.errors import AutocadError, is_busy, raise_if_busy
 from ..core.gate import quiet_limit, quiet_sender
 from ..core.quiet import QUIET_FIELD
 from ..core.quiet import quiet as quieted
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta
-from ._shared import COORDS_OPT, ucs_for
+from ._shared import COORDS_OPT, SPACE_OPT, ucs_for
 
 MAX_OPERATIONS = 5000
 
@@ -49,6 +50,111 @@ MAX_OPERATIONS = 5000
 # does not.
 OUTPUT_TIMEOUT = 60.0
 OUTPUT_POLL = 0.02
+# How long a typed batch may take to start (open its output file) before that
+# try is called off and sent once more (D-157). A batch's first piece opens the
+# file at once; on 2026-12-02 one sat unstarted for the whole 60 s.
+FIRST_OUTPUT_WAIT = 15.0
+# After calling a try off: how long a first piece already past its check takes
+# to open its output file.
+CALL_OFF_SETTLE = 0.5
+
+
+def _variable(doc: Any, name: str, default: Any) -> Any:
+    """One system variable, or ``default`` when it will not read (a busy AutoCAD goes up)."""
+    try:
+        value = doc.GetVariable(name)
+    except BaseException as exc:  # noqa: BLE001 - the default says "not known"
+        raise_if_busy(exc)
+        return default
+    return default if value is None else value
+
+
+def _space_in_front(doc: Any) -> dict[str, Any]:
+    """Where ``entmake`` writes now: the tab on screen, and whether a viewport on it is active."""
+    tilemode = int(_variable(doc, "TILEMODE", 1) or 0)
+    tab = str(_variable(doc, "CTAB", "") or "").strip()
+    cvport = int(_variable(doc, "CVPORT", 2) or 0)
+    if tilemode == 1:
+        return {"space": "model", "layout": "Model", "tab": tab or "Model", "cvport": cvport}
+    # A sheet tab. With one of its viewports active (CVPORT above 1, MSPACE) new
+    # objects go into model space through it; on the sheet itself, into the sheet.
+    space = "model" if cvport > 1 else "paper"
+    return {"space": space, "layout": "Model" if space == "model" else tab, "tab": tab, "cvport": cvport}
+
+
+def bring_space_forward(doc: Any, space: str) -> tuple[dict[str, Any], Any]:
+    """Make the space ``entmake`` writes into the one asked for, before anything is drawn.
+
+    ``entmake`` (and so the whole batch) writes into whatever space is in front.
+    On 2026-12-02, after ``autocad_create_layout(activate=true)``, every later
+    batch landed on that sheet at model coordinates, far off the paper and
+    invisible in its viewports. So the batch now says where it draws:
+
+    - ``model`` with a sheet in front: the Model tab is put in front for the
+      batch (TILEMODE 1) and the sheet put back afterwards (CTAB). With a
+      viewport active on the sheet nothing moves: it draws into model space.
+    - ``paper`` with a viewport active on the sheet: the sheet itself is made
+      current (CVPORT 1) and the viewport made active again afterwards. With the
+      Model tab in front it is refused: there is no sheet to draw on.
+
+    Returns where it will draw (``space``, ``layout``) and a function that puts
+    the tab back, or None when nothing was moved. Nothing is drawn here.
+    """
+    want = "paper" if str(space).strip().lower() == "paper" else "model"
+    now = _space_in_front(doc)
+    if now["space"] == want:
+        return {"space": want, "layout": now["layout"]}, None
+    if want == "model":
+        sheet = now["tab"]
+        doc.SetVariable("TILEMODE", 1)
+        if int(_variable(doc, "TILEMODE", 0) or 0) != 1:
+            raise AutocadError(
+                f"The sheet '{sheet}' is in front and AutoCAD would not put the Model tab "
+                "in front, so nothing was drawn (it would have landed on the sheet). Click "
+                "the Model tab, then call again."
+            )
+
+        def back_to_sheet() -> None:
+            doc.SetVariable("CTAB", sheet)
+
+        return {
+            "space": "model",
+            "layout": "Model",
+            "note": (
+                f"The sheet '{sheet}' was in front; the Model tab was put in front for "
+                f"this batch and '{sheet}' put back after it."
+            ),
+            "not_put_back": (
+                f"The sheet '{sheet}' was in front; the Model tab was put in front for this "
+                "batch, and AutoCAD would not put the sheet back: the Model tab is still in front."
+            ),
+            "sheet_in_front": sheet,
+        }, back_to_sheet
+    # want paper
+    if now["tab"].lower() in ("", "model"):
+        raise AutocadError(
+            "space='paper' draws on the sheet in front, but the Model tab is in front, so "
+            "nothing was drawn. Put the sheet's tab in front first (click it in AutoCAD, "
+            "or make it with autocad_create_layout activate=true), or use space='model'."
+        )
+    viewport = now["cvport"]
+    doc.SetVariable("CVPORT", 1)
+
+    def back_into_viewport() -> None:
+        doc.SetVariable("CVPORT", viewport)
+
+    return {
+        "space": "paper",
+        "layout": now["tab"],
+        "note": (
+            f"A viewport on '{now['tab']}' was active; the sheet itself was made current "
+            "for this batch and the viewport made active again after it."
+        ),
+        "not_put_back": (
+            f"A viewport on '{now['tab']}' was active; the sheet itself was made current for "
+            "this batch, and AutoCAD would not make the viewport active again."
+        ),
+    }, back_into_viewport
 
 
 def _require(op: dict[str, Any], key: str, index: int) -> Any:
@@ -701,6 +807,7 @@ async def autocad_batch_draw(
         ),
     ] = True,
     coords: Annotated[str, COORDS_OPT] = "world",
+    space: Annotated[str, SPACE_OPT] = "model",
     quiet: Annotated[bool, QUIET_FIELD] = False,
 ) -> str:
     """Create many entities at once, far faster than one call per entity.
@@ -729,6 +836,11 @@ async def autocad_batch_draw(
         coords (str): "world" (default) or "ucs" to read every point and angle
             in the drawing's current UCS. A rectangle given in a turned UCS
             comes out turned, as a drafter would expect.
+        space (str): "model" (default) draws into model space whatever tab is
+            in front: with a sheet in front, the Model tab is put in front for
+            the batch and the sheet put back. "paper" draws on the sheet in
+            front (refused with the Model tab in front). The answer names the
+            space and layout the objects landed in.
         quiet (bool): counts and handles only (#44): the UCS it converted
             from is named, not described. The answer is short already.
 
@@ -740,6 +852,8 @@ async def autocad_batch_draw(
           "handles": [str],        # in order; empty if return_handles=false
           "completed": bool,       # false if the script died partway
           "layers_created": [str],
+          "space": "model" | "paper",  # where the objects landed
+          "layout": str,           # "Model", or the sheet's name
           "elapsed_seconds": float,
           "entities_per_second": float
         }
@@ -750,6 +864,8 @@ async def autocad_batch_draw(
         - Use when: placing a room's worth of walls, doors and labels together.
         - Use when: a symbol needs a solid head or a filled half - a hatch
           operation with the outline's points beside its polyline.
+        - Use when: a border, a key plan or a stamp goes on the sheet itself -
+          space="paper" with that sheet's tab in front.
         - Don't use when: creating one or two entities, or when you need the
           richer validation and per-entity feedback of autocad_draw_* tools.
 
@@ -759,7 +875,7 @@ async def autocad_batch_draw(
         - If AutoCAD rejects individual operations (locked layer, degenerate
           geometry), "failed" counts them and "created" reflects what did land.
     """
-    result = await draw_operations(operations, return_handles, coords)
+    result = await draw_operations(operations, return_handles, coords, space=space)
     if quiet:
         result = quieted(result)
         ucs = result.get("converted_from_ucs")
@@ -792,13 +908,17 @@ async def draw_operations(
     operations: Sequence[dict[str, Any]],
     return_handles: bool = True,
     coords: str = "world",
+    space: str = "model",
 ) -> dict[str, Any]:
-    """Validate, build and send a run of operations. The engine behind two tools.
+    """Validate, build and send a run of operations. The engine behind several tools.
 
     ``autocad_batch_draw`` takes the operations from the caller;
     ``autocad_make_shape`` generates them from a shape's settings. Both end up
     here, so there is one place that validates a batch, one that converts a UCS
     and one that talks to AutoCAD.
+
+    ``space`` is where the objects land, whatever tab is in front
+    (``bring_space_forward``): model space unless "paper" is asked for.
     """
     # coords='ucs': read the UCS before validating, so the whole batch is still
     # checked and built before anything is sent. One extra read, and only on
@@ -839,13 +959,33 @@ async def draw_operations(
 
     token = uuid.uuid4().hex[:12]
     output_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}.txt")
+    # A second try, only if the first never starts (D-157): its own output file and token.
+    again_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}_2.txt")
     # Built before anything is sent, so an operation too long to send fails
     # with its index and nothing half-drawn.
     chunks = build_chunks(entities, return_handles, output_path)
 
+    def send(doc: Any, path: str, pieces: list[str]) -> None:
+        # The go file first: the batch's first piece starts only while it is
+        # there, so deleting it calls a try off (acad/lisp.py build_chunks).
+        with open(go_path(path), "w", encoding="utf-8"):
+            pass
+        # Short expressions, never a loaded file: a .lsp loaded from %TEMP%
+        # makes AutoCAD's SECURELOAD ask about an unsigned executable. The
+        # Heron plug-in types them with echo off, in pieces as long as it says
+        # it takes (fewer Command: prompts, #45); without it (or an older
+        # plug-in) they go over COM in the short pieces and show in the history.
+        if not _sent_quietly(entities, return_handles, path, pieces):
+            for chunk in pieces:
+                doc.SendCommand(chunk + "\n")
+
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
+        # entmake writes into the space in front: make it the one asked for
+        # first. Moving a tab changes nothing in the drawing, so this may be
+        # asked again on a busy AutoCAD.
+        where, put_back = bring_space_forward(doc, space)
         # From here the drawing changes (layers, then the LISP batch): a busy
         # signal must not re-run it, and the gate must know it wrote.
         mark_writing()
@@ -853,41 +993,87 @@ async def draw_operations(
         # entmake will not create a layer, so any that are missing are made
         # over COM first. This is a handful of calls, not one per entity.
         created_layers = []
-        for layer_name in sorted(layers_needed):
-            _, was_created = ensure_layer(doc, layer_name)
-            if was_created:
-                created_layers.append(layer_name)
+        try:
+            for layer_name in sorted(layers_needed):
+                _, was_created = ensure_layer(doc, layer_name)
+                if was_created:
+                    created_layers.append(layer_name)
+        except BaseException as exc:  # noqa: BLE001 - nothing typed yet: the tab goes back, then the error
+            if put_back is not None:
+                try:
+                    put_back()
+                except BaseException as inner:  # noqa: BLE001 - the layer's own error says more
+                    raise_if_busy(inner)
+            raise exc
 
         started = time.monotonic()
-        # Short expressions, never a loaded file: a .lsp loaded from %TEMP%
-        # makes AutoCAD's SECURELOAD ask about an unsigned executable. The
-        # Heron plug-in types them with echo off, in pieces as long as it says
-        # it takes (fewer Command: prompts, #45); without it (or an older
-        # plug-in) they go over COM in the short pieces and show in the history.
-        if not _sent_quietly(entities, return_handles, output_path, chunks):
-            for chunk in chunks:
-                doc.SendCommand(chunk + "\n")
+        path = output_path
+        send(doc, path, chunks)
+        retried = None
+        # Live, 2026-12-02: the first batch on a fresh drawing after a zoom (or a
+        # CTAB set by LISP) was typed but never run, and timed out with nothing
+        # drawn; the same batch again ran at once. A try that has not even
+        # opened its output file has drawn nothing: it is called off (it can
+        # then never draw) and sent once more.
+        if not _appeared(path, FIRST_OUTPUT_WAIT) and _called_off(path):
+            retried = (
+                f"AutoCAD had not started the batch {FIRST_OUTPUT_WAIT:.0f} s after it was "
+                "typed, and nothing of it was drawn. That try was called off, so it can never "
+                "draw later, and the batch was sent once more."
+            )
+            path = again_path
+            send(doc, path, build_chunks(entities, return_handles, path))
 
-        text = ""
-        while time.monotonic() - started < OUTPUT_TIMEOUT:
-            if os.path.isfile(output_path):
-                with open(output_path, encoding="utf-8", errors="replace") as handle:
-                    text = handle.read()
-                if "DONE" in text or "ERROR " in text:
-                    break
-            time.sleep(OUTPUT_POLL)
-        elapsed = time.monotonic() - started
-
+        text, _ = _read_until_done(path, OUTPUT_TIMEOUT)
+        if not os.path.isfile(path) and _called_off(path):
+            # Never started, and now it never will: nothing was drawn, so the
+            # sheet in front can be put back as it was.
+            back = ""
+            if put_back is not None:
+                try:
+                    put_back()
+                except BaseException as exc:  # noqa: BLE001 - the refusal below is the answer
+                    raise_if_busy(exc)
+                    back = " The Model tab is still in front; click the sheet's tab to go back."
+            raise AutocadError(
+                f"AutoCAD never started the batch ({'sent twice, ' if retried else ''}"
+                f"waited {OUTPUT_TIMEOUT:.0f} s): nothing was drawn, and it was called off, so "
+                "it can never draw later. Check AutoCAD's command line (F2) for a prompt or a "
+                "box waiting there, press Esc, then call again." + back
+            )
         if not text:
+            left = (
+                f" The Model tab was put in front for it and left there (the sheet was "
+                f"'{where['sheet_in_front']}')."
+                if where.get("sheet_in_front")
+                else ""
+            )
             raise AutocadError(
                 "The batch produced no output within "
                 f"{OUTPUT_TIMEOUT:.0f}s. Check AutoCAD's command line (F2) for a "
                 "prompt or an error waiting there, press Esc, and read the drawing "
-                "back before retrying: part of the batch may already be drawn."
+                "back before retrying: part of the batch may already be drawn." + left
             )
+        elapsed = time.monotonic() - started
 
         result = parse_output(text, expected=len(entities))
+        result["space"] = where["space"]
+        result["layout"] = where["layout"]
+        if put_back is not None:
+            # Only once the batch has finished: a tab moved while the LISP still
+            # waits would send the rest of it to the other space.
+            try:
+                put_back()
+                result["space_note"] = where["note"]
+            except BaseException as exc:  # noqa: BLE001 - drawn already: say so, never fail the batch
+                # Busy or not, the batch is drawn and must be reported as drawn;
+                # only the tab stayed where the batch needed it.
+                result["space_note"] = where["not_put_back"] + (
+                    " (AutoCAD was busy.)" if is_busy(exc) else ""
+                )
         result["layers_created"] = created_layers
+        if retried:
+            result["retried"] = retried
         if ucs is not None:
             result["converted_from_ucs"] = ucs.describe()
         result["elapsed_seconds"] = round(elapsed, 3)
@@ -898,7 +1084,48 @@ async def draw_operations(
     try:
         return await run(work)
     finally:
-        try:
-            os.remove(output_path)
-        except OSError:
-            pass
+        for leftover in (output_path, go_path(output_path), again_path, go_path(again_path)):
+            try:
+                os.remove(leftover)
+            except OSError:
+                pass
+
+
+def _appeared(path: str, wait: float) -> bool:
+    """Whether the batch's output file is there within ``wait`` seconds: its first piece ran."""
+    until = time.monotonic() + wait
+    while True:
+        if os.path.isfile(path):
+            return True
+        if time.monotonic() >= until:
+            return False
+        time.sleep(OUTPUT_POLL)
+
+
+def _called_off(path: str) -> bool:
+    """Call off a try that has not started; True when it is called off before it started.
+
+    Deleting the go file stops its first piece from starting (acad/lisp.py). A
+    piece already past that check opens the output file at once, so the file is
+    looked for again after a moment: there, the try did start, and is not off.
+    """
+    try:
+        os.remove(go_path(path))
+    except OSError:
+        pass
+    time.sleep(CALL_OFF_SETTLE)
+    return not os.path.isfile(path)
+
+
+def _read_until_done(path: str, wait: float) -> tuple[str, bool]:
+    """The output file's text once it says DONE or ERROR, or what it holds after ``wait`` seconds."""
+    text = ""
+    until = time.monotonic() + wait
+    while time.monotonic() < until:
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                text = handle.read()
+            if "DONE" in text or "ERROR " in text:
+                return text, True
+        time.sleep(OUTPUT_POLL)
+    return text, False

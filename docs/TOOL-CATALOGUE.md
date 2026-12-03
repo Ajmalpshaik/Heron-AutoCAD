@@ -4,7 +4,7 @@
 
 Every one of Heron's **200** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **153** NOT RUN, **0** FAIL, **24** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **154** NOT RUN, **0** FAIL, **23** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -95,7 +95,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [`autocad_copy_from_drawing`](#autocad_copy_from_drawing) | Blocks, attributes and references | Changes | NOT RUN |
 | [`autocad_count_blocks`](#autocad_count_blocks) | Blocks, attributes and references | none: reads the drawing | PARTLY |
 | [`autocad_count_text`](#autocad_count_text) | Text, labels and tables | none: reads the drawing | NOT RUN |
-| [`autocad_create_drawing`](#autocad_create_drawing) | Files and drawings | none: changes only what is on screen | NO ROW |
+| [`autocad_create_drawing`](#autocad_create_drawing) | Files and drawings | none: changes only what is on screen | NOT RUN |
 | [`autocad_create_hatch_pattern`](#autocad_create_hatch_pattern) | Drawing and coordinates | Changes + Publish | NOT RUN |
 | [`autocad_create_layer`](#autocad_create_layer) | Layers and linetypes | Changes | NOT RUN |
 | [`autocad_create_layout`](#autocad_create_layout) | Sheets and printing | Changes | NOT RUN |
@@ -318,11 +318,13 @@ Each is a closed polyline of two half circles with one width: the line runs midw
 ### `autocad_add_hatch`
 
 **What it does.** Fill a closed boundary with a solid fill or a hatch pattern.
-The boundary must already exist and be closed — draw it first with autocad_draw_polyline (closed=true), autocad_draw_rectangle or autocad_draw_circle, then pass the handle that tool returned.
+The boundary must already exist and be closed — draw it first with autocad_draw_polyline (closed=true), autocad_draw_rectangle or autocad_draw_circle, then pass the handle that tool returned. Several outlines, each closed on its own, are sorted by what lies inside what (point in polygon, not bounding boxes): each outline inside no other is a hatch of its own, and an outline inside it is left empty as its island. Pieces side by side, touching or overlapping each get their own hatch.
 
 **The problem it solves.**
 - "hatch that slab as concrete" -> pattern="AR-CONC" round the slab's boundary.
 - You want a solid fill - pattern="SOLID".
+- "fill these four wall pieces" - pass all their outlines; each piece gets its own hatch in one call.
+- "hatch the slab but not the shaft openings" - the slab outline and the openings' outlines together; the openings stay empty.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -333,19 +335,20 @@ The boundary must already exist and be closed — draw it first with autocad_dra
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `boundary_handles`: Handles of the CLOSED entities forming the hatch boundary — closed polylines, circles or ellipses.
+- Needs `boundary_handles`: Handles of the CLOSED entities forming the hatch boundary — closed polylines, circles or ellipses. Several separate pieces each get their own hatch;
 - Optional: `pattern`, `scale`, `angle`, `associative`, `layer`, `color`, `space`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "hatch", "layer": str, "pattern": str, "area": float}`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "hatch", "layer": str, "pattern": str, "area": float, "islands": int}. Several pieces add "handles" (one hatch each), "hatches" ([{"handle", "area", "outer", "islands"}]) and a "note";`
 
 **Limits and versions.**
 - Names the offending handle when a boundary entity is an open shape, which is the usual cause of a failed hatch.
+- When AutoCAD refuses a loop, the hatch it had begun is erased and the refusal says nothing was kept: no empty hatch is left on layer 0.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G10, S4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G10, S4, BL2).
 
 ### `autocad_add_region`
 
@@ -398,19 +401,19 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Optional: `points`, `corner1`, `corner2`, `handle`, `handles`, `arc_length`, `margin`, `closed`, `layer`, `color`, and 1 more.
+- Optional: `points`, `corner1`, `corner2`, `handle`, `handles`, `arc_length`, `margin`, `closed`, `layer`, `color`, and 2 more.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": int, "handles": [str], "arcs": int, "boundary": [[x, y]], "arc_length": float, "from": str}`
+- Technical shape of the answer: `JSON: {"created": int, "handles": [str], "arcs": int, "space", "layout", "boundary": [[x, y]], "arc_length": float, "from": str}`
 
 **Limits and versions.**
 - Says so when the thing named reports no extents to cloud round.
 - An arc length that would need thousands of arcs is refused with the count, rather than filling the drawing.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E20).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E20, BL1).
 
 ### `autocad_add_wipeout`
 
@@ -456,6 +459,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - "draw this 20 x 15 m grid at 1 m spacing" — 36 lines in one call rather than 36.
 - Placing a room's worth of walls, doors and labels together.
 - A symbol needs a solid head or a filled half - a hatch operation with the outline's points beside its polyline.
+- A border, a key plan or a stamp goes on the sheet itself - space="paper" with that sheet's tab in front.
 - *Not for:* creating one or two entities, or when you need the richer validation and per-entity feedback of autocad_draw_* tools.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -468,7 +472,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 
 **What it needs from you.**
 - Needs `operations`: Entities to create, in order. Each is an object with a 'type' and that type's fields, plus optional 'layer' and 'color'. Angles are DEGREES;
-- Optional: `return_handles`, `coords`, `quiet`.
+- Optional: `return_handles`, `coords`, `space`, `quiet`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -480,7 +484,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1).
+**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5).
 
 ### `autocad_convert_points`
 
@@ -706,7 +710,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2).
 
 ### `autocad_draw_multiline`
 
@@ -896,7 +900,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Optional: `units`, `scale`, `ltscale_from_scale`, `paper_text_height`, `linear_format`, `linear_precision`, `angle_format`, `angle_precision`, `osnaps`, `point_style`, and 13 more.
+- Optional: `units`, `scale`, `ltscale_from_scale`, `paper_text_height`, `linear_format`, `linear_precision`, `angle_format`, `angle_precision`, `osnaps`, `point_style`, and 14 more.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -908,7 +912,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 - A variable this AutoCAD will not accept is reported in "failed"; the rest of the plan still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D21, D22, D32, G11, AB1, S5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D21, D22, D32, G11, AB1, S5, BL3).
 
 ### `autocad_get_ucs`
 
@@ -1001,12 +1005,12 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 **What it needs from you.**
 - Needs `shape`: Which shape to draw. Each line below is the name and the settings it must be given;
 - Needs `settings`: The shape's settings, e.g. {"outer_diameter": 200, "bolt_count": 8, "pitch_diameter": 160, "hole_diameter": 18, "bore": 100}.
-- Optional: `layer`, `color`, `centreline_layer`, `coords`.
+- Optional: `layer`, `color`, `centreline_layer`, `coords`, `space`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON. Drawing: {"shape", "created", "failed", "handles", "layers_created", "elapsed_seconds", ...} as autocad_batch_draw reports. With dry_run: {"shape", "operations": [...], "entity_count"}.`
+- Technical shape of the answer: `JSON. Drawing: {"shape", "created", "failed", "handles", "layers_created", "space", "layout", "elapsed_seconds", ...} as autocad_batch_draw reports. With dry_run: {"shape", "operations": [...], "entity_count"}.`
 
 **Limits and versions.**
 - An unknown shape name lists every shape there is.
@@ -1014,7 +1018,7 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - Dimensions that cannot make the shape are refused with the reason and the limit — a fillet bigger than half the side, a slot no longer than it is wide, a cone that opens past a full circle.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E1, E9, E10, W3, AH1, AH2, AI14).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
 
 ### `autocad_set_ucs`
 
@@ -1493,7 +1497,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11, BL7).
 
 ### `autocad_get_extents`
 
@@ -1690,7 +1694,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5).
 
 ### `autocad_list_groups`
 
@@ -2379,6 +2383,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 **The problem it solves.**
 - "make a camera schedule from the CAM blocks" — autocad_extract_attributes, then this.
 - "put this door schedule on the sheet".
+- Stacking a legend or notes under a schedule: the answer's extents.min[1] is where the table really ends.
 - *Not for:* you want the data back as text or CSV (autocad_extract_attributes already does that).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -2397,7 +2402,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "rows": int, "columns": int, "data_rows": int, "cells_written": int, "not_set": [str]}`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "rows": int, "columns": int, "data_rows": int, "cells_written": int, "not_set": [str], "extents": {"min": [x, y, z], "max": [x, y, z]}, "width": float, "height": float, "planned_height": float ...`
 
 **Limits and versions.**
 - A table style the drawing does not have is named.
@@ -2405,7 +2410,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 - A text height or text style AutoCAD refuses is in "not_set" with its reason; the table keeps its style's own.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7).
 
 ### `autocad_add_text`
 
@@ -3549,7 +3554,7 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 - A tag with a space, a tag given twice, a constant attribute with no default, or constant and preset together are refused before anything is made.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A25 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6).
+**Live proof.** **PARTLY**: rows A25 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5).
 
 ### `autocad_manage_xref`
 
@@ -4217,7 +4222,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - copy_from naming a layout that is not there lists the ones that are.
 - The plug-in does part of the work (`create_layout`); it needs plug-in **1.9.2** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4).
 
 ### `autocad_list_layouts`
 
@@ -4335,7 +4340,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - The plotter is set before the sheet size, because a device only offers its own sizes.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D10, D11, AF20, AF21).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D10, D11, AF20, AF21, BL4).
 
 ### `autocad_place_title_block`
 
@@ -6052,7 +6057,7 @@ The new drawing becomes active immediately, so later drawing tools target it wit
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BL5).
 
 ### `autocad_etransmit`
 
@@ -6425,7 +6430,7 @@ System variables carry drawing settings no other tool exposes — dimension scal
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, Q4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, Q4, BL3).
 
 ### `autocad_preview`
 
@@ -6436,6 +6441,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 - You have drawn something and want to see it before saying it is done. Drafting rule: look at the picture, then fix it.
 - Checking crossings, overlaps, text on lines, crowding.
 - "check the whole sheet": `detail=2` for an A1 or A0, so the text can be read.
+- A sheet is on screen but the model is to be checked: layout='Model' (or a sheet's name to see that sheet).
 - *Not for:* a PDF to keep or send is wanted: autocad_export.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
@@ -6446,16 +6452,16 @@ Use after drawing something, to check it looks right before reporting it done. P
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `area`, `corner1`, `corner2`, `width_px`, `detail`.
+- Optional: `area`, `corner1`, `corner2`, `width_px`, `detail`, `layout`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `The PNG image (then one per close-up, top left first), then JSON: {"area", "layout", "size", "pixels", "plotted": {"min", "max", "width", "height"}, "smallest_clear_text", "detail": [{"picture", "part", "corner1", "corner2"}] ...`
+- Technical shape of the answer: `The PNG image (then one per close-up, top left first), then JSON: {"area", "layout", "layout_switched", "window_warning", "size", "pixels", "plotted": {"min", "max", "width", "height"}, "smallest_clear_text", "detail": [{"picture", "part" ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1).
+**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7).
 
 ### `autocad_project_notes`
 
@@ -6551,7 +6557,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8).
 
 ### `autocad_saved_command`
 
@@ -6665,7 +6671,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **The problem it solves.**
 - A variable is needed that autocad_drawing_setup does not cover. It needs the Admin padlock, because it can set anything.
-- *Not for:* autocad_drawing_setup can do it - that needs only Changes, and it works from a fixed list.
+- *Not for:* autocad_drawing_setup can do it - that needs only Changes, and it works from a fixed list. That includes LAYOUTCREATEVIEWPORT (new_layout_viewport), DIMSCALE, LTSCALE, OSMODE, PDMODE, ATTDIA and the units.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
 
@@ -6677,7 +6683,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **What it needs from you.**
 - Needs `name`: System variable name, e.g. 'DIMSCALE'.
-- Needs `value`: New value as text. Numeric variables accept '50' or '0.25'; string variables take the text directly.
+- Needs `value`: New value: a number (0, 50, 0.25) or text. Numeric variables also accept '50' or '0.25'; string variables take the text directly; a point takes 'x,y'.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -6689,7 +6695,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A point variable (LIMMAX, UCSORG) takes "x,y" or "x,y,z"; the wrong count of numbers is refused before anything is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5, BL3).
 
 ### `autocad_show`
 
@@ -6755,7 +6761,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8).
+**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8).
 
 ### `autocad_tiled_viewports`
 
@@ -6913,4 +6919,4 @@ Worth calling after drawing something so the user can see the result, and before
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows J1, O7).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows J1, O7, BL5).
