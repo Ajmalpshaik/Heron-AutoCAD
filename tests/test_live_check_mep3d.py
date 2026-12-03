@@ -417,6 +417,38 @@ AH21 = {
 AH21_BAD = {"autocad_section_plane": {**OUT19, "legs": None}}
 
 
+# --- AH22, AH23: one plain box, flattened and cut (#292, D-156) ----------------------------------------
+
+
+def flat(view: str, handle: str) -> dict:
+    return {"created": True, "handle": handle, "views": [{"view": view, "block": f"FLATSHOT-1-{view.upper()}",
+                                                          "handle": handle, "lines": 4}]}
+
+
+def square(handle: str, width: float = 100.0, height: float = 100.0) -> dict:
+    return {"handle": handle, "type": "block", "layer": "0", "size": {"width": width, "height": height}}
+
+
+THREE = {"created": True, "handle": "F3", "views": [{"view": v, "handle": f"F3{v}"} for v in ("front", "top", "right")]}
+AH22 = {
+    "autocad_add_solid": seq({"created": True, "handle": "B1"}, {"created": True, "handle": "B2"}),
+    "autocad_flatten_views": seq(flat("top", "FT"), flat("front", "FF"), THREE, flat("top", "FR")),
+    "autocad_get_entity": table({"FT": square("FT"), "FF": square("FF")}),
+    "autocad_transform_3d": {"transformed": 1, "handles": ["B2"]},
+}
+# The fault itself: every flat view refused with InvalidInput.
+AH22_BAD = {"autocad_flatten_views": "REFUSED - Heron in AutoCAD refused it.\n\nError: AutoCAD refused it (InvalidInput). "
+                                     "Nothing was changed."}
+AH23 = {
+    "autocad_add_solid": {"created": True, "handle": "B1"},
+    "autocad_list_entities": seq(PLANES, {**PLANES, "total_matching": 3}),
+    "autocad_section_plane": {"created": True, "handle": "SB", "block": "SECTION-4", "section_plane": "SP", "cut": 1},
+    "autocad_get_entity": square("SB"),
+}
+# The cut came out as half the box: the plane put at a face, not through the middle.
+AH23_BAD = {"autocad_get_entity": square("SB", 50.0, 100.0)}
+
+
 def test_the_jogged_sizes_are_the_registers_numbers():
     assert mep.OFFSET_SIZE == (4000.0, 1000.0)
     assert mep.ANGLED_SIZE[0] == pytest.approx(4828.43, abs=0.01)
@@ -440,6 +472,8 @@ SAMPLES: dict[str, tuple[dict, dict]] = {
     "AH19": (AH19, AH19_BAD),
     "AH20": (AH20, AH20_BAD),
     "AH21": (AH21, AH21_BAD),
+    "AH22": (AH22, AH22_BAD),
+    "AH23": (AH23, AH23_BAD),
 }
 
 CHECKS = {c.row: c for c in mep.CHECKS}
@@ -450,7 +484,7 @@ def test_every_check_has_a_recording():
 
 
 def test_every_ah_row_is_measured_or_left_to_an_eye_once():
-    rows = {f"AH{n}" for n in range(1, 22)}
+    rows = {f"AH{n}" for n in range(1, 24)}
     assert set(CHECKS) | set(mep.BY_EYE) == rows
     assert not set(CHECKS) & set(mep.BY_EYE)
 

@@ -13,8 +13,9 @@ import math
 
 import pytest
 
+from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.core.risk import Risk, risk_of
-from autocad_mcp.tools import drafting
+from autocad_mcp.tools import _shared, drafting
 from autocad_mcp.tools.drafting import spline_tangents
 
 
@@ -259,69 +260,95 @@ class Outline(Entity):
 
 
 class WipeoutDoc(Doc):
-    """Typing WIPEOUT makes a wipeout in the current space, as AutoCAD does; or, stuck, makes nothing."""
+    """A drawing whose plug-in makes the wipeout (D-156); nothing is ever typed (#291)."""
 
     ActiveSpace = 1
 
-    def __init__(self, takes=True, outline=None):
+    def __init__(self, outline=None, active_space=1, mspace=False):
         super().__init__()
-        self.takes, self.outline = takes, outline
+        self.ModelSpace, self.PaperSpace = Space(), Space()
+        self.ModelSpace.ObjectID, self.PaperSpace.ObjectID = 11, 22
+        self.ActiveSpace, self.MSpace = active_space, mspace
+        self.outline = outline
+        self.objects = {}
 
     def HandleToObject(self, handle):
+        if handle in self.objects:
+            return self.objects[handle]
         return self.outline
 
-    def SendCommand(self, text):
-        super().SendCommand(text)
-        if text.startswith("_.WIPEOUT"):
-            if self.takes:
-                self.ModelSpace.items.append(Entity("AcDbWipeout", "2E9"))
-            else:
-                self.variables["CMDACTIVE"] = 1
-        elif text.startswith("\x1b"):
-            self.variables["CMDACTIVE"] = 0
+
+class WipeoutPlugin:
+    """Records each operation; makes the wipeout in the space it is told, or refuses."""
+
+    def __init__(self, doc, refuse=None):
+        self.doc, self.refuse = doc, refuse
+        self.calls = []
+
+    def __call__(self, operation, args):
+        self.calls.append((operation, args))
+        if self.refuse is not None:
+            raise self.refuse
+        made = Entity("AcDbWipeout", "2E9")
+        made.Document = self.doc
+        self.doc.objects["2E9"] = made
+        (self.doc.ModelSpace if args["space"] == "model" else self.doc.PaperSpace).items.append(made)
+        return {"created": True, "handle": "2E9", "type": "wipeout", "corners": len(args["points"]) // 2}
 
 
-def _wipe(monkeypatch, fake):
+def _wipe(monkeypatch, fake, plugin=True, refuse=None):
     async def run(fn):
         return fn()
 
+    runner = WipeoutPlugin(fake, refuse) if plugin else None
+    fake.plugin = runner
+    monkeypatch.setattr(_shared, "plugin_runner", lambda: runner)
     monkeypatch.setattr(drafting, "run", run)
     monkeypatch.setattr(drafting, "get_doc", lambda: fake)
     monkeypatch.setattr(drafting, "require_idle", lambda d: None)
     monkeypatch.setattr(drafting, "apply_properties", lambda *a, **k: {})
-    monkeypatch.setattr(drafting, "COMMAND_WAIT_S", 0.05)
-    monkeypatch.setattr(drafting, "COMMAND_POLL_S", 0.0)
     return fake
 
 
-class TestWipeoutCommand:
-    def test_every_point_is_world_and_unsnapped(self):
-        """'*' takes the point in world coordinates whatever the UCS; '_non' keeps a running snap off it."""
-        typed = drafting.wipeout_command([[0, 0], [1200, 0], [1200, 450.5], [0, 450.5]])
-        assert typed == "_.WIPEOUT\n_non *0,0\n_non *1200,0\n_non *1200,450.5\n_non *0,450.5\n\n"
+SQUARE = [[0, 0], [10, 0], [10, 10], [0, 10]]
+
+
+class TestWipeoutCorners:
+    def test_corners_are_world_x_and_y(self):
+        assert drafting.wipeout_corners([[0, 0], [1200, 0], [1200, 450.5], [0, 450.5]]) == [
+            (0.0, 0.0), (1200.0, 0.0), (1200.0, 450.5), (0.0, 450.5)]
 
     def test_a_repeated_closing_point_is_dropped(self):
-        assert drafting.wipeout_command([[0, 0], [10, 0], [10, 10], [0, 0]]).count("_non") == 3
+        assert len(drafting.wipeout_corners([[0, 0], [10, 0], [10, 10], [0, 0]])) == 3
 
-    @pytest.mark.parametrize("points", [[[0, 0], [10, 0]], [[0, 0], [10, 0], [20, 0]]])
-    def test_an_outline_with_no_area_is_refused(self, points):
+    @pytest.mark.parametrize("points", [[[0, 0], [10, 0]], [[0, 0], [10, 0], [20, 0]],
+                                        [[0, 0], [10, float("nan")], [10, 10]]])
+    def test_an_outline_with_no_area_or_no_number_is_refused(self, points):
         with pytest.raises(ValueError):
-            drafting.wipeout_command(points)
+            drafting.wipeout_corners(points)
 
 
-def test_a_wipeout_from_points(monkeypatch):
+def test_a_wipeout_from_points_is_made_by_the_plug_in_and_nothing_is_typed(monkeypatch):
+    """#291: typing WIPEOUT made no wipeout on any try, so the plug-in makes it."""
     fake = _wipe(monkeypatch, WipeoutDoc())
-    out = call(drafting.autocad_add_wipeout(points=[[0, 0], [1200, 0], [1200, 450], [0, 450]]))
-    assert out["type"] == "wipeout" and out["handle"] == "2E9"
-    assert fake.sent[0].startswith("_.WIPEOUT\n_non *0,0\n")
+    out = call(drafting.autocad_add_wipeout(points=[[7441.94, -591.02], [7457.5, -624.54], [7457.5, -584.54],
+                                                    [7441.94, -551.02]], layer="E-CT-FIXING"))
+    assert out["type"] == "wipeout" and out["handle"] == "2E9" and out["corners"] == 4
+    (operation, args), = fake.plugin.calls
+    assert operation == "add_wipeout"
+    assert args["points"] == [7441.94, -591.02, 7457.5, -624.54, 7457.5, -584.54, 7441.94, -551.02]
+    assert args["space"] == "model" and args["layer"] == "E-CT-FIXING" and "color" not in args
+    assert fake.sent == []
 
 
 def test_a_wipeout_from_a_closed_polyline_can_take_its_place(monkeypatch):
     outline = Outline([0, 0, 500, 0, 500, 300, 0, 300])
+    outline.OwnerID = 11
     fake = _wipe(monkeypatch, WipeoutDoc(outline=outline))
-    call(drafting.autocad_add_wipeout(boundary_handle="2D1", erase_boundary=True))
-    assert "_non *500,300\n" in fake.sent[0]
-    assert outline.deleted
+    out = call(drafting.autocad_add_wipeout(boundary_handle="2D1", erase_boundary=True))
+    (_, args), = fake.plugin.calls
+    assert args["points"] == [0.0, 0.0, 500.0, 0.0, 500.0, 300.0, 0.0, 300.0]
+    assert outline.deleted and out["boundary_erased"] is True
 
 
 def test_a_curved_boundary_is_refused_because_wipeout_edges_are_straight(monkeypatch):
@@ -329,7 +356,7 @@ def test_a_curved_boundary_is_refused_because_wipeout_edges_are_straight(monkeyp
     fake = _wipe(monkeypatch, WipeoutDoc(outline=outline))
     answer = asyncio.run(drafting.autocad_add_wipeout(boundary_handle="2D1"))
     assert answer.startswith("Error") and "straight" in answer
-    assert fake.sent == []
+    assert fake.plugin.calls == []
 
 
 def test_frames_set_wipeoutframe(monkeypatch):
@@ -338,11 +365,21 @@ def test_frames_set_wipeoutframe(monkeypatch):
     assert ("WIPEOUTFRAME", 0) in fake.set_calls
 
 
-def test_a_wipeout_autocad_does_not_take_is_cancelled_and_reported(monkeypatch):
-    fake = _wipe(monkeypatch, WipeoutDoc(takes=False))
-    answer = asyncio.run(drafting.autocad_add_wipeout(points=[[0, 0], [10, 0], [10, 10]]))
-    assert answer.startswith("Error") and "wipeout" in answer.lower()
-    assert fake.sent[-1].startswith("\x1b")
+def test_a_wipeout_the_plug_in_refuses_is_reported_and_nothing_else_is_done(monkeypatch):
+    outline = Outline([0, 0, 500, 0, 500, 300, 0, 300])
+    outline.OwnerID = 11
+    refusal = AutocadError("AutoCAD would not take that outline for a wipeout (eInvalidInput). Nothing was changed.")
+    fake = _wipe(monkeypatch, WipeoutDoc(outline=outline), refuse=refusal)
+    answer = asyncio.run(drafting.autocad_add_wipeout(boundary_handle="2D1", erase_boundary=True, frames="hide"))
+    assert answer.startswith("Error") and "eInvalidInput" in answer
+    assert not outline.deleted and fake.set_calls == [] and fake.sent == []
+
+
+def test_without_the_plug_in_a_wipeout_is_refused_before_autocad_is_touched(monkeypatch):
+    fake = _wipe(monkeypatch, WipeoutDoc(), plugin=False)
+    answer = asyncio.run(drafting.autocad_add_wipeout(points=SQUARE))
+    assert answer.startswith("Error") and "plug-in" in answer
+    assert fake.sent == [] and fake.set_calls == []
 
 
 def test_wipeout_level():
@@ -350,97 +387,44 @@ def test_wipeout_level():
 
 
 # ---------------------------------------------------------------------------
-# Review fixes (2026-10-28): spaces, flipped outlines, slow commands, numbers
+# Spaces and flipped outlines (review 2026-10-28; still true with the plug-in)
 # ---------------------------------------------------------------------------
 
 
-class TwoSpaceDoc(WipeoutDoc):
-    """Model and paper space apart, as in a real drawing; WIPEOUT draws where the work is."""
-
-    def __init__(self, active_space=1, mspace=False, outline=None, appear_after=0):
-        super().__init__(outline=outline)
-        self.ModelSpace, self.PaperSpace = Space(), Space()
-        self.ModelSpace.ObjectID, self.PaperSpace.ObjectID = 11, 22
-        self.ActiveSpace, self.MSpace = active_space, mspace
-        self.appear_after, self.reads = appear_after, 0
-
-    def SendCommand(self, text):
-        self.sent.append(text)
-        if text.startswith("_.WIPEOUT"):
-            working = self.ModelSpace if (self.ActiveSpace == 1 or self.MSpace) else self.PaperSpace
-            self.pending = working
-
-    def _maybe_appear(self):
-        pending = getattr(self, "pending", None)
-        if pending is not None:
-            self.reads += 1
-            if self.reads > self.appear_after:
-                pending.items.append(Entity("AcDbWipeout", "2EA"))
-                self.pending = None
-
-
-class CountingSpace(Space):
-    def __init__(self, doc):
-        super().__init__()
-        self.doc = doc
-
-    @property
-    def Count(self):
-        self.doc._maybe_appear()
-        return len(self.items)
-
-
-def _two(monkeypatch, **kwargs):
-    fake = TwoSpaceDoc(**kwargs)
-    fake.ModelSpace, fake.PaperSpace = CountingSpace(fake), CountingSpace(fake)
-    fake.ModelSpace.ObjectID, fake.PaperSpace.ObjectID = 11, 22
-    return _wipe(monkeypatch, fake)
-
-
-SQUARE = [[0, 0], [10, 0], [10, 10], [0, 10]]
-
-
-def test_a_wipeout_made_inside_a_layout_viewport_is_found_in_model_space(monkeypatch):
-    """In a layout with a viewport active, ActiveSpace says paper but WIPEOUT draws in model space."""
-    fake = _two(monkeypatch, active_space=0, mspace=True)
+def test_a_wipeout_asked_for_inside_a_layout_viewport_goes_in_model_space(monkeypatch):
+    """In a layout with a viewport active, ActiveSpace says paper but the work is in model space."""
+    fake = _wipe(monkeypatch, WipeoutDoc(active_space=0, mspace=True))
     out = call(drafting.autocad_add_wipeout(points=SQUARE))
-    assert out["handle"] == "2EA" and fake.ModelSpace.items and not fake.PaperSpace.items
+    (_, args), = fake.plugin.calls
+    assert args["space"] == "model" and out["handle"] == "2E9"
+    assert fake.ModelSpace.items and not fake.PaperSpace.items
+
+
+def test_a_wipeout_on_a_sheet_goes_in_paper_space(monkeypatch):
+    fake = _wipe(monkeypatch, WipeoutDoc(active_space=0, mspace=False))
+    call(drafting.autocad_add_wipeout(points=SQUARE))
+    (_, args), = fake.plugin.calls
+    assert args["space"] == "paper" and fake.PaperSpace.items
 
 
 def test_a_boundary_in_the_other_space_is_refused(monkeypatch):
     outline = Outline([0, 0, 500, 0, 500, 300, 0, 300])
     outline.OwnerID = 11  # in model space, while a layout is current
-    fake = _two(monkeypatch, active_space=0, outline=outline)
+    fake = _wipe(monkeypatch, WipeoutDoc(outline=outline, active_space=0))
+    monkeypatch.setattr(drafting, "get_space", lambda doc, which: doc.PaperSpace)
     answer = asyncio.run(drafting.autocad_add_wipeout(boundary_handle="2D1", erase_boundary=True))
     assert answer.startswith("Error") and "space" in answer
-    assert fake.sent == [] and not outline.deleted
+    assert fake.plugin.calls == [] and not outline.deleted
 
 
 def test_a_flipped_polyline_is_refused_because_its_corners_would_mirror(monkeypatch):
     """LWPOLYLINE corners are in its own plane; with its normal down they read mirrored in X."""
     outline = Outline([0, 0, 500, 0, 500, 300, 0, 300])
     outline.Normal = (0.0, 0.0, -1.0)
-    fake = _two(monkeypatch, outline=outline)
+    fake = _wipe(monkeypatch, WipeoutDoc(outline=outline))
     answer = asyncio.run(drafting.autocad_add_wipeout(boundary_handle="2D1"))
-    assert answer.startswith("Error") and "flipped" in answer and fake.sent == []
+    assert answer.startswith("Error") and "flipped" in answer and fake.plugin.calls == []
 
-
-def test_a_wipeout_that_appears_a_moment_late_is_still_found(monkeypatch):
-    fake = _two(monkeypatch, appear_after=3)
-    out = call(drafting.autocad_add_wipeout(points=SQUARE))
-    assert out["handle"] == "2EA" and not any(s.startswith("\x1b") for s in fake.sent)
-
-
-def test_a_wipeout_that_never_appears_is_cancelled_too(monkeypatch):
-    fake = _two(monkeypatch, appear_after=10**6)
-    answer = asyncio.run(drafting.autocad_add_wipeout(points=SQUARE))
-    assert answer.startswith("Error") and fake.sent[-1].startswith("\x1b")
-
-
-@pytest.mark.parametrize(("value", "typed"), [(123456789.123456, "123456789.123456"), (1.4e-14, "0"),
-                                             (-0.0, "0"), (2500.5, "2500.5"), (-12.25, "-12.25")])
-def test_numbers_are_typed_in_full_and_never_with_an_exponent(value, typed):
-    assert drafting._num(value) == typed
 
 
 class LoggedDoc(StyledDoc):

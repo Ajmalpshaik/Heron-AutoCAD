@@ -138,22 +138,16 @@ class TestViewName:
 class TestAlreadySafe:
     """Paths whose typed text is built from numbers, hex handles or fixed words only."""
 
-    def test_wipeout_types_only_numbers(self):
-        # Corners go through float(): text that is not a number is a ValueError, and a number with a
-        # line break around it (which float() accepts) comes out as the number alone.
-        typed = drafting.wipeout_command([["1\n", " 2 "], [5, 2], [5.5, 9.25], [1e-12, 1e20]])
-        lines = typed.split("\n")
-        assert lines[0] == "_.WIPEOUT"
-        assert lines[-2:] == ["", ""]  # the closing blank line
-        for line in lines[1:-2]:
-            assert re.fullmatch(r"_non \*-?\d+(\.\d+)?,-?\d+(\.\d+)?", line), line
-        for text in lines:
-            assert PRINTABLE.fullmatch(text)
+    def test_wipeout_types_nothing_at_all(self):
+        # #291 / D-156: the plug-in makes the wipeout, so no corner reaches the command line.
+        # Corners still go through float(): text that is not a number is a ValueError.
+        assert not hasattr(drafting, "wipeout_command")
+        assert drafting.wipeout_corners([["1\n", " 2 "], [5, 2], [5.5, 9.25]]) == [(1.0, 2.0), (5.0, 2.0), (5.5, 9.25)]
 
     @pytest.mark.parametrize("bad", ["1\x1b", "1;(startapp)", "a\nb", "(startapp \"x\")"])
     def test_wipeout_refuses_text_that_is_not_a_number(self, bad):
         with pytest.raises(ValueError):
-            drafting.wipeout_command([[bad, 0], [5, 2], [5, 9]])
+            drafting.wipeout_corners([[bad, 0], [5, 2], [5, 9]])
 
     @pytest.mark.parametrize("remove", [False, True])
     def test_dimbreak_types_only_hex_handles_and_its_own_words(self, remove):

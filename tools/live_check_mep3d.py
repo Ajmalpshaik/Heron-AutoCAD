@@ -752,6 +752,55 @@ async def ah21_a_line_that_walks_back_is_refused(ctx: Context) -> str:
     return f"refused: '{message[:90]}...'; no plane and nothing added"
 
 
+async def _plain_box(row: str, size: tuple[float, float, float] = (100, 100, 100)) -> tuple[tuple[float, float], str]:
+    """One box never turned, by the centre of its base at this row's own spot (#292)."""
+    o = lc.origin(row)
+    made = parse(await solids.autocad_add_solid(shape="box", base=_at(o, 0, 0), length=size[0], width=size[1],
+                                                height=size[2], layer=f"LC-{row}-BOX"))
+    expect(made.get("handle"), f"the box was not made: {made}")
+    return o, made["handle"]
+
+
+async def ah22_a_plain_box_flattens_without_invalid_input(ctx: Context) -> str:
+    """#292 (D-156): every flat view of one box was refused with InvalidInput, in NewSection's settings."""
+    o, box = await _plain_box("AH22")
+    sizes = []
+    for k, views in enumerate((["top"], ["front"])):
+        out = parse(await sections.autocad_flatten_views(handles=[box], views=views, insert_at=_at(o, 500 + 400 * k, 0)))
+        made = out.get("views") or []
+        expect(len(made) == 1 and made[0].get("view") == views[0], f"the {views[0]} view was not made: {out}")
+        got = (await _entity(made[0]["handle"]))["size"]
+        expect(near(got["width"], 100, 0.5) and near(got["height"], 100, 0.5),
+               f"the {views[0]} view is {got['width']:.1f} x {got['height']:.1f}, not 100 x 100")
+        sizes.append(f"{views[0]} {got['width']:.0f} x {got['height']:.0f}")
+    out = parse(await sections.autocad_flatten_views(handles=[box], insert_at=_at(o, 0, -600)))
+    made = sorted(v.get("view") for v in out.get("views") or [])
+    expect(made == ["front", "right", "top"], f"the default views made are {made}, not front, top and right")
+    thin = parse(await solids.autocad_add_solid(shape="box", base=_at(o, 2000, 0), length=40, width=40, height=4,
+                                                layer="LC-AH22-BOX"))
+    expect(thin.get("handle"), f"the thin box was not made: {thin}")
+    parse(await solids.autocad_transform_3d(handles=[thin["handle"]], operation="rotate", axis_point=_at(o, 2000, 0, 0),
+                                            axis_direction=[1, 1, 1], angle=120))
+    out = parse(await sections.autocad_flatten_views(handles=[thin["handle"]], views=["top"], insert_at=_at(o, 2500, 0)))
+    expect(len(out.get("views") or []) == 1, f"the turned thin box gave no top view: {out}")
+    return (f"no InvalidInput: {', '.join(sizes)}, the three default views, and the turned 40 x 40 x 4 box's top "
+            "view. Whether the lines look right is by eye")
+
+
+async def ah23_a_section_through_a_plain_box_is_cut(ctx: Context) -> str:
+    """#292: autocad_section_plane shares NewSection with flat views, so it had the same fault."""
+    o, box = await _plain_box("AH23")
+    planes = await _section_planes()
+    out = parse(await sections.autocad_section_plane(points=[_at(o, 0, -200), _at(o, 0, 300)],
+                                                     insert_at=_at(o, 0, -500), handles=[box]))
+    expect(out.get("cut") == 1, f"it cut {out.get('cut')} of the 1 box")
+    expect(await _section_planes() == planes + 1, "the section plane was not kept in the model")
+    got = (await _entity(out["handle"]))["size"]
+    expect(near(got["width"], 100, 0.5) and near(got["height"], 100, 0.5),
+           f"the section is {got['width']:.1f} x {got['height']:.1f}, not 100 x 100")
+    return f"{out.get('block')}: the 100 x 100 cut, one plane kept. The hatch is by eye"
+
+
 CHECKS: tuple[Check, ...] = (
     Check("AH1", "AH", "a duct run is five solids end to end", ah1_a_duct_run_is_five_solids_end_to_end),
     Check("AH2", "AH", "a pipe spool is flanged, bored, drilled and cut",
@@ -776,6 +825,8 @@ CHECKS: tuple[Check, ...] = (
           ah19_an_offset_section_reads_as_one_straight_section),
     Check("AH20", "AH", "an angled leg is laid flat at true size", ah20_an_angled_leg_is_laid_flat_at_true_size),
     Check("AH21", "AH", "a section line that walks back is refused", ah21_a_line_that_walks_back_is_refused),
+    Check("AH22", "AH", "a plain box flattens without InvalidInput", ah22_a_plain_box_flattens_without_invalid_input),
+    Check("AH23", "AH", "a section through a plain box is cut", ah23_a_section_through_a_plain_box_is_cut),
 )
 
 BY_EYE: dict[str, str] = {
