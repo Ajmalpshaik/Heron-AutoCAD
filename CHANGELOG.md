@@ -11,7 +11,7 @@ Newest first. Dates are when the change was made.
 - **`autocad_flatten_views` and `autocad_section_plane` no longer stop at "InvalidInput" (#292, D-156).**
   Heron tried to switch off the cut outline of a section plane, which AutoCAD does not allow; it no
   longer does. If AutoCAD refuses a later step, the answer now names that step.
-- Both are tested offline only; live rows G5, G6, AH22 and AH23 are NOT RUN.
+- Run live on 2026-12-03, AutoCAD 2027, with a test build: AH14, AH22 and AH23 PASS, and the #291 outline made its wipeout. G5 as a whole and G6 are NOT RUN.
 
 ## 1.9.1 - 2026-12-01 - The same tools as 1.9.0, released again
 

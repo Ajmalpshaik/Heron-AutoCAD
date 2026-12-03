@@ -4,7 +4,7 @@
 
 Every one of Heron's **200** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **15** PARTLY, **157** NOT RUN, **0** FAIL, **24** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **153** NOT RUN, **0** FAIL, **24** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -132,7 +132,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [`autocad_fillet_solid_edges`](#autocad_fillet_solid_edges) | 3D, lights and rendering set-up | Changes | PARTLY |
 | [`autocad_find_replace_text`](#autocad_find_replace_text) | Text, labels and tables | Changes | NOT RUN |
 | [`autocad_find_text`](#autocad_find_text) | Text, labels and tables | none: reads the drawing | NOT RUN |
-| [`autocad_flatten_views`](#autocad_flatten_views) | 3D, lights and rendering set-up | Changes | NOT RUN |
+| [`autocad_flatten_views`](#autocad_flatten_views) | 3D, lights and rendering set-up | Changes | PARTLY |
 | [`autocad_gaps`](#autocad_gaps) | Heron itself, looking, commands and settings | none: reads the drawing | NOT RUN |
 | [`autocad_geo_location`](#autocad_geo_location) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_get_dynamic_properties`](#autocad_get_dynamic_properties) | Blocks, attributes and references | none: reads the drawing | PASS |
@@ -201,7 +201,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [`autocad_save_view`](#autocad_save_view) | Sheets and printing | Changes | NOT RUN |
 | [`autocad_saved_command`](#autocad_saved_command) | Heron itself, looking, commands and settings | Changes | NOT RUN |
 | [`autocad_scale_entities`](#autocad_scale_entities) | Editing and reading objects | Changes | NO ROW |
-| [`autocad_section_plane`](#autocad_section_plane) | 3D, lights and rendering set-up | Changes | NOT RUN |
+| [`autocad_section_plane`](#autocad_section_plane) | 3D, lights and rendering set-up | Changes | PARTLY |
 | [`autocad_select_connected`](#autocad_select_connected) | Editing and reading objects | none: reads the drawing | NO ROW |
 | [`autocad_send_command`](#autocad_send_command) | Heron itself, looking, commands and settings | Changes + Admin | NOT RUN |
 | [`autocad_separate_solid`](#autocad_separate_solid) | 3D, lights and rendering set-up | Changes | NOT RUN |
@@ -226,7 +226,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [`autocad_space_dimensions`](#autocad_space_dimensions) | Dimensions | Changes | NOT RUN |
 | [`autocad_status`](#autocad_status) | Heron itself, looking, commands and settings | none: reads the drawing | PARTLY |
 | [`autocad_stretch`](#autocad_stretch) | Editing and reading objects | Changes | NOT RUN |
-| [`autocad_super_hatch`](#autocad_super_hatch) | Drawing and coordinates | Changes | NOT RUN |
+| [`autocad_super_hatch`](#autocad_super_hatch) | Drawing and coordinates | Changes | PARTLY |
 | [`autocad_switch_drawing`](#autocad_switch_drawing) | Files and drawings | none: changes only what is on screen | NOT RUN |
 | [`autocad_switch_lights`](#autocad_switch_lights) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_sync_attributes`](#autocad_sync_attributes) | Blocks, attributes and references | Changes | NOT RUN |
@@ -237,7 +237,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [`autocad_tiled_viewports`](#autocad_tiled_viewports) | Heron itself, looking, commands and settings | none: changes only what is on screen | NOT RUN |
 | [`autocad_total_length`](#autocad_total_length) | Editing and reading objects | none: reads the drawing | PARTLY |
 | [`autocad_trace_boundary`](#autocad_trace_boundary) | Drawing and coordinates | Changes | NOT RUN |
-| [`autocad_transform_3d`](#autocad_transform_3d) | 3D, lights and rendering set-up | Changes | NOT RUN |
+| [`autocad_transform_3d`](#autocad_transform_3d) | 3D, lights and rendering set-up | Changes | PARTLY |
 | [`autocad_trim_extend`](#autocad_trim_extend) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_undo_last`](#autocad_undo_last) | Heron itself, looking, commands and settings | Changes | NOT RUN |
 | [`autocad_update_table_links`](#autocad_update_table_links) | Text, labels and tables | Changes | NOT RUN |
@@ -1085,7 +1085,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - More than 10,000 tiles (2,000 image tiles) is refused: make the spacing or scale bigger.
 - The plug-in does part of the work (`super_hatch`); it needs plug-in **1.9.1** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
+**Live proof.** **PARTLY**: rows AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
 
 ### `autocad_trace_boundary`
 
@@ -4711,7 +4711,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
+**Live proof.** **PARTLY**: rows J3, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
 
 ### `autocad_add_surface`
 
@@ -5072,7 +5072,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - No lines for any view is refused with nothing changed.
 - The plug-in does part of the work (`flat_views`); it needs plug-in **1.9.1** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH4, AH5, AH17, AH18, AH22).
+**Live proof.** **PARTLY**: rows AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22).
 
 ### `autocad_geo_location`
 
@@ -5379,7 +5379,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - A plane that cuts and sees none of the solids is refused with nothing changed.
 - The plug-in does part of the work (`section_plane`); it needs plug-in **1.9.1** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23).
+**Live proof.** **PARTLY**: rows AH23 passed in AutoCAD 2027; the rest are NOT RUN (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23).
 
 ### `autocad_separate_solid`
 
@@ -5750,7 +5750,7 @@ The ordinary modify tools work on the flat: they move in XY and rotate about Z. 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F14, F15, F16, F17, AH22, S7).
+**Live proof.** **PARTLY**: rows AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows F14, F15, F16, F17, AH22, S7).
 
 
 ## Checks and reports

@@ -9,7 +9,7 @@
 
 **Decided:** 2026-12-03, after the owner hit #291 and #292 on AutoCAD 2027 and said "we need to fix
 that". **Status:** in force. **Supersedes [D-38](#d-38---a-wipeout-is-typed-because-automation-cannot-make-one)**
-for `autocad_add_wipeout`. Built and tested offline; **not yet run in AutoCAD** (rows G5, G6, AH22, AH23).
+for `autocad_add_wipeout`. **Run live 2026-12-03 on AutoCAD 2027** with a test build of this plug-in: AH14 (a wipeout tile), AH22 and AH23 PASS, and the #291 outline made its wipeout (G5 in part); G5 as a whole and G6 NOT RUN.
 
 - **#291, the wipeout.** Typing `_.WIPEOUT` with `_non *x,y` corners and a closing blank line made no
   wipeout on any live try (the audit log has one failure on 2026-11-24 and one on 2026-12-03, and no
@@ -35,9 +35,8 @@ for `autocad_add_wipeout`. Built and tested offline; **not yet run in AutoCAD** 
   thrown away anyway, the refusal is logged and the job goes on. Making the section plane and
   `GenerateSectionGeometry` are named in the same way. `autocad_section_plane` uses the same
   `NewSection`, so it had the same fault and has the same fix.
-- **Not claimed:** that either tool now works. No AH or G row has ever passed live, so a second fault
-  behind the first is possible (most likely in `GenerateSectionGeometry`); its refusal will now say
-  which step.
+- **Not claimed:** older AutoCAD versions (2021-2026: AH16 NOT RUN), the UCS / snaps / viewport cases
+  of G5, or G6. A refusal from a later step now names the step and logs the full error.
 
 ## D-155 - Release v1.9.0: plug-in 1.9.0, server 1.11.0; the reads after 1.8.1 are named for plug-in 1.9.0
 
