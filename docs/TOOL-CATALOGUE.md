@@ -415,7 +415,7 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 ### `autocad_add_wipeout`
 
 **What it does.** Mask an area with a wipeout, so what is behind it does not show or plot.
-A WIPEOUT, in the space that is current (model or the active layout). Typical: clear the hatch or grid behind a tag, a note or a block. Automation has no call that makes a wipeout, so this types the WIPEOUT command with every corner in world coordinates and snaps off, then finds the object it made. One undo step.
+A WIPEOUT, in the space that is current (model or the active layout). Typical: clear the hatch or grid behind a tag, a note or a block. Automation has no call that makes a wipeout, so Heron's plug-in makes it (Wipeout.SetFrom, D-156) with every corner in world coordinates. Typing the WIPEOUT command made no wipeout (#291), so nothing is typed. One undo step.
 
 **The problem it solves.**
 - "mask the hatch behind this tag" — the tag's box as points.
@@ -440,9 +440,10 @@ A WIPEOUT, in the space that is current (model or the active layout). Typical: c
 - Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "wipeout", "layer": str, "corners": int, "boundary_erased": bool, "not_set": [str]}`
 
 **Limits and versions.**
-- Fewer than three corners, corners in a line, an open polyline or one with arcs are refused before anything is typed.
-- If AutoCAD is still asking when the command should be done, it is cancelled and the tool says so; nothing is left half made.
-- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+- Fewer than three corners, corners in a line, an open polyline or one with arcs are refused before AutoCAD is touched.
+- Needs Heron's plug-in; with the server on --no-bridge it is refused.
+- If the plug-in refuses the outline, nothing is made.
+- The plug-in does part of the work (`add_wipeout`, `show`); it needs plug-in **1.9.1** or newer. An older plug-in refuses it and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G5, G6).
 
@@ -4710,7 +4711,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AL2, S7).
+**Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
 
 ### `autocad_add_surface`
 
@@ -5071,7 +5072,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - No lines for any view is refused with nothing changed.
 - The plug-in does part of the work (`flat_views`); it needs plug-in **1.9.1** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH4, AH5, AH17, AH18).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH4, AH5, AH17, AH18, AH22).
 
 ### `autocad_geo_location`
 
@@ -5378,7 +5379,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - A plane that cuts and sees none of the solids is refused with nothing changed.
 - The plug-in does part of the work (`section_plane`); it needs plug-in **1.9.1** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH6, AH7, AH8, AH19, AH20, AH21).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23).
 
 ### `autocad_separate_solid`
 
@@ -5749,7 +5750,7 @@ The ordinary modify tools work on the flat: they move in XY and rotate about Z. 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F14, F15, F16, F17, S7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F14, F15, F16, F17, AH22, S7).
 
 
 ## Checks and reports

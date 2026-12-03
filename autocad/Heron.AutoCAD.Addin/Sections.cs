@@ -348,24 +348,57 @@ namespace Heron.AutoCAD.Addin
         private static Section NewSection(Database db, BlockTableRecord space, Transaction tr, Point3dCollection line, Vector3d vertical,
             Vector3d forward, bool cut, bool hatch, bool background, bool tangents, bool hiddenLines = false)
         {
-            var section = new Section(line, vertical, forward);
-            section.SetDatabaseDefaults(db);
-            section.State = SectionState.Plane;
-            space.AppendEntity(section);
-            tr.AddNewlyCreatedDBObject(section, true);
+            Section section;
+            try
+            {
+                section = new Section(line, vertical, forward);
+                section.SetDatabaseDefaults(db);
+                section.State = SectionState.Plane;
+                space.AppendEntity(section);
+                tr.AddNewlyCreatedDBObject(section, true);
+            }
+            catch (AcException ex)
+            {
+                throw new RunRefusal("AutoCAD would not make the section plane (" + ex.ErrorStatus + ").");
+            }
             if (section.Settings.IsNull)
                 throw new RunRefusal("AutoCAD made the section plane without its settings, so it cannot generate a 2D section here.");
             var settings = (SectionSettings)tr.GetObject(section.Settings, OpenMode.ForWrite);
             const SectionType Flat = SectionType.Section2d;
-            settings.CurrentSectionType = Flat;
-            settings.SetVisibility(Flat, SectionGeometry.IntersectionBoundary, cut);
-            settings.SetVisibility(Flat, SectionGeometry.IntersectionFill, cut && hatch);
-            settings.SetHatchVisibility(Flat, SectionGeometry.IntersectionFill, cut && hatch);
-            settings.SetVisibility(Flat, SectionGeometry.BackgroundGeometry, background);
-            settings.SetHiddenLine(Flat, SectionGeometry.BackgroundGeometry, hiddenLines);
-            settings.SetVisibility(Flat, SectionGeometry.ForegroundGeometry, false);
-            settings.SetVisibility(Flat, SectionGeometry.CurveTangencyLines, tangents);
+            Setting("section type (2D section)", true, () => settings.CurrentSectionType = Flat);
+            // The cut outline (intersection boundary) has no on/off switch: AutoCAD
+            // always draws it and refuses SetVisibility on it (eInvalidInput, #292).
+            // Generate keeps it only for a cut. A 2D section has no foreground lines
+            // either. A switch for something thrown away anyway may be refused; one
+            // for what is kept may not, and its refusal names the setting.
+            Setting("cut hatch (intersection fill)", cut && hatch, () => settings.SetVisibility(Flat, SectionGeometry.IntersectionFill, cut && hatch));
+            Setting("cut hatch (intersection fill)", cut && hatch, () => settings.SetHatchVisibility(Flat, SectionGeometry.IntersectionFill, cut && hatch));
+            Setting("lines seen beyond (background lines)", true, () => settings.SetVisibility(Flat, SectionGeometry.BackgroundGeometry, background));
+            if (background)
+                Setting("hidden lines of the lines seen beyond", true, () => settings.SetHiddenLine(Flat, SectionGeometry.BackgroundGeometry, hiddenLines));
+            Setting("curve tangency lines", tangents, () => settings.SetVisibility(Flat, SectionGeometry.CurveTangencyLines, tangents));
             return section;
+        }
+
+        /// <summary>
+        /// One setting of a section plane. When the lines it governs are kept, a
+        /// refusal stops the job and names the setting; otherwise it is logged
+        /// and the job goes on, as those lines are thrown away (Generate).
+        /// </summary>
+        private static void Setting(string what, bool needed, Action set)
+        {
+            try
+            {
+                set();
+            }
+            catch (AcException ex) when (!needed)
+            {
+                HeronLog.Write("Section setting '" + what + "' not taken (" + ex.ErrorStatus + "); its lines are not kept anyway.");
+            }
+            catch (AcException ex)
+            {
+                throw new RunRefusal("AutoCAD would not set the section plane's " + what + " (" + ex.ErrorStatus + ").");
+            }
         }
 
         /// <summary>One source's 2D section lines; what was not asked for is thrown away.</summary>
@@ -374,12 +407,20 @@ namespace Heron.AutoCAD.Addin
             Array boundary, fill, behind, front, tangency;
             try
             {
-                section.GenerateSectionGeometry(source, out boundary, out fill, out behind, out front, out tangency);
+                try
+                {
+                    section.GenerateSectionGeometry(source, out boundary, out fill, out behind, out front, out tangency);
+                }
+                catch (AcException ex) when (ex.ErrorStatus == ErrorStatus.NotOpenForWrite && !source.IsWriteEnabled)
+                {
+                    source.UpgradeOpen();
+                    section.GenerateSectionGeometry(source, out boundary, out fill, out behind, out front, out tangency);
+                }
             }
-            catch (AcException ex) when (ex.ErrorStatus == ErrorStatus.NotOpenForWrite && !source.IsWriteEnabled)
+            catch (AcException ex)
             {
-                source.UpgradeOpen();
-                section.GenerateSectionGeometry(source, out boundary, out fill, out behind, out front, out tangency);
+                // Named, so a refusal says which step failed (#292), not only the status.
+                throw new RunRefusal("AutoCAD could not generate the 2D section of " + source.Handle + " (" + ex.ErrorStatus + ").");
             }
             wasCut = Count(boundary) > 0;
             Take(into, boundary, cut);

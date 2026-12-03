@@ -8,7 +8,18 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-01 (release v1.9.1 prepared: the same tools as 1.9.0)
+## Latest - 2026-12-03 (#291 wipeout and #292 flat views fixed in code, D-156)
+
+The owner hit both on AutoCAD 2027 with 1.9.0 and said "we need to fix that". **#291:** the typed
+WIPEOUT never made a wipeout (audit log: failed 2026-11-24 and 2026-12-03, never passed); the plug-in now
+makes it (`add_wipeout`, `Wipeout.SetFrom`), nothing typed, no fallback. **#292:** the plug-in log showed
+`SectionSettings.SetVisibility` refusing in `NewSection`: AutoCAD has no on/off switch for a section's
+cut outline and Heron switched it off. Fixed in the shared `NewSection`, so `autocad_section_plane` too;
+every setting and the generate step now name themselves when refused. Built for all three AutoCAD
+generations, offline tests green. **Not yet run in AutoCAD:** rows G5, G6, AH22, AH23 need the plug-in
+built from this change installed. **Next:** those four rows, on the owner's word.
+
+## Earlier - 2026-12-01 (release v1.9.1 prepared: the same tools as 1.9.0)
 
 The owner asked on 2026-12-01 for a new release, marked Latest, although v1.9.0 was already the
 newest. One PR prepared it: **plug-in 1.9.1, server 1.11.0** (unchanged: nothing under `src/` changed

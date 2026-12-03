@@ -72,6 +72,43 @@ namespace Heron.AutoCAD.Addin
         }
 
         /// <summary>
+        /// A wipeout from its corners in world X and Y (#291, D-156): new Wipeout,
+        /// SetFrom with the outline closed as WIPEOUT stores it, in the space the
+        /// server names. Typing the WIPEOUT command made no wipeout on any try,
+        /// so it is no longer typed. Layer and colour as every operation's.
+        /// </summary>
+        public static RunResult AddWipeout(Database db, Transaction tr, RunArgs args)
+        {
+            var outline = WipeoutCheck.Outline(args.Numbers("points"), out var problem);
+            if (outline == null) throw new RunRefusal(problem ?? "That outline cannot be a wipeout.");
+            var points = new Point2dCollection();
+            foreach (var corner in outline) points.Add(new Point2d(corner[0], corner[1]));
+            var wipeout = new Wipeout();
+            wipeout.SetDatabaseDefaults(db);
+            try
+            {
+                wipeout.SetFrom(points, Vector3d.ZAxis);
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception ex)
+            {
+                wipeout.Dispose();
+                throw new RunRefusal("AutoCAD would not take that outline for a wipeout (" + ex.ErrorStatus + ").");
+            }
+            var space = Space(db, tr, args.Text("space"));
+            space.AppendEntity(wipeout);
+            tr.AddNewlyCreatedDBObject(wipeout, true);
+
+            return RunResult.Done(w =>
+            {
+                w.WriteBoolean("created", true);
+                w.WriteString("handle", wipeout.Handle.ToString());
+                w.WriteString("type", "wipeout");
+                w.WriteNumber("corners", outline.Count - 1);
+                RunDrawing.Style(wipeout, db, tr, args, w);
+            });
+        }
+
+        /// <summary>
         /// Move, add and take away a spline's fit points, in the order given,
         /// then read them back: anything but the list the server worked out
         /// is refused, and the transaction puts the spline back as it was.

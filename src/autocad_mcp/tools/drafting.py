@@ -1,14 +1,13 @@
 """Splines, multilines and wipeouts: the drafting objects the single-entity tools lack.
 
 A spline and a multiline have their own Automation calls (AddSpline, AddMLine).
-A wipeout has none, so it is typed as the WIPEOUT command, with every point in
-world coordinates and object snaps off, and the new object is found afterwards.
+A wipeout has none, so Heron's plug-in makes it in .NET (Wipeout.SetFrom,
+D-156); typing the WIPEOUT command made none (#291).
 """
 
 from __future__ import annotations
 
 import math
-import time
 from collections.abc import Sequence
 from typing import Annotated, Any
 
@@ -657,30 +656,21 @@ def close_multiline(entity: Any, flat: list[float]) -> tuple[bool, bool | None, 
 # WIPEOUTFRAME: whether wipeout edges show. One setting for the whole drawing.
 WIPEOUT_FRAMES = {"hide": 0, "show": 1, "show_no_plot": 2}
 
-# How long a typed command gets to finish before a prompt still open means it
-# did not take its input. SendCommand normally returns with the command done.
-COMMAND_WAIT_S = 2.0
-COMMAND_POLL_S = 0.1
 
+def wipeout_corners(points: Sequence[Sequence[float]]) -> list[tuple[float, float]]:
+    """The outline's corners in world X and Y: no corner twice in a row, no closing repeat.
 
-def _num(value: float) -> str:
-    """A coordinate as typed: fixed point to 8 places, never an exponent, no trailing zeros."""
-    text = f"{float(value):.8f}".rstrip("0").rstrip(".")
-    return "0" if text in ("", "-0") else text
-
-
-def wipeout_command(points: Sequence[Sequence[float]]) -> str:
-    """The WIPEOUT command line for an outline: every point world, unsnapped.
-
-    '*' takes a typed point in world coordinates whatever the UCS (and with
-    dynamic input on); '_non' keeps a running object snap off it. A blank line
-    closes the outline, which WIPEOUT always does itself.
+    Every value goes through float(), so text that is not a number is a
+    ValueError. At least three different corners with some area inside them;
+    the plug-in closes the outline itself, as WIPEOUT stores it.
     """
     pts: list[tuple[float, float]] = []
     for p in points:
         if len(p) < 2:
             raise ValueError(f"every point needs [x, y]; got {list(p)}")
         xy = (float(p[0]), float(p[1]))
+        if not (math.isfinite(xy[0]) and math.isfinite(xy[1])):
+            raise ValueError(f"every corner must be a real number; got {list(p)}")
         if not pts or math.hypot(xy[0] - pts[-1][0], xy[1] - pts[-1][1]) > 1e-9:
             pts.append(xy)
     if len(pts) > 1 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= 1e-9:
@@ -690,8 +680,7 @@ def wipeout_command(points: Sequence[Sequence[float]]) -> str:
     area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1], strict=True)) / 2.0
     if abs(area) < 1e-9:
         raise ValueError("those corners are in a line, so the wipeout would have no area")
-    lines = ["_.WIPEOUT"] + [f"_non *{_num(x)},{_num(y)}" for x, y in pts]
-    return "\n".join(lines) + "\n\n"
+    return pts
 
 
 def _outline_of(doc: Any, handle: str) -> tuple[Any, list[list[float]]]:
@@ -717,24 +706,6 @@ def _outline_of(doc: Any, handle: str) -> tuple[Any, list[list[float]]]:
     return outline, corners
 
 
-def _wait_for_new(doc: Any, target: Any, before: int) -> tuple[Any, bool]:
-    """The object a typed command made, once it is there and AutoCAD is back at its prompt.
-
-    Returns (the newest object or None, whether a command was still asking).
-    SendCommand normally returns with the command done; the wait covers the
-    times it starts late.
-    """
-    deadline = time.monotonic() + COMMAND_WAIT_S
-    while True:
-        busy = bool(_try(lambda: int(doc.GetVariable("CMDACTIVE")), 0, busy_ok=True))
-        count = int(_try(lambda: target.Count, before, busy_ok=True))
-        if not busy and count > before:
-            return target.Item(count - 1), False
-        if time.monotonic() >= deadline:
-            return None, busy
-        time.sleep(COMMAND_POLL_S)
-
-
 @mcp.tool(name="autocad_add_wipeout", **tool_meta("Add A Wipeout"))
 @tool_errors
 async def autocad_add_wipeout(
@@ -750,9 +721,10 @@ async def autocad_add_wipeout(
     A WIPEOUT, in the space that is current (model or the active layout).
     Typical: clear the hatch or grid behind a tag, a note or a block.
 
-    Automation has no call that makes a wipeout, so this types the WIPEOUT
-    command with every corner in world coordinates and snaps off, then finds
-    the object it made. One undo step.
+    Automation has no call that makes a wipeout, so Heron's plug-in makes it
+    (Wipeout.SetFrom, D-156) with every corner in world coordinates. Typing
+    the WIPEOUT command made no wipeout (#291), so nothing is typed. One undo
+    step.
 
     Args:
         points (Optional[list[list[float]]]): the outline's corners.
@@ -778,9 +750,9 @@ async def autocad_add_wipeout(
 
     Error Handling:
         - Fewer than three corners, corners in a line, an open polyline or one
-          with arcs are refused before anything is typed.
-        - If AutoCAD is still asking when the command should be done, it is
-          cancelled and the tool says so; nothing is left half made.
+          with arcs are refused before AutoCAD is touched.
+        - Needs Heron's plug-in; with the server on --no-bridge it is refused.
+        - If the plug-in refuses the outline, nothing is made.
     """
     if (points is None) == (boundary_handle is None):
         raise AutocadError("Give the outline either as points or as boundary_handle, not both or neither.")
@@ -791,27 +763,30 @@ async def autocad_add_wipeout(
         raise AutocadError(f"'{frames}' is not a frames setting. Use 'hide', 'show' or 'show_no_plot'.")
     if points is not None:
         try:
-            wipeout_command(points)  # refuse a bad outline before AutoCAD is touched
-        except ValueError as exc:
+            wipeout_corners(points)  # refuse a bad outline before AutoCAD is touched
+        except (TypeError, ValueError) as exc:
             raise AutocadError(str(exc)) from exc
+    if _shared.plugin_runner() is None:
+        raise AutocadError(PLUGIN_ONLY.format(what="A wipeout"))
     aci = to_aci(color)
 
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
-        outline, corners = None, points
+        outline, given = None, points
         if boundary_handle is not None:
-            outline, corners = _outline_of(doc, boundary_handle)
+            outline, given = _outline_of(doc, boundary_handle)
         try:
-            typed = wipeout_command(corners)
-        except ValueError as exc:
+            corners = wipeout_corners(given or [])
+        except (TypeError, ValueError) as exc:
             raise AutocadError(f"{boundary_handle}: {exc}" if boundary_handle else str(exc)) from exc
-        # WIPEOUT draws where the work is: model space on the Model tab, and also
-        # inside a layout viewport that is active (ActiveSpace still says paper).
+        # Where the work is, as WIPEOUT itself would draw: model space on the Model
+        # tab, and also inside a layout viewport that is active (ActiveSpace still
+        # says paper); otherwise the current layout.
         in_model = int(_try(lambda: doc.ActiveSpace, 1)) == 1 or bool(_try(lambda: doc.MSpace, False))
-        # get_space: doc.PaperSpace can throw on a sheet tab; the layout's block answers (#169).
-        target = doc.ModelSpace if in_model else get_space(doc, "paper")
         if outline is not None:
+            # get_space: doc.PaperSpace can throw on a sheet tab; the layout's block answers (#169).
+            target = doc.ModelSpace if in_model else get_space(doc, "paper")
             owner, here = _try(lambda: outline.OwnerID), _try(lambda: target.ObjectID)
             if owner is not None and here is not None and owner != here:
                 raise AutocadError(
@@ -819,28 +794,22 @@ async def autocad_add_wipeout(
                     "wipeout would be drawn (that is where the work is now). Switch to its space "
                     "first, or give the corners as points."
                 )
-        before = int(target.Count)
         not_set: list[str] = []
 
         with undo_mark(doc):
-            doc.SendCommand(typed)
-            made, busy = _wait_for_new(doc, target, before)
-            if made is None or str(_try(lambda: made.ObjectName, "")) != "AcDbWipeout":
-                # Cancel whichever way it went, so AutoCAD is never left at the prompt.
-                _try(lambda: doc.SendCommand("\x1b\x1b"), busy_ok=True)
-                raise AutocadError(
-                    "AutoCAD did not take the WIPEOUT input and was left asking; it has been "
-                    "cancelled and no wipeout was kept. Check that no other command was running."
-                    if busy else
-                    "AutoCAD finished WIPEOUT but no wipeout came out of it; nothing was kept."
-                )
+            report = in_plugin(
+                "add_wipeout",
+                {"points": [v for corner in corners for v in corner], "space": "model" if in_model else "paper",
+                 "layer": layer.strip() if layer else None, "color": aci},
+                "A wipeout",
+            )
+            payload = plugin_created(doc, report)
             if frame_key is not None:
                 try:
                     doc.SetVariable("WIPEOUTFRAME", WIPEOUT_FRAMES[frame_key])
                 except BaseException as exc:  # noqa: BLE001 - this release may lack it
                     raise_if_busy(exc)
                     not_set.append(f"frames ({com_message(exc)})")
-            notes = apply_properties(doc, made, layer, aci, None)
             erased = False
             if outline is not None and erase_boundary:
                 try:
@@ -850,9 +819,10 @@ async def autocad_add_wipeout(
                     raise_if_busy(exc)
                     not_set.append(f"erase_boundary ({com_message(exc)})")
 
-        payload = created_payload(made, notes, corners=len(corners or []), boundary_erased=erased)
+        payload["corners"] = len(corners)
+        payload["boundary_erased"] = erased
         if not_set:
-            payload["not_set"] = not_set
+            payload.setdefault("not_set", []).extend(not_set)
         return payload
 
     return dumps(await run(work))

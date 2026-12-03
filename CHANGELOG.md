@@ -4,7 +4,14 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
-Nothing yet.
+- **`autocad_add_wipeout` makes its wipeout again (#291, D-156).** Typing the WIPEOUT command made no
+  wipeout on any try, so Heron's plug-in now makes it directly (new plug-in operation `add_wipeout`).
+  Nothing is typed on the command line. Needs the plug-in from this change: an older one answers
+  "Update Heron so both sides match".
+- **`autocad_flatten_views` and `autocad_section_plane` no longer stop at "InvalidInput" (#292, D-156).**
+  Heron tried to switch off the cut outline of a section plane, which AutoCAD does not allow; it no
+  longer does. If AutoCAD refuses a later step, the answer now names that step.
+- Both are tested offline only; live rows G5, G6, AH22 and AH23 are NOT RUN.
 
 ## 1.9.1 - 2026-12-01 - The same tools as 1.9.0, released again
 

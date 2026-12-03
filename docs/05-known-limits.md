@@ -134,9 +134,10 @@ AutoCAD measures ordinates from ([D-37](DECISIONS.md)). A datum elsewhere is ref
 
 ## 18. The 2026-10-28 drafting tools have their own limits
 
-- `autocad_add_wipeout` draws where the work is: model space on the Model tab or inside an active
-  layout viewport, otherwise the layout, because it types WIPEOUT; its edges are straight only, as
-  WIPEOUT's are. A boundary polyline from the other space, or drawn on a flipped or tilted plane, is
+- `autocad_add_wipeout` draws where the work is, as WIPEOUT would: model space on the Model tab or
+  inside an active layout viewport, otherwise the layout. Since [D-156](DECISIONS.md) (#291) Heron's
+  plug-in makes it (`Wipeout.SetFrom`); typing WIPEOUT made none, so nothing is typed and there is no
+  fallback without the plug-in. Its edges are straight only, as WIPEOUT's are. A boundary polyline from the other space, or drawn on a flipped or tilted plane, is
   refused - give the corners as points.
 - `autocad_draw_multiline` with `closed=true` is closed by Heron's plug-in the way MLINE's Close does,
   with the last corner mitred (D-97). Without the plug-in (`--no-bridge`), or if it cannot, the first
