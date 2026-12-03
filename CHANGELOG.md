@@ -4,6 +4,17 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.9.2 - 2026-12-03 - The wipeout and flat views / section fixes
+
+**Heron AI for AutoCAD plug-in 1.9.2, with server 1.11.1 inside.** Prepared for tag `v1.9.2` with
+`HeronAutoCAD-1.9.2-setup.exe`, `HeronAutoCAD-1.9.2-win64.zip` and `checksums.txt`, built by
+`release.yml` from the tagged code. The owner asked on 2026-12-03 for this release after PR #293 was
+merged. Both the plug-in and the server changed, so **install them together**: the new wipeout needs
+both sides (an older plug-in answers "Update Heron so both sides match"). Not code-signed, by the
+owner's decision (#164).
+
 - **`autocad_add_wipeout` makes its wipeout again (#291, D-156).** Typing the WIPEOUT command made no
   wipeout on any try, so Heron's plug-in now makes it directly (new plug-in operation `add_wipeout`).
   Nothing is typed on the command line. Needs the plug-in from this change: an older one answers
