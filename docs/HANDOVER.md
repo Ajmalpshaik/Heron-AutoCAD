@@ -15,8 +15,9 @@ CHANGED. A layer is not a drawing object, so the plug-in counted 0 and the tool'
 read as "changed nothing". A new layer, and the layer state an isolate saves or deletes, are now rows in
 `before_after`, and the plain line names them. One PR, server only. Offline gates green. **Nothing was
 run in AutoCAD.**
-**Next (on the owner's PC):** after merge, restart the server and play row **BM1** in
-[NEEDS-CHECKING](NEEDS-CHECKING.md).
+**Next (on the owner's PC):** the bug was seen on the installed server (1.11.1), which gets the fix only
+with the next release and its install; a chat that runs the server from this repo gets it after merge and a
+server restart. Then play row **BM1** in [NEEDS-CHECKING](NEEDS-CHECKING.md).
 
 ## Earlier - 2026-12-03 (fixes from the live run of 2026-12-02, D-157; PR #290 merged)
 
