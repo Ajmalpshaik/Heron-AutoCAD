@@ -178,6 +178,61 @@ def test_create_layer_lists_what_it_changed_on_an_existing_layer(doc, monkeypatc
     assert again["before_after"] == [] and again["created"] is False and doc.groups == groups
 
 
+def test_create_layer_lists_a_new_layer_as_created(doc, monkeypatch):
+    # A layer is not a drawing object: without this row the answer said NOTHING CHANGED (D-158).
+    monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name, "color": layer.Color})
+    monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (d.Layers.Add(name), True))
+    result = answer(layers.autocad_create_layer(name="TRG_ARC_GRID_TEXT", color="cyan", make_current=True))
+    assert result["created"] is True and doc.groups == 1
+    assert result["before_after"][0] == {"layer": "TRG_ARC_GRID_TEXT", "property": "layer", "from": "not there",
+                                         "to": "created"}
+    assert {"variable": "CLAYER", "property": "current layer", "from": "0", "to": "TRG_ARC_GRID_TEXT"} in result["before_after"]
+
+
+def test_create_layer_lists_nothing_when_it_could_not_look_first(doc, monkeypatch):
+    # Unknown is not empty: an empty list would make the line say NOTHING CHANGED after a write.
+    monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name})
+
+    class Blind:
+        Name = "M-DUCT"
+
+        @property
+        def Color(self):
+            raise RuntimeError("cannot read")
+
+    blind = Blind()
+    monkeypatch.setattr(layers, "_existing_layer", lambda d, name: blind)
+    monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (blind, False))
+    result = answer(layers.autocad_create_layer(name="M-DUCT", linetype=None, lineweight=None, make_current=False))
+    assert "before_after" not in result and doc.groups == 1
+
+
+def test_create_layer_lists_nothing_when_autocad_would_not_say_the_layer_was_there(doc, monkeypatch):
+    # The first look found nothing, but the layer was there after all: it was changed, never read.
+    monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name})
+    monkeypatch.setattr(layers, "_existing_layer", lambda d, name: None)
+    result = answer(layers.autocad_create_layer(name="M-DUCT", color="red"))
+    assert result["created"] is False and "before_after" not in result and doc.groups == 1
+
+
+def test_a_new_layer_answer_makes_the_line_say_done(doc, monkeypatch):
+    # The two halves together: the tool's own answer, read by the plain line (D-158).
+    from autocad_mcp.core.answers import Facts, line
+
+    monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name})
+    monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (d.Layers.Add(name), True))
+    text = asyncio.run(layers.autocad_create_layer(name="TRG_ARC_GRID_BUBBLE"))
+    counted = {"added": 0, "modified": 0, "erased": 0}
+    said = line(Facts(text, ok=True, outcome="done", counted=counted, wrote=True))
+    assert said == "DONE - layer TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
+
+
+def test_set_current_layer_lists_a_layer_it_made(doc, monkeypatch):
+    monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (d.Layers.Add(name), True))
+    result = answer(layers.autocad_set_current_layer(name="M-NEW"))
+    assert result["before_after"][0] == {"layer": "M-NEW", "property": "layer", "from": "not there", "to": "created"}
+
+
 def test_set_variable_lists_the_old_and_new_value(doc):
     result = answer(document.autocad_set_variable(name="dimscale", value="100"))
     assert result["before_after"] == [{"variable": "DIMSCALE", "property": "value", "from": 50.0, "to": 100.0}]

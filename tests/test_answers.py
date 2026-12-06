@@ -60,6 +60,46 @@ def test_a_tool_that_lists_every_value_and_lists_none_changed_nothing():
     assert line(Facts(text, ok=True, outcome="done", counted=NONE, wrote=True)).startswith("NOTHING CHANGED")
 
 
+def test_a_new_layer_is_done_and_named_not_nothing_changed():
+    # Seen live 2026-12-06: a new layer came back "created": true with NOTHING CHANGED,
+    # since a layer is not a drawing object and the plug-in counts 0 (D-158).
+    made = {"layer": "TRG_ARC_GRID_BUBBLE", "property": "layer", "from": "not there", "to": "created"}
+    text = json.dumps({"name": "TRG_ARC_GRID_BUBBLE", "created": True, "before_after": [made]})
+    said = line(Facts(text, ok=True, outcome="done", counted=NONE, wrote=True))
+    assert said == "DONE - layer TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
+
+
+def test_a_changed_layer_property_is_done_and_named():
+    rows = [{"layer": "M-DUCT", "property": "color", "from": 7, "to": 4},
+            {"variable": "CLAYER", "property": "current layer", "from": "0", "to": "M-DUCT"}]
+    said = line(Facts(json.dumps({"before_after": rows}), ok=True, outcome="done", counted=NONE, wrote=True))
+    assert said.startswith("DONE - layer M-DUCT color 7 -> 4, current layer 0 -> M-DUCT; no drawing object")
+
+
+def test_a_variable_row_is_said_by_its_name():
+    row = {"variable": "LTSCALE", "property": "value", "from": 1, "to": 50}
+    said = line(Facts(json.dumps({"before_after": [row]}), ok=True, outcome="done", counted=NONE, wrote=True))
+    assert said.startswith("DONE - LTSCALE 1 -> 50;")
+
+
+def test_a_long_list_names_three_and_counts_the_rest():
+    rows = [{"layer": f"L{i}", "property": "on", "from": True, "to": False} for i in range(5)]
+    text = json.dumps({"before_after": rows, "before_after_more": 10})
+    said = line(Facts(text, ok=True, outcome="done", counted=NONE, wrote=True))
+    assert "layer L2 on True -> False and 12 more;" in said and "L3" not in said
+
+
+def test_a_layer_already_as_asked_is_still_nothing_changed():
+    text = json.dumps({"name": "M-DUCT", "created": False, "before_after": []})
+    assert line(Facts(text, ok=True, outcome="done", counted=NONE, wrote=False)).startswith("NOTHING CHANGED")
+
+
+def test_listed_rows_are_named_when_an_older_plug_in_could_not_count():
+    made = {"layer": "M-DUCT", "property": "layer", "from": "not there", "to": "created"}
+    said = line(Facts(json.dumps({"before_after": [made]}), ok=True, outcome="done", counted=None, wrote=True))
+    assert said == "DONE - layer M-DUCT created; Heron's plug-in did not count the changes (an older plug-in)."
+
+
 def test_admin_and_publish_jobs_are_never_called_nothing_changed():
     # A save, a command or a variable writes what the count cannot see.
     said = line(Facts('{"saved": true}', ok=True, outcome="done", counted=NONE, wrote=False, can_count=False))
@@ -114,6 +154,23 @@ def test_a_kept_job_that_changed_nothing_says_so(env):
     FakeBridge.counted = NONE
     find, _ = make_tool("autocad_find_replace_text", '{"replaced": 0, "hits": []}', writes=False)
     assert word(call(find)) == "NOTHING CHANGED"
+
+
+def test_a_new_layer_through_the_gate_is_done_with_its_name(env):
+    # The answer autocad_create_layer gave live on 2026-12-06, now with its row (D-158).
+    FakeBridge.counted = NONE
+    made = {"layer": "TRG_ARC_GRID_AXIS", "property": "layer", "from": "not there", "to": "created"}
+    tool, _ = make_tool("autocad_create_layer", json.dumps({"name": "TRG_ARC_GRID_AXIS", "created": True,
+                                                            "before_after": [made]}))
+    first = answers.split(call(tool))[0]
+    assert first == "DONE - layer TRG_ARC_GRID_AXIS created; no drawing object was added, changed or erased."
+
+
+def test_a_layer_already_as_asked_through_the_gate_is_nothing_changed(env):
+    FakeBridge.counted = NONE
+    tool, _ = make_tool("autocad_create_layer", '{"name": "M-DUCT", "created": false, "before_after": []}',
+                        writes=False)
+    assert word(call(tool)) == "NOTHING CHANGED"
 
 
 def test_a_tool_that_turned_the_job_down_is_refused(env):

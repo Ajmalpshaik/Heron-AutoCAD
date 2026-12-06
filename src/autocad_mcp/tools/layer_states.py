@@ -428,6 +428,10 @@ async def autocad_isolate_layers(
                 doc.ActiveLayer = doc.Layers.Item(plan["make_current"])
                 rows.append({"variable": "CLAYER", "property": "current layer", "from": current, "to": plan["make_current"]})
             apply(plan["hide"])
+        if not saved.get("kept_existing"):
+            # The state Heron keeps is a table entry the plug-in does not count: listed, so a job
+            # whose layers were already as asked still says it saved it (D-158).
+            rows.insert(0, {"layer": ISOLATE_STATE, "property": "layer state", "from": "not there", "to": "saved"})
         result: dict[str, Any] = {
             "action": "isolate",
             "kept": plan["kept"],
@@ -486,6 +490,8 @@ async def autocad_isolate_layers(
         now = str(doc.ActiveLayer.Name)
         if now.casefold() != before.casefold():
             rows.append({"variable": "CLAYER", "property": "current layer", "from": before, "to": now})
+        if report.get("deleted_after"):
+            rows.append({"layer": ISOLATE_STATE, "property": "layer state", "from": "there", "to": "deleted"})
         return {"action": "unisolate", "current_layer": now, **before_after(rows)}
 
     return dumps(await run(isolate if action == "isolate" else unisolate))

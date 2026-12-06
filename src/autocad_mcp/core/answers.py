@@ -19,7 +19,9 @@ AutoCAD went busy, the line also says which command it is in, from the
 plug-in's command tracker (#47), and what the plug-in counted so far. The
 counts are drawing objects only: a layer, a style or a setting is not an
 object, so a job that wrote and counted nothing is DONE, said with care,
-unless the tool itself lists every value it changed (``before_after``).
+unless the tool itself lists every value it changed (``before_after``). A
+tool that makes or removes a table entry (a layer, a layer state) lists it as
+a row too, so the line can name it: "DONE - layer M-DUCT created; ..." (D-158).
 """
 
 from __future__ import annotations
@@ -158,6 +160,46 @@ def _lists_nothing(text: str) -> bool:
     return isinstance(listed, list) and not listed and not payload.get("before_after_more")
 
 
+# A row whose "from" is one of these says a table entry was made or removed:
+# {"layer": "M-DUCT", "property": "layer", "from": "not there", "to": "created"}.
+_ENTRY_STATES = ("not there", "there", "replaced")
+_LISTED_MOST = 3  # rows the line names; the rest are counted
+_ROW_LONGEST = 80  # characters one named row may take in the line
+
+
+def _said_row(row: dict[str, Any]) -> str:
+    """One before_after row in a few words: 'layer M-DUCT created', 'layer M-DUCT color 7 -> 4'."""
+    kind = next((key for key in row if key not in ("property", "from", "to")), "")
+    name, prop = row.get(kind, ""), row.get("property", "")
+    old, new = row.get("from"), row.get("to")
+    if old in _ENTRY_STATES:
+        said = f"{prop} {name} {new}"
+    elif kind == "variable":
+        said = f"{name if prop == 'value' else prop} {old} -> {new}"
+    else:
+        said = f"{kind} {name} {prop} {old} -> {new}"
+    said = " ".join(said.split())
+    return said if len(said) <= _ROW_LONGEST else said[: _ROW_LONGEST - 3] + "..."
+
+
+def _listed(text: str) -> str:
+    """The values the tool listed as changed (before_after), named in a few words; "" when none."""
+    payload = _payload(text)
+    if not isinstance(payload, dict):
+        return ""
+    rows = payload.get("before_after")
+    if not isinstance(rows, list) or not rows:
+        return ""
+    named = [_said_row(row) for row in rows[:_LISTED_MOST] if isinstance(row, dict)]
+    if not named:
+        return ""
+    more = len(rows) - len(named)
+    extra = payload.get("before_after_more")
+    if isinstance(extra, int):
+        more += extra
+    return ", ".join(named) + (f" and {more} more" if more > 0 else "")
+
+
 def _previewed(text: str) -> bool:
     payload = _payload(text)
     return isinstance(payload, dict) and (payload.get("dry_run") is True or payload.get("confirmed") is False)
@@ -238,9 +280,17 @@ def line(facts: Facts) -> str:
         else:
             why = "the job ran and changed nothing in the drawing."
     elif total == 0:
-        word, why = DONE, f"no drawing object was added, changed or erased ({NOT_COUNTED_NOTE})."
+        listed = _listed(facts.text)
+        if listed:
+            # A layer, a style or a setting the tool itself listed: name it (D-158).
+            word, why = DONE, f"{listed}; no drawing object was added, changed or erased."
+        else:
+            word, why = DONE, f"no drawing object was added, changed or erased ({NOT_COUNTED_NOTE})."
     else:
+        listed = _listed(facts.text)
         word, why = DONE, "Heron's plug-in did not count the changes (an older plug-in)."
+        if listed:
+            why = f"{listed}; {why}"
 
     if facts.note and not facts.word:
         why = f"{why} {facts.note}"

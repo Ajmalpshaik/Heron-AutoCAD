@@ -8,7 +8,18 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-03 (fixes from the live run of 2026-12-02, D-157; PR #290 merged)
+## Latest - 2026-12-06 (a new layer said NOTHING CHANGED, D-158)
+
+Seen live on plug-in 1.9.2 / server 1.11.1: `autocad_create_layer` made three layers but answered NOTHING
+CHANGED. A layer is not a drawing object, so the plug-in counted 0 and the tool's empty `before_after`
+read as "changed nothing". A new layer, and the layer state an isolate saves or deletes, are now rows in
+`before_after`, and the plain line names them. One PR, server only. Offline gates green. **Nothing was
+run in AutoCAD.**
+**Next (on the owner's PC):** the bug was seen on the installed server (1.11.1), which gets the fix only
+with the next release and its install; a chat that runs the server from this repo gets it after merge and a
+server restart. Then play row **BM1** in [NEEDS-CHECKING](NEEDS-CHECKING.md).
+
+## Earlier - 2026-12-03 (fixes from the live run of 2026-12-02, D-157; PR #290 merged)
 
 A local session played about 3,400 prepared steps on AutoCAD 2027 (plug-in 1.9.0, server 1.11.0) and
 worked round eight tool problems in its step files. One cloud session fixed them in the tools, one commit
