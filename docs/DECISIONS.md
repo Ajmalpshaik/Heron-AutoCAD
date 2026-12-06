@@ -5,6 +5,39 @@
 
 ---
 
+## D-158 - A layer or layer state a tool makes is listed, so the plain line says DONE and names it
+
+**Decided:** 2026-12-06, from a live run on plug-in 1.9.2 / server 1.11.1: three new layers
+(TRG_ARC_GRID_BUBBLE, _TEXT, _AXIS) each came back `"created": true` under **NOTHING CHANGED**, with
+`heron_changes` all 0 and `before_after` empty; `autocad_list_layers` showed all three there (61 -> 64).
+**Status:** in force. **Tested offline only; row BM1 is NOT RUN.**
+
+**Why it happened.** The plain line (D-62) trusts a tool that lists every value it changed: written,
+counted 0 by the plug-in, `before_after` empty, means nothing changed. The plug-in counts drawing objects
+only; a layer is a table entry. `autocad_create_layer` listed the property changes of an existing layer,
+but a new layer added no row, so its list was empty after a real write.
+
+**What changed.**
+1. A tool that makes or removes a table entry lists it as a row in `before_after`, in the shape layer
+   states already used: `{"layer": name, "property": "layer", "from": "not there", "to": "created"}`.
+   `autocad_create_layer` and `autocad_set_current_layer` list a new layer; `autocad_isolate_layers`
+   lists the HERON-ISOLATE layer state it saves, and unisolate the one it deletes (an isolate whose
+   layers were already as asked said NOTHING CHANGED after saving it).
+2. `autocad_create_layer` on an existing layer it could not read first leaves `before_after` out: what
+   it changed is unknown, and an empty list would claim nothing.
+3. The plain line names what the tool listed when the plug-in counted no drawing object: "DONE - layer
+   TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased." At most three rows,
+   then "and N more". Without a list it says what it said before.
+
+NOTHING CHANGED still comes when the layer was already exactly as asked: then nothing is written.
+
+**Checked and left as they are:** `autocad_create_styles`, `autocad_create_material` and
+`autocad_drawing_setup` write and list no empty `before_after` after a write, so they already said DONE
+(with care); `autocad_create_linetype` is Publish, which is never called NOTHING CHANGED;
+`autocad_layer_states` and `autocad_merge_layers` already listed their table entries.
+**Not chosen:** having the plug-in count table entries (a plug-in change needing its own live proof),
+or never trusting an empty list (it is what makes a no-op honest).
+
 ## D-157 - Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
 
 **Decided:** 2026-12-02, in one cloud session, from the brief of the local session that played about 3,400

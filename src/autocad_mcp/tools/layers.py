@@ -154,6 +154,9 @@ async def autocad_create_layer(
              "color": int, "linetype": str, "lineweight": int, ...,
              "before_after": [{layer, property, from, to}]}
              "created" is false when the layer already existed and was updated.
+             A new layer is one row: property "layer", from "not there" to
+             "created". When the layer's values could not be read first,
+             "before_after" is left out: what changed is not known.
 
     Examples:
         - Use when: "make a layer M-HVAC-DUCT, cyan, dashed".
@@ -213,10 +216,16 @@ async def autocad_create_layer(
                 if not same_value(previous, str(layer.Name)):
                     rows.append({"variable": "CLAYER", "property": "current layer", "from": previous, "to": str(layer.Name)})
 
+        if created:
+            # A layer is a table entry, not a drawing object: the plug-in does not count it,
+            # so the row is what says it was made (D-158).
+            rows.insert(0, {"layer": str(layer.Name), "property": "layer", "from": "not there", "to": "created"})
         info = describe_layer(layer)
         info["created"] = created
         info["current"] = make_current
-        info.update(before_after(rows))
+        if created or existing is None or now is not None:
+            info.update(before_after(rows))
+        # else: the first look failed, so the rows are not every change; none is listed (D-158).
         return info
 
     return dumps(await run(work))
@@ -415,6 +424,8 @@ async def autocad_set_current_layer(
         rows: list[dict[str, Any]] = []
         with undo_mark(doc):
             layer, created = ensure_layer(doc, name)
+            if created:
+                rows.append({"layer": str(layer.Name), "property": "layer", "from": "not there", "to": "created"})
             if bool(layer.Freeze):
                 layer.Freeze = False
                 rows.append({"layer": str(layer.Name), "property": "frozen", "from": True, "to": False})

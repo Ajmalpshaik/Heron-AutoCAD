@@ -3819,7 +3819,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1).
 
 ### `autocad_create_linetype`
 
@@ -3919,7 +3919,7 @@ AutoCAD's LAYISO and LAYUNISO. Before the first isolate, Heron saves the layers 
 - others='freeze' with only xref layers kept, and the current layer among the ones to hide, is refused before anything is saved or changed: AutoCAD can neither make an xref layer current nor freeze the current layer.
 - The plug-in does part of the work (`layer_state`, `layer_state_names`); it needs plug-in **1.9.2** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB6, BC10, BC11).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB6, BC10, BC11, BM1).
 
 ### `autocad_layer_standard`
 
@@ -4016,7 +4016,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.9.2** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1).
 
 ### `autocad_merge_layers`
 

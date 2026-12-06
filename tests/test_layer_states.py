@@ -306,7 +306,8 @@ class FakePlugin:
                 if args.get("delete_after"):
                     del self.states[name]
                 return {"action": "restore", "name": name, "description": state["description"],
-                        "changes": self.restore_changes}
+                        "changes": self.restore_changes,
+                        "deleted_after": bool(args.get("delete_after"))}  # as LayerStates.cs says
             if args["action"] == "delete":
                 del self.states[name]
                 return {"action": "delete", "name": name}
@@ -409,6 +410,25 @@ class TestIsolateTool:
         assert [la.Name for la in doc.Layers.items if not la.LayerOn] == ["0", "M-PIPE", "A-WALL"]
         assert doc.ActiveLayer.Name == "M-DUCT" and out["current_layer"] == "M-DUCT"
         assert {"variable": "CLAYER", "property": "current layer", "from": "0", "to": "M-DUCT"} in out["before_after"]
+
+    def test_the_state_it_saves_is_listed_even_when_no_layer_changes(self, cad):
+        # A layer state is a table entry the plug-in does not count: without its row an isolate
+        # whose layers were already as asked said NOTHING CHANGED after saving it (D-158).
+        cad.holder["doc"] = doc = self.doc()
+        for layer in doc.Layers.items:
+            layer.LayerOn = layer.Name == "0"
+        out = call(layer_states.autocad_isolate_layers(layers=["0"]))
+        assert out["before_after"] == [{"layer": ISOLATE_STATE, "property": "layer state", "from": "not there",
+                                        "to": "saved"}]
+        again = call(layer_states.autocad_isolate_layers(layers=["0"]))
+        assert again["already_isolated"] is True and again["before_after"] == []
+
+    def test_unisolate_lists_the_state_it_deleted(self, cad):
+        cad.holder["doc"] = self.doc()
+        call(layer_states.autocad_isolate_layers(handles=["2A"]))
+        out = call(layer_states.autocad_isolate_layers(action="unisolate"))
+        assert out["before_after"][-1] == {"layer": ISOLATE_STATE, "property": "layer state", "from": "there",
+                                           "to": "deleted"}
 
     def test_isolating_twice_keeps_the_first_state(self, cad):
         cad.holder["doc"] = self.doc()

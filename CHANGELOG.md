@@ -4,6 +4,13 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
+**A new layer says DONE** ([D-158](docs/DECISIONS.md)): `autocad_create_layer` answered NOTHING
+CHANGED after making a layer, because the plug-in counts drawing objects and a layer is not one. A new
+layer (also from `autocad_set_current_layer`) and the layer state `autocad_isolate_layers` saves or
+deletes are now listed in `before_after`, and the first line names them: "DONE - layer M-DUCT created;
+...". NOTHING CHANGED stays for a layer already exactly as asked. **Tested offline only; row BM1 in
+[NEEDS-CHECKING](docs/NEEDS-CHECKING.md) is NOT RUN.**
+
 **Fixes from the live run of 2026-12-02** ([D-157](docs/DECISIONS.md)): about 3,400 prepared steps
 played on AutoCAD 2027 (plug-in 1.9.0, server 1.11.0) finished, but only with workarounds. These make
 the workarounds unneeded. **Tested offline only; live rows BL1 to BL8 in

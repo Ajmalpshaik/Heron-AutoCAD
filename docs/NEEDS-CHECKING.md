@@ -1487,3 +1487,13 @@ scratch drawing in millimetres, `autocad_status` first. **Every row below is NOT
 | BL6 | A line 300000,0 to 310000,8000 in model space; a sheet BL-6 with a viewport, BL-6 in front. `autocad_preview` area=window corner1=[300000,0] corner2=[310000,8000] (no layout); then the same with layout='Model'; then `autocad_preview` layout='BL-6' from the Model tab | First: a blank picture **with** `window_warning` saying the window is outside everything on BL-6 (paper space) and to pass layout='Model'. Second: the line shows, `layout` is Model, `layout_switched` says Model was put in front and BL-6 put back, and BL-6 is in front again afterwards. Third: the sheet, and the Model tab in front again afterwards. Page Setup of both tabs unchanged | NOT RUN |
 | BL7 | `autocad_add_table` position=[0,0], headers=['TAG','DESCRIPTION'], rows of 6 cameras whose descriptions are long enough to wrap, row_height=8, text_height=2.5, column_widths=[20,40]. Then `autocad_get_entity` on its handle, and draw a line along the answer's extents.min[1] | The answer has `extents`, `width`, `height` and `planned_height` (7 x 8 = 56); `height` matches the bounding box `autocad_get_entity` reads, and is bigger than 56 with `grew` said when the text wrapped. The line drawn at extents.min[1] touches the table's bottom edge in `autocad_preview` window over it | NOT RUN |
 | BL8 | Chat 1: `autocad_status` on drawing A, draw a line. Close AutoCAD and start it again with drawing B (or start a second AutoCAD with B and connect it). Chat 1 again: `autocad_run_lisp` `(+ 1 2)` with Admin on | Refused, NOTHING sent; the sentence names **both** drawings ("Heron last checked A.dwg ... B.dwg is in front now") and says "Call autocad_status now. It checks B.dwg". After `autocad_status`, the same run_lisp answers 3 | NOT RUN |
+
+## Group BM - A new layer says DONE, not NOTHING CHANGED (D-158) (AutoCAD 2027, this PC)
+
+Added on 2026-12-06 ([D-158](DECISIONS.md)). Built and tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a
+scratch drawing, `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BM1 | `autocad_create_layer` name=BM-NEW, color=cyan; the same call again; then name=BM-NEW, color=red; then `autocad_isolate_layers` layers=['0'] on a drawing whose other layers are all off already, then `autocad_isolate_layers` action=unisolate | First: line "DONE - layer BM-NEW created; ..." and `before_after` has that row. Second: "NOTHING CHANGED". Third: "DONE - layer BM-NEW color 4 -> 1; ...". Isolate: DONE naming "layer state HERON-ISOLATE saved"; unisolate: DONE naming it deleted. `autocad_list_layers` shows BM-NEW red | NOT RUN |
