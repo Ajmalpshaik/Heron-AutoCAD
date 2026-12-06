@@ -223,9 +223,10 @@ async def autocad_create_layer(
         info = describe_layer(layer)
         info["created"] = created
         info["current"] = make_current
-        if created or existing is None or now is not None:
+        if created or now is not None:
             info.update(before_after(rows))
-        # else: the first look failed, so the rows are not every change; none is listed (D-158).
+        # else: the layer was there but never read first, so the rows are not every change;
+        # none is listed, and the plain line says DONE with care (D-158).
         return info
 
     return dumps(await run(work))

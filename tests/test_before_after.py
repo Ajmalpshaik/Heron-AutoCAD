@@ -207,6 +207,26 @@ def test_create_layer_lists_nothing_when_it_could_not_look_first(doc, monkeypatc
     assert "before_after" not in result and doc.groups == 1
 
 
+def test_create_layer_lists_nothing_when_autocad_would_not_say_the_layer_was_there(doc, monkeypatch):
+    # The first look found nothing, but the layer was there after all: it was changed, never read.
+    monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name})
+    monkeypatch.setattr(layers, "_existing_layer", lambda d, name: None)
+    result = answer(layers.autocad_create_layer(name="M-DUCT", color="red"))
+    assert result["created"] is False and "before_after" not in result and doc.groups == 1
+
+
+def test_a_new_layer_answer_makes_the_line_say_done(doc, monkeypatch):
+    # The two halves together: the tool's own answer, read by the plain line (D-158).
+    from autocad_mcp.core.answers import Facts, line
+
+    monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name})
+    monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (d.Layers.Add(name), True))
+    text = asyncio.run(layers.autocad_create_layer(name="TRG_ARC_GRID_BUBBLE"))
+    counted = {"added": 0, "modified": 0, "erased": 0}
+    said = line(Facts(text, ok=True, outcome="done", counted=counted, wrote=True))
+    assert said == "DONE - layer TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
+
+
 def test_set_current_layer_lists_a_layer_it_made(doc, monkeypatch):
     monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (d.Layers.Add(name), True))
     result = answer(layers.autocad_set_current_layer(name="M-NEW"))
