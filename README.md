@@ -144,6 +144,7 @@ a piece is "checked live" only where a row ran in that AutoCAD and passed.
 | Plug-in for AutoCAD 2027 (.NET 10) | **Checked live** for the rows marked PASS; many later rows not yet | Groups A, J, L: PASS rows 2026-10-26 to 2026-11-08. Groups D to Q are mostly NOT RUN; R to AE (2026-11-21) are all NOT RUN |
 | Plug-in for AutoCAD 2025 / 2026 (.NET 8) | **Built, never run**: no PC with that AutoCAD | Group B: NO MACHINE |
 | Plug-in for AutoCAD 2021 to 2024 (.NET Framework 4.8) | **Built, never run**: no PC with that AutoCAD | Group C: NO MACHINE |
+| Plug-in for AutoCAD 2020 (.NET Framework 4.7) | **Built, never run**: no PC with that AutoCAD | Group BN: NO MACHINE |
 | Server as one `autocad-mcp.exe` (the release zip) | **Built, not checked live** | No PASS row |
 | Installer (`Install.bat`, `Rollback.bat`, `CheckForUpdate.bat`) | **Not checked live**: tried only in a test user folder | Group P: P2-P5 NOT RUN |
 | One-file setup (`HeronAutoCAD-<version>-setup.exe`) | **Built and tried on GitHub's Windows machine only** (install, refusals, uninstall; no AutoCAD there) | Group AK: AK1-AK11 NOT RUN |
@@ -154,7 +155,7 @@ a piece is "checked live" only where a row ran in that AutoCAD and passed.
 
 ### Build it from the source instead (for developers)
 
-Needs Windows, **full AutoCAD 2021 to 2027** (not LT), Python 3.10+, and the .NET SDK to build.
+Needs Windows, **full AutoCAD 2020 to 2027** (not LT), Python 3.10+, and the .NET SDK to build.
 
 ```bash
 python -m venv .venv

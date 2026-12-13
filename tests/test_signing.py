@@ -107,13 +107,13 @@ def test_the_setup_sign_tool_quotes_paths_and_escapes_dollars(signing, cert_env,
 
 def test_only_herons_own_dlls_are_signed(tmp_path):
     bundle = tmp_path / "HeronAutoCAD.bundle"
-    for folder in ("R24", "R25", "R26"):
+    for folder in ("R23", "R24", "R25", "R26"):
         contents = bundle / "Contents" / folder
         contents.mkdir(parents=True)
         for name in ("Heron.AutoCAD.Addin.dll", "Heron.AutoCAD.Bridge.dll", "System.Text.Json.dll"):
             (contents / name).write_bytes(b"MZ")
     own = _load("make_release").own_dlls(bundle)
-    assert len(own) == 6 and all(p.name.startswith("Heron.") for p in own)
+    assert len(own) == 8 and all(p.name.startswith("Heron.") for p in own)
 
 
 def test_make_release_signs_the_dlls_the_server_and_install_ps1():

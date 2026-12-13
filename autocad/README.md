@@ -9,9 +9,11 @@ C# solution [`Heron.AutoCAD.sln`](Heron.AutoCAD.sln). What it looks like to the 
 | `Heron.AutoCAD.Bridge.Tests` | xUnit tests, including the real Python client against the real server | No |
 | `Heron.AutoCAD.Addin` | Ribbon, commands, banner, Bridge Status, Keep or Discard, main-thread queue, the plug-in's own operations (3D edits, super hatch) | **Yes - the only one** |
 
-Every project builds three ways: `net48` (AutoCAD 2021-2024), `net8.0-windows` (2025-2026),
-`net10.0-windows` (2027). The AutoCAD DLLs come from Autodesk's `AutoCAD.NET` NuGet packages
-(24.0.0 / 25.0.1 / 26.0.0) as reference only; AutoCAD supplies them at run time.
+Every project builds four ways: `net47` (AutoCAD 2020, [D-159](../docs/DECISIONS.md)), `net48`
+(2021-2024), `net8.0-windows` (2025-2026), `net10.0-windows` (2027). The AutoCAD DLLs come from
+Autodesk's `AutoCAD.NET` NuGet packages (23.1.0 / 24.0.0 / 25.0.1 / 26.0.0) as reference only;
+AutoCAD supplies them at run time. The tests run on `net472` (the lowest the xUnit runner takes,
+given the bridge's `net47` build), `net48` and `net10.0-windows`.
 
 | File in the add-in | Owns |
 |---|---|

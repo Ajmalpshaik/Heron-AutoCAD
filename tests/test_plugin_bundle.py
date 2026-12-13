@@ -25,7 +25,7 @@ install = _load("install_plugin")
 @pytest.fixture
 def built(tmp_path):
     folders = {}
-    for tfm in ("net48", "net8.0-windows", "net10.0-windows"):
+    for tfm in ("net47", "net48", "net8.0-windows", "net10.0-windows"):
         folder = tmp_path / "bin" / tfm
         (folder / "Resources").mkdir(parents=True)
         (folder / "Heron.AutoCAD.Addin.dll").write_bytes(b"MZ")
@@ -37,7 +37,7 @@ def built(tmp_path):
 def test_bundle_has_one_folder_per_autocad_series(built, tmp_path):
     bundle = build.make_bundle(built, tmp_path / "dist")
     assert bundle.name == "HeronAutoCAD.bundle"
-    for series in ("R24", "R25", "R26"):
+    for series in ("R23", "R24", "R25", "R26"):
         assert (bundle / "Contents" / series / "Heron.AutoCAD.Addin.dll").is_file()
         assert (bundle / "Contents" / series / "Resources" / "BridgeConnected.png").is_file()
 
@@ -51,6 +51,7 @@ def test_package_contents_maps_versions_to_builds(built, tmp_path):
         entry = components.find("ComponentEntry")
         rows.append((req.get("SeriesMin"), req.get("SeriesMax"), entry.get("ModuleName"), entry.get("LoadOnAutoCADStartup")))
     assert rows == [
+        ("R23.1", "R23.1", "./Contents/R23/Heron.AutoCAD.Addin.dll", "True"),  # AutoCAD 2020 only (D-159)
         ("R24.0", "R24.3", "./Contents/R24/Heron.AutoCAD.Addin.dll", "True"),
         ("R25.0", "R25.1", "./Contents/R25/Heron.AutoCAD.Addin.dll", "True"),
         ("R26.0", "R26.9", "./Contents/R26/Heron.AutoCAD.Addin.dll", "True"),

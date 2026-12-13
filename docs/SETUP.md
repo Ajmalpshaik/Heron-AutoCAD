@@ -19,7 +19,7 @@ Step by step, from nothing to Claude drawing in your AutoCAD.
 | Requirement | Why | How to check |
 |---|---|---|
 | Windows | COM Automation is Windows-only | — |
-| Full AutoCAD, 2021 to 2027 | The plug-in is built for those; LT has no ActiveX/COM Automation interface — see below | Help → About |
+| Full AutoCAD, 2020 to 2027 | The plug-in is built for those; LT has no ActiveX/COM Automation interface — see below | Help → About |
 | Python 3.10+ | Only to build or run from source | `python --version` |
 
 **About AutoCAD LT.** LT 2024+ for Windows does run AutoLISP internally — the
@@ -190,7 +190,7 @@ and never downloads it; for another place, set `HERON_ODA_CONVERTER` to its
 
 | What | Where |
 |---|---|
-| The plug-in, for AutoCAD 2021 to 2027 | `%APPDATA%\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle` |
+| The plug-in, for AutoCAD 2020 to 2027 | `%APPDATA%\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle` |
 | The server | `%LOCALAPPDATA%\Heron\autocad\autocad-mcp.exe` |
 | Claude Code (all projects) and Claude Desktop | one `autocad` entry each, written by `Install.ps1 -Connect` ([INSTALL section 5](INSTALL.md#5-connect-claude) says where it looks); each file it changes is kept first as `.heron-backup`, and an `autocad` entry already there is kept |
 | Start menu | **Heron AI for AutoCAD** > *Check for a newer Heron* and *Remove Heron AI for AutoCAD* |

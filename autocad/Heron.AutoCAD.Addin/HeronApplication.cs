@@ -36,7 +36,7 @@ namespace Heron.AutoCAD.Addin
 
         static HeronApplication()
         {
-            // AutoCAD 2021-2024 run .NET Framework, where acad.exe carries no
+            // AutoCAD 2020-2024 run .NET Framework, where acad.exe carries no
             // binding redirects for System.Text.Json's helpers (System.Memory,
             // Unsafe ...). Resolve any of our own DLLs from this folder by name,
             // whatever version was asked for.

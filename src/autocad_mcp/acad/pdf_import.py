@@ -39,6 +39,8 @@ from collections.abc import Sequence
 from .lisp import lisp_number, lisp_string
 
 # The releases whose -PDFIMPORT questions are the six above (D-13: 2021 to 2027).
+# AutoCAD 2020 (R23.1) has a Heron build (D-159) but is left out here: its
+# questions were never checked.
 # ACADVER's first two numbers: R24.0 is 2021 ... R26.0 is 2027. A release not
 # listed is refused rather than answered blind: an answer to the wrong question
 # lands at the next prompt, or at the Command prompt as a command.

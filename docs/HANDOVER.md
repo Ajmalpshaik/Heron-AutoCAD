@@ -8,7 +8,16 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-06 (a new layer said NOTHING CHANGED, D-158)
+## Latest - 2026-12-13 (an AutoCAD 2020 build, D-159)
+
+The owner asked whether Heron works on AutoCAD 2020; it did not (the plug-in started at 2021), and he said
+"Yes, add 2020". The add-in and bridge now also build `net47` against `AutoCAD.NET` 23.1.0, laid out in
+`Contents/R23` for R23.1 only. The source needed no change; the bridge tests pass on `net472` (given the
+`net47` bridge), `net48` and `net10.0-windows`. **Nothing was run in AutoCAD 2020: no machine** (group BN).
+**Next (on the owner's word):** a PC with AutoCAD 2020 for group BN; 2019 and PDF import on 2020 are on the
+[ROADMAP](ROADMAP.md).
+
+## Earlier - 2026-12-06 (a new layer said NOTHING CHANGED, D-158)
 
 Seen live on plug-in 1.9.2 / server 1.11.1: `autocad_create_layer` made three layers but answered NOTHING
 CHANGED. A layer is not a drawing object, so the plug-in counted 0 and the tool's empty `before_after`

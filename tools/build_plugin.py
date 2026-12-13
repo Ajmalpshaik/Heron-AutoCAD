@@ -5,6 +5,7 @@
 AutoCAD loads a .bundle folder from its ApplicationPlugins folders by itself.
 PackageContents.xml inside tells each AutoCAD which build is its own:
 
+    R23.1        AutoCAD 2020       Contents/R23  (.NET Framework 4.7, D-159)
     R24.0-R24.3  AutoCAD 2021-2024  Contents/R24  (.NET Framework 4.8)
     R25.0-R25.1  AutoCAD 2025-2026  Contents/R25  (.NET 8)
     R26.0-R26.9  AutoCAD 2027       Contents/R26  (.NET 10)
@@ -40,7 +41,9 @@ def _version() -> str:
 VERSION = _version()
 
 # (target framework, Contents folder, SeriesMin, SeriesMax, which AutoCADs)
+# AutoCAD 2019 (R23.0) is left out: the R23 build is checked against 2020's reference (D-159).
 SERIES = (
+    ("net47", "R23", "R23.1", "R23.1", "AutoCAD 2020"),
     ("net48", "R24", "R24.0", "R24.3", "AutoCAD 2021-2024"),
     ("net8.0-windows", "R25", "R25.0", "R25.1", "AutoCAD 2025-2026"),
     ("net10.0-windows", "R26", "R26.0", "R26.9", "AutoCAD 2027"),

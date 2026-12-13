@@ -133,7 +133,7 @@ def test_checksums_use_lf_so_sha256sum_check_parses_them(tmp_path):
 def test_the_bundle_leaves_pdb_files_out(tmp_path):
     build = _load("build_plugin")
     built = {}
-    for tfm, *_ in ((t, 0) for t in ("net48", "net8.0-windows", "net10.0-windows")):
+    for tfm, *_ in ((t, 0) for t in ("net47", "net48", "net8.0-windows", "net10.0-windows")):
         folder = tmp_path / "bin" / tfm
         folder.mkdir(parents=True)
         (folder / build.MODULE).write_bytes(b"MZ")
@@ -144,7 +144,7 @@ def test_the_bundle_leaves_pdb_files_out(tmp_path):
     bundle = build.make_bundle(built, tmp_path / "dist")
     files = [p.name for p in bundle.rglob("*") if p.is_file()]
     assert not [n for n in files if n.lower().endswith(".pdb")]
-    assert files.count("Heron.Bridge.dll") == 3 and files.count(build.MODULE) == 3
+    assert files.count("Heron.Bridge.dll") == 4 and files.count(build.MODULE) == 4
 
 
 def test_a_release_folder_with_a_pdb_fails_the_build(tmp_path):

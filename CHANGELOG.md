@@ -4,6 +4,13 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
+**AutoCAD 2020 has a Heron build** ([D-159](docs/DECISIONS.md)): the plug-in is now built four ways.
+The new one is for AutoCAD 2020 (.NET Framework 4.7, against Autodesk's 2020 reference), in
+`Contents/R23` of the bundle; AutoCAD 2020 picks it by itself. It compiled with no change and the bridge
+tests pass on it. **It has never been run in AutoCAD 2020: no PC with it (group BN in
+[NEEDS-CHECKING](docs/NEEDS-CHECKING.md) is NO MACHINE).** PDF import still refuses 2020. AutoCAD 2019 is
+not covered.
+
 **A new layer says DONE** ([D-158](docs/DECISIONS.md)): `autocad_create_layer` answered NOTHING
 CHANGED after making a layer, because the plug-in counts drawing objects and a layer is not one. A new
 layer (also from `autocad_set_current_layer`) and the layer state `autocad_isolate_layers` saves or

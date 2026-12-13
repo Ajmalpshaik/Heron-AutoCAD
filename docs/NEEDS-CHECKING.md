@@ -1371,6 +1371,15 @@ Rows C1-C19 = A1-A19 on each of 2021, 2022, 2023, 2024, and H1-H13 on each. **NO
 the .NET Framework build loads System.Text.Json and its helpers from the bundle folder (an
 AssemblyResolve fallback), so a missing-DLL error would show there, in the add-in log.
 
+## Group BN - AutoCAD 2020 (.NET Framework 4.7 build, D-159)
+
+Rows BN1-BN19 = A1-A19 on AutoCAD 2020, and H1-H13 on it. **NO MACHINE.** The build is the same source
+compiled against AutoCAD 2020's reference (`AutoCAD.NET` 23.1.0), laid out in `Contents/R23` for R23.1 only.
+Look first at BN1 and BN3, as for group C: this build too loads System.Text.Json and its helpers from the
+bundle folder. A compile proves only that every call Heron makes exists in 2020's reference; what AutoCAD
+2020 does with it is unproven. `autocad_import_pdf` should refuse on 2020 with nothing typed (its
+questions were checked for 2021-2027 only).
+
 ## Server items not provable offline
 
 | Row | Do | Pass looks like | Result |
