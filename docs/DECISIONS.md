@@ -5,6 +5,34 @@
 
 ---
 
+## D-159 - AutoCAD 2020 gets its own build: net47 against 2020's reference, R23.1 only
+
+**Decided:** 2026-12-13. Ajmal asked whether the MCP is supported on AutoCAD 2020; it was not (D-13 starts
+at 2021), and he answered "Yes, add 2020". **Status:** in force. The add-in builds against `AutoCAD.NET`
+23.1.0 with 0 errors and 0 warnings, and the bridge tests pass on the 2020 build; **nothing was run in
+AutoCAD 2020** (no machine: [NEEDS-CHECKING](NEEDS-CHECKING.md) group BN is NO MACHINE).
+
+**What changed.**
+1. A fourth build, `net47`, against Autodesk's `AutoCAD.NET` 23.1.0 ("AutoCAD 2020 .Net API", whose floor
+   is .NET Framework 4.7), in the add-in and the bridge. `build_plugin.SERIES` lays it out in
+   `Contents/R23` with `SeriesMin` = `SeriesMax` = `R23.1`, so only AutoCAD 2020 loads it.
+2. The same source compiled with no change: every AutoCAD call Heron makes exists in 2020's reference. A
+   compile proves that and no more; what 2020 does with each call is for group BN.
+3. The bridge tests also run on `net472`, the lowest the xUnit runner takes. NuGet gives that test build
+   the bridge's `net47` build, the same file that ships in `Contents/R23` (checked by hash).
+4. 2020 runs .NET Framework like 2021-2024, so the add-in's AssemblyResolve fallback for System.Text.Json
+   and its helpers covers it unchanged. The output folder holds the same files as the `net48` one, and no
+   Autodesk DLL.
+5. The server is unchanged. `autocad_import_pdf` still refuses 2020: its `-PDFIMPORT` questions were
+   checked for 2021-2027 only, and an answer to the wrong question lands as a command (D-106).
+
+D-13 stays as it was; this widens it by one release.
+
+**Not chosen.** AutoCAD 2019 (R23.0): a call new in 2020 would fail there at run time, not at build, and
+nobody asked; on the [ROADMAP](ROADMAP.md). The 2021 build loaded in 2020: it was compiled against R24's
+reference, so a missing call would show only in AutoCAD. `net48` for 2020: that name is the 2021-2024
+build's and one project cannot build it twice; 2020 needs only 4.7.
+
 ## D-158 - A layer or layer state a tool makes is listed, so the plain line says DONE and names it
 
 **Decided:** 2026-12-06, from a live run on plug-in 1.9.2 / server 1.11.1: three new layers

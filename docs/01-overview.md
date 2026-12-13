@@ -37,7 +37,7 @@ It is used in conversation: Claude calls the `autocad_*` tools one request at a 
 
 ## Scope today
 
-Full AutoCAD on Windows. The Heron plug-in targets AutoCAD 2021 to 2027 ([D-13](DECISIONS.md)); the
-COM tools themselves were used on AutoCAD 2020 and 2027. Model-space drawing, querying and modifying;
+Full AutoCAD on Windows. The Heron plug-in targets AutoCAD 2020 to 2027 ([D-13](DECISIONS.md),
+[D-159](DECISIONS.md) for 2020); the COM tools themselves were used on AutoCAD 2020 and 2027. Model-space drawing, querying and modifying;
 layers, blocks, styles; standards checks and attribute schedules; previews, export; any command; any
 AutoLISP.

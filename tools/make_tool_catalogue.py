@@ -355,9 +355,10 @@ def build(manifest: dict[str, Any], descriptions: dict[str, str]) -> str:
         "",
         "- **Every change answers with one line first**: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Every change is one undo step.",
         "- **Coordinates are in the drawing's own units**, and angles are degrees. Claude checks the units first with `autocad_status`.",
-        "- **AutoCAD versions.** The plug-in is built for AutoCAD **2021 to 2027** (full AutoCAD, not LT): 2021-2024 on .NET Framework 4.8, "
-        "2025-2026 on .NET 8, 2027 on .NET 10. It has only ever been run in **2027**, and only the rows marked PASS in "
-        "[NEEDS-CHECKING](NEEDS-CHECKING.md). For 2021-2026 nothing was run: groups B and C there are NO MACHINE.",
+        "- **AutoCAD versions.** The plug-in is built for AutoCAD **2020 to 2027** (full AutoCAD, not LT): 2020 on .NET Framework 4.7, "
+        "2021-2024 on .NET Framework 4.8, 2025-2026 on .NET 8, 2027 on .NET 10. It has only ever been run in **2027**, and only "
+        "the rows marked PASS in [NEEDS-CHECKING](NEEDS-CHECKING.md). For 2020-2026 nothing was run: groups B, C and BN there "
+        "are NO MACHINE.",
         "- **A tool Claude cannot find or is refused**: ask Claude `why can't you do this?` (the tool `autocad_why`), which names the "
         "real reason and what you do about it. The longer fixes are in [TROUBLESHOOTING](TROUBLESHOOTING.md).",
         "",

@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- net48 too: the AutoCAD 2021-2024 build must pass the same tests. -->
-    <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
+    <!-- net472 and net48 too: the AutoCAD 2020 and 2021-2024 builds must pass the same tests.
+         net472 is the lowest the xunit runner takes; it is given the bridge's net47 build (D-159). -->
+    <TargetFrameworks>net472;net48;net10.0-windows</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
@@ -10,7 +11,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'net48'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>

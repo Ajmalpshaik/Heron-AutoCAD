@@ -6,6 +6,12 @@ to [CHANGELOG](../CHANGELOG.md) when it lands. Proving what is built comes first
 
 ## Plug-in
 
+- [ ] **AutoCAD 2019 (R23.0).** The 2020 build (D-159) is checked against 2020's reference only; a call new in
+  2020 would fail in 2019 at run time, not at build. A 2019 build means compiling against `AutoCAD.NET` 23.0.0
+  and a machine with 2019 to prove it. Not asked for.
+- [ ] **PDF import on AutoCAD 2020.** `autocad_import_pdf` refuses 2020 because its `-PDFIMPORT` questions were
+  never checked there (D-159); add `(23, 1): 2020` to `acad/pdf_import.py` RELEASES once a 2020 machine shows
+  the same six questions.
 - [x] A Companion page like Heron's in Revit (drawing, view, selection, activity list). ([#91](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/91)) First page: `autocad_companion`, a file per chat, no server (D-71); live rows Y6 NOT RUN. Editable tables and a dashboard need a local server: a later decision.
 - [x] A docked **activity palette** in AutoCAD (today: `autocad_activity` in the chat, D-54) with Zoom per job. ([#92](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/92))
 - [x] A **saved-command palette** in AutoCAD (today: `autocad_saved_command` run from the chat, D-55). ([#93](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/93))

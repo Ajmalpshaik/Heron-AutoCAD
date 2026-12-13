@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The only project that references AutoCAD (tools/check-structure.py holds this line).
-       One source, three builds: AutoCAD 2021-2024 (net48), 2025-2026 (net8), 2027 (net10). -->
+       One source, four builds: AutoCAD 2020 (net47, D-159), 2021-2024 (net48), 2025-2026 (net8),
+       2027 (net10). -->
   <PropertyGroup>
-    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <TargetFrameworks>net47;net48;net8.0-windows;net10.0-windows</TargetFrameworks>
     <RootNamespace>Heron.AutoCAD.Addin</RootNamespace>
     <AssemblyName>Heron.AutoCAD.Addin</AssemblyName>
     <UseWPF>true</UseWPF>
@@ -12,8 +13,13 @@
   </PropertyGroup>
 
   <!-- Reference only: AutoCAD supplies these DLLs at run time, so none are copied. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net47'">
+    <PackageReference Include="AutoCAD.NET" Version="23.1.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <PackageReference Include="AutoCAD.NET" Version="24.0.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net47' Or '$(TargetFramework)' == 'net48'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <Reference Include="Microsoft.CSharp" />
   </ItemGroup>

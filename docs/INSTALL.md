@@ -3,8 +3,8 @@
 For a modeller who wants to **use** Heron. No Python, no .NET, no administrator password. If you
 want to build Heron from its source instead, read [SETUP.md](SETUP.md).
 
-> **This is an early release (v1.9.2), not a finished product.** Heron has never been run in a real AutoCAD as a whole: only some
-> pieces passed their live check, in AutoCAD 2027, and nothing at all in AutoCAD 2021 to 2026. The
+> **This is an early release (v1.10.0), not a finished product.** Heron has never been run in a real AutoCAD as a whole: only some
+> pieces passed their live check, in AutoCAD 2027, and nothing at all in AutoCAD 2020 to 2026. The
 > files are **not code-signed**. Use it for testing, on drawings you can afford to undo. What was
 > really checked, row by row: [NEEDS-CHECKING](NEEDS-CHECKING.md). Every tool and its proof state:
 > [TOOL-CATALOGUE](TOOL-CATALOGUE.md).
@@ -16,14 +16,15 @@ want to build Heron from its source instead, read [SETUP.md](SETUP.md).
 | You need | Notes |
 |---|---|
 | **Windows 64-bit** | Heron talks to AutoCAD through Windows COM, so there is no Mac version. |
-| **Full AutoCAD 2021 to 2027** | **Not AutoCAD LT**: LT has no COM, so Heron cannot reach it. Open AutoCAD once before the first install, so it has registered itself. |
+| **Full AutoCAD 2020 to 2027** | **Not AutoCAD LT**: LT has no COM, so Heron cannot reach it. Open AutoCAD once before the first install, so it has registered itself. |
 | **Claude Code or the Claude Desktop app, signed in** | Heron adds one entry called `autocad` to each one it finds. It looks for the `claude` command and for `%APPDATA%\Claude`. The Claude desktop app may keep its settings elsewhere and run Claude Code inside itself; then the setup finds neither, and you add the entry by hand ([section 5](#5-connect-claude)). |
 | Some disk space | The install size is not measured yet: the setup holds the server as one program plus the plug-in. |
 
-Which plug-in build each AutoCAD uses (the bundle holds all three and AutoCAD picks its own):
+Which plug-in build each AutoCAD uses (the bundle holds all four and AutoCAD picks its own):
 
 | AutoCAD | Build | Ever run for real? |
 |---|---|---|
+| 2020 | .NET Framework 4.7 | **No** (no PC with it: NEEDS-CHECKING group BN) |
 | 2021 to 2024 | .NET Framework 4.8 | **No** (no PC with it: NEEDS-CHECKING group C) |
 | 2025 and 2026 | .NET 8 | **No** (group B) |
 | 2027 | .NET 10 | **Partly**: the rows marked PASS in group A and a few later ones |
@@ -33,7 +34,7 @@ Which plug-in build each AutoCAD uses (the bundle holds all three and AutoCAD pi
 ## 2. Download
 
 1. Open the **[releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases)** and pick the
-   newest release (v1.9.2 when this was written). The one marked **Latest** is the newest full
+   newest release (v1.10.0 when this was written). The one marked **Latest** is the newest full
    release; a later version may first come out marked **Pre-release**, for testing.
 2. Under **Assets**, download the setup (easiest) or the zip, and `checksums.txt`:
 

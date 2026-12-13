@@ -293,6 +293,7 @@ A plug-in built before this has no `drawings` op: the guard then compares names 
 
 | AutoCAD | Build | Bundle folder | Proven live? |
 |---|---|---|---|
+| 2020 | .NET Framework 4.7 ([D-159](DECISIONS.md)) | `Contents/R23` | see [NEEDS-CHECKING](NEEDS-CHECKING.md) |
 | 2021-2024 | .NET Framework 4.8 | `Contents/R24` | see [NEEDS-CHECKING](NEEDS-CHECKING.md) |
 | 2025-2026 | .NET 8 | `Contents/R25` | see [NEEDS-CHECKING](NEEDS-CHECKING.md) |
 | 2027 | .NET 10 | `Contents/R26` | see [NEEDS-CHECKING](NEEDS-CHECKING.md) |

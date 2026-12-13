@@ -5,7 +5,7 @@ NOT FINISHED. The plug-in has not passed its live checks in every AutoCAD versio
 Use it for testing only, and only on drawings you can afford to undo.
 
 You need
-  - Windows 64-bit and full AutoCAD 2021 to 2027 (not AutoCAD LT)
+  - Windows 64-bit and full AutoCAD 2020 to 2027 (not AutoCAD LT)
   - Claude Code or Claude Desktop, signed in
 You do NOT need Python, the .NET SDK or an administrator password.
 

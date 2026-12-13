@@ -41,7 +41,7 @@ jobs:
         run: python tools/check_structure.py
 
   plugin:
-    # Builds the add-in for AutoCAD 2021-2024 (net48), 2025-2026 (net8) and 2027 (net10)
+    # Builds the add-in for AutoCAD 2020 (net47), 2021-2024 (net48), 2025-2026 (net8) and 2027 (net10)
     # against Autodesk's reference packages, and runs the bridge's offline tests.
     runs-on: windows-latest
     timeout-minutes: 20
@@ -52,7 +52,7 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      - name: Build all three
+      - name: Build all four
         run: dotnet build autocad/Heron.AutoCAD.sln -c Release
       - name: Bridge tests
         run: dotnet test autocad/Heron.AutoCAD.Bridge.Tests -c Release

@@ -96,9 +96,9 @@ AutoCAD yet (NEEDS-CHECKING Z1, Z10).
 
 ## 13. Proven live on AutoCAD 2027 only
 
-The plug-in passed every live check on AutoCAD 2027 (2026-10-26). The 2021-2024 and 2025-2026
+The plug-in passed every live check on AutoCAD 2027 (2026-10-26). The 2020, 2021-2024 and 2025-2026
 builds compile and pass their offline tests, but have not run in those AutoCADs
-([NEEDS-CHECKING](NEEDS-CHECKING.md) groups B and C).
+([NEEDS-CHECKING](NEEDS-CHECKING.md) groups B, C and BN).
 
 ## 14. A read's undo pause is not yet proven live
 
@@ -684,7 +684,8 @@ From [D-106](DECISIONS.md); all NOT RUN live (NEEDS-CHECKING group AO).
 - **Typed, not an API.** `autocad_import_pdf` answers `-PDFIMPORT`'s six questions at once. If this
   AutoCAD asks one more, or one fewer (a one-page PDF might not ask for the page: AO1), the command
   is cancelled and the answer says so; it is never left open. Releases other than 2021-2027 are
-  refused, nothing sent.
+  refused, nothing sent: AutoCAD 2020 too, although Heron has a build for it (D-159), because its
+  questions were never checked.
 - **A scan has no lines.** A scanned PDF is a picture; nothing comes in. Pictures are always left
   out (AutoCAD would write each one out as a file): attach the PDF as an underlay to see them.
 - **SHX text comes in as lines.** A PDF plotted from AutoCAD draws SHX text as strokes; only
