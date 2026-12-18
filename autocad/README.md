@@ -27,7 +27,7 @@ given the bridge's `net47` build), `net48` and `net10.0-windows`.
 | `SolidPrimitives.cs` | Pyramid (read back by its corners, turned and placed) and polysolid (the path offset, closed and raised), D-112; maths in `Bridge/SolidShapeMath.cs` |
 | `SolidFaceEdits.cs` | Offset, taper, move and delete faces, imprint and separate (SOLIDEDIT), D-113 |
 | `SuperHatch.cs` | A block, an image, an xref or a wipeout tiled in a grid, inserted once and clipped to an outline like XCLIP |
-| `Sections.cs` | Flat views of solids (FLATSHOT) and a section plane with its 2D section, both through AutoCAD's Section object (D-95; maths in `Bridge/SectionMath.cs`) |
+| `Sections.cs` | Flat views of solids (FLATSHOT) and a section plane with its 2D section, both through AutoCAD's Section object (D-95; maths in `Bridge/SectionMath.cs`, which large cut faces get a pattern in `Bridge/LargeCutFill.cs`, D-160) |
 | `Surfaces.cs` | Loft to a surface, planar and network surfaces, MESH primitives and a mesh made from a solid (D-95) |
 | `DrawingStyles.cs` | Multileader and table styles from a `Bridge/StylePlans.cs` plan, read back as AutoCAD holds them (D-104) |
 | `LayerStates.cs` | Named layer states: save, restore (with every layer it changed), delete, list (D-81) |

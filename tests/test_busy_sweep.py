@@ -112,6 +112,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         2, "takes a template's plot turn off a sheet the plug-in has already made (D-125); a busy refusal there (#40) must not turn a made sheet into a failure, whose retry is only told the name is taken; it is said in plot_rotation_note"),
     ("tools/document.py", "_restore_plot_state"): (
         1, "puts the page setup, BACKGROUNDPLOT and the plot error mode back; a refusal there must not hide the plot's own answer or skip the other restores"),
+    ("tools/document.py", "_put_view_back"): (
+        5, "puts the modeller's view back after a window preview taken from plan, in a finally (D-160); a refusal there must not hide the picture or the plot's own error, nor skip the other restores, and each failure is said in 'warning'"),
     ("tools/document.py", "_plot_png"): (
         1, "only a tip about text size, after the picture is made; a refusal there must not throw the picture away"),
     ("tools/document.py", "autocad_export.work"): (

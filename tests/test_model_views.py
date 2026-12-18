@@ -221,6 +221,53 @@ class TestSectionPlane:
         assert args["points"][0] == pytest.approx([0.0, 0.0, 1000.0])
 
 
+class TestLargeCutFaces:
+    """A big cut face gets a pattern instead of a black SOLID fill, when asked (#298, D-160)."""
+
+    def test_the_coil_face_setting_goes_to_the_plugin(self, plugin):
+        plugin.reply = {"created": True, "handle": "7A", "large_cut_patterned": 1}
+        out = call(sections.autocad_section_plane(points=[[0, 0], [1000, 0]], insert_at=[0, -2000],
+                                                  large_cut_area=300000, large_cut_scale=10))
+        args = plugin.calls[0][1]
+        assert args["large_cut_area"] == 300000.0 and args["large_cut_scale"] == 10.0
+        assert args["large_cut_pattern"] == "ANSI31"
+        assert out["large_cut_patterned"] == 1 and "warning" not in out
+
+    def test_a_pattern_is_passed_on_trimmed_and_upper_case(self, plugin):
+        plugin.reply = {"created": True, "handle": "7A", "large_cut_patterned": 0}
+        call(sections.autocad_section_plane(points=[[0, 0], [1000, 0]], insert_at=[0, 0], large_cut_area=1,
+                                            large_cut_scale=2.5, large_cut_pattern=" ansi37 "))
+        assert plugin.calls[0][1]["large_cut_pattern"] == "ANSI37"
+
+    def test_an_area_without_a_scale_is_refused_before_autocad_is_asked(self, plugin):
+        answer = error(sections.autocad_section_plane(points=[[0, 0], [1000, 0]], insert_at=[0, 0], large_cut_area=300000))
+        assert "large_cut_scale" in answer and "Nothing was changed" in answer
+        assert plugin.calls == []
+
+    def test_a_scale_or_pattern_without_an_area_is_refused_before_autocad_is_asked(self, plugin):
+        for extra in ({"large_cut_scale": 10}, {"large_cut_pattern": "ANSI31"}):
+            assert "large_cut_area" in error(sections.autocad_section_plane(points=[[0, 0], [1, 0]], insert_at=[0, 0], **extra))
+        assert plugin.calls == []
+
+    def test_an_area_with_no_hatch_is_refused_before_autocad_is_asked(self, plugin):
+        answer = error(sections.autocad_section_plane(points=[[0, 0], [1, 0]], insert_at=[0, 0], hatch=False,
+                                                      large_cut_area=1, large_cut_scale=1))
+        assert "hatch" in answer
+        assert plugin.calls == []
+
+    def test_a_bad_pattern_name_is_refused_before_autocad_is_asked(self, plugin):
+        answer = error(sections.autocad_section_plane(points=[[0, 0], [1, 0]], insert_at=[0, 0], large_cut_area=1,
+                                                      large_cut_scale=1, large_cut_pattern="ANSI 31"))
+        assert "pattern" in answer
+        assert plugin.calls == []
+
+    def test_an_older_plugin_that_ignored_the_setting_is_said(self, plugin):
+        # A plug-in from before D-160 does not say large_cut_patterned.
+        out = call(sections.autocad_section_plane(points=[[0, 0], [1000, 0]], insert_at=[0, 0], large_cut_area=300000,
+                                                  large_cut_scale=10))
+        assert "older" in out["warning"] and "Ctrl+Z" in out["warning"]
+
+
 # ---------------------------------------------------------------------------
 # Surfaces and meshes (#58)
 # ---------------------------------------------------------------------------

@@ -562,6 +562,11 @@ From [D-94](DECISIONS.md), [D-95](DECISIONS.md) and [D-152](DECISIONS.md); all N
   beyond an angled leg is put on the leg it is seen through at its middle, so a long line behind two
   legs may land a little off. By default it cuts every solid in model space, at most 1,000; it does
   not cut surfaces, meshes or blocks.
+- **A large cut face gets a pattern only when asked** (`large_cut_area` with `large_cut_scale`,
+  [D-160](DECISIONS.md), #298): the area is in drawing units squared and the scale is never guessed. Only
+  cut faces are re-patterned (what is seen beyond is lines); a face whose area AutoCAD will not give is
+  left and counted (`large_cut_unmeasured`). A plug-in older than D-160 ignores the setting and the
+  answer warns. Rows BO6-BO9 are NOT RUN.
 - **Where AutoCAD puts a 2D section's lines** is not documented, so Heron lays them flat by what it
   finds and says which (`laid_flat_from`); a curve that has to be projected and cannot be, or a
   hatch in that case, is dropped and counted (`dropped`). Rows AH4 and AH6 settle it; AH19 for a
@@ -593,6 +598,12 @@ From [D-102](DECISIONS.md), issue #41; NOT RUN live (NEEDS-CHECKING group AM).
   (AM4, AM8, AM9 NOT RUN).
 - Close-ups need a plan view in the world UCS (or a window you give): in a 3D view the plan box does
   not match the picture, so they are skipped with the reason.
+- **A model-space window out of plan** is taken from a plan view of the world, and the view is put back
+  after it ([D-160](DECISIONS.md), #299), so its close-ups split as in plan. COM puts back the direction,
+  target, centre, height, width and perspective; a UCS other than World and a twisted view it can neither
+  set nor put back without a command, so those are refused, naming the fix. The visual style is left as it
+  is: a 3D style plots as displayed, from above. `autocad_export(area='window')` does not do this yet.
+  Rows BO1-BO5 and BO13-BO16 are NOT RUN.
 
 ## 34. Multileader and table styles, and plot style tables
 

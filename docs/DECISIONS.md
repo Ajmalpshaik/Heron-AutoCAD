@@ -5,6 +5,53 @@
 
 ---
 
+## D-160 - Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
+
+**Decided:** 2026-12-18. Found on 2026-12-06 (fan-coil CAD blocks, AutoCAD 2027) and, for the import,
+on 2026-11-08; the owner's standing rule sends each Heron defect to its own change. **Status:** in force.
+Tested offline only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BO).
+
+1. **A model-space window preview is taken from a plan view of the world (#299).** After
+   `autocad_set_3d_view` sw_iso, `autocad_preview(area='window')` over world corners showed another part of
+   the drawing; turning the view to top first gave the right picture. Now, in model space, when the screen is
+   not a plan view of the world UCS, the preview saves the active viewport's view (direction, target, centre,
+   height, width) and PERSPECTIVE, turns it to look straight down at the world (direction 0,0,1, target
+   0,0,0, perspective off), reads back that it is plan, plots, and puts the view back in the same `finally`
+   as the page setup. `view_note` says so; anything that would not go back is in `warning`. If the view will
+   not turn to plan, it is put back and the window is **refused**: a picture of an unknown place is never
+   given. **A UCS other than World and a twisted view are refused before anything changes**, naming the fix
+   (`autocad_set_ucs mode='world'`, PLAN World, or `area='view'`): COM can set neither, nor put either back,
+   without a command, and a preview sends none. Not changed: a plan view (as before), a sheet's window
+   (always flat), `area='extents'` and `area='view'`. The visual style is left as it is: a 3D style is
+   plotted as displayed, from above.
+   Two differences from the hand workaround, each with its own live row: the target goes to 0,0,0 for
+   the picture (BO14; `autocad_set_3d_view` never moves it), and the style is not set to 2D wireframe
+   (BO15). The preview stays a read: the plug-in counts drawing objects only, and the view is a view-table
+   record, so no Keep box (BO13). But the turn and the put-back are steps in AutoCAD's undo list, as a
+   zoom is, so the preview counts one view step since Heron's last change (`gate.view_moved`, as D-143's
+   View jobs do) and an unmarked "undo the last change" refuses instead of undoing the view (BO16).
+   **This supersedes #218 item 4 for a model window:** out of plan its close-ups were skipped (D-102), and a
+   turned UCS or a twisted view still plotted one picture. Taken from plan, the window's close-ups now split
+   as in plan; a turned UCS or a twisted view is refused. The test that pinned the old behaviour was replaced
+   by `tests/test_preview_window_3d.py`. Not done: `autocad_export(area='window')` makes the same
+   `SetWindowToPlot` call (ROADMAP).
+2. **A section's large cut faces can be given a pattern (#298).** A cut through a coil block (about
+   1 m x 0.3 m) gave one SOLID hatch that prints black; by hand, every section hatch over 300,000 mm² was set
+   to ANSI31 at scale 10. `autocad_section_plane` takes `large_cut_area` (drawing units squared),
+   `large_cut_scale` and `large_cut_pattern` (default ANSI31). In the same job, once the section is a block,
+   the plug-in gives every cut-face hatch bigger than the area that pattern at that scale
+   (`Bridge/LargeCutFill.cs`, tested offline) and says `large_cut_patterned`. **The default is unchanged**:
+   without the area every face keeps what AutoCAD's section settings give. No constant is hidden: the area
+   and the scale are the modeller's (a scale is never guessed; an area without one is refused), so a metre
+   or inch drawing works the same. A plug-in older than this ignores the setting, and the server warns.
+3. **One block, or blocks of one size, import (#297).** `autocad_import_from_drawing(kind='blocks')` failed
+   with "Incorrect SafeArray dimension". `object_array` gave pywin32 the `CDispatch` wrappers; a block
+   definition is a COM collection, so its wrapper looks like a Python sequence, and pywin32 built the array
+   nested when its first item was one (one block, or blocks holding the same number of objects; blocks of
+   different sizes happened to pass). Reproduced offline with Windows' `Scripting.Dictionary`. Each object
+   now goes as its raw IDispatch (`_oleobj_`), never a sequence, so the array is flat for every caller
+   (hatch loops, groups, copies, this import).
+
 ## D-159 - AutoCAD 2020 gets its own build: net47 against 2020's reference, R23.1 only
 
 **Decided:** 2026-12-13. Ajmal asked whether the MCP is supported on AutoCAD 2020; it was not (D-13 starts

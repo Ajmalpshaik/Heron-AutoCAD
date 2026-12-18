@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import shutil
@@ -17,6 +18,7 @@ from pydantic import Field
 from ..acad import sheets as sheet_plan
 from ..acad.coords import advice as ucs_advice
 from ..acad.units import unit_name
+from ..core import gate
 from ..core.connection import get_app, get_doc, run, sheet_on_screen
 from ..core.errors import AutocadError, com_message, is_retryable, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
@@ -315,6 +317,141 @@ def _plan_view(doc: Any) -> bool:
     except BaseException as exc:  # noqa: BLE001 - not known to be plan
         raise_if_busy(exc)
         return False
+
+
+# What of the active model viewport a window preview out of plan saves and puts back (#299, D-160).
+_VIEW_POINTS = ("Direction", "Target")
+_VIEW_SIZES = ("Height", "Width")
+PLAN_NOTE = (
+    "The screen was not a plan view: the picture was taken from a plan view of the world, "
+    "so it frames the corners given, and your view was put back."
+)
+
+
+def _refuse_unplannable(doc: Any) -> None:
+    """Refuse a model-space window out of plan that COM cannot turn to plan and put back (#299).
+
+    A UCS other than World and a twisted view need a command (UCS, PLAN) both
+    to set and to put back, and a preview sends none. So rather than plot a
+    picture of an unknown place, say what to do. Nothing has changed yet.
+    """
+    try:
+        world = int(doc.GetVariable("WORLDUCS")) == 1
+        twist = float(doc.GetVariable("VIEWTWIST"))
+    except BaseException as exc:  # noqa: BLE001 - said, nothing plotted
+        raise_if_busy(exc)
+        raise AutocadError(
+            "AutoCAD would not say which UCS and view twist are current, so a window preview "
+            f"cannot know what it frames ({com_message(exc)}). Preview area='view' instead. Nothing was changed."
+        ) from exc
+    if not world:
+        raise AutocadError(
+            "A window preview frames world corners, and this drawing's UCS is not World. A preview "
+            "cannot set the UCS and put it back without a command, so it would frame an unknown "
+            "place. Set the UCS to World first (autocad_set_ucs mode='world'; it moves no object), "
+            "or zoom to the area and preview area='view'. Nothing was changed."
+        )
+    if abs(twist) > 1e-9:
+        raise AutocadError(
+            "A window preview frames world corners, and this view is turned "
+            f"({math.degrees(twist):g} degrees, VIEWTWIST). A preview cannot untwist the view and "
+            "put the twist back, so it would frame an unknown place. In AutoCAD type PLAN and pick "
+            "World (it untwists the view), or zoom to the area and preview area='view'. "
+            "Nothing was changed."
+        )
+
+
+def _save_view(doc: Any) -> dict[str, Any]:
+    """The active model viewport's view, as autocad_set_3d_view changes it, and PERSPECTIVE."""
+    viewport = doc.ActiveViewport
+    saved: dict[str, Any] = {name: point_to_list(getattr(viewport, name))[:3] for name in _VIEW_POINTS}
+    saved["Center"] = point_to_list(viewport.Center)[:2]
+    saved.update({name: float(getattr(viewport, name)) for name in _VIEW_SIZES})
+    try:
+        saved["PERSPECTIVE"] = int(doc.GetVariable("PERSPECTIVE"))
+    except BaseException as exc:  # noqa: BLE001 - an older AutoCAD without it: never in perspective
+        raise_if_busy(exc)
+        saved["PERSPECTIVE"] = 0
+    return saved
+
+
+def _look_down(doc: Any, saved: dict[str, Any]) -> None:
+    """Turn the screen to a plan view of the world for the picture, and check it took.
+
+    If it did not, the view is put back and the preview refused: a picture whose
+    framing is unknown is never plotted.
+    """
+    why = ""
+    try:
+        if saved["PERSPECTIVE"]:
+            doc.SetVariable("PERSPECTIVE", 0)
+        viewport = doc.ActiveViewport
+        viewport.Direction = apoint(0.0, 0.0, 1.0)
+        viewport.Target = apoint(0.0, 0.0, 0.0)
+        # A viewport's changes take only once it is made active again.
+        doc.ActiveViewport = viewport
+    except BaseException as exc:  # noqa: BLE001 - said below
+        raise_if_busy(exc)
+        why = f" ({com_message(exc)})"
+    if not why and _plan_view(doc) and not _perspective(doc):
+        return
+    failed = _put_view_back(doc, saved)
+    saved["put_back"] = True
+    raise AutocadError(
+        "The screen is not a plan view, and AutoCAD would not turn it to one for the picture"
+        f"{why}, so a window preview would frame an unknown place. Turn it to plan first "
+        "(autocad_set_3d_view direction='top'), or zoom to the area and preview area='view'. "
+        + (f"These could not be put back as they were: {'; '.join(failed)}." if failed else "Nothing was changed.")
+    )
+
+
+def _perspective(doc: Any) -> bool:
+    try:
+        return int(doc.GetVariable("PERSPECTIVE")) != 0
+    except BaseException as exc:  # noqa: BLE001 - an older AutoCAD without it
+        raise_if_busy(exc)
+        return False
+
+
+def _put_view_back(doc: Any, saved: dict[str, Any]) -> list[str]:
+    """The modeller's view as it was before the picture; what would not go back. Never raises."""
+    failed: list[str] = []
+    try:
+        viewport = doc.ActiveViewport
+    except BaseException as exc:  # noqa: BLE001 - reported, never raised
+        return [f"the view ({com_message(exc)})"]
+    steps: list[tuple[str, Any]] = [
+        (name, apoint(*saved[name])) for name in _VIEW_POINTS
+    ] + [("Center", double_array(saved["Center"]))] + [(name, saved[name]) for name in _VIEW_SIZES]
+    for name, value in steps:
+        try:
+            setattr(viewport, name, value)
+        except BaseException as exc:  # noqa: BLE001 - reported, never raised
+            failed.append(f"the view's {name.lower()} ({com_message(exc)})")
+    try:
+        doc.ActiveViewport = viewport
+    except BaseException as exc:  # noqa: BLE001 - reported, never raised
+        failed.append(f"the view (the viewport would not take it back: {com_message(exc)})")
+    if saved["PERSPECTIVE"]:
+        try:
+            doc.SetVariable("PERSPECTIVE", saved["PERSPECTIVE"])
+        except BaseException as exc:  # noqa: BLE001 - reported, never raised
+            failed.append(f"PERSPECTIVE ({com_message(exc)})")
+    try:
+        now = point_to_list(doc.ActiveViewport.Direction)[:3]
+        if not _same_direction(now, saved["Direction"]):
+            failed.append(f"the view's direction (it reads {now}, was {saved['Direction']})")
+    except BaseException as exc:  # noqa: BLE001 - reported, never raised
+        failed.append(f"the view's direction (not read back: {com_message(exc)})")
+    return failed
+
+
+def _same_direction(a: Sequence[float], b: Sequence[float]) -> bool:
+    """Two view directions the same way, whatever their lengths."""
+    la, lb = math.sqrt(sum(v * v for v in a)), math.sqrt(sum(v * v for v in b))
+    if len(a) != 3 or len(b) != 3 or la < 1e-12 or lb < 1e-12:
+        return False
+    return all(abs(x / la - y / lb) < 1e-6 for x, y in zip(a, b, strict=True))
 
 
 # How far in an edge of the plug-in's model-space box must lie from EXTMIN/EXTMAX, as a
@@ -631,6 +768,12 @@ def _plot_png(
     auto = detail is None
     detail = 1 if detail is None else detail
     layout, resynced = _on_screen_for_plot(doc)
+    # A model-space window is taken from a plan view of the world (#299, D-160): out of
+    # plan, SetWindowToPlot framed another place. What cannot be put back is refused first.
+    saved_view = None
+    if area == "window" and bool(layout.ModelType) and not _plan_view(doc):
+        _refuse_unplannable(doc)
+        saved_view = _save_view(doc)
     plot = doc.Plot
     background = doc.GetVariable("BACKGROUNDPLOT")
     quiet = plot.QuietErrorMode
@@ -640,6 +783,11 @@ def _plot_png(
     if resynced:
         result["layout_note"] = resynced
     try:
+        if saved_view is not None:
+            # Turned and put back, the view takes steps in AutoCAD's undo list.
+            gate.view_moved()
+            _look_down(doc, saved_view)
+            result["view_note"] = PLAN_NOTE
         layout.ConfigName = PNG_PLOTTER
         layout.RefreshPlotDeviceInfo()
         sizes = []
@@ -738,6 +886,8 @@ def _plot_png(
             result["detail_smallest_clear_text"] = _clear_text((parts[0][1], parts[0][2]), pixels)
     finally:
         unrestored = _restore_plot_state(doc, layout, snapshot, background, quiet)
+        if saved_view is not None and not saved_view.get("put_back"):
+            unrestored += _put_view_back(doc, saved_view)
     result["layout"] = str(layout.Name)
     if size:
         result["size"] = size.replace("_", " ")
@@ -1931,9 +2081,14 @@ async def autocad_preview(
     sheet's paper space; `window_warning` says so when the window misses
     everything in the space plotted.
 
+    A window in model space frames WORLD corners. When the screen is a 3D
+    view (after autocad_set_3d_view sw_iso, say), the picture is taken from a
+    plan view of the world and the modeller's view is put back after it;
+    `view_note` says so (#299).
+
     Returns:
         The PNG image (then one per close-up, top left first), then JSON:
-        {"area", "layout", "layout_switched", "window_warning", "size", "pixels", "plotted": {"min", "max",
+        {"area", "layout", "layout_switched", "view_note", "window_warning", "size", "pixels", "plotted": {"min", "max",
         "width", "height"}, "smallest_clear_text", "detail": [{"picture",
         "part", "corner1", "corner2"}], "detail_smallest_clear_text",
         "detail_added", "extents_note", "tip"}.
@@ -1951,6 +2106,16 @@ async def autocad_preview(
         - Use when: a sheet is on screen but the model is to be checked:
           layout='Model' (or a sheet's name to see that sheet).
         - Don't use when: a PDF to keep or send is wanted: autocad_export.
+
+    Error Handling:
+        - A model-space window while the UCS is not World, or the view is
+          twisted, is refused before anything changes, naming the fix
+          (autocad_set_ucs mode='world', PLAN World, or area='view'): a
+          preview cannot put either back without a command.
+        - A view AutoCAD will not turn to plan for the picture is put back
+          and the window refused; a picture of an unknown place is never
+          given.
+        - Anything of the view that would not go back is in "warning".
     """
     if area == "window" and (not corner1 or not corner2):
         raise AutocadError("area='window' needs both corner1 and corner2 as [x, y].")

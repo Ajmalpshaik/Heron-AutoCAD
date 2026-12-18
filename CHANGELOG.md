@@ -4,7 +4,16 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
-Nothing yet.
+**Three defects from the fan-coil CAD blocks** ([D-160](docs/DECISIONS.md)). **Tested offline only;
+group BO in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) is NOT RUN.**
+- `autocad_preview(area='window')` in model space while the screen is a 3D view framed the wrong place.
+  The picture is now taken from a plan view of the world and your view is put back; a UCS other than World
+  or a twisted view is refused, naming the fix (#299).
+- `autocad_section_plane` can give big cut faces a pattern instead of a SOLID fill that prints black:
+  `large_cut_area` and `large_cut_scale` (and `large_cut_pattern`, default ANSI31). Without them nothing
+  changes. Needs the new plug-in (#298).
+- `autocad_import_from_drawing(kind='blocks')` failed with "Incorrect SafeArray dimension" for one block,
+  or blocks of one size; fixed (#297).
 
 ## 1.10.0 - 2026-12-13 - A build for AutoCAD 2020; the fixes from the live run of 2026-12-02
 
