@@ -17,6 +17,7 @@ Both run in one transaction inside AutoCAD: it all lands or none of it does.
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Any, Literal
 
 from pydantic import Field, StrictInt
@@ -41,6 +42,13 @@ OLD_FOR_HIDDEN = (
     "Heron in AutoCAD drew the views without hidden lines: the plug-in running is older than this "
     "option and ignored it. Press Ctrl+Z once to take the views back, update Heron, and flatten again."
 )
+OLD_FOR_LARGE_CUTS = (
+    "This Heron plug-in is older than large_cut_area and ignored it: the section was made, but every cut "
+    "face kept the fill AutoCAD gave it. Press Ctrl+Z once to take the section back, update Heron in "
+    "AutoCAD, and cut it again."
+)
+DEFAULT_LARGE_CUT_PATTERN = "ANSI31"
+_PATTERN_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 OLD_FOR_JOGS = (
     "This Heron plug-in is older than jogged section lines, so it cannot cut along one. Update "
     "Heron in AutoCAD, then cut it again. Nothing was changed."
@@ -252,6 +260,33 @@ async def autocad_section_plane(
         ),
     ] = False,
     hatch: Annotated[bool, Field(default=True, description="Hatch the cut faces.")] = True,
+    large_cut_area: Annotated[
+        float | None,
+        Field(
+            default=None,
+            gt=0,
+            description=(
+                "Give a cut face bigger than this a pattern instead of AutoCAD's fill, so a big face does not "
+                "print as a black slab. Drawing units squared: 300000 is 0.3 m² in a millimetre drawing. "
+                "Smaller faces keep AutoCAD's fill. Omit to leave every face as AutoCAD fills it."
+            ),
+        ),
+    ] = None,
+    large_cut_scale: Annotated[
+        float | None,
+        Field(
+            default=None,
+            gt=0,
+            description=(
+                "The pattern's scale for those faces; needed with large_cut_area, never guessed. "
+                "10 in a millimetre drawing puts ANSI31's lines about 32 mm apart."
+            ),
+        ),
+    ] = None,
+    large_cut_pattern: Annotated[
+        str | None,
+        Field(default=None, description="The pattern for those faces, from AutoCAD's own list. Default ANSI31 (45° lines)."),
+    ] = None,
     background: Annotated[bool, Field(default=True, description="Also draw what is seen beyond the cut, hidden lines removed.")] = True,
     keep_plane: Annotated[bool, Field(default=True, description="Keep the section plane in the model, as SECTIONPLANE leaves it, so the cut can be seen and moved.")] = True,
     name: Annotated[str | None, Field(default=None, description="Name for the section's block (and the plane). Omit for SECTION-1, -2...")] = None,
@@ -286,6 +321,10 @@ async def autocad_section_plane(
         jogged (bool): the points are a jogged section line's corners.
         handles (Optional[list[str]]): the solids to cut; omit for all.
         hatch (bool): hatch the cut faces.
+        large_cut_area (Optional[float]): a cut face bigger than this gets a
+            pattern; omit to keep AutoCAD's fill on every face.
+        large_cut_scale (Optional[float]): that pattern's scale.
+        large_cut_pattern (Optional[str]): that pattern; default ANSI31.
         background (bool): draw what is beyond the cut.
         keep_plane (bool): keep the section plane.
         name (Optional[str]): the block's name.
@@ -299,7 +338,9 @@ async def autocad_section_plane(
              "section_plane": str, "solids": int, "cut": int, "lines": int,
              "size": [w, h], "looking": [x, y, z], "right", "up",
              "laid_flat_from", "legs", "jogs", "left_out_on_jogs",
-             "verified"}; legs, jogs and left_out_on_jogs only when jogged
+             "large_cut_patterned", "large_cut_unmeasured", "verified"}; legs,
+             jogs and left_out_on_jogs only when jogged; large_cut_patterned
+             (how many faces got the pattern) only with large_cut_area
 
     Examples:
         - Use when: "cut a section A-A through the plant room along this
@@ -311,6 +352,8 @@ async def autocad_section_plane(
         - Use when: "section B-B with a jog round the riser" or "offset
           section through the AHU and the pump" — jogged=true, the section
           line's corners in plan.
+        - Use when: "the coil's cut face prints solid black" — cut again with
+          large_cut_area (e.g. 300000 in mm) and large_cut_scale (e.g. 10).
         - Don't use when: you want views of a part from outside, not a cut -
           autocad_flatten_views.
         - Don't use when: the solid itself should be cut in two -
@@ -325,7 +368,13 @@ async def autocad_section_plane(
         - A plane that cuts and sees none of the solids is refused with
           nothing changed.
         - A handle that is not a 3D solid is named, with what it is.
+        - large_cut_area without large_cut_scale, either without the area,
+          an area with hatch=false, or a pattern name with spaces or symbols
+          is refused before AutoCAD is asked. A pattern AutoCAD does not have
+          is refused by the plug-in, with nothing changed.
+        - A plug-in older than large_cut_area ignores it; "warning" says so.
     """
+    pattern = _large_cut_pattern(large_cut_area, large_cut_scale, large_cut_pattern, hatch)
     if jogged and len(points) < 3:
         raise AutocadError(
             "A jogged section line needs at least three corners (two legs). Two points make a straight "
@@ -353,6 +402,9 @@ async def autocad_section_plane(
             "look_towards": world[len(cut_points) + 1] if towards else None,
             "handles": list(handles) if handles else None,
             "hatch": hatch,
+            "large_cut_area": float(large_cut_area) if pattern else None,
+            "large_cut_scale": float(large_cut_scale) if pattern and large_cut_scale is not None else None,
+            "large_cut_pattern": pattern,
             "background": background,
             "keep_plane": keep_plane,
             "name": name.strip() if name else None,
@@ -368,4 +420,35 @@ async def autocad_section_plane(
                 raise AutocadError(OLD_FOR_JOGS) from exc
             raise
 
-    return dumps(await run(work))
+    result = await run(work)
+    if pattern and "large_cut_patterned" not in result:
+        result["warning"] = OLD_FOR_LARGE_CUTS
+    return dumps(result)
+
+
+def _large_cut_pattern(area: float | None, scale: float | None, pattern: str | None, hatch: bool) -> str | None:
+    """The pattern for large cut faces, upper case, or None when the setting is off (#298, D-160)."""
+    if area is None:
+        if scale is not None or pattern is not None:
+            raise AutocadError(
+                "large_cut_scale and large_cut_pattern work only with large_cut_area: the area above which "
+                "a cut face gets the pattern. Nothing was changed."
+            )
+        return None
+    if not hatch:
+        raise AutocadError(
+            "large_cut_area patterns the hatch on large cut faces, and hatch=false draws no hatch. Leave hatch "
+            "on, or leave large_cut_area out. Nothing was changed."
+        )
+    if scale is None:
+        raise AutocadError(
+            "Give large_cut_scale with large_cut_area: the pattern's scale is not guessed (10 in a millimetre "
+            "drawing puts ANSI31's lines about 32 mm apart). Nothing was changed."
+        )
+    name = (pattern or DEFAULT_LARGE_CUT_PATTERN).strip()
+    if not _PATTERN_NAME.match(name):
+        raise AutocadError(
+            f"'{name}' is not a hatch pattern name: give one from AutoCAD's own list, such as ANSI31 or ANSI37. "
+            "Nothing was changed."
+        )
+    return name.upper()

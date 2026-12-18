@@ -4,7 +4,7 @@
 
 Every one of Heron's **200** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **154** NOT RUN, **0** FAIL, **23** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **155** NOT RUN, **0** FAIL, **22** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -144,7 +144,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [`autocad_get_variable`](#autocad_get_variable) | Heron itself, looking, commands and settings | none: reads the drawing | NOT RUN |
 | [`autocad_group`](#autocad_group) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_hyperlinks`](#autocad_hyperlinks) | Editing and reading objects | Changes | NOT RUN |
-| [`autocad_import_from_drawing`](#autocad_import_from_drawing) | Blocks, attributes and references | Changes | NO ROW |
+| [`autocad_import_from_drawing`](#autocad_import_from_drawing) | Blocks, attributes and references | Changes | NOT RUN |
 | [`autocad_import_pdf`](#autocad_import_pdf) | Drawing and coordinates | Changes | NOT RUN |
 | [`autocad_imprint_solid`](#autocad_imprint_solid) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_insert_block`](#autocad_insert_block) | Blocks, attributes and references | Changes | PARTLY |
@@ -1052,7 +1052,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - mode='3point' with three points in a line is refused: they define no plane.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D5, D6, E13, AO7, AI3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D5, D6, E13, AO7, AI3, BO3).
 
 ### `autocad_super_hatch`
 
@@ -3457,7 +3457,7 @@ Use to load company standard symbols and layers in one call. The source file is 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BO10, BO11, BO12).
 
 ### `autocad_insert_block`
 
@@ -3518,7 +3518,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7).
+**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10).
 
 ### `autocad_make_block`
 
@@ -5371,12 +5371,12 @@ A section plane is put through the points and kept in the model; the 2D section 
 **What it needs from you.**
 - Needs `points`: Two points: a vertical cut along the line between them, as a section line on a plan.
 - Needs `insert_at`: [x, y] where the 2D section's lower-left corner goes, in clear space (autocad_get_extents).
-- Optional: `look_towards`, `handles`, `jogged`, `hatch`, `background`, `keep_plane`, `name`, `plane_layer`, `layer`, `color`, and 1 more.
+- Optional: `look_towards`, `handles`, `jogged`, `hatch`, `large_cut_area`, `large_cut_scale`, `large_cut_pattern`, `background`, `keep_plane`, `name`, and 4 more.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "block": str, "section_plane": str, "solids": int, "cut": int, "lines": int, "size": [w, h], "looking": [x, y, z], "right", "up", "laid_flat_from", "legs", "jogs", "left_out_on_jogs", "verified"};`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "block": str, "section_plane": str, "solids": int, "cut": int, "lines": int, "size": [w, h], "looking": [x, y, z], "right", "up", "laid_flat_from", "legs", "jogs", "left_out_on_jogs" ...`
 
 **Limits and versions.**
 - Points that make no line or no plane are refused, with why.
@@ -5384,7 +5384,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - A plane that cuts and sees none of the solids is refused with nothing changed.
 - The plug-in does part of the work (`section_plane`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH23 passed in AutoCAD 2027; the rest are NOT RUN (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23).
+**Live proof.** **PARTLY**: rows AH23 passed in AutoCAD 2027; the rest are NOT RUN (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6).
 
 ### `autocad_separate_solid`
 
@@ -5448,7 +5448,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
 
 ### `autocad_set_render_exposure`
 
@@ -6315,7 +6315,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity** lists the sam
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4, BO13).
 
 ### `autocad_companion`
 
@@ -6456,12 +6456,15 @@ Use after drawing something, to check it looks right before reporting it done. P
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `The PNG image (then one per close-up, top left first), then JSON: {"area", "layout", "layout_switched", "window_warning", "size", "pixels", "plotted": {"min", "max", "width", "height"}, "smallest_clear_text", "detail": [{"picture", "part" ...`
+- Technical shape of the answer: `The PNG image (then one per close-up, top left first), then JSON: {"area", "layout", "layout_switched", "view_note", "window_warning", "size", "pixels", "plotted": {"min", "max", "width", "height"}, "smallest_clear_text", "detail" ...`
 
 **Limits and versions.**
+- A model-space window while the UCS is not World, or the view is twisted, is refused before anything changes, naming the fix (autocad_set_ucs mode='world', PLAN World, or area='view'): a preview cannot put either back without a command.
+- A view AutoCAD will not turn to plan for the picture is put back and the window refused; a picture of an unknown place is never given.
+- Anything of the view that would not go back is in "warning".
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7).
+**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1).
 
 ### `autocad_project_notes`
 
@@ -6695,7 +6698,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A point variable (LIMMAX, UCSORG) takes "x,y" or "x,y,z"; the wrong count of numbers is refused before anything is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5, BL3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5, BL3, BO2).
 
 ### `autocad_show`
 
@@ -6829,7 +6832,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Refused when Heron made no change in this chat, when the drawing is another one, when anything changed since, when Heron zoomed or ran a command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16).
 
 ### `autocad_use_autocad`
 

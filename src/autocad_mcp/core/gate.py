@@ -1211,6 +1211,15 @@ def last_change() -> dict[str, Any] | None:
     return dict(_last_change) if _last_change else None
 
 
+def view_moved() -> None:
+    """A read turned the view for its own sake and put it back (D-160): steps in AutoCAD's undo list.
+
+    Counted as a View job's zoom is (D-143), so "undo the last change" never undoes the view instead.
+    """
+    if _last_change is not None:
+        _last_change["views_since"] += 1
+
+
 def changed_by_modeller_since() -> bool | None:
     """Inside a job: did anything change between Heron's last change and now? None when the plug-in cannot tell."""
     job = _current

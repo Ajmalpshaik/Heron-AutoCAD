@@ -35,8 +35,17 @@ def variant_array(values: Sequence[Any]) -> VARIANT:
 
 
 def object_array(objects: Sequence[Any]) -> VARIANT:
-    """A flat array of COM objects: hatch boundary loops, group members."""
-    return VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_DISPATCH, tuple(objects))
+    """A flat array of COM objects: hatch boundary loops, group members, blocks to copy.
+
+    Each goes as its raw IDispatch. pywin32's wrapper round a COM collection (a
+    block definition has Count and Item) looks like a Python sequence, and an
+    array whose first item is one was built nested: one block, or blocks of
+    equal size, gave AutoCAD "Incorrect SafeArray dimension" (#297).
+    """
+    return VARIANT(
+        pythoncom.VT_ARRAY | pythoncom.VT_DISPATCH,
+        tuple(getattr(item, "_oleobj_", item) for item in objects),
+    )
 
 
 def point_to_list(value: Any, digits: int = 6) -> list[float]:

@@ -8,7 +8,21 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-13 (release v1.10.0 prepared: the AutoCAD 2020 build and the D-157 / D-158 fixes)
+## Latest - 2026-12-18 (three defects from the fan-coil CAD blocks, D-160)
+
+Found while drawing the fan-coil CAD blocks on 2026-12-06 (and the import on 2026-11-08), one change
+on the owner's standing rule: **#299** a model-space window preview in a 3D view is now taken from a plan
+view of the world and the view put back (a turned UCS or a twisted view is refused, naming the fix);
+**#298** `autocad_section_plane` takes `large_cut_area` / `large_cut_scale` / `large_cut_pattern` to give big
+cut faces a pattern instead of a black SOLID fill (default unchanged; plug-in change); **#297**
+`autocad_import_from_drawing(kind='blocks')` no longer fails with "Incorrect SafeArray dimension" for one
+block or blocks of one size (`object_array` passes raw IDispatch). Offline gates green; the add-in's C#
+compiles in CI only. **Nothing was run in AutoCAD.**
+**Next (on the owner's word):** merge the draft PR; the installed v1.10.0 gets these only with the next
+release and its install. Then group **BO** in [NEEDS-CHECKING](NEEDS-CHECKING.md). Follow-up on the
+[ROADMAP](ROADMAP.md): the same window-in-3D handling for `autocad_export(area='window')`.
+
+## Earlier - 2026-12-13 (release v1.10.0 prepared: the AutoCAD 2020 build and the D-157 / D-158 fixes)
 
 The owner asked on 2026-12-13 to release once 2020 was added. Same PR as the 2020 build (entry below), its own
 commit: **plug-in 1.10.0, server 1.12.0** (both moved: `src/` and the plug-in changed since 1.9.2); the

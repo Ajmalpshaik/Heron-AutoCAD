@@ -251,6 +251,8 @@ namespace Heron.AutoCAD.Addin
                 if (sources.Count == 0) throw new RunRefusal("Model space has no 3D solids to cut.");
             }
             var hatch = args.Flag("hatch", true);
+            // Read before anything is made, so a bad setting changes nothing (#298, D-160).
+            var largeFill = hatch ? LargeCutFill.From(args) : null;
             var background = args.Flag("background", true);
             var keep = args.Flag("keep_plane", true);
             var (low, high) = Box(sources);
@@ -285,6 +287,9 @@ namespace Heron.AutoCAD.Addin
             var shift = Matrix3d.Displacement(new Vector3d(-e[0], -e[1], 0));
             foreach (var entity in flat) entity.TransformBy(shift);
             var reference = Insert(db, tr, space, name, flat, new Point3d(at[0], at[1], at[2]), args);
+            var patterned = 0;
+            var unmeasured = 0;
+            if (largeFill != null) Repattern(flat, largeFill, out patterned, out unmeasured);
             string? planeHandle = null;
             if (keep)
             {
@@ -319,6 +324,12 @@ namespace Heron.AutoCAD.Addin
                 RunDrawing.WritePoint(w, "up", plane.Up[0], plane.Up[1], plane.Up[2]);
                 w.WriteString("laid_flat_from", where.ToString().ToLowerInvariant());
                 if (dropped > 0) w.WriteNumber("dropped", dropped);
+                if (largeFill != null)
+                {
+                    // Said even when 0, so the server knows this plug-in read the setting.
+                    w.WriteNumber("large_cut_patterned", patterned);
+                    if (unmeasured > 0) w.WriteNumber("large_cut_unmeasured", unmeasured);
+                }
                 if (jogged != null)
                 {
                     w.WriteNumber("legs", jogged.Legs.Count);
@@ -431,6 +442,46 @@ namespace Heron.AutoCAD.Addin
             Take(into, behind, background);
             Take(into, front, false);
             Take(into, tangency, tangents);
+        }
+
+        /// <summary>
+        /// The cut faces bigger than the modeller's area given a pattern at the
+        /// modeller's scale (#298, D-160), once they are in the block. Only a cut
+        /// face is a hatch here: what is seen beyond is lines. A face whose area
+        /// AutoCAD will not give is left as it is and counted.
+        /// </summary>
+        private static void Repattern(IEnumerable<Entity> lines, LargeCutFill fill, out int patterned, out int unmeasured)
+        {
+            patterned = 0;
+            unmeasured = 0;
+            foreach (var face in lines.OfType<Hatch>())
+            {
+                double area;
+                try
+                {
+                    area = face.Area;
+                }
+                catch (AcException)
+                {
+                    unmeasured++;
+                    continue;
+                }
+                if (!fill.Applies(area)) continue;
+                try
+                {
+                    // The scale first: SetHatchPattern builds the lines at the scale already set.
+                    face.PatternScale = fill.Scale;
+                    face.SetHatchPattern(HatchPatternType.PreDefined, fill.Pattern);
+                    face.EvaluateHatch(true);
+                }
+                catch (AcException ex)
+                {
+                    HeronLog.Error("Section large cut pattern", ex);
+                    throw new RunRefusal("AutoCAD would not hatch a large cut face with the pattern '" + fill.Pattern + "' (" + ex.ErrorStatus +
+                        "). Give a pattern from AutoCAD's own list (the HATCH command's patterns), such as ANSI31.");
+                }
+                patterned++;
+            }
         }
 
         private static int Count(Array? items) => items == null ? 0 : items.Cast<object>().Count(i => i is Entity);

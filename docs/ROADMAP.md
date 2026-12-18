@@ -117,6 +117,17 @@ done looks like here.
   preview and put it back. **Fixed:** the preview plots at 0 degrees; the snapshot restores the
   layout's own rotation. Live row J6.
 
+## Found on 2026-12-06 (fan-coil CAD blocks, AutoCAD 2027)
+
+- [x] `autocad_preview(area='window')` in a 3D view framed the wrong place (#299). **Fixed (D-160):**
+  taken from a plan view of the world, the view put back; a turned UCS or a twisted view refused. Rows BO1-BO5, BO13-BO16.
+- [x] `autocad_section_plane` gave a big cut face one SOLID hatch that prints black (#298). **Fixed (D-160):**
+  `large_cut_area` / `large_cut_scale` / `large_cut_pattern`. Rows BO6-BO9.
+- [x] `autocad_import_from_drawing(kind='blocks')`: "Incorrect SafeArray dimension" (#297, seen 2026-11-08).
+  **Fixed (D-160):** `object_array` passes raw IDispatch. Rows BO10-BO12.
+- [ ] `autocad_export(area='window')` makes the same `SetWindowToPlot` call as the preview, so a PDF window
+  in a 3D view is likely framed wrong too. Give it the preview's plan-view handling (D-160), or refuse.
+
 ## Asked for on 2026-10-28, not buildable over COM
 
 - [x] **Super hatch** with a block: `autocad_super_hatch`, done by the plug-in (D-40, 2026-10-29).

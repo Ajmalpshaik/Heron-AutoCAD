@@ -1506,3 +1506,29 @@ scratch drawing, `autocad_status` first.
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
 | BM1 | `autocad_create_layer` name=BM-NEW, color=cyan; the same call again; then name=BM-NEW, color=red; then `autocad_isolate_layers` layers=['0'] on a drawing whose other layers are all off already, then `autocad_isolate_layers` action=unisolate | First: line "DONE - layer BM-NEW created; ..." and `before_after` has that row. Second: "NOTHING CHANGED". Third: "DONE - layer BM-NEW color 4 -> 1; ...". Isolate: DONE naming "layer state HERON-ISOLATE saved"; unisolate: DONE naming it deleted. `autocad_list_layers` shows BM-NEW red | NOT RUN |
+
+## Group BO - A window preview in 3D, large section faces patterned, one block imported (D-160) (AutoCAD 2027, this PC)
+
+Added on 2026-12-18 ([D-160](DECISIONS.md), #297, #298, #299). Built and tested offline only. **Nothing
+here has run in AutoCAD.** Server and plug-in both changed: BO6 and BO8 need the new plug-in, BO9 the old one;
+the rest need only the server restarted. Changes on, **Ask to Keep off**, a scratch drawing in millimetres,
+`autocad_status` first. Look at each picture yourself: these rows need an eye.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BO1 | Draw a 1000 x 500 box at 0,0,0 and a 100 mm circle at 5000,5000. `autocad_set_3d_view` direction=sw_iso, visual_style=hidden. Then `autocad_preview` area=window, corner1=[-100,-100], corner2=[1100,600], detail=1 | The picture shows the box seen from above, filling the frame, and not the circle; `view_note` says the picture was taken from a plan view and the view put back; no `warning`; AutoCAD's screen is still the SW iso hidden view it was | NOT RUN |
+| BO2 | As BO1, but turn perspective on first (`autocad_set_variable` PERSPECTIVE 1), then the same window with detail=2 | Five pictures, all from above, the four close-ups splitting the window; afterwards the screen is the SW iso view in perspective again | NOT RUN |
+| BO3 | Negative: `autocad_set_ucs` mode=origin rotation=30, then the BO1 window preview | Refused: "this drawing's UCS is not World", naming autocad_set_ucs mode='world' and area='view'; nothing plotted; the view and the UCS unchanged. Then `autocad_set_ucs` mode=world and the same preview passes as BO1 | NOT RUN |
+| BO4 | Negative: in plan, type DVIEW, TWist, 30 by hand (the owner presses), then the BO1 window preview | Refused naming VIEWTWIST and PLAN World; nothing plotted; the view still twisted | NOT RUN |
+| BO5 | Plan view, world UCS: the BO1 window preview | One picture of the box as before; no `view_note`; nothing about the view changed | NOT RUN |
+| BO6 | A solid box 1000 x 300 x 600 and a box 50 x 50 x 600 beside it. `autocad_section_plane` through both (two points across them), large_cut_area=300000, large_cut_scale=10 | DONE; `large_cut_patterned` 1; in the section block the big face is ANSI31 at scale 10 (LIST it), the small face as AutoCAD filled it; one Ctrl+Z takes the section and the plane back. If ANSI31 itself is refused, suspect the scale being set on a SOLID hatch before its pattern, not the name (Heron log) | NOT RUN |
+| BO7 | Negative: the BO6 cut with no large_cut_area | The same section as before this change: no `large_cut_patterned`, every face as AutoCAD filled it | NOT RUN |
+| BO8 | Negative: the BO6 cut with large_cut_pattern=NOPATTERN | Refused naming the pattern; no section, no plane, no block made | NOT RUN |
+| BO9 | Negative, with the plug-in installed before this change (v1.10.0 or older): the BO6 cut | The section is made, faces as AutoCAD filled them, and `warning` says the plug-in is older, to press Ctrl+Z once and update | NOT RUN |
+| BO10 | A library drawing with blocks A (3 objects), B (3 objects), C (5 objects) and E (empty). `autocad_import_from_drawing` kind=blocks names=['A'], then names=['B','C'] from a fresh drawing, then names=['E'] | Each answers with the blocks in `imported`, no "Incorrect SafeArray dimension"; `autocad_list_blocks` shows them with their object counts | NOT RUN |
+| BO11 | Negative: `autocad_import_from_drawing` kind=blocks names=['A'] again in the same drawing | A is in `skipped_existing`, nothing copied, the block unchanged | NOT RUN |
+| BO12 | `autocad_import_from_drawing` kind=layers names=['*'] from the same library (a kind that worked before) | Layers imported as before | NOT RUN |
+| BO13 | Ask to Keep **on**, then BO1 | No Keep box and no banner asking anything; the answer is a read (no DONE line, nothing in `autocad_activity`); the screen is the SW iso view again | NOT RUN |
+| BO14 | Orbit by hand (3DORBIT, the owner presses) so the view's target is away from 0,0,0, then the BO1 window preview | The picture frames the box as in BO1 (the preview moves the target to 0,0,0 for the picture, which autocad_set_3d_view never does); the orbit view is back afterwards | NOT RUN |
+| BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | NOT RUN |
+| BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | NOT RUN |
