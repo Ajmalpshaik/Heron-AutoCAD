@@ -710,7 +710,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4).
 
 ### `autocad_draw_multiline`
 
@@ -1299,7 +1299,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2).
 
 ### `autocad_draw_order`
 
@@ -4021,7 +4021,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3).
 
 ### `autocad_merge_layers`
 
@@ -4282,7 +4282,7 @@ Use this to find a location someone already named — a detail area, a plotted r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D18, K13, AV5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D18, K13, AV5, BP4).
 
 ### `autocad_manage_layouts`
 
@@ -6671,7 +6671,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A step that fails while running is reported with its own error text; the steps after it are marked skipped unless stop_on_error=false.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3).
 
 ### `autocad_set_variable`
 
@@ -6771,7 +6771,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8).
+**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4).
 
 ### `autocad_tiled_viewports`
 
