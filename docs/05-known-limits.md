@@ -540,7 +540,9 @@ From [D-98](DECISIONS.md) (#48); all NOT RUN live (NEEDS-CHECKING group AJ).
   idle through more than 200 opens, switches, saves and closes misses some; what is left is still
   judged, a Save As is then not followed, and the names are compared as before #48.
 - **A drawing opened since the check needs `autocad_status`**, as for one closed: a Save As and
-  then the old file opened again, or a second (read-only) copy of the same file.
+  then the old file opened again, or a second (read-only) copy of the same file. Only a drawing that
+  `autocad_open_drawing` opened itself, not read-only, is ready at once ([D-175](DECISIONS.md)); with a
+  plug-in that records no events it is not, because Heron cannot tell who opened it.
 - **A plug-in built before this change** does not record events: the guard compares names only
   (a Save As then needs a new `autocad_status`), and a batch goes in 600-character pieces.
 
