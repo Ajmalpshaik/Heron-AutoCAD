@@ -34,7 +34,8 @@ leaves your PC like everything else you give to Claude. Heron has no online serv
 - **You can take a change back.** One change is one Ctrl+Z. A job of several steps takes one for each step. With **Ask to Keep** on,
   Heron asks after each change.
 - **Erasing is not silent.** Before it deletes objects or a layer, Heron says what would go. After a job that erased something,
-  AutoCAD asks you whether to bring it back. That question is on at every start, unless your office's IT set it off.
+  AutoCAD asks you whether to bring it back. That question is on at every start,
+  unless your office's IT set it off. You can switch it off yourself in Settings, until AutoCAD closes.
 - **A change that AutoCAD broke off is never run again by itself.** Heron says "Outcome unknown", and you look first.
 - **Every call is written down** in `%LOCALAPPDATA%\Heron\autocad\audit\`, and Heron never deletes those files.
 

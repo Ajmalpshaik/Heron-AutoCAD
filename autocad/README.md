@@ -96,7 +96,7 @@ entry in [DECISIONS](../docs/DECISIONS.md).
 | `IdleQueue.cs` | Gets work from a pipe thread onto AutoCAD's main thread, through `Application.Idle` |
 | `PluginRunner.cs` | Runs the plug-in's own operations (D-40): the right drawing, document lock, one transaction, refusals that say "Nothing was changed." Bridge: `PluginOperations.cs`, `RunArgs.cs` |
 | `ShowObjects.cs` | Selects, zooms to and isolates the objects asked for. Bridge: `ShowPick.cs` |
-| `ChangeWatch.cs`, `CommandWatch.cs`, `TransactionWatch.cs` | What a job really changed (D-50, D-162), which command AutoCAD is in, and what stops an operation half-way (D-143). Bridge: `JobChanges.cs`, `CommandTracker.cs`, `OperationTransaction.cs` |
+| `ChangeWatch.cs`, `CommandWatch.cs`, `TransactionWatch.cs` | What a job really changed (D-50, D-162), which command AutoCAD is in, and what stops an operation half-way (D-143). Bridge: `JobChanges.cs`, `CommandTracker.cs`, `OperationTransaction.cs`, and `TabSwitchWindow.cs`: what AutoCAD itself changes at a tab switch is not the job's work (D-125) |
 | `DialogGuard.cs` | A box AutoCAD opens during a job (D-66). Bridge: `DialogWatch.cs` |
 | `PublishVeto.cs` | Stops a save or a plot inside a job while Publish is off. Bridge: `PublishGuard.cs` |
 | `DrawingWatch.cs` | AutoCAD's document events (opened, came to the front, saved, closed) into the drawing events log, as they happen (D-98). Bridge: `DrawingEvents.cs` |
@@ -131,7 +131,7 @@ entry in [DECISIONS](../docs/DECISIONS.md).
 | `BlockAttributes.cs` | ATTSYNC (D-82) |
 | `AttributeWrites.cs` | Attribute values written, all or none (D-148). Bridge: the file of the same name |
 | `ExcelTables.cs` | Tables linked to Excel (D-83) |
-| `Sheets.cs`, `Viewports.cs` | A sheet made or copied with its page setup and its tab placed, a viewport added; a viewport already on a sheet read and changed (D-90, D-166). Bridge: `SheetMath.cs`, `TabSwitchWindow.cs` |
+| `Sheets.cs`, `Viewports.cs` | A sheet made or copied with its page setup and its tab placed, a viewport added; a viewport already on a sheet read and changed (D-90, D-166). Bridge: `SheetMath.cs` |
 | `PublishPdf.cs` | Several sheets or drawings in one PDF (D-41, D-91, D-167). Bridge: `PublishPlan.cs`, `PdfSwap.cs` |
 | `PackedCopies.cs` | eTransmit's packed copy pointed at the files beside it (D-150). Bridge: `PackPaths.cs` |
 | `References.cs` | PDF, DWF and DGN underlays attached; an xref, block or underlay clipped; the files a drawing needs for eTransmit, found with AutoCAD's own search (D-84, D-85) |

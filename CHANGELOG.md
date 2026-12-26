@@ -12,10 +12,15 @@ What each version of Heron brings, newest first, in plain words. The long techni
 | [1.9.0](#190---2026-11-24---faster-on-big-drawings-safer-undo) | 2026-11-24 | Faster on big drawings, safer undo |
 | [1.8.1](#181---2026-11-22---the-setup-finds-the-claude-app) | 2026-11-22 | The setup finds the Claude app |
 | [1.8.0](#180---2026-11-22---the-first-release-on-github) | 2026-11-22 | The first release on GitHub |
-| [Older](#before-the-first-github-release) | to 2026-10-26 | Never a download |
+| [Older](#before-the-first-github-release) | to 2026-10-26 | Before the first release on GitHub |
 
 **To update from any older version,** run the newest setup once, with AutoCAD and Claude closed. You need none of the versions in between:
 [how to update](docs/INSTALL.md#8-update).
+
+> [!IMPORTANT]
+> **Two things do not work in 1.8.0 to 1.10.0.** **Check for a newer Heron** says that no release is out: look at the
+> [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself, once. **Run** in the Heron palette fails: ask Claude to run the
+> saved command. Both are fixed for the next release (#374, #373).
 
 - **A release has two numbers.** The plug-in inside AutoCAD and the server for the chat are counted separately. A release is named after its plug-in.
 - **Not run in AutoCAD** means that only offline tests passed. What has been checked since, and in which AutoCAD, is in
@@ -264,7 +269,7 @@ out, and the build for AutoCAD 2020 has never been run at all (there was no PC w
 Plug-in 1.9.2, server 1.11.1. **Install both together:** the new wipeout needs both. Checked in AutoCAD 2027 on 2026-12-03 with a test build:
 the wipeout, and the rows AH14, AH22 and AH23. Two checks (G5 as a whole, and G6) were not run.
 
-- **Fixed:** `autocad_add_wipeout` makes its wipeout. In the versions before, it made none.
+- **Fixed:** `autocad_add_wipeout` makes its wipeout. In a live run with 1.9.0 it made none, on every try.
 - **Fixed:** `autocad_flatten_views` and `autocad_section_plane` no longer stop at "InvalidInput". If AutoCAD refuses a later step, the answer
   names it.
 
@@ -303,6 +308,7 @@ when it came out. Wipeouts, flat views and sections fail in it: take 1.9.2 or ne
 ## 1.8.1 - 2026-11-22 - The setup finds the Claude app
 
 Plug-in 1.8.1, server 1.10.2. **You have 1.8.0 and only the Claude app on your PC?** Its setup could not connect Claude: run a newer setup.
+Except for the setup, its changes were only tested offline when it came out.
 
 - **New:** a fifth switch in Settings, **Ask before keeping erased objects**. It is on at every start. An office can make it start off.
 - **Changed:** the setup never replaces an `autocad` entry that is already in Claude, and keeps a copy of each file it changes.
@@ -317,10 +323,7 @@ Plug-in 1.8.1, server 1.10.2. **You have 1.8.0 and only the Claude app on your P
 Plug-in 1.8.0, server 1.10.1, 199 tools (1.6.0 had 107). It came out as a pre-release and was made a full release the same day. Much of it was
 not checked in AutoCAD, and nothing at all in AutoCAD 2021 to 2026. The files are not code-signed.
 
-> [!IMPORTANT]
-> **Two things do not work in 1.8.0 to 1.10.0.** **Check for a newer Heron** says that no release is out: look at the
-> [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself, once. **Run** in the Heron palette fails: ask Claude to run the
-> saved command. Both are fixed for the next release (#374, #373).
+Two things in it do not work: see the [note on top](#changelog).
 
 - **Install:** a setup program for your own Windows user, with no administrator password, removed from Windows Settings > Apps. Or a zip.
 - **Safety:** the padlocks are off at every AutoCAD start and are kept in no file. AutoCAD always starts disconnected. An office can hold a padlock
@@ -343,7 +346,7 @@ not checked in AutoCAD, and nothing at all in AutoCAD 2021 to 2026. The files ar
 
 ## Before the first GitHub release
 
-These versions were never a download. They were used from the source folder only. Up to 1.6.0 the version is the server's.
+These versions were never a release on GitHub. Up to 1.6.0 the version is the server's.
 
 | Version | What it brought | Full text |
 |---|---|---|
