@@ -9,6 +9,9 @@
 > ([NEEDS-CHECKING](docs/NEEDS-CHECKING.md)) and the files are not code-signed. Install it only to help test, on drawings you can afford to undo
 > ([INSTALL](docs/INSTALL.md)). I will announce it when it is ready for everyday work.
 >
+> This page describes the code, which is ahead of that release. What is new since then is under
+> "Unreleased" in the [CHANGELOG](CHANGELOG.md); you get it with the next release.
+>
 > **Programmers and AI engineers: your thoughts are welcome.** Read the code and share suggestions
 > or corrections through an Issue.
 
@@ -94,9 +97,9 @@ padlock it needs:
 
 | Level | Needs | What |
 |---|---|---|
-| Read | connected | status, list and find, measure, extents, selection, layers, blocks, styles, the UCS, saved locations, **solid volumes and centroids**, preview image, standards check, **check lists before issue**, attribute schedules, lights, groups, annotation scales, **why a job cannot run** |
-| View | connected | zoom, regen, switch / open / create drawing, **3D view direction and visual style**, **a check list over a folder of drawings** (opened read only) |
-| Change | Changes | draw, text, dimensions, hatch, blocks, batch drawing, move ... array, modify, delete, layers, the UCS, sheets / title blocks / viewports, drawing settings and styles, remap layers / tidy an import, several tools in one call, **24 named shapes**, **dimension runs and centre marks**, **multileaders, tables and revision clouds**, **3D solids, extrude / revolve, booleans**, **trim, extend, fillet, chamfer, break, join, stretch, explode**, layer states and isolate, annotative scales, **Excel tables**, ATTSYNC, the render set-up (camera, sun, lights, exposure; never the render itself) |
+| Read | connected | status, **which AutoCAD to work in when several are open**, list and find, measure, extents, selection, layers, blocks, styles, the UCS, saved locations, **solid volumes and centroids**, preview image, standards check, **check lists before issue**, attribute schedules, lights, groups, annotation scales, **why a job cannot run** |
+| View | connected | zoom, regen, switch / open / create drawing, open a sheet tab, **3D view direction and visual style**, **a check list over a folder of drawings** (opened read only) |
+| Change | Changes | draw, text, dimensions, hatch, blocks, batch drawing, move ... array, modify, delete, layers, the UCS, sheets / title blocks / viewports, drawing settings and styles, remap layers / tidy an import, several tools in one call, **a long prepared job played from a file**, **24 named shapes**, **dimension runs and centre marks**, **multileaders, tables and revision clouds**, **3D solids, extrude / revolve, booleans**, **trim, extend, fillet, chamfer, break, join, stretch, explode**, layer states and isolate, annotative scales, **Excel tables**, ATTSYNC, the render set-up (camera, sun, lights, exposure, quality; never the render itself) |
 | Publish | Changes + Publish | save, export / plot to PDF (whole sheet, a window, or a saved location), **a check list report as Excel and HTML**, attributes to an Excel sheet |
 | Admin | Changes + Admin | any command, AutoLISP, system variables, purge, audit |
 
@@ -133,6 +136,9 @@ warnings to expect: [docs/INSTALL.md](docs/INSTALL.md).** In short: download
 AutoCAD and Claude, double-click the setup, then in AutoCAD press **Heron**. No Python, no .NET
 SDK, no administrator password.
 
+**Already have Heron?** Close AutoCAD and Claude and run the newest setup over it, from any older version:
+[Update](docs/INSTALL.md#8-update).
+
 ### What has really been checked
 
 Taken only from the PASS rows in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md). A build is not a check:
@@ -141,15 +147,15 @@ a piece is "checked live" only where a row ran in that AutoCAD and passed.
 | Piece | State | Where that comes from |
 |---|---|---|
 | Python server, run from this folder (`.venv`) | **Checked live, AutoCAD 2027 only** | Group A: the PASS rows from A2 to A30 (2026-10-26 / 27) |
-| Plug-in for AutoCAD 2027 (.NET 10) | **Checked live** for the rows marked PASS; many later rows not yet | Groups A, J, L: PASS rows 2026-10-26 to 2026-11-08. Groups D to Q are mostly NOT RUN; R to AE (2026-11-21) are all NOT RUN |
+| Plug-in for AutoCAD 2027 (.NET 10) | **Checked live** for the rows marked PASS; many later rows not yet | PASS rows in groups A, D, J, L, AH and AK, 2026-10-26 to 2026-12-03. Every other row is NOT RUN, and so is everything made after v1.9.2 |
 | Plug-in for AutoCAD 2025 / 2026 (.NET 8) | **Built, never run**: no PC with that AutoCAD | Group B: NO MACHINE |
 | Plug-in for AutoCAD 2021 to 2024 (.NET Framework 4.8) | **Built, never run**: no PC with that AutoCAD | Group C: NO MACHINE |
 | Plug-in for AutoCAD 2020 (.NET Framework 4.7) | **Built, never run**: no PC with that AutoCAD | Group BN: NO MACHINE |
-| Server as one `autocad-mcp.exe` (the release zip) | **Built, not checked live** | No PASS row |
-| Installer (`Install.bat`, `Rollback.bat`, `CheckForUpdate.bat`) | **Not checked live**: tried only in a test user folder | Group P: P2-P5 NOT RUN |
-| One-file setup (`HeronAutoCAD-<version>-setup.exe`) | **Built and tried on GitHub's Windows machine only** (install, refusals, uninstall; no AutoCAD there) | Group AK: AK1-AK11 NOT RUN |
+| Server as one `autocad-mcp.exe` (what the setup installs) | **Built, not checked live** with a drawing; it starts and lists its tools | No PASS row |
+| Installer (`Install.bat`, `Rollback.bat`, `CheckForUpdate.bat`) | **Not checked live**: tried only in a test user folder | Group P: NOT RUN |
+| One-file setup (`HeronAutoCAD-<version>-setup.exe`) | **Checked once on a real PC** (v1.8.0, run quietly: the files landed and the plug-in loaded in AutoCAD 2027). Its pages, Windows' warnings, an update and an uninstall were seen only on GitHub's Windows machine or not at all | AK12, AK14 PASS; AK1 to AK11 NOT RUN |
 | Claude Code connection through this folder's `.mcp.json` | **Checked live, AutoCAD 2027** | A2: Claude asked AutoCAD and got the answer |
-| Claude Code and Claude Desktop entries written by the installer | **Never run live** | Group P: P2 NOT RUN |
+| Claude Code and Claude Desktop entries written by the installer | **Claude Code: checked once** on a real PC. Claude Desktop: not yet | AK15, AK16 PASS; AK13 NOT RUN |
 | Plug-in DLLs, `autocad-mcp.exe` and the setup | **Unsigned, by decision** ([#164](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/164)): no certificate is bought | Windows SmartScreen may warn once (More info, Run anyway); AutoCAD may ask once at the first load (load it always). Rows AK10-AK11 NOT RUN |
 | Install size on disk | **Not measured** | The zip and the setup are built on Windows only |
 

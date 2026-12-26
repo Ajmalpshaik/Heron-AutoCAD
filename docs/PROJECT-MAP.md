@@ -64,12 +64,13 @@ flowchart TD
 | [`.codex/config.toml`](../.codex/config.toml) | Codex: the same server |
 | [`examples/claude_desktop_config.json`](../examples/claude_desktop_config.json) | Claude Desktop |
 | [`pyproject.toml`](../pyproject.toml) | Package, dependencies, pytest and ruff |
-| [`autocad/Directory.Build.props`](../autocad/Directory.Build.props) | Version and shared C# settings |
+| [`autocad/Directory.Build.props`](../autocad/Directory.Build.props) | The plug-in's version and shared C# settings |
+| [`src/autocad_mcp/core/releases.py`](../src/autocad_mcp/core/releases.py) | Which plug-in and server were released together: one line per release ([how](../CONTRIBUTING.md#a-release)) |
 | `%APPDATA%\Heron\autocad\heron-autocad.config` | The banner only; the padlocks live in AutoCAD's memory ([D-59](DECISIONS.md)) and AutoCAD never connects at start ([D-73](DECISIONS.md)) |
 | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/guard_padlocks.py`](../.claude/hooks/guard_padlocks.py) | Claude Code guard: refuses writing that file or the Heron policy key |
 
-The three MCP configs hold the absolute path of `.venv\Scripts\autocad-mcp.exe`; if the repository
-moves, change all three.
+`.mcp.json` and `.codex/config.toml` hold the absolute path of `.venv\Scripts\autocad-mcp.exe` on the owner's PC:
+put your own path in when you clone. The one in `examples/` is only an example.
 
 ## E. Which source wins
 

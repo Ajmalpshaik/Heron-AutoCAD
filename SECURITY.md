@@ -20,9 +20,13 @@ sitting at your AutoCAD.
 | A change to a drawing other than the one Heron last looked at is refused | `src/autocad_mcp/core/gate.py` |
 | A write that AutoCAD interrupted is never re-run ("outcome unknown") | `core/connection.py` |
 | One undo group per call; optional Keep or Discard | `core/registry.py`, `HeronKeepQuestion.cs` |
-| Deletes need `confirm=true` | `tools/modify.py`, `tools/layers.py` |
+| Deletes need `confirm=true`; a delete by rule also needs the count the modeller agreed to (D-174) | `tools/modify.py`, `tools/_erase_rule.py`, `tools/layers.py` |
+| A prepared job played from a file has no special rights: each step asks for its own padlock (D-176) | `tools/play_steps.py` |
+| An option a tool does not have is refused, so `dryrun=true` can never run for real (D-161) | `core/inputs.py` |
 | Dialog-opening commands refused | `tools/advanced.py` |
 | Every call audited, never pruned | `core/audit.py` |
+
+Paths without a folder are in `autocad/Heron.AutoCAD.Bridge/` (the `.cs` files) or `src/autocad_mcp/`.
 
 ## What does not keep it safe
 
