@@ -624,10 +624,10 @@ def _turn_rectangle(op: dict[str, Any], ucs: Ucs) -> dict[str, Any]:
     """
     c1, c2 = op.get("corner1") or [], op.get("corner2") or []
     if len(c1) < 2 or len(c2) < 2:
-        return dict(op)
+        return op.copy()
     x1, y1, x2, y2 = float(c1[0]), float(c1[1]), float(c2[0]), float(c2[1])
     if x1 == x2 or y1 == y2:
-        return dict(op)
+        return op.copy()
     # .copy() all through here: a watched operation goes on remembering what it is asked (core/unused.py).
     turned = op.copy()
     del turned["corner1"], turned["corner2"]

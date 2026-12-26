@@ -15,6 +15,8 @@ import re
 
 import pytest
 import test_drafting_plugin
+import test_plugin_standards_reads
+import test_settings
 import test_sheets_plugin
 from test_batch_space import TabDoc
 from test_create_styles_plugin import FakeDrawing, FakeTextStyle
@@ -49,6 +51,7 @@ from autocad_mcp.tools import (
 register_all()
 cad = test_drafting_plugin.cad
 drawing = test_sheets_plugin.drawing
+standards_cad = pytest.fixture(name="standards_cad")(inspect.unwrap(test_plugin_standards_reads.cad))
 
 LINE = {"type": "line", "start": [0, 0], "end": [100, 0]}
 OUTLINE = [[0, 0], [100, 0], [100, 50], [0, 50]]
@@ -99,12 +102,15 @@ LISTS = {
 
 def takes_an_object(schema) -> bool:
     if isinstance(schema, dict):
+        if not {"type", "anyOf", "oneOf", "allOf", "enum", "const", "$ref"} & set(schema):
+            return True  # anything at all
         if "additionalProperties" in schema or "properties" in schema or "$ref" in schema or schema.get("type") == "object":
             return True
         if schema.get("type") == "array" and not schema.get("items"):
             return True  # a list of anything
-        return any(takes_an_object(inner) for key, inner in schema.items() if key != "description")
-    return isinstance(schema, list) and any(takes_an_object(inner) for inner in schema)
+        inside = [schema["items"]] if "items" in schema else []
+        return any(takes_an_object(one) for one in inside + schema.get("anyOf", []) + schema.get("oneOf", []) + schema.get("allOf", []))
+    return False
 
 
 def test_every_list_of_objects_says_what_happens_to_a_name_it_does_not_read():
@@ -183,13 +189,31 @@ def test_what_is_read_is_not_named(draw):
     assert "not_used" not in out and "warning" not in out, out.get("warning")
 
 
-def test_the_example_of_every_type_in_the_description_has_nothing_unused(draw):
+def examples() -> list[dict]:
+    """The example of every type in the tool's own description."""
     text = mcp._tool_manager.get_tool("autocad_batch_draw").parameters["properties"]["operations"]["description"]
-    examples = []
+    out = []
     for found in re.finditer(r'\{"type"', text):
-        examples.append(json.JSONDecoder().raw_decode(text[found.start() :])[0])
-    assert {one["type"] for one in examples} == set(batch.BUILDERS)
-    assert "not_used" not in draw(examples)
+        out.append(json.JSONDecoder().raw_decode(text[found.start() :])[0])
+    assert {one["type"] for one in out} == set(batch.BUILDERS)
+    return out
+
+
+UCS = {"UCSORG": (1000.0, 0.0, 0.0), "UCSXDIR": (0.0, 1.0, 0.0), "UCSYDIR": (-1.0, 0.0, 0.0)}
+WORLD_AND_UCS = pytest.mark.parametrize("where", [{}, {"ucs": UCS, "coords": "ucs"}], ids=["world", "turned"])
+
+
+@WORLD_AND_UCS
+def test_the_example_of_every_type_has_nothing_unused(draw, where):
+    out = draw(examples(), **where)
+    assert "not_used" not in out, out["warning"]
+
+
+@WORLD_AND_UCS
+def test_a_strange_name_on_every_type_is_named_once_per_item(draw, where):
+    given = [{**one, "nonsense": 1} for one in examples()]
+    out = draw(given, **where)
+    assert out["not_used"] == {"operations": {"nonsense": {"count": len(given), "items": list(range(len(given)))[:10]}}}
 
 
 def test_a_field_of_another_type_and_the_second_of_two_ways_are_named(draw):
@@ -209,13 +233,11 @@ def test_a_near_miss_is_suggested_and_a_name_given_as_nothing_is_not_told(draw):
 def test_a_hole_of_a_hatch_is_looked_into(draw):
     out = draw([{"type": "hatch", "points": OUTLINE, "holes": [{"points": OUTLINE, "bulge": [0, 0, 0, 0]}]}])
     assert out["not_used"] == {"operations.holes": {"bulge": {"count": 1, "items": [0], "did_you_mean": "bulges"}}}
+    assert "'bulge' in operations.holes of item 0" in out["warning"]
 
 
-UCS = {"UCSORG": (1000.0, 0.0, 0.0), "UCSXDIR": (0.0, 1.0, 0.0), "UCSYDIR": (-1.0, 0.0, 0.0)}
-
-
-@pytest.mark.parametrize("ucs", [None, UCS])
-def test_the_same_is_said_in_a_turned_ucs(draw, ucs):
+@WORLD_AND_UCS
+def test_the_same_is_said_in_a_turned_ucs(draw, where):
     out = draw(
         [
             {**LINE, "linetype": "HIDDEN"},
@@ -223,8 +245,7 @@ def test_the_same_is_said_in_a_turned_ucs(draw, ucs):
             {"type": "hatch", "points": OUTLINE, "holes": [{"points": OUTLINE, "note": "x"}]},
             {"type": "dimension", "point1": [0, 0], "point2": [100, 0], "ucs_rotatio": 1},
         ],
-        ucs=ucs,
-        coords="ucs" if ucs else "world",
+        **where,
     )
     assert out["not_used"] == {
         "operations": {
@@ -352,6 +373,17 @@ def test_the_options_of_a_style_already_there_are_not_called_unknown(styles):
     assert "not_used" not in out and out["text_styles"][0]["name"] == "Standard"
 
 
+def test_the_options_of_a_dimension_style_already_there_are_not_called_unknown(monkeypatch):
+    doc = test_settings.FakeDrawing(DIMTIH=1)
+    now(monkeypatch, settings, doc)
+    given = {"name": "MECH", "scale": 50, "text_height": 2.5, "current": False, "variables": {"DIMTIH": 0}}
+    for created in (True, False):  # made, then found to be there
+        out = answer(settings.autocad_create_styles(dim_styles=[given]))
+        assert out["dim_styles"][0]["created"] is created and "not_used" not in out
+    out = answer(settings.autocad_create_styles(dim_styles=[{**given, "text_colr": 1}]))
+    assert out["not_used"] == {"dim_styles": {"text_colr": {"count": 1, "items": [1], "did_you_mean": "text_colour"}}}
+
+
 CHECK = {"check": "text_heights", "id": "TH", "label": "x", "params": {"heights": [2.5]}, "severity": "low", "clause": "c", "advice": "a"}
 
 
@@ -371,6 +403,7 @@ def test_a_check_shared_with_the_office(tmp_path):
     for _ in range(2):  # written, then found to be there already
         out = answer(checklist_share.autocad_share_checklist(**share))
         assert out["not_used"] == {"checks": {"on": {"count": 1, "items": [1]}}}
+        assert "published" not in out  # with a warning, that word changes the first line (answers.py, #334)
 
 
 def test_a_list_is_saved_exactly_as_it_was_before():
@@ -395,6 +428,34 @@ def test_a_value_wanted_of_a_layer():
     ]
 
 
+def test_the_standards_check_names_it_beside_its_own_warning(standards_cad):
+    rules = {"forbid_entities_on_layer_0": True, "layers": {"M-PIPE": {"color": 4, "lineweight": 25}}, "no_such_rule": 1}
+    out = answer(standards.autocad_check_standards(rules=rules, max_entities=1))
+    assert out["not_used"] == {"rules": {"no_such_rule": {}}, "rules.layers": {"lineweight": {"count": 1, "items": ["M-PIPE"]}}}
+    assert "'lineweight' in rules.layers M-PIPE" in out["warning"] and "Only the first 1 objects were read" in out["warning"]
+    assert out["unknown_rules"] == ["no_such_rule"]
+
+
+def test_blocks_from_rows_say_the_height_was_left_out(monkeypatch):
+    class Placed:
+        Handle = "8A0"
+
+    class Drawing:
+        Blocks = type("Blocks", (), {"Item": lambda self, name: name})()
+        ModelSpace = type("Space", (), {"InsertBlock": lambda self, *given: Placed()})()
+
+        def StartUndoMark(self): ...
+        def EndUndoMark(self): ...
+
+    now(monkeypatch, geometry_tools, Drawing())
+    monkeypatch.setattr(geometry_tools, "apply_properties", lambda *a: {})
+    monkeypatch.setattr(geometry_tools, "_fill", lambda ref, attributes: [])
+    rows = [{"x": 0, "y": 0, "z": 0}, {"x": 5, "y": 0, "z": 2500}]
+    out = answer(geometry_tools.autocad_place_from_csv(rows=rows, block_name="CAMERA"))
+    assert out["placed"] == 2 and out["not_used"] == {"rows": {"z": {"count": 1, "items": [2]}}}
+    assert "2500" not in json.dumps(out)
+
+
 def test_a_height_in_a_row_of_a_csv():
     rows = [{"x": 0, "y": 0, "z": 0}, {"x": 0, "y": 0, "Z": "2500"}, {"x": 0, "y": 0, "z": ""}, {"x": 1, "y": 1, "z": "FFL"}]
     found = geometry_tools.heights_not_used(rows)
@@ -416,6 +477,8 @@ def test_a_sheet_that_is_not_one_of_those_filled(drawing):
 def test_a_centreline_layer_a_shape_has_no_use_for(shape, given):
     out = answer(shapes.autocad_make_shape(shape=shape, settings={**given, "centreline_layer": "CL"}, dry_run=True))
     assert ("not_used" in out) == (shape == "polygon")
+    out = answer(shapes.autocad_make_shape(shape=shape, settings=given, centreline_layer="CL", dry_run=True))
+    assert out.get("not_used") == ({"parameters": {"centreline_layer": {}}} if shape == "polygon" else None)
 
 
 # ---- the ones that refuse, with the words they had ----------------------------------

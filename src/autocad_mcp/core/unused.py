@@ -113,7 +113,7 @@ class Unused(NamedTuple):
 
     where: str  # the parameter, "operations"; "operations.holes" for an object inside an item
     name: Any
-    item: Any = None  # its number, or the user's own name for it; None when there is only one object
+    item: Any = None  # its number (for a hole, its operation's), or the user's own name for it; None when there is only one object
     meant: str | None = None
     first: int | None = None  # what the first item is numbered, as the tool's own refusals count
 
@@ -158,6 +158,8 @@ def find(where: str, items: Any, first: int = 0, never: Iterable[str] = ()) -> l
 def _said(where: str, name: str, row: dict[str, Any], first: int | None) -> str:
     text = f"{inputs.quoted(name)} in {where}"
     if row.get("items"):
+        if "." in where and isinstance(row["items"][0], int):
+            text += " of item"  # an object inside an item goes by the item's number
         listed = ", ".join(str(item) for item in row["items"][:SAID_ITEMS])
         more = row["count"] - min(len(row["items"]), SAID_ITEMS)
         text += f" {listed}" + (f" and {more} more" if more else "")

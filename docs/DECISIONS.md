@@ -23,9 +23,10 @@ check of a check list, a layer of the standards rules.
    is copied with `.copy()`, and all its names are read before giving up on it.
 3. **Short.** Each name once, with its count and the first 10 items; at most 8 names; a long name is cut. The shape is
    objects and short lists, which a quiet answer keeps. Items are numbered as that tool's refusals number them, and the
-   sentence says from which number. A name given as null asks for nothing and is not told.
-4. **Two that are not a name nobody reads, but were dropped all the same**: `z` in `autocad_place_from_csv` when it is
-   not 0, and a sheet in `per_layout_attributes` that is not one of those filled.
+   sentence says from which number; a hole goes by its operation's number. A name given as null asks for nothing and is not told.
+4. **Three that are not a name nobody reads, but were dropped all the same**: `z` in `autocad_place_from_csv` when it
+   is not 0, a sheet in `per_layout_attributes` that is not one of those filled, and a `centreline_layer` for a shape
+   that draws no centre line.
 5. **A test holds every tool parameter that takes objects**, found from the schemas. A new one fails until it refuses,
    or reads through `core/unused.py`, or its names are the drawing's own (attribute tags) and the missing ones listed.
 6. **Not done:** the steps of a sequence and the inputs of a saved command, which are checked by the sequence.
