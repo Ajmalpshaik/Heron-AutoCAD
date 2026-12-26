@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 177 decisions, D-01 to D-188, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 178 decisions, D-01 to D-189, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -13,7 +13,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | know why something is as it is | Pick the subject below, then the entry |
 | find one number | Search the page for `## D-59` |
 | know whether an entry still counts | Look for **replaced** or **partly replaced** behind it in the index. No mark: no later entry says it replaces it |
-| see what is newest | Start [right below the index](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed) |
+| see what is newest | Start [right below the index](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock) |
 | add a decision | See [Adding an entry](#adding-an-entry) |
 
 **Good to know:**
@@ -37,7 +37,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | Subject | Entries |
 |---|---|
 | [The padlocks, Settings and the Windows policy](#the-padlocks-settings-and-the-windows-policy) | 10 |
-| [Keep or Discard, erasing, undo](#keep-or-discard-erasing-undo) | 18 |
+| [Keep or Discard, erasing, undo](#keep-or-discard-erasing-undo) | 19 |
 | [What Heron answers, and wrong or unused options](#what-heron-answers-and-wrong-or-unused-options) | 9 |
 | [Connecting, several AutoCADs, one chat at a time](#connecting-several-autocads-one-chat-at-a-time) | 8 |
 | [A busy AutoCAD, and the boxes it opens](#a-busy-autocad-and-the-boxes-it-opens) | 12 |
@@ -53,7 +53,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | [Lights, materials, camera views and render set-up](#lights-materials-camera-views-and-render-set-up) | 6 |
 | [Check lists, notes and the office's files](#check-lists-notes-and-the-offices-files) | 9 |
 | [Long jobs, sequences and saved commands](#long-jobs-sequences-and-saved-commands) | 7 |
-| [The ribbon, windows, palette and Companion page](#the-ribbon-windows-palette-and-companion-page) | 9 |
+| [The ribbon, windows, palette and Companion page](#the-ribbon-windows-palette-and-companion-page) | 10 |
 | [The setup program, updates and releases](#the-setup-program-updates-and-releases) | 8 |
 | [The live checks and the tests](#the-live-checks-and-the-tests) | 9 |
 | [The project, its repository, other people's code](#the-project-its-repository-other-peoples-code) | 12 |
@@ -75,6 +75,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Keep or Discard, erasing, undo
 
+- [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock): The banner belongs to AutoCAD's window as in Revit, and a look takes only a read lock
 - [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-184](#d-184---a-stopped-chat-ends-its-job-and-undo-never-takes-the-modellers-work): A stopped chat ends its job, and undo never takes the modeller's work
@@ -306,6 +307,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The ribbon, windows, palette and Companion page
 
+- [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock): The banner belongs to AutoCAD's window as in Revit, and a look takes only a read lock
 - [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-170](#d-170---the-settings-window-remembers-its-place-and-nothing-else-and-each-row-says-what-its-switch-really-does): The Settings window remembers its place and nothing else, and each row says what its switch really does
 - [D-132](#d-132---select-zoom-show-and-the-keep-question-select-only-drawing-objects-in-the-space-in-front): Select, Zoom, show and the Keep question select only drawing objects in the space in front
@@ -356,6 +358,22 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-189 - The banner belongs to AutoCAD's window as in Revit, and a look takes only a read lock
+
+**Decided:** 2026-12-26, on the owner's word: the banner "is coming in the center, but it is not along with the window ... in Heron for
+Revit the banner is correct, as per that you can update here". **Status:** in force. Not tested in AutoCAD.
+
+1. **The banner belongs to AutoCAD's window.** The window is now its owner in Windows, so it is minimised and brought back
+   with AutoCAD. It stands in the middle, **16 px from the top edge** as in Revit. Until now it stood 110 px down, below the
+   ribbon. While it shows, it goes along when the window is moved or resized (looked at ten times a second). When a job
+   begins while AutoCAD is minimised it stands at the top of the screen, as in Revit. Measured with a stand-in window: in
+   the middle to the pixel after a move, a resize and a minimise, and still moving while that window's own thread was busy
+   for 4 seconds. A card whose job ended while AutoCAD was minimised does not come back with it.
+2. **A job of the plug-in that only reads takes a read lock.** Locking a drawing for writing leaves an empty undo step even when
+   nothing is written ([D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed)). Should AutoCAD ask for more, the job runs once more with the lock it had before, and
+   the log says so. Jobs that write are not changed.
+3. **No layer states is an empty list.** AutoCAD gives no list at all for a drawing that never had one, and that ended in an error.
 
 ## D-188 - What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 

@@ -256,6 +256,9 @@ job it cannot do says so.
 - A saved command that is saved again in the chat gets a new form on the palette, no old values **[plug-in]**.
 - A viewport on a locked layer is refused before the screen jumps to its sheet, and the layer is named **[plug-in]**.
 - The banner is placed again after it opens, for an AutoCAD on a second screen with other scaling **[plug-in]**.
+- The banner belongs to AutoCAD's window, as in Heron for Revit: at its top in the middle, moved and minimised with it **[plug-in]**.
+- A look of the plug-in leaves no empty undo step any more, so your next Ctrl+Z does something **[plug-in]**.
+- Listing the layer states of a drawing that has none gives an empty list, not an error **[plug-in]**.
 - `autocad_etransmit` packs a read-only drawing with its paths rewritten, and leaves no copy in the temp folder.
 
 **Connection and log**
