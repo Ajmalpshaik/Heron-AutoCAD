@@ -101,6 +101,15 @@ _DXF_BY_CLASS = {
     **{name.lower(): dxf for name, dxf in CLASS_DXF_NAMES.items()},
 }
 
+# AutoCAD's filter has one name, POLYLINE, for four kinds of object: the old-style 2D polyline, the 3D one and
+# two meshes. A type asked for that is one of them is told apart by its class after the selection (#363, D-179).
+_ONE_CLASS = {
+    asked.lower(): name
+    for name, short in {**OBJECT_NAME_MAP, **dict.fromkeys(CLASS_DXF_NAMES, "")}.items()
+    if _DXF_BY_CLASS[name.lower()] == "POLYLINE"
+    for asked in (name, short) if asked
+}
+
 TEMP_SELSET_NAME = "MCP_TEMP_SELSET"
 
 
@@ -113,6 +122,11 @@ def known_type(entity_type: str) -> bool:
     """True for a type name a tool can filter on: a short name, a class name this
     server reports, or a DXF name given in capitals."""
     return _known_dxf(entity_type) is not None or entity_type.strip().isupper()
+
+
+def class_asked_for(entity_type: str | None) -> str | None:
+    """The one AutoCAD class this type means when AutoCAD's filter cannot tell it from others; None: it can."""
+    return _ONE_CLASS.get(entity_type.strip().lower()) if entity_type else None
 
 
 def dxf_type_for(entity_type: str) -> str:
@@ -266,6 +280,25 @@ class NamedBlocks(list):
         return self[index]
 
 
+class OneClass(NamedBlocks):
+    """The objects of a selection that are of one class, read like a selection set (#363).
+
+    One that will not say its class stays in: the tool that reads it says so,
+    and none is left out without a word.
+    """
+
+    def __init__(self, sel_set: Any, class_name: str) -> None:
+        list.__init__(self)
+        for entity in iter_selection(sel_set):
+            try:
+                other = str(entity.ObjectName) != class_name
+            except BaseException as exc:  # noqa: BLE001 - it will not say
+                raise_if_busy(exc)
+                other = False
+            if not other:
+                self.append(entity)
+
+
 def filter_pairs(
     entity_type: str | None = None,
     layer: str | None = None,
@@ -287,6 +320,9 @@ def filter_pairs(
     tells apart (block_name_filter). select_filtered keeps the right ones; a
     plug-in read must do it with block_name_matches. block_name means block
     references unless another type is given.
+
+    The type is a first sieve too where class_asked_for names a class: a
+    plug-in read must keep that class only.
 
     space is "Model" or a sheet's name; without it every space is in. A
     plug-in of 1.8.1 or older refuses that pair (READS_1_9), so the read then
@@ -373,7 +409,8 @@ def select_filtered(
 
     With block_name the answer is a NamedBlocks list, read like the selection
     set: the blocks whose real name matches, a dynamic block's changed copies
-    (*U12) included (#301).
+    (*U12) included (#301). An old-style polyline is told from a 3D one or a
+    mesh by its class (#363).
     """
     sel = make_selection_set(doc, name)
     codes, values = build_filter(entity_type, layer, block_name, color, space)
@@ -383,7 +420,8 @@ def select_filtered(
         sel.Select(SELECT_ALL, None, None, codes, values)
     if block_name and _selects_blocks(entity_type):
         return NamedBlocks(sel, block_name)
-    return sel
+    one = class_asked_for(entity_type)
+    return OneClass(sel, one) if one else sel
 
 
 def iter_selection(sel_set: Any) -> Iterable[Any]:

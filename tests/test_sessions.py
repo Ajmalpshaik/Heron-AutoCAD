@@ -141,7 +141,13 @@ def test_the_cache_drops_a_pointer_to_the_wrong_autocad(autocads, monkeypatch):
     assert cache.get().pid == 2222 and reached == [2222]  # kept while it is the right one
 
 
-def test_coms_first_choice_is_used_when_it_is_the_one(monkeypatch):
+@pytest.fixture
+def not_listed(monkeypatch):
+    """No AutoCAD is listed under Heron's name: Windows' own list, with a real one in it, is never asked."""
+    monkeypatch.setattr(connection, "_by_heron_name", lambda pid: None)
+
+
+def test_coms_first_choice_is_used_when_it_is_the_one(not_listed, monkeypatch):
     first = App(2222)
     monkeypatch.setattr(connection.win32com.client, "GetActiveObject", lambda prog: first)
     monkeypatch.setattr(connection, "_pid_of", lambda app: app.pid)
@@ -149,7 +155,7 @@ def test_coms_first_choice_is_used_when_it_is_the_one(monkeypatch):
     assert connection._AppCache()._dispatch(False, 2222) is first
 
 
-def test_the_second_autocad_is_found_through_its_drawings(monkeypatch):
+def test_the_second_autocad_is_found_through_its_drawings(not_listed, monkeypatch):
     second = App(2222)
     monkeypatch.setattr(connection.win32com.client, "GetActiveObject", lambda prog: App(1111))
     monkeypatch.setattr(connection, "_pid_of", lambda app: app.pid)
@@ -157,7 +163,7 @@ def test_the_second_autocad_is_found_through_its_drawings(monkeypatch):
     assert connection._AppCache()._dispatch(False, 2222) is second
 
 
-def test_an_autocad_with_no_saved_drawing_cannot_be_reached_and_says_why(monkeypatch):
+def test_an_autocad_with_no_saved_drawing_cannot_be_reached_and_says_why(not_listed, monkeypatch):
     monkeypatch.setattr(connection.win32com.client, "GetActiveObject", lambda prog: App(1111))
     monkeypatch.setattr(connection, "_pid_of", lambda app: app.pid)
     monkeypatch.setattr(connection, "_app_of_process", lambda pid: None)
