@@ -329,8 +329,8 @@ namespace Heron.AutoCAD.Addin
                 _card!.Opacity = 0;
                 _window.Show();
                 Centre();
-                _along!.Start();
             }
+            _along!.Start();
             _cardTransform!.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(560)))
             {
                 EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 },
@@ -340,14 +340,17 @@ namespace Heron.AutoCAD.Addin
 
         private void SlideAway()
         {
-            if (!_window!.IsVisible) return;
+            if (!_window!.IsVisible)
+            {
+                // Minimised with AutoCAD, which is not the same as put away: Hide does nothing now, and Windows
+                // shows the card again when AutoCAD comes back. IsVisibleChanged below puts it away then.
+                PutAway();
+                return;
+            }
             var fade = new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(300))) { BeginTime = TimeSpan.FromMilliseconds(80) };
             fade.Completed += (s, e) =>
             {
-                if (!_jobs.AllDone(DateTime.UtcNow)) return;
-                _along?.Stop();
-                _window?.Hide();
-                _live = false;
+                if (_jobs.AllDone(DateTime.UtcNow)) PutAway();
             };
             _cardTransform!.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-(BannerHeight + 40), new Duration(TimeSpan.FromMilliseconds(380)))
             {
@@ -558,6 +561,11 @@ namespace Heron.AutoCAD.Addin
             if (_owner != IntPtr.Zero) new WindowInteropHelper(_window).Owner = _owner;
             _window.SourceInitialized += (s, e) => MakeClickThrough(new WindowInteropHelper((Window)s!).Handle);
             _window.Closed += (s, e) => Forget();
+            // Back with AutoCAD, though its job ended meanwhile: not inside Windows' own message, but right after it.
+            _window.IsVisibleChanged += (s, e) =>
+            {
+                if (!_live && e.NewValue is true) _window?.Dispatcher.BeginInvoke(new Action(() => { if (!_live) PutAway(); }));
+            };
 
             _clock = new DispatcherTimer { Interval = ElapsedTick };
             _clock.Tick += (s, e) =>
@@ -576,6 +584,15 @@ namespace Heron.AutoCAD.Addin
             };
             _along = new DispatcherTimer { Interval = ElapsedTick };
             _along.Tick += (s, e) => Centre();
+        }
+
+        private void PutAway()
+        {
+            _along?.Stop();
+            _card?.BeginAnimation(UIElement.OpacityProperty, null);
+            if (_card != null) _card.Opacity = 0;  // nothing to see, even in the moment before it is hidden
+            _window?.Hide();
+            _live = false;
         }
 
         /// <summary>The card's window is gone: nothing may run on it any more, and the next job makes a new one.</summary>
