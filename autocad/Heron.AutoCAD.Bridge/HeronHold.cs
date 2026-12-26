@@ -40,7 +40,7 @@ namespace Heron.AutoCAD.Bridge
     public sealed class HeronHold
     {
         public static readonly TimeSpan Idle = TimeSpan.FromMinutes(3);
-        /// <summary>A job whose end never came stops counting after this, as in the dialog watch.</summary>
+        /// <summary>A job nothing was heard of for this long stops counting: its end never came.</summary>
         public static readonly TimeSpan MostJob = TimeSpan.FromMinutes(20);
 
         private readonly object _gate = new object();
@@ -54,7 +54,7 @@ namespace Heron.AutoCAD.Bridge
         // One of its requests came from a process Windows did not name: never "gone" then.
         private bool _unnamed;
         private string? _job;
-        private DateTime _jobBegan;
+        private DateTime _jobSeen;
 
         public HeronHold() : this(ChatProcess.Gone)
         {
@@ -108,8 +108,15 @@ namespace Heron.AutoCAD.Bridge
             {
                 if (_holder != conversation) return;
                 _job = job;
-                _jobBegan = now;
+                _jobSeen = now;
             }
+        }
+
+        /// <summary>The holder named its running job: it goes on, however long it takes (D-184).</summary>
+        public void JobSeen(string conversation, string job, DateTime now)
+        {
+            lock (_gate)
+                if (_holder == conversation && _job == job) _jobSeen = now;
         }
 
         /// <summary>
@@ -201,7 +208,7 @@ namespace Heron.AutoCAD.Bridge
         /// be looked at counts as quiet after three minutes, as before.
         /// </summary>
         private bool JobRunning(DateTime now) =>
-            _job != null && now - _jobBegan < MostJob && _from.Exists(process => _gone(process) == false);
+            _job != null && now - _jobSeen < MostJob && _from.Exists(process => _gone(process) == false);
 
         private bool HolderGone() => !_unnamed && _from.Count > 0 && _from.TrueForAll(IsGone);
 

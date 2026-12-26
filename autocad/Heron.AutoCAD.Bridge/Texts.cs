@@ -8,6 +8,13 @@ namespace Heron.AutoCAD.Bridge
     {
         public const string NothingSent = "Nothing was sent to AutoCAD.";
 
+        /// <summary>
+        /// Why a job ended here, when the modeller had asked for it to be taken back: the server does
+        /// that, and it never said it had (D-184). Shown as "Stopped (...)".
+        /// </summary>
+        public const string NotTakenBack =
+            "its chat stopped before it could take the change back: look at the drawing, the change may still be there. Press Ctrl+Z if you want it gone";
+
         public const string WrongSession =
             "This chat holds an old or wrong Heron session for this AutoCAD. Press Heron in AutoCAD to connect again. " + NothingSent;
 

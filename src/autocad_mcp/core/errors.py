@@ -97,6 +97,17 @@ class OutcomeUnknown(AutocadError):
         super().__init__(message or self.DEFAULT)
 
 
+class CalledOff(AutocadError):
+    """The chat stopped this call before it began to write, so it writes nothing (D-184).
+
+    Nobody waits for it any more. It is a plain error so that a tool puts back
+    what it had set for its work, as after any other.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("The chat stopped this call before anything was written. Nothing was changed.")
+
+
 class PropertyRefused(AutocadError, AttributeError):
     """AutoCAD answered that this object has no such property, or will not take the value (#270, D-149).
 

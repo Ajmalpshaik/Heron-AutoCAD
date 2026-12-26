@@ -125,6 +125,10 @@ UNDO_SENT_UNKNOWN = (
     "Heron did not send it again: sent twice, it would undo or redo one step more than asked. "
     "Look at the drawing before sending it again."
 )
+AUDIT_UNKNOWN = (
+    "Outcome unknown: AutoCAD went busy as the audit was sent, so it may still run or have run. Heron did not send it "
+    "again. Look at AutoCAD's text window (press F2) before running it again."
+)
 
 # System variables used to smuggle a LISP result back across the COM boundary.
 # USERS1-5 are string variables AutoCAD reserves for exactly this purpose.
@@ -914,6 +918,7 @@ async def autocad_audit(
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
+        mark_writing(AUDIT_UNKNOWN)  # a command is a step in AutoCAD's undo list, one that only checks too (D-184)
         doc.SendCommand(f"_.AUDIT\n{'_Y' if fix_errors else '_N'}\n")
         return {
             "audited": True,

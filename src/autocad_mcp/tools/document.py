@@ -22,7 +22,14 @@ from ..acad import sheets as sheet_plan
 from ..acad.coords import advice as ucs_advice
 from ..acad.units import unit_name
 from ..core import gate
-from ..core.connection import get_app, get_doc, run, sheet_on_screen
+from ..core.connection import (
+    about_to_write,
+    count_write,
+    get_app,
+    get_doc,
+    run,
+    sheet_on_screen,
+)
 from ..core.errors import AutocadError, com_message, is_retryable, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, double_array, point_to_list
@@ -1406,9 +1413,14 @@ async def autocad_create_drawing(
           in it; the drawing tools already target the active drawing.
     """
 
+    made: list[Any] = []  # a busy AutoCAD is asked again: for what it says of the new drawing, never for a second one
+
     def work() -> dict[str, Any]:
-        app = get_app(launch_if_needed=True)
-        doc = app.Documents.Add(template) if template else app.Documents.Add()
+        if not made:
+            app = get_app(launch_if_needed=True)
+            about_to_write()
+            made.append(app.Documents.Add(template) if template else app.Documents.Add())
+        doc = made[0]
         return {
             "created": True,
             "name": str(doc.Name),
@@ -2234,6 +2246,7 @@ async def autocad_set_variable(
         value = str(int(value)) if abs(value) < 1e15 else repr(value)
     else:
         value = str(value)
+    was: list[Any] = []  # the value before Heron set it: a retry for the read-back must not take the new one for it
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -2280,7 +2293,13 @@ async def autocad_set_variable(
         else:
             new_value = value
 
-        doc.SetVariable(var, new_value)
+        if was:
+            previous = was[0]
+        else:
+            about_to_write()
+            doc.SetVariable(var, new_value)
+            count_write()  # the gate must know: it is a step in AutoCAD's undo list (D-184)
+            was.append(previous)
         current = doc.GetVariable(var)
         before = point_to_list(previous) if isinstance(previous, tuple) else previous
         after = point_to_list(current) if isinstance(current, tuple) else current

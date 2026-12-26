@@ -41,6 +41,12 @@ namespace Heron.AutoCAD.Bridge
         // running began: what "undo Heron's last change" must know (D-54).
         private bool _outside;
         private bool _before;
+        // The same per chat (D-184): a number that goes up with every change outside the jobs and with every
+        // watched job, and where it stood when each chat's last watched job began. One flag for all let
+        // another chat's job hide the modeller's change, and never told of that chat's own.
+        private long _happened;
+        private readonly Dictionary<string, long> _seen = new Dictionary<string, long>();
+        private long _counted;
         private readonly HashSet<string> _added = new HashSet<string>();
         // Table records (a block, a layer, a style) made in this job: not counted as added,
         // and so not as erased either when the same job takes them away again (#218).
@@ -59,7 +65,16 @@ namespace Heron.AutoCAD.Bridge
             get { lock (_gate) return _job != null; }
         }
 
-        public void Begin(string job, Risk risk)
+        /// <summary>Goes up with every object counted: that it moved says that somebody is drawing (D-184).</summary>
+        public long Counted
+        {
+            get { lock (_gate) return _counted; }
+        }
+
+        /// <param name="job">The job's name.</param>
+        /// <param name="risk">Its level: a read or view job counts nothing.</param>
+        /// <param name="conversation">The chat it is of.</param>
+        public void Begin(string job, Risk risk, string conversation = "")
         {
             lock (_gate)
             {
@@ -77,7 +92,8 @@ namespace Heron.AutoCAD.Bridge
                 _erasedNotes.Clear();
                 _job = job;
                 _last = _job;
-                _before = _outside;
+                _before = _seen.TryGetValue(conversation, out var seen) ? seen != _happened : _happened != 0;
+                _seen[conversation] = ++_happened;
                 _outside = false;
             }
         }
@@ -92,12 +108,17 @@ namespace Heron.AutoCAD.Bridge
         /// <summary>Something changed while no watched job ran. Cheap: called for every such event.</summary>
         public void Outside()
         {
-            lock (_gate) _outside = true;
+            lock (_gate)
+            {
+                _outside = true;
+                _happened++;
+            }
         }
 
         /// <summary>
-        /// For the job now running: did anything change between the watched job
-        /// before it and its own begin? Null when it is not the job being counted.
+        /// For the job now running: did anything change between its chat's watched
+        /// job before it and its own begin, by the modeller or by a job of another
+        /// chat? Null when it is not the job being counted.
         /// </summary>
         public bool? ChangedBefore(string job)
         {
@@ -119,7 +140,11 @@ namespace Heron.AutoCAD.Bridge
         public void Appended(string handle, string drawing = "")
         {
             lock (_gate)
-                if (_job != null) _added.Add(Key(handle, drawing));
+            {
+                if (_job == null) return;
+                _counted++;
+                _added.Add(Key(handle, drawing));
+            }
         }
 
         /// <summary>
@@ -131,7 +156,11 @@ namespace Heron.AutoCAD.Bridge
         public void RecordMade(string handle, string drawing = "")
         {
             lock (_gate)
-                if (_job != null) _madeRecords.Add(Key(handle, drawing));
+            {
+                if (_job == null) return;
+                _counted++;
+                _madeRecords.Add(Key(handle, drawing));
+            }
         }
 
         /// <param name="handle">The object's handle.</param>
@@ -141,7 +170,11 @@ namespace Heron.AutoCAD.Bridge
         {
             var key = Key(handle, drawing);
             lock (_gate)
-                if (_job != null && !_added.Contains(key) && !_erasedNotes.ContainsKey(key) && !_modified.ContainsKey(key)) _modified.Add(key, Noted(note));
+            {
+                if (_job == null) return;
+                _counted++;
+                if (!_added.Contains(key) && !_erasedNotes.ContainsKey(key) && !_modified.ContainsKey(key)) _modified.Add(key, Noted(note));
+            }
         }
 
         /// <param name="handle">The object's handle.</param>
@@ -154,6 +187,7 @@ namespace Heron.AutoCAD.Bridge
             lock (_gate)
             {
                 if (_job == null) return;
+                _counted++;
                 if (_added.Contains(key))
                 {
                     // Made in this job: erased is "never made", brought back is "made".

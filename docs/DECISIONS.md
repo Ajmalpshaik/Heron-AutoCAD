@@ -36,6 +36,49 @@ a multileader was wrong, and nothing said so.
 
 ---
 
+## D-184 - A stopped chat ends its job, and undo never takes the modeller's work
+
+**Decided:** 2026-12-26 (#396 to #400). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CK). Extends D-18, D-54, D-62, D-164, D-165 and D-177.
+
+**What was still open.** D-165 point 3 and D-177 point 4 read as if a job always gets its end. They covered a chat that
+is **gone** and a disconnect. A chat that only **stopped the call** (Esc, Stop, a time-out) stays there, and the MCP
+library then cancels every later wait too, in a `finally` as well: the end, the log line and the answer to an open
+question were skipped. The plug-in went on guarding a job nobody was doing: your Ctrl+S and Plot were refused, your own
+boxes were cancelled, other chats were kept out, for up to 20 minutes or until the chat did something else.
+
+1. **Only the tool's own work can be stopped.** From `begin` to the log line everything runs inside a shield
+   (`core/gate.py`). Work on AutoCAD's thread that has not begun to write is called off; a write that has begun is
+   finished, counted and told in the log; what a tool puts back is always put back. Then the end is sent, once.
+2. **A question that is open stays yours.** The chat stopped, you press Discard two minutes later: it is taken back,
+   in the drawing with Heron's mark (D-179). Nobody answers: the plug-in answers after 9 minutes, never "keep". The
+   chat's next call waits 10 seconds, then is told what is still open. A stopped job is not asked about again, except
+   for what it erased (D-50): a stop must not get round that yes.
+3. **The server still closes with its chat's program**, in about two seconds. What is going on in AutoCAD is then left.
+   A plug-in that ends lost jobs itself keeps its guard until AutoCAD is done; an older one is sent the end at once.
+4. **The plug-in looks at each job by itself** (`EndLostJobs`), so one that is stuck holds up no other. A job nothing
+   was heard of for 20 minutes is ended, whoever its chat is, but only after 3 seconds with no command and no change.
+   The server says every 4 minutes that a long job goes on. **Two tests changed on purpose:** they said a job whose chat
+   is there is *never* ended, and one Windows did not name at once after 20 minutes. "Never" is what kept your save
+   blocked with an older server.
+5. **Undo remembers a doubt.** Plug-ins 1.8 to 1.10 forget "the drawing changed since" at the next job, so the second
+   "undo that" took your own work. The server now asks as each job begins and keeps the answer; the new plug-in keeps
+   it for each chat. Not sure is refused: use Ctrl+Z. `autocad_set_variable` and `autocad_audit` are steps in AutoCAD's
+   undo list, so after one of them an older change is not undone either. Nor is a sequence of several steps with no UNDO
+   mark before it (Ask to Keep off): one step back took its last step only, and the answer said all was undone. After an
+   undo Heron now looks whether what it had made is gone; it always meant to, but had lost the handles.
+6. **REFUSED needs proof.** Layers, styles and settings are never counted, so "0 objects" proved nothing. A job that
+   failed after it began to write is OUTCOME UNKNOWN, unless its error says "Nothing was changed" or "Nothing was sent".
+   AutoLISP that left a command open, which Heron cancelled, is OUTCOME UNKNOWN too, in the line and in the log.
+7. **An address file is deleted only when Windows says the process is gone.** "Access denied" is not that: Windows by
+   default keeps a program only from *writing* to one run as Administrator, and who may look is up to that process's own
+   access list (Microsoft: [Mandatory Integrity Control](https://learn.microsoft.com/en-us/windows/win32/secauthz/mandatory-integrity-control),
+   [Process Security and Access Rights](https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights)).
+   Heron's pipe then tells whether it is an AutoCAD; with none the file is left alone and not counted.
+8. **A new drawing is made once**: a busy AutoCAD is asked again only about the drawing it made.
+
+---
+
 ## D-183 - Deleting a layer touches only that layer, and an answer gives the true reason
 
 **Decided:** 2026-12-26 (#379 to #387). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
