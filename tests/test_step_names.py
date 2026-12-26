@@ -141,6 +141,9 @@ class TestASavedCommand:
         assert out["dry_run"] is True and out["would_save"] == "Run" and "saved" not in out
         assert saved(action="list")["commands"] == []
         saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS)
+        before = saved(action="show", name="Run")
+        saved(action="save", name="Run", steps=[self.STEP, self.STEP], inputs=self.INPUTS, dry_run=True)
+        assert saved(action="show", name="Run") == before  # the one that is there is not written over
         out = saved(action="delete", name="Run", dry_run=True)
         assert out == {"dry_run": True, "would_delete": "Run"}
         assert [one["name"] for one in saved(action="list")["commands"]] == ["Run"]
