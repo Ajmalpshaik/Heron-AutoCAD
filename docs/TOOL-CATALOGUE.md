@@ -1272,24 +1272,26 @@ A closed polyline broken at one point opens there; a circle needs two points and
 
 ### `autocad_delete_entities`
 
-**What it does.** Delete entities from the drawing.
+**What it does.** Delete entities from the drawing, by handle or by a rule.
 This removes geometry. The whole call lands as one undo step, so the user can restore it with a single Ctrl+Z in AutoCAD — but nothing else brings it back once the drawing is saved and closed. Confirm what will be deleted with the user before setting confirm=true. If you are unsure which entities the handles refer to, inspect them first with autocad_get_entity.
 
 **The problem it solves.**
 - The user has explicitly asked to delete specific objects.
+- "delete all the pipe size texts" -> text='DN*', then the same with confirm=true and expected_count.
+- "remove every copy of this arrow block" -> block_name='ARROW'; "erase the leaders on that layer" -> entity_type='leader', layer='M-TEXT'.
 - *Not for:* you only want to hide things — freeze the layer with autocad_set_layer_state instead.
+- *Not for:* the layer itself should go too - autocad_delete_layer.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
 1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
-3. Ask Claude, for example: *"Delete entities from the drawing."*
+3. Ask Claude, for example: *"delete all the pipe size texts"*
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
-- Optional: `confirm`.
+- Optional: `handles`, `confirm`, `layer`, `entity_type`, `text`, `block_name`, `space`, `expected_count`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -2613,11 +2615,12 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 ### `autocad_find_replace_text`
 
 **What it does.** Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables.
-Use for revisions: a renamed room, a changed size, a new project name. Try dry_run first on a large drawing. One undo step.
+Use for revisions: a renamed room, a changed size, a new project name. Try dry_run first on a large drawing. One undo step. Plain text drawn inside a block belongs to the block, not to the drawing: it is searched only with in_blocks=true, and the answer always says whether it was. Never searched there: xrefs, attribute definitions, attributes of a block nested in a block, and arrays.
 
 **The problem it solves.**
 - "change every REV A to REV B across the whole sheet set", including attributes and dimension overrides.
 - A client renames a room or a system and it appears in thirty places.
+- "change this wording everywhere, in the blocks too" (a bill of material or a legend made as a block) -> in_blocks=true.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -2630,12 +2633,12 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **What it needs from you.**
 - Needs `find`: Text (or regular expression) to find.
 - Needs `replace`: Replacement. With regex, \1 refers to a group.
-- Optional: `regex`, `case_sensitive`, `kinds`, `layer`.
+- Optional: `regex`, `case_sensitive`, `kinds`, `layer`, `in_blocks`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"replaced": n, "hits": [{handle, kind, where, before, after}], "before_after": the first 50 as {handle, property, from, to}}`
+- Technical shape of the answer: `JSON: {"replaced": n, "hits": [{handle, kind, where, before, after}], "hit_count", "truncated", "failed": [{handle, kind, reason}], "in_blocks": {"searched": false, "blocks_with_match": n | null, "names", "note"} or {"searched": true ...`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
@@ -3505,6 +3508,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **The problem it solves.**
 - "what blocks can I insert?"
 - "how many door blocks are in this drawing?"
+- "what is this block made of?" or "will a layer colour or material reach the parts inside?" -> contents='PUMP'.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -3514,7 +3518,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `include_counts`, `include_unused`.
+- Optional: `include_counts`, `include_unused`, `contents`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
@@ -3802,6 +3806,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 
 **The problem it solves.**
 - "make a layer M-HVAC-DUCT, cyan, dashed".
+- "give everything on this layer the painted metal material, the equipment blocks too" -> name=<the layer>, material=<its name>. Parts with a material of their own keep it (autocad_list_blocks contents=<block> shows which); autocad_apply_material sets objects.
 - *Not for:* you are sorting out a whole import - the layers come out of autocad_remap_layers already.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -3814,12 +3819,12 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 
 **What it needs from you.**
 - Needs `name`: Layer name, e.g. 'A-WALL' or 'M-DUCT-SUPPLY'. Cannot contain < > / \ " : ; ? * | , = `
-- Optional: `color`, `linetype`, `lineweight`, `make_current`.
+- Optional: `color`, `linetype`, `lineweight`, `make_current`, `material`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"name": str, "created": bool, "current": bool, "color": int, "linetype": str, "lineweight": int, ..., "before_after": [{layer, property, from, to}]} "created" is false when the layer already existed and was updated.`
+- Technical shape of the answer: `JSON: {"name": str, "created": bool, "current": bool, "color": int, "linetype": str, "lineweight": int, ..., "material": str, # only when a material was asked for "before_after": [{layer, property, from, to}]} "created" is false when the ...`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
@@ -3996,13 +4001,14 @@ A layer state remembers which layers are on, frozen and locked (and, unless you 
 
 ### `autocad_list_layers`
 
-**What it does.** List every layer with its colour, linetype and visibility state.
+**What it does.** List every layer with its colour, linetype, material and visibility state.
 Reading the layer list first is the reliable way to use the drawing's own naming convention instead of inventing new layers alongside it.
 
 **The problem it solves.**
 - "what layers does this drawing use?"
 - Before drawing, to match the existing naming convention.
 - "which layer states are saved in this drawing?" — they come back in "layer_states"; autocad_layer_states saves and restores them.
+- "show me only the electrical layers" -> name="E-*".
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -4012,11 +4018,11 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `include_entity_counts`.
+- Optional: `include_entity_counts`, `name`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"count": int, "current_layer": str, "layers": [ {"name": str, "color": int, "linetype": str, "lineweight": int, "on": bool, "frozen": bool, "locked": bool, "plottable": bool, "entity_count": int}], "layer_states": [{"name": str ...`
+- Technical shape of the answer: `JSON: {"count": int, "total_layers": int, "current_layer": str, "layers": [ {"name": str, "color": int, "linetype": str, "lineweight": int, "on": bool, "frozen": bool, "locked": bool, "plottable": bool, "material": str | null ...`
 
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
@@ -4769,6 +4775,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 - "make those beams look like steel" — material='Steel', layer_filter='S-BEAM'.
 - "put the concrete material on the slab" before a render or a shaded view.
 - *Not for:* the material is not in the drawing yet — make it with autocad_create_material first; autocad_list_materials shows what is available.
+- *Not for:* the parts inside blocks should follow their layer - give the layer the material with autocad_create_layer(material=...).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -4785,7 +4792,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"material", "applied": int, "skipped": int, "handles": [str], "failed": [{"handle", "reason"}]}`
+- Technical shape of the answer: `JSON: {"material", "applied": int, "skipped": int, "skipped_types": {type: int}, # what was left out, by type "handles": [str], "failed": [{"handle", "reason"}]}`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
