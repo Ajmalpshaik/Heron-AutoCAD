@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+from types import SimpleNamespace
 
 import pytest
 
@@ -114,7 +115,8 @@ class TestClosed:
 
 
 class Polyline:
-    ObjectName = "AcDbPolyline"
+    ObjectName, OwnerID, Layer = "AcDbPolyline", 1, "PIPE"
+    Normal, Elevation, ConstantWidth = (0.0, 0.0, 1.0), 0.0, 0.0
 
     def __init__(self, handle, vertices, bulges, closed=False):
         self.Handle = handle
@@ -151,11 +153,17 @@ class Polyline:
 
 
 class Block:
-    def __init__(self, lo, hi):
-        self.box = (lo, hi)
+    OwnerID = 1
+
+    def __init__(self, lo, hi, handle="B1"):
+        self.box, self.Handle = (lo, hi), handle
 
     def GetBoundingBox(self):
         return self.box
+
+
+LOCKED = set()
+DOC = SimpleNamespace(Layers=SimpleNamespace(Item=lambda name: SimpleNamespace(Lock=name in LOCKED)))
 
 
 def test_the_tool_cuts_a_bend_and_writes_each_piece_s_bulges(monkeypatch):
@@ -167,7 +175,7 @@ def test_the_tool_cuts_a_bend_and_writes_each_piece_s_bulges(monkeypatch):
         return fn()
 
     monkeypatch.setattr(geometry_tools, "run", run)
-    monkeypatch.setattr(geometry_tools, "get_doc", lambda: object())
+    monkeypatch.setattr(geometry_tools, "get_doc", lambda: DOC)
     monkeypatch.setattr(geometry_tools, "require_idle", lambda d: None)
     monkeypatch.setattr(geometry_tools, "resolve_handles", lambda doc, handles: [valve])
     monkeypatch.setattr(geometry_tools, "select_filtered", lambda doc, entity_type, layer: entity_type)
@@ -204,3 +212,153 @@ def test_the_tool_cuts_a_bend_and_writes_each_piece_s_bulges(monkeypatch):
 def test_a_line_with_no_block_on_it_is_left_alone():
     runs, cut = g.bulged_outside([(0, 0), (20, 0)], [1.0], False, (100, 100, 110, 110))
     assert not cut and runs[0]["bulges"] == [1.0]
+
+
+# ---- the block's own space, the line's own height, and no half job (#390, D-182) ---
+
+
+class Line:
+    """As COM has it: both ends with their height, an owner, and no write, copy or erase on a locked layer."""
+
+    ObjectName = "AcDbLine"
+
+    def __init__(self, handle, start, end, owner=1, layer="PIPE"):
+        self.__dict__.update(Handle=handle, StartPoint=start, EndPoint=end, OwnerID=owner, Layer=layer, copies=[], deleted=False)
+
+    def _held(self):
+        if self.Layer in LOCKED:
+            raise RuntimeError("on a locked layer")
+
+    def __setattr__(self, name, value):
+        self._held()
+        self.__dict__[name] = tuple(value.value)
+
+    def GetBoundingBox(self):
+        ends = list(zip(self.StartPoint, self.EndPoint, strict=True))
+        return tuple(min(p) for p in ends), tuple(max(p) for p in ends)
+
+    def Copy(self):
+        self._held()
+        twin = type(self)(f"{self.Handle}C{len(self.copies)}", self.StartPoint, self.EndPoint, self.OwnerID, self.Layer)
+        self.copies.append(twin)
+        return twin
+
+    def Delete(self):
+        self._held()
+        self.__dict__["deleted"] = True
+
+
+@pytest.fixture
+def cut(monkeypatch):
+    LOCKED.clear()
+
+    async def run(fn):
+        return fn()
+
+    class Mark:
+        def __init__(self, doc):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(geometry_tools, "run", run)
+    monkeypatch.setattr(geometry_tools, "get_doc", lambda: DOC)
+    monkeypatch.setattr(geometry_tools, "require_idle", lambda d: None)
+    monkeypatch.setattr(geometry_tools, "undo_mark", Mark)
+    monkeypatch.setattr(geometry_tools, "discard_selection_set", lambda doc: None)
+    monkeypatch.setattr(geometry_tools, "iter_selection", lambda found: found)
+
+    def call(blocks, *curves):
+        def select(doc, entity_type, layer):
+            alive = [t for c in curves for t in (c, *c.copies) if not t.deleted]
+            return [c for c in alive if isinstance(c, Line) == (entity_type == "line")]
+
+        monkeypatch.setattr(geometry_tools, "resolve_handles", lambda doc, handles: blocks)
+        monkeypatch.setattr(geometry_tools, "select_filtered", select)
+        said = asyncio.run(geometry_tools.autocad_break_at_blocks(block_handles=[b.Handle for b in blocks]))
+        assert not said.startswith("Error"), said
+        return json.loads(said)
+
+    yield call
+    LOCKED.clear()
+
+
+VALVE = Block((40, -10, 0), (60, 10, 0))
+
+
+def test_a_block_in_model_space_does_not_cut_the_sheet(cut):
+    pipe, frame = Line("P", (0.0, 0.0, 0.0), (100.0, 0.0, 0.0)), Line("F", (0.0, 0.0, 0.0), (100.0, 0.0, 0.0), owner=2)
+    out = cut([VALVE], pipe, frame)
+    assert out["broken"] == 1 and out["skipped"] == []
+    assert frame.EndPoint == (100, 0, 0) and frame.copies == []
+    assert pipe.EndPoint == (40, 0, 0) and pipe.copies[0].StartPoint == (60, 0, 0)
+
+
+def test_a_cut_line_keeps_its_height_all_along(cut):
+    level, slope = Line("L", (0.0, 0.0, 3000.0), (100.0, 0.0, 3000.0)), Line("S", (0.0, 5.0, 0.0), (100.0, 5.0, 1000.0))
+    cut([VALVE], level, slope)
+    assert (level.StartPoint, level.EndPoint) == ((0, 0, 3000), (40, 0, 3000))
+    assert (level.copies[0].StartPoint, level.copies[0].EndPoint) == ((60, 0, 3000), (100, 0, 3000))
+    assert slope.EndPoint == pytest.approx((40, 5, 400)) and slope.copies[0].StartPoint == pytest.approx((60, 5, 600))
+    assert slope.copies[0].EndPoint == (100, 5, 1000)
+
+
+def test_one_line_that_cannot_be_cut_is_named_and_the_others_are_cut(cut):
+    LOCKED.add("A-WALL")
+    locked = Line("W", (0.0, 1.0, 0.0), (100.0, 1.0, 0.0), layer="A-WALL")
+    pipe = Line("P", (0.0, 0.0, 0.0), (100.0, 0.0, 0.0))
+    out = cut([VALVE, Block((80, -10, 0), (90, 10, 0), "B2")], locked, pipe)
+    assert [row["handle"] for row in out["skipped"]] == ["W"] and "A-WALL" in out["skipped"][0]["reason"]
+    assert pipe.EndPoint == (40, 0, 0) and pipe.copies[0].EndPoint == (80, 0, 0)
+    assert locked.EndPoint == (100, 1, 0) and locked.copies == []
+
+
+def test_a_cut_that_fails_half_way_leaves_the_line_whole(cut):
+    class Stubborn(Line):
+        def __setattr__(self, name, value):
+            if name == "EndPoint" and self.Handle == "P" and tuple(value.value)[0] == 40:
+                raise RuntimeError("no")
+            super().__setattr__(name, value)
+
+    pipe = Stubborn("P", (0.0, 0.0, 0.0), (100.0, 0.0, 0.0))
+    out = cut([VALVE], pipe)
+    assert (pipe.StartPoint, pipe.EndPoint) == ((0, 0, 0), (100, 0, 0)) and all(c.deleted for c in pipe.copies)
+    assert out["broken"] == 0 and out["new_handles"] == [] and "no" in out["skipped"][0]["reason"]
+
+
+def test_a_riser_under_the_block_is_not_erased(cut):
+    riser = Line("R", (50.0, 0.0, 0.0), (50.0, 0.0, 3000.0))
+    out = cut([VALVE], riser)
+    assert not riser.deleted and out["removed"] == [] and "vertical" in out["skipped"][0]["reason"]
+
+
+def test_a_polyline_on_a_flipped_plane_or_with_changing_width_is_left_and_named(cut):
+    flipped, tapered = (Polyline(h, [(0, 0), (100, 0)], []) for h in ("F", "T"))
+    flipped.Normal = (0.0, 0.0, -1.0)
+    tapered.GetWidth = lambda i: (0.0, 5.0)
+    out = cut([VALVE], flipped, tapered)
+    told = {row["handle"]: row["reason"] for row in out["skipped"]}
+    assert "flipped" in told["F"] and "width" in told["T"] and out["broken"] == 0
+    assert flipped.Coordinates == tapered.Coordinates == [0, 0, 100, 0]
+
+
+def test_a_wide_polyline_stays_wide(cut):
+    wide = Polyline("W", [(0, 0), (100, 0)], [])
+    wide.ConstantWidth = 7.0
+    wide.GetWidth = lambda i: (7.0, 7.0)
+    assert cut([VALVE], wide)["broken"] == 1
+    assert wide.ConstantWidth == wide.copies[0].ConstantWidth == 7.0
+
+
+def test_a_block_that_will_not_say_its_size_is_named(cut):
+    class Empty(Block):
+        def GetBoundingBox(self):
+            raise RuntimeError("Null extents")
+
+    pipe = Line("P", (0.0, 0.0, 0.0), (100.0, 0.0, 0.0))
+    out = cut([Empty(0, 0, "E"), VALVE], pipe)
+    assert out["broken"] == 1 and out["skipped"][0]["handle"] == "E"

@@ -24,10 +24,11 @@ from ..acad.selection import discard_selection_set, iter_selection, select_filte
 from ..acad.tables import apply_properties
 from ..core import unused
 from ..core.connection import get_doc, get_space, require_idle, run
-from ..core.errors import AutocadError, raise_if_busy
+from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, double_array, group_coordinates
 from ._shared import LAYER_OPT, locked_layer, point, space_of
+from .edit2d import _width as one_width
 
 AC_EXTEND_NONE = 0
 AC_ALIGN_BOTTOM_CENTER = 13
@@ -513,6 +514,11 @@ async def autocad_break_at_blocks(
     its centre and radius, so a bend stays a bend either side of the gap. A
     closed polyline cut once comes out as one open run. One undo step.
 
+    Only lines in the block's own space (model space, or its sheet) are cut,
+    and a cut line keeps its height all along. What cannot be cut right (a
+    locked layer, a polyline whose width changes or on a flipped plane, a
+    vertical line) is left whole and named in "skipped"; the rest is cut.
+
     Returns:
         JSON: {"broken": n, "new_handles", "removed", "skipped": [{handle, reason}]}
 
@@ -528,12 +534,23 @@ async def autocad_break_at_blocks(
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
-        blocks = resolve_handles(doc, block_handles)
-        broken, new_handles, removed, skipped = set(), [], [], []
-        with undo_mark(doc):
-            for blk in blocks:
+        broken, new_handles, removed = set(), [], []
+        skipped: dict[str, dict[str, str]] = {}  # each object once, with its first reason
+
+        def skip(handle: str, exc: BaseException) -> None:
+            raise_if_busy(exc)
+            reason = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
+            skipped.setdefault(handle, {"handle": handle, "reason": reason})
+
+        boxes = []
+        for blk, given in zip(resolve_handles(doc, block_handles), block_handles, strict=True):
+            try:
                 lo, hi = blk.GetBoundingBox()
-                box = grow((lo[0], lo[1], hi[0], hi[1]), gap)
+                boxes.append((str(blk.OwnerID), grow((lo[0], lo[1], hi[0], hi[1]), gap)))
+            except BaseException as exc:  # noqa: BLE001 - an empty block has no extents: the others are cut
+                skip(str(given), exc)
+        with undo_mark(doc):
+            for owner, box in boxes:
                 for kind in ("line", "lwpolyline"):
                     sel = select_filtered(doc, entity_type=kind, layer=layer)
                     try:
@@ -548,39 +565,97 @@ async def autocad_break_at_blocks(
                             continue
                         if clo[0] > box[2] or chi[0] < box[0] or clo[1] > box[3] or chi[1] < box[1]:
                             continue
-                        h = str(c.Handle)
-                        if kind == "line":
-                            s, e = c.StartPoint, c.EndPoint
-                            parts = geometry.outside_pieces((s[0], s[1]), (e[0], e[1]), box)
-                            if parts == [((s[0], s[1]), (e[0], e[1]))]:
+                        h = ""
+                        try:
+                            # A sheet and model space share x and y, not the drawing: only the block's own (D-182).
+                            if str(c.OwnerID) != owner:
                                 continue
-                            runs = [[a, b] for a, b in parts]
-                        else:
-                            path = read_path(c)
-                            pieces, was_cut = geometry.bulged_outside(
-                                path["vertices"], path["bulges"], path["closed"], box)
-                            if not was_cut:
+                            h = str(c.Handle)
+                            shape, runs = _outside(c, box)
+                            if runs is None:
                                 continue
-                            runs = [piece["points"] for piece in pieces]
-                        broken.add(h)
-                        if not runs:
-                            c.Delete()
-                            removed.append(h)
+                            if locked := locked_layer(doc, c):
+                                raise AutocadError(f"it is on the locked layer '{locked}'")
+                            if not runs:
+                                c.Delete()
+                            made = _put_runs(c, shape, runs)
+                        except BaseException as exc:  # noqa: BLE001 - one that cannot be cut does not stop the others
+                            skip(h or "?", exc)
                             continue
-                        for i, run_pts in enumerate(runs):
-                            target = c if i == 0 else c.Copy()
-                            if kind == "line":
-                                target.StartPoint = apoint(*run_pts[0])
-                                target.EndPoint = apoint(*run_pts[1])
+                        broken.add(h)
+                        new_handles.extend(made)
+                        if not runs:
+                            if h in new_handles:
+                                new_handles.remove(h)  # a piece made for an earlier block
                             else:
-                                if path["closed"]:
-                                    target.Closed = False
-                                target.Coordinates = double_array([v for p in run_pts for v in p])
-                                # Every vertex gets its bulge, 0 included: a copy carries the old ones.
-                                for j, bulge in enumerate([*pieces[i]["bulges"], 0.0]):
-                                    target.SetBulge(j, float(bulge))
-                            if i:
-                                new_handles.append(str(target.Handle))
-        return {"broken": len(broken), "new_handles": new_handles, "removed": removed, "skipped": skipped}
+                                removed.append(h)
+        return {"broken": len(broken), "new_handles": new_handles, "removed": removed, "skipped": list(skipped.values())}
 
     return dumps(await run(work))
+
+
+def _outside(curve: Any, box: tuple) -> tuple[dict[str, Any], list[dict[str, Any]] | None]:
+    """A line's or polyline's shape now, and the runs left of it outside the box (None: the box does not cut it).
+
+    Raises the reason when it cannot be cut right. A line's points keep their
+    height: a cut point's Z is taken along the line (D-182).
+    """
+    if str(curve.ObjectName) == "AcDbLine":
+        a, b = tuple(map(float, curve.StartPoint)), tuple(map(float, curve.EndPoint))
+        shape = {"points": [a, b]}
+        flat = math.dist(a[:2], b[:2])
+        if flat < geometry.EPS:
+            raise AutocadError("it is a vertical line: seen from above it is one point, so there is nothing to cut")
+        parts = geometry.outside_pieces(a[:2], b[:2], box)
+        if parts == [(a[:2], b[:2])]:
+            return shape, None
+
+        def lifted(p: tuple[float, float]) -> tuple[float, float, float]:
+            return (*p, b[2] if p == b[:2] else a[2] + (b[2] - a[2]) * math.dist(a[:2], p) / flat)
+
+        return shape, [{"points": [lifted(p), lifted(q)]} for p, q in parts]
+    normal = [float(v) for v in curve.Normal]
+    if abs(normal[2] - 1.0) > 1e-9:
+        raise AutocadError("it is drawn on a flipped or tilted plane, so where the block crosses it cannot be told")
+    path = read_path(curve)
+    pieces, was_cut = geometry.bulged_outside(path["vertices"], path["bulges"], path["closed"], box)
+    shape = {"points": path["vertices"], "bulges": path["bulges"], "closed": path["closed"]}
+    if not was_cut:
+        return shape, None
+    shape["width"] = one_width(curve)
+    return shape, [{**piece, "closed": False, "width": shape["width"]} for piece in pieces]
+
+
+def _put_runs(curve: Any, shape: dict[str, Any], runs: list[dict[str, Any]]) -> list[str]:
+    """The first run into the object itself, each other into a copy; the new handles. All of it, or none."""
+    copies: list[Any] = []
+    try:
+        for run_of in runs[1:]:
+            copies.append(curve.Copy())
+            _give_shape(copies[-1], run_of)
+        for run_of in runs[:1]:  # last, so a copy that will not take its shape leaves the object whole
+            _give_shape(curve, run_of)
+    except BaseException:
+        for undo in (*(extra.Delete for extra in copies), lambda: _give_shape(curve, shape)):
+            try:
+                undo()
+            except BaseException:  # noqa: BLE001 - the first refusal is the answer
+                pass
+        raise
+    return [str(extra.Handle) for extra in copies]
+
+
+def _give_shape(target: Any, shape: dict[str, Any]) -> None:
+    if "bulges" not in shape:
+        target.StartPoint, target.EndPoint = (apoint(*p) for p in shape["points"])
+        return
+    if not shape["closed"] and target.Closed:
+        target.Closed = False
+    target.Coordinates = double_array([v for p in shape["points"] for v in p])
+    # Every vertex gets its bulge, 0 included: a copy carries the old ones.
+    for i in range(len(shape["points"])):
+        target.SetBulge(i, float(shape["bulges"][i]) if i < len(shape["bulges"]) else 0.0)
+    if shape["closed"]:
+        target.Closed = True
+    if shape["width"]:
+        target.ConstantWidth = shape["width"]
