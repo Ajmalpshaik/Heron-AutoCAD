@@ -314,21 +314,43 @@ def tool_errors(func: Callable) -> Callable:
         wrapper.heron_dry_run = GATE_DRY_RUN  # type: ignore[attr-defined]
 
     async def _run(*args: Any, **kwargs: Any) -> str:
-        try:
-            return await func(*args, **kwargs)
-        except AutocadError as exc:
-            return f"Error: {exc}"
-        except pythoncom.com_error as exc:
-            return (
-                f"Error: AutoCAD rejected the operation — {com_message(exc)}. "
-                "Check that the drawing is not read-only, the target layer is "
-                "not locked or frozen, and no command is waiting for input."
-            )
-        except (ValueError, TypeError) as exc:
-            return f"Error: Invalid input — {exc}"
-        except Exception as exc:  # noqa: BLE001 - last resort, still actionable
-            return f"Error: Unexpected {type(exc).__name__} — {exc}"
+        return await _plainly(func, *args, **kwargs)
 
+    return wrapper
+
+
+async def _plainly(func: Callable, *args: Any, **kwargs: Any) -> Any:
+    """Run a tool's body; whatever goes wrong comes back as a sentence, never a traceback."""
+    try:
+        return await func(*args, **kwargs)
+    except AutocadError as exc:
+        return f"Error: {exc}"
+    except pythoncom.com_error as exc:
+        return (
+            f"Error: AutoCAD rejected the operation — {com_message(exc)}. "
+            "Check that the drawing is not read-only, the target layer is "
+            "not locked or frozen, and no command is waiting for input."
+        )
+    except (ValueError, TypeError) as exc:
+        return f"Error: Invalid input — {exc}"
+    except Exception as exc:  # noqa: BLE001 - last resort, still actionable
+        return f"Error: Unexpected {type(exc).__name__} — {exc}"
+
+
+def calls_other_tools(func: Callable) -> Callable:
+    """In place of tool_errors, for the one tool that only calls other tools (autocad_play_steps, D-176).
+
+    It does not go through the gate itself: the gate takes one call at a time,
+    so a call that held it could never send its own steps through it. Each of
+    those is a whole call of its own, with its own padlock, check and audit
+    line. A tool that wears this must never touch AutoCAD in its own body.
+    """
+
+    @functools.wraps(func)
+    async def wrapper(*args: Any, **kwargs: Any) -> Any:
+        return await _plainly(func, *args, **kwargs)
+
+    wrapper.heron_calls_other_tools = True  # type: ignore[attr-defined]
     return wrapper
 
 

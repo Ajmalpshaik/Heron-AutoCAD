@@ -49,6 +49,7 @@ from ..core.risk import Risk, risk_of
 
 MAX_STEPS = 60
 SELF = "autocad_sequence"
+PLAYER = "autocad_play_steps"  # tools/play_steps.py: inside a sequence it would wait for the gate for ever
 STEP_KEYS = ("tool", "args", "arguments", "label")
 # The levels a sequence may run. Publish and Admin are deliberately absent:
 # the sequence holds the Changes padlock, and that is all it may spend.
@@ -185,6 +186,11 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise AutocadError(
                 f"{where} runs a saved command. A sequence cannot contain one; run the saved "
                 "command on its own, or put its steps in this list."
+            )
+        if name == PLAYER:
+            raise AutocadError(
+                f"{where} is {PLAYER}, which sends each step of a long job as a call of its own. "
+                "A sequence cannot contain it; call it on its own."
             )
         if name == SELF:
             raise AutocadError(

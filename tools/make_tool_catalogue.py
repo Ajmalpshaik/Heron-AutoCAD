@@ -84,7 +84,7 @@ _G = {
         purge""",
     "files": """create_drawing open_drawing save_drawing switch_drawing list_drawings export etransmit
         read_file""",
-    "heron": """status why gaps activity undo_last use_autocad companion project_notes saved_command sequence
+    "heron": """status why gaps activity undo_last use_autocad companion project_notes saved_command sequence play_steps
         show preview zoom regen tiled_viewports get_selection get_variable set_variable run_lisp
         send_command""",
 }

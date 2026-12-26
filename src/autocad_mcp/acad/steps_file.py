@@ -304,6 +304,12 @@ def _link(step: Step, job: Job) -> list[str]:
     return wrong
 
 
+def uses(step: Step, job: Job) -> list[tuple[Step, str]]:
+    """Every (earlier step, field of its answer) a step takes a value from."""
+    found = [_split(token, job) for _, token in _tokens(step.args)]
+    return [(source, path) for source, path in found if source is not None]
+
+
 def _tokens(value: Any) -> list[tuple[str, str]]:
     """Every (whole text, reference inside it) in a step's arguments."""
     if isinstance(value, str):
