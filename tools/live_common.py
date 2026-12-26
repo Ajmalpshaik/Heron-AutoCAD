@@ -8,7 +8,8 @@ per later area: ``live_check_edits.py`` (AA), ``live_check_layers.py`` (AB),
 ``live_check_sheets.py`` (AF), ``live_check_drawtools.py`` (AI), ``live_check_solids.py`` (AR),
 ``live_check_standards.py`` (AT), ``live_check_setup.py`` (AK, AY), ``live_check_plugin_reads.py`` (AU, BB, BE),
 ``live_check_keepbox.py`` (AV, AX, AZ, BC), ``live_check_textsafety.py`` (AW, BA, BF),
-``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH) and ``live_check_heron.py`` (M to Z, AG, AJ, RV:
+``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH), ``live_check_open_issues.py`` (BQ, BR, BT, BV, BW,
+CI, CJ, CK, CL: the open issues of December 2026) and ``live_check_heron.py`` (M to Z, AG, AJ, RV:
 Heron's own behaviour). Every check calls Heron's
 tools the way a chat does, through the gate, and **measures** the answer: a
 count, a size, a refusal's words, a value read back.
@@ -117,7 +118,14 @@ NEEDS: dict[str, tuple[str, bool, str]] = {
     "no_admin": ("admin", False, "Admin off"),
     "publish": ("publish", True, "Publish on (Settings, or type HERONPUBLISH)"),
     "no_publish": ("publish", False, "Publish off"),
+    # With it on, Heron asks about every erase and waits for the modeller's answer.
+    "no_erase_question": ("erase_question", False, "\"Ask before keeping erased objects\" off (Settings)"),
+    # Which plug-in AutoCAD runs, read by plugin_kind below: not a padlock, but a row needs it the same way.
+    "new_plugin": ("new_plugin", True, "the newer plug-in"),
+    "old_plugin": ("old_plugin", True, "a plug-in of 1.8.0 to 1.10.0, before the newer one is installed"),
 }
+
+NOT_THE_NEWER_PLUGIN = "not run: needs the newer plug-in"
 
 
 def unmet(needs: frozenset[str], padlocks: dict[str, Any]) -> str | None:
@@ -125,6 +133,9 @@ def unmet(needs: frozenset[str], padlocks: dict[str, Any]) -> str | None:
     missing = [NEEDS[n][2] for n in sorted(needs) if padlocks.get(NEEDS[n][0]) is not NEEDS[n][1]]
     if not missing:
         return None
+    if "new_plugin" in needs and padlocks.get("new_plugin") is not True:
+        others = [words for words in missing if words != NEEDS["new_plugin"][2]]
+        return NOT_THE_NEWER_PLUGIN + (" (and " + " and ".join(others) + ")" if others else "")
     return "not run this time: it needs " + " and ".join(missing)
 
 
@@ -156,6 +167,7 @@ class Check:
     title: str
     run: Callable[[Context], Awaitable[str]]
     needs: frozenset[str] = frozenset()
+    keeps: bool = False  # it also runs with Ask to Keep on, the modeller pressing Keep each time
 
 
 _GROUP = re.compile(r"^([A-Z]+)\d")
@@ -214,14 +226,273 @@ async def read_padlocks() -> dict[str, Any] | None:
     from autocad_mcp.tools import explain
 
     if not bridge_enabled():
-        return {"changes": True, "publish": True, "admin": True, "ask_to_keep": False, "held": [], "bridge": "off"}
+        return {"changes": True, "publish": True, "admin": True, "ask_to_keep": False, "held": [], "bridge": "off",
+                "erase_question": False}
     return await asyncio.to_thread(explain.padlocks_now, diagnose.report(), sessions.chosen())
 
 
-def _doc_named(app: Any, name: str) -> Any:
+async def plugin_kind(heron: dict[str, Any]) -> dict[str, Any]:
+    """Which plug-in AutoCAD runs: its version as autocad_status gives it, and whether it is the newer one.
+
+    The newer one cannot be told by its number yet: a build from main still says
+    1.10.0, as the released one does. Its ping says whose hold it is (D-165),
+    which 1.10.0 and older do not. None for new_plugin: it could not be told.
+    """
+    import asyncio
+
+    from autocad_mcp.core import diagnose, sessions
+    from autocad_mcp.core.bridge import Bridge, older
+
+    version = str(heron.get("plugin_version") or "")
+    kind: dict[str, Any] = {"plugin": version, "new_plugin": None, "old_plugin": False}
+    if not version:
+        return kind
+    if older(version, "1.10.0"):
+        kind["new_plugin"] = False
+    else:
+
+        def ping() -> bool:
+            pids = [acad["pid"] for acad in diagnose.report().get("autocads_connected") or []]
+            pid = sessions.chosen() if sessions.chosen() in pids else (pids[0] if len(pids) == 1 else None)
+            if pid is None:
+                raise LookupError("which AutoCAD is not known")
+            return isinstance(Bridge(pid).call("ping").get("hold"), dict)
+
+        try:
+            kind["new_plugin"] = await asyncio.to_thread(ping)
+        except Exception:  # noqa: BLE001 - not known: the rows that need to know are left out
+            return kind
+    kind["old_plugin"] = kind["new_plugin"] is False and not older(version, "1.8.0") and older(version, "1.10.1")
+    return kind
+
+
+def _whole(path: str) -> str:
+    return os.path.normcase(os.path.realpath(path))
+
+
+def is_ours(ctx: Context, doc: Any) -> bool:
+    """Whether an open drawing is one the runner made: by its name, and by where it is.
+
+    The name alone is not enough: a drawing of the modeller's can have the same
+    one. The runner's are never saved, or are saved in its own folder.
+    """
+    if str(doc.Name) not in [ctx.scratch, *ctx.extra]:
+        return False
+    path = str(doc.FullName or "")
+    if not os.path.dirname(path):
+        return True
+    return ctx.folder is not None and _whole(path).startswith(_whole(str(ctx.folder)) + os.sep)
+
+
+def _our_doc(ctx: Context) -> Any:
+    """The drawing in front, only when it is the runner's own; else the row stops with nothing done."""
+    from autocad_mcp.core.connection import get_doc
+
+    doc = get_doc()
+    if not is_ours(ctx, doc):
+        raise Refused("another drawing came to the front, so the row stopped there: do not click in AutoCAD during the run")
+    return doc
+
+
+async def _by_hand(ctx: Context, what: str, work: Callable[[Any], Any]) -> Any:
+    """Do something in the runner's own drawing, never in another one. AutoCAD refusing it is not Heron's failure."""
+    from autocad_mcp.core.connection import run
+
+    try:
+        return await run(lambda: work(_our_doc(ctx)))
+    except (Failed, Refused):
+        raise
+    except Exception as exc:  # noqa: BLE001 - the row could not be set up, which says nothing about Heron
+        raise Refused(f"the runner could not {what} ({type(exc).__name__}: {str(exc)[:120]})") from exc
+
+
+async def in_front(ctx: Context) -> None:
+    """Stop the row unless the drawing in front is one of the runner's own."""
+    await _by_hand(ctx, "read which drawing is in front", lambda doc: None)
+
+
+async def objects(ctx: Context) -> int:
+    """How many objects are in the model space of the runner's drawing."""
+    return await _by_hand(ctx, "count the objects", lambda doc: int(doc.ModelSpace.Count))
+
+
+async def drawing_facts(ctx: Context) -> dict[str, Any]:
+    """The facts Heron compares before it undoes (layers, styles, current settings, UCS, view, marks): read, nothing sent."""
+    from autocad_mcp.core import undo_trace
+
+    return await _by_hand(ctx, "read the drawing's settings", undo_trace.read)
+
+
+async def has_layer(ctx: Context, name: str) -> bool:
+    def look(doc: Any) -> bool:
+        return any(str(doc.Layers.Item(i).Name).lower() == name.lower() for i in range(int(doc.Layers.Count)))
+
+    return await _by_hand(ctx, "list the layers", look)
+
+
+async def by_hand_layer(ctx: Context, name: str) -> None:
+    """A new layer, as the modeller makes one in the Layer Properties Manager, not through Heron."""
+    await _by_hand(ctx, "make a layer", lambda doc: str(doc.Layers.Add(name).Name))
+
+
+async def by_hand_erase(ctx: Context, handle: str) -> None:
+    """Erase one object as the modeller does with E: no Heron, so no erase question."""
+    await _by_hand(ctx, "erase an object", lambda doc: doc.HandleToObject(handle).Delete())
+
+
+async def by_hand_undo(ctx: Context) -> None:
+    """One Ctrl+Z (the U command) in the runner's own drawing, waited for. Never leaves a command open."""
+    import time
+
+    def undo(doc: Any) -> None:
+        doc.SendCommand("_.U ")
+        deadline = time.monotonic() + 10.0
+        while int(doc.GetVariable("CMDACTIVE") or 0):
+            if time.monotonic() >= deadline:
+                doc.SendCommand("\x1b\x1b")
+                raise Refused("AutoCAD was still in a command 10 s after one Ctrl+Z, and the runner pressed Esc")
+            time.sleep(0.1)
+
+    await _by_hand(ctx, "press Ctrl+Z once", undo)
+
+
+async def by_hand_variable(ctx: Context, name: str, value: Any) -> Any:
+    """Type a setting as the modeller does (CTAB, LIGHTINGUNITS, a render setting). What it was before."""
+
+    def write(doc: Any) -> Any:
+        was = doc.GetVariable(name)
+        doc.SetVariable(name, value)
+        return _plain(was)
+
+    return await _by_hand(ctx, f"set {name}", write)
+
+
+async def by_hand_leader(ctx: Context, points: list[list[float]], words: str | None) -> dict[str, Any]:
+    """An old-style LEADER as the modeller types one, with an MText on it or with none. {"leader", "text"}: handles."""
+
+    def draw(doc: Any) -> dict[str, Any]:
+        import pythoncom
+        from win32com.client import VARIANT
+
+        from autocad_mcp.core.variants import apoint, double_array
+
+        space = doc.ModelSpace
+        text = space.AddMText(apoint(*points[-1]), 1000.0, words) if words is not None else None
+        note = VARIANT(pythoncom.VT_DISPATCH, None) if text is None else text
+        leader = space.AddLeader(double_array([v for point in points for v in point]), note, 2)  # acLineWithArrow
+        return {"leader": str(leader.Handle), "text": None if text is None else str(text.Handle)}
+
+    return await _by_hand(ctx, "draw a leader", draw)
+
+
+async def by_hand_attribute(ctx: Context, handle: str, values: dict[str, Any]) -> dict[str, Any]:
+    """Set properties of a placed block's first attribute, as in Properties, and read them back (with its place)."""
+
+    def write(doc: Any) -> dict[str, Any]:
+        attribute = doc.HandleToObject(handle).GetAttributes()[0]
+        for name, value in values.items():
+            setattr(attribute, name, value)
+        return {name: _plain(getattr(attribute, name)) for name in (*values, "TextString", "InsertionPoint", "Layer")}
+
+    return await _by_hand(ctx, "change an attribute", write)
+
+
+async def table_cell(ctx: Context, handle: str, *words: str) -> str:
+    """The text of the first cell that holds one of the words, with its format codes when AutoCAD gives them; '' for none."""
+
+    def find(doc: Any) -> str:
+        table = doc.HandleToObject(handle)
+        for row in range(int(table.Rows)):
+            for column in range(int(table.Columns)):
+                text = str(table.GetText(row, column))
+                if any(word in text for word in words):
+                    return text
+        return ""
+
+    return await _by_hand(ctx, "read a table cell", find)
+
+
+async def by_hand_look(ctx: Context, handle: str, direction: list[float]) -> None:
+    """Turn the view inside a viewport (an isometric one, say), as the modeller does with the ViewCube in it."""
+    from autocad_mcp.core.variants import apoint
+
+    def turn(doc: Any) -> None:
+        doc.HandleToObject(handle).Direction = apoint(*direction)
+
+    await _by_hand(ctx, "turn a viewport's view", turn)
+
+
+async def main_viewport(ctx: Context, sheet: str) -> str:
+    """The handle of a sheet's own main viewport: the first object AutoCAD keeps on every sheet that was opened."""
+
+    def find(doc: Any) -> str:
+        first = doc.Layouts.Item(sheet).Block.Item(0)
+        if str(first.ObjectName) != "AcDbViewport":
+            raise LookupError(f"the first object on the sheet is a {first.ObjectName}")
+        return str(first.Handle)
+
+    return await _by_hand(ctx, "find the sheet's main viewport", find)
+
+
+async def tabs(ctx: Context) -> list[str]:
+    """The sheets' names in the order of their tabs, model space left out."""
+
+    def names(doc: Any) -> list[str]:
+        found = [doc.Layouts.Item(i) for i in range(int(doc.Layouts.Count))]
+        return [str(t.Name) for t in sorted(found, key=lambda t: int(t.TabOrder)) if str(t.Name) != "Model"]
+
+    return await _by_hand(ctx, "list the sheets", names)
+
+
+async def page_setups(ctx: Context, sheets: list[str]) -> dict[str, dict[str, Any]]:
+    """What Page Setup shows for each sheet, read from AutoCAD itself; a value it will not give is left out."""
+
+    def read(doc: Any) -> dict[str, dict[str, Any]]:
+        found: dict[str, dict[str, Any]] = {}
+        for sheet in sheets:
+            layout = doc.Layouts.Item(sheet)
+            facts: dict[str, Any] = {}
+            for name in ("ConfigName", "CanonicalMediaName", "StyleSheet", "PlotType", "CenterPlot", "UseStandardScale",
+                         "StandardScale", "PlotRotation"):
+                try:
+                    facts[name] = _plain(getattr(layout, name))
+                except Exception:  # noqa: BLE001 - one value less
+                    continue
+            for name, ask in (("CustomScale", "GetCustomScale"), ("Window", "GetWindowToPlot")):
+                try:
+                    facts[name] = _plain(getattr(layout, ask)())
+                except Exception:  # noqa: BLE001 - this AutoCAD does not give it to a script
+                    continue
+            found[sheet] = facts
+        return found
+
+    return await _by_hand(ctx, "read the page setups", read)
+
+
+async def saved_page_setups(ctx: Context) -> list[str]:
+    """The names in the Page Setup Manager."""
+    return await _by_hand(
+        ctx, "list the saved page setups",
+        lambda doc: [str(doc.PlotConfigurations.Item(i).Name) for i in range(int(doc.PlotConfigurations.Count))],
+    )
+
+
+async def dynamic_block_files(ctx: Context) -> list[str]:
+    """AutoCAD's own sample drawings of dynamic blocks, metric ones first; [] when they are not installed."""
+
+    def find(doc: Any) -> list[str]:
+        folder = Path(str(doc.Application.Path)) / "Sample"
+        found = [str(p) for p in folder.glob("*/Dynamic Blocks/*.dwg")] if folder.is_dir() else []
+        return sorted(found, key=lambda p: ("Metric" not in p, p))
+
+    return await _by_hand(ctx, "look for AutoCAD's own sample blocks", find)
+
+
+def _doc_named(ctx: Context, app: Any, name: str) -> Any:
+    """The runner's own drawing of that name, never one of the modeller's with the same name."""
     for i in range(int(app.Documents.Count)):
         doc = app.Documents.Item(i)
-        if str(doc.Name) == name:
+        if str(doc.Name) == name and is_ours(ctx, doc):
             return doc
     return None
 
@@ -244,8 +515,9 @@ async def save_scratch(ctx: Context) -> Path:
         return target
 
     def save() -> str:
-        app = get_app()
-        doc = _doc_named(app, ctx.scratch) if ctx.scratch else app.ActiveDocument
+        doc = _doc_named(ctx, get_app(), str(ctx.scratch))
+        if doc is None:
+            raise Failed(f"the runner's own drawing {ctx.scratch} is not open any more")
         doc.Activate()
         doc.SaveAs(str(target))
         return str(doc.Name)
@@ -296,15 +568,13 @@ async def new_drawing(ctx: Context) -> str:
 
 async def save_active(ctx: Context) -> None:
     """Save the active drawing where it is: only ever one of the runner's own, already saved in its folder."""
-    from autocad_mcp.core.connection import get_doc, run
 
-    def save() -> None:
-        doc = get_doc()
-        if str(doc.Name) not in [ctx.scratch, *ctx.extra] or ctx.folder is None or not str(doc.FullName).startswith(str(ctx.folder)):
-            raise Failed(f"the runner saves only its own drawings, not {doc.Name}")
+    def save(doc: Any) -> None:
+        if not os.path.dirname(str(doc.FullName or "")):
+            raise Failed(f"the runner's own drawing {doc.Name} was never saved in its folder")
         doc.Save()
 
-    await run(save)
+    await _by_hand(ctx, "save its own drawing", save)
 
 
 async def save_as(ctx: Context, target: Path) -> str:
@@ -334,9 +604,12 @@ async def close_drawing(ctx: Context, name: str) -> None:
         raise Failed(f"the runner closes only its own drawings, not {name}")
 
     def close() -> None:
-        doc = _doc_named(get_app(), name)
-        if doc is not None:
-            doc.Close(False)
+        app = get_app()
+        for i in range(int(app.Documents.Count)):
+            doc = app.Documents.Item(i)
+            if str(doc.Name) == name and is_ours(ctx, doc):
+                doc.Close(False)
+                return
 
     await run(close)
     ctx.extra.remove(name)
@@ -363,7 +636,7 @@ async def activate(ctx: Context, name: str | None = None) -> None:
     wanted = name or ctx.scratch
 
     def go() -> None:
-        doc = _doc_named(get_app(), str(wanted))
+        doc = _doc_named(ctx, get_app(), str(wanted))
         if doc is None:
             raise Failed(f"the drawing {wanted} is not open any more")
         doc.Activate()
