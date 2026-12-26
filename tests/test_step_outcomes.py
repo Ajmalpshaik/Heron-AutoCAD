@@ -64,6 +64,12 @@ class TestAStepThatDidOnlyPartOfItsWork:
         assert out["hint"].startswith("Stopped at step 3.") and "step 1 (shift the walls): 1 failed; step 2 (shift" in out["hint"]
         assert "some parts failed" in line and "2 steps did only part of their work" in line
 
+    def test_a_long_list_of_them_is_cut_and_counted(self, acad):  # noqa: F811
+        acad.answer = {number: {"moved": 1, "failed": 1} for number in range(1, 14)}
+        _, out = sequence(*[MOVE] * 13)
+        assert out["failed_in_part"] == 13 and "step 10 (" in out["hint"] and "step 11 (" not in out["hint"]
+        assert "; and 3 more. What did work" in out["hint"]
+
     def test_a_quiet_answer_says_it_too(self, acad):  # noqa: F811
         acad.answer = {1: {"moved": 1, "failed": REFUSED}}
         assert sequence(MOVE, quiet=True)[1]["failed_in_part"] == 1

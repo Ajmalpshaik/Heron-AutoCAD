@@ -1810,3 +1810,20 @@ the server changed: restart it. Use **copies** of drawings, never the originals.
 | CF3 | CF1 with the drawing pulled out into a floating window (AutoCAD 2022 or later) | The same as CF1, never "another drawing is in front" | NOT RUN |
 | CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
 | CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |
+
+## Group CG - What steps did not use or finish, and a job that stays in its drawing (D-180) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-180](DECISIONS.md), #370). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+server changed: restart it. A scratch drawing, `autocad_status` first, Changes on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CG1 | `autocad_sequence` with one circle that has `"layer": "0"` beside its `args`, on another current layer | The circle is on the current layer. `warning` names 'layer' and says `args.layer` | NOT RUN |
+| CG2 | `autocad_saved_command` save over a command that exists, then delete it, both with dry_run=true | It says what it would do; `action="show"` gives the old command both times | NOT RUN |
+| CG3 | A sequence: move three circles, two of them on a locked layer, then draw a line | One circle moves and the line is drawn. The first line says 1 step did only part of its work; `hint` names step 1 | NOT RUN |
+| CG4 | CG3 as a saved command, run from the Heron palette | The palette says the same, in red | NOT RUN |
+| CG5 | Two drawings open. Play a job of 40 circles; while it runs have a second agent of the same chat switch to the other drawing and call `autocad_status` | The job stops and names both drawings; no circle is in the other one | NOT RUN |
+| CG6 | A job of circles with a Save As to a new name in the middle (Publish on) | It goes on to the end in the new file | NOT RUN |
+| CG7 | CG6 while you do the Save As by hand in AutoCAD | The same | NOT RUN |
+| CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | NOT RUN |
+| CG9 | A job whose one step erases two objects; in the erase question press **Bring them back** | The job stops at that step and says the modeller did not keep all of its work | NOT RUN |

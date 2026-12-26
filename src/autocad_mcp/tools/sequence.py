@@ -48,6 +48,7 @@ from ..core.registry import GATE_DRY_RUN, dumps, mcp, tool_errors, tool_meta
 from ..core.risk import Risk, risk_of
 
 MAX_STEPS = 60
+MOST_NAMED = 10  # steps the hint names one by one; the rest are counted
 SELF = "autocad_sequence"
 PLAYER = "autocad_play_steps"  # tools/play_steps.py: inside a sequence it would wait for the gate for ever
 STEP_KEYS = ("tool", "args", "arguments", "label")
@@ -494,7 +495,9 @@ async def autocad_sequence(
     short = [row for row in rows if row.get("failed_in_part")]
     if short:
         result["failed_in_part"] = len(short)
-        named = "; ".join(f"step {row['index']} ({row['label']}): {row['failed_in_part']} failed" for row in short)
+        named = "; ".join(f"step {row['index']} ({row['label']}): {row['failed_in_part']} failed" for row in short[:MOST_NAMED])
+        if len(short) > MOST_NAMED:
+            named += f"; and {len(short) - MOST_NAMED} more"
         told = f"Not every step did all of its work: {named}. What did work is in the drawing; see each step's result."
         result["hint"] = f"{result['hint']} {told}" if "hint" in result else told
     return dumps(unused.say(result, not_used))

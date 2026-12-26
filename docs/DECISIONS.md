@@ -5,6 +5,49 @@
 
 ---
 
+## D-180 - Steps say what they did not use and did not finish; a played job stays in its drawing
+
+**Decided:** 2026-12-26 (#370, and #313's comment). **Status:** in force. Closes what
+[D-161](#d-161---a-parameter-the-tool-does-not-have-is-refused-never-dropped) point 3 and
+[D-178](#d-178---what-is-not-used-inside-a-list-is-named-and-the-work-is-still-done) point 6 left open. Tested offline only; **nothing
+was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CG).
+
+1. **Named, not refused.** A tool's own parameter beside a step's `args` (`{"tool": "autocad_draw_line", "args": {...},
+   "layer": "M-DUCT"}`), and what a saved command holds but no step of it reads, are still not used, as today, and now
+   told in `warning` and `not_used` (D-178). Not told: any other key, which is the step's own note; null; a value the
+   step runs with anyway. A job file already refuses every key it does not know; there `name` is the step's own name.
+2. **A dry run says what it cannot know.** The dry run of a sequence, a saved command and a job runs no step, so its
+   answer says: only a run can check the names inside a step's lists, and whether the drawing holds what the steps
+   need. `autocad_saved_command` really saved and really deleted with `dry_run=true`; now it says what it would do.
+3. **A step that did not finish is a failed step.** A batch with `completed: false` or `missing: 3` counted as run, and
+   the line said a clean DONE. It now counts in `failed`, and `stop_on_error` stops there: the next steps build on what
+   it left out. **A step with parts that failed (three objects on a locked layer) still counts as run and the next one
+   still runs**, since saved commands that tidy a drawing are used that way; `failed_in_part` counts such steps, `hint`
+   names them, and the first line and the palette's Run say it. Only for a step that changes: a read's failures are its
+   findings. The player and the sequence judge by the same code (`core/answers.py`), and the player now stops at
+   `missing` too.
+4. **Objects brought back always stop a job.** When the plug-in answered in its own words, the player did not see that
+   the modeller had erased objects brought back, and went on. It now reads the gate's note too, which always says so.
+   Tests fail when a sentence of the gate that the player goes by is reworded.
+5. **A job stays in the drawing it began in.** The gate is free between two steps, so another call of the same chat
+   (a second agent, or calls sent together) could check another drawing, and the rest of the job was drawn there. Before
+   each step the player lets the waiting calls through, then looks which drawing Heron has checked; nothing is awaited
+   between that look and the step's own turn at the gate. A Save As is the same drawing: known from the plug-in's
+   document events, as the gate knows it (D-98), and from the answer of the job's own save.
+6. **A job that ran under another drawing name asks.** After a Save As the job was not recognised, and a new chat could
+   play it again on top of itself. Without `start_at`, and with no `drawing` in the job, it is refused with the choices:
+   the same drawing (nothing to do, or where to go on), or another one (`start_at=1`). The price: one job played in many
+   drawings needs `start_at=1` in each, or its `drawing`.
+7. **The player does not give the one-chat hold back.** The comment on #313 asked it of a script that had a hold of its
+   own, beside the chat's. The player has none: its steps are the chat's own calls, and the chat goes on afterwards
+   (looks, saves, plays the next part). Given back at the end of a part, another chat could get in half-way. The hold
+   frees itself after 3 quiet minutes or when the chat ends, and `autocad_use_autocad(release=true)` frees it at once
+   ([D-165](#d-165---the-one-chat-hold-a-chat-that-is-gone-lets-go-at-once-a-chat-can-let-go-itself-the-refusal-says-how)).
+8. **Undo is said as it is.** The server's instructions and the catalogue called a sequence one undo step. Each of its
+   steps is one of its own, as in a saved command and a played job.
+
+---
+
 ## D-179 - Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 
 **Decided:** 2026-12-26. From #369 and #363. **Status:** in force. Tested offline only; **nothing was run in
