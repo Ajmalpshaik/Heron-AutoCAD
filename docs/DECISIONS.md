@@ -33,7 +33,10 @@
    `autocad_activity` says the same in `undo_last.why`.
 5. **One undo instruction (#337).** One sentence, used in both places: look at the drawing, press Ctrl+Z one
    step at a time until the job's work is gone, and stop there. It promises no number of steps: `run_lisp` puts
-   its settings back after its undo group closes. After a command, AutoLISP or a save the line no longer says
+   its settings back after its undo group closes. The "Outcome unknown" messages themselves (a busy AutoCAD, a
+   plug-in that did not answer, a boundary trace, a layer merge, attribute writes) no longer say "one Ctrl+Z
+   reverses it": the first line above them gives the instruction, and with Heron's mark held it is UNDO > Back.
+   After a command, AutoLISP or a save the line no longer says
    that Ask to Keep would have put a mark down, because it would not have.
 
 ## D-160 - Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import

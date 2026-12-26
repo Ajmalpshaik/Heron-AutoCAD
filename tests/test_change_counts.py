@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
+from pathlib import Path
 
 import pytest
 import test_gate
@@ -16,7 +18,8 @@ from test_gate import FakeBridge, answered, call, make_tool
 
 from autocad_mcp.core import answers, gate
 from autocad_mcp.core.answers import Facts, line
-from autocad_mcp.core.bridge import Bridge
+from autocad_mcp.core.bridge import RUN_UNKNOWN, Bridge
+from autocad_mcp.core.errors import OutcomeUnknown
 from autocad_mcp.core.risk import Risk
 from autocad_mcp.tools import activity
 
@@ -248,7 +251,21 @@ def test_each_later_job_is_named(env, fresh, tool, words):
 def test_a_discard_is_the_reason(env, fresh):
     FakeBridge.ask_to_keep, FakeBridge.answer = True, "discard"
     call(make_tool("autocad_draw_line")[0])
-    assert "was discarded" in refusal()
+    assert "was taken back at the question in AutoCAD" in refusal()
+
+
+def test_undo_the_whole_change_is_a_reason_of_its_own_not_an_unclean_end(env, fresh, monkeypatch):
+    async def there(handles):  # the new shape is gone, the erased one is back
+        return [h for h in handles if h == "B"]
+
+    monkeypatch.setattr(gate, "_still_there", there)
+    FakeBridge.counted = {**counted(added=1, erased=1), "erased_handles": ["B"]}
+    FakeBridge.erase_answer = {"answer": "undo_whole"}
+    whole = call(make_tool("autocad_join_curves", '{"new_handles": ["N"]}')[0])
+    assert whole.startswith("NOTHING CHANGED"), whole
+    FakeBridge.counted = None
+    why = refusal()
+    assert "was taken back at the question in AutoCAD" in why and "did not end cleanly" not in why
 
 
 def test_a_failed_change_is_the_reason(env, fresh):
@@ -313,6 +330,33 @@ def test_a_change_kept_unasked_never_promises_one_ctrl_z(env, undo_on, words):
     FakeBridge.ask_to_keep, FakeBridge.answer, env["undo_on"] = True, "unknown", undo_on
     note = json.loads(answered(call(make_tool("autocad_draw_line")[0]), "DONE"))["heron_note"]
     assert "could not ask" in note and words in note and "One Ctrl+Z" not in note
+
+
+UNKNOWN_BODIES = {
+    "a busy AutoCAD": str(OutcomeUnknown()),
+    "a plug-in that did not answer": RUN_UNKNOWN.format(seconds=300, details="no answer"),
+}
+
+
+@pytest.mark.parametrize("body", UNKNOWN_BODIES.values(), ids=UNKNOWN_BODIES.keys())
+@pytest.mark.parametrize("marked", [True, False])
+def test_an_unknown_outcome_gives_one_undo_instruction(env, body, marked):
+    # The line under the tool's own words is the one place: with a mark it is UNDO Back, without one BY_HAND.
+    FakeBridge.ask_to_keep = marked
+    whole = call(make_tool("autocad_draw_line", "Error: " + body)[0])
+    first, rest = answers.split(whole)[0], answers.body(whole)
+    assert first.startswith("OUTCOME UNKNOWN")
+    assert (answers.MARK_HELD if marked else answers.BY_HAND) in first
+    assert "Ctrl+Z" not in rest and "UNDO" not in rest
+
+
+def test_no_outcome_unknown_message_in_the_code_gives_its_own_undo_instruction():
+    # Every message that starts "Outcome unknown" gets the gate's line above it, and its instruction with it.
+    # pdf_import only says to press Ctrl+Z if something came in: no number of steps, so no second instruction.
+    root = Path(answers.__file__).parents[1]
+    named = [path.name for path in root.rglob("*.py")
+             if re.search(r"one Ctrl\+Z (reverses it|takes (it|the merge|the writes))", path.read_text(encoding="utf-8"))]
+    assert not named, named
 
 
 def test_a_lisp_error_gives_one_undo_instruction_in_both_places(monkeypatch):

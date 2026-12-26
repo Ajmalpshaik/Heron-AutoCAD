@@ -124,7 +124,7 @@ READS_1_9 = frozenset({"block_references", "block_definitions", "entity_lengths"
 NEWER_READS: frozenset[str] = frozenset()
 RUN_UNKNOWN = (
     "Outcome unknown: Heron in AutoCAD did not answer within {seconds:.0f} s, so the operation may "
-    "still have run (one Ctrl+Z reverses it). Look at the drawing before trying again. (details: {details})"
+    "still have run. Look at the drawing before trying again. (details: {details})"
 )
 
 

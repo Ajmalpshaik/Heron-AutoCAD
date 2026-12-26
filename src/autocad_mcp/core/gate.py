@@ -97,7 +97,7 @@ _lock = asyncio.Lock()
 _activity: deque[dict[str, Any]] = deque(maxlen=50)
 _last_change: dict[str, Any] | None = None
 # Why there is no last change to undo, for the refusal: the one reason, never a list of them (#327).
-NO_CHANGE_YET = "it has made none yet"
+NO_CHANGE_YET = "it has made none yet, or none since its server started"
 _no_undo: str = NO_CHANGE_YET
 MOST_HANDLES = 200
 # Undoes Heron's own last change: no UNDO mark, no Keep or Discard, no erase question about it.
@@ -1208,7 +1208,8 @@ def _remember(
         if ok and outcome == "done":
             _last_change = {**entry, "created": created, "marked": marked, "views_since": 1 if zoomed else 0}
         elif outcome == "discarded":
-            _nothing_to_undo(f"its last change, {this}, was discarded and is already gone")
+            # Discard, or Undo the whole change (D-136): either way Heron went back to its mark.
+            _nothing_to_undo(f"its last change, {this}, was taken back at the question in AutoCAD, so it is already gone")
         else:
             _nothing_to_undo(
                 f"its last job, {this}, did not end cleanly ({outcome}), so what one undo step holds is not known"
