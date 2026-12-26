@@ -8,7 +8,10 @@ no tool has to remember it:
 - NOTHING CHANGED: the job ran, or was discarded or rolled back, and the
   drawing is as it was.
 - REFUSED: nothing was done. Heron or the plug-in said no before anything was
-  sent, or the tool itself turned the job down.
+  sent, or the tool itself turned the job down. A job that failed after it began
+  to write is REFUSED only when the tool says "Nothing was changed": it put back
+  what it had set and read it again. Layers, styles and settings are not
+  counted, so a count of 0 alone does not prove it (D-184).
 - OUTCOME UNKNOWN: something went wrong after a write began, so part of it may
   be in the drawing. The line says whether Heron's UNDO mark is there to go
   back to.
@@ -145,6 +148,12 @@ def _stopped_part_way(text: str) -> str:
     if not isinstance(total, int) or not isinstance(finished, int) or finished >= total:
         return ""
     return f"piece {min(finished + 1, total)} of {total}"
+
+
+def _left_open(text: str) -> str:
+    """The command the code left waiting at a prompt, which Heron then cancelled (autocad_run_lisp), else ""."""
+    payload = _payload(text)
+    return str(payload.get("cancelled_command") or "") if isinstance(payload, dict) else ""
 
 
 def _left_waiting(text: str) -> bool:
@@ -428,6 +437,12 @@ def line(facts: Facts) -> str:
         elif total is None and facts.wrote:
             word = OUTCOME_UNKNOWN
             why = "the job failed after it began to write, and the plug-in could not count what changed."
+        elif facts.wrote and "Nothing was changed" not in facts.text:
+            word = OUTCOME_UNKNOWN
+            why = (
+                "the job failed after it began to write. No drawing object was counted, but layers, styles and "
+                "settings are not counted, so one of them may have changed."
+            )
         elif _says_busy(facts) and "stayed busy" in facts.text:
             word, why = REFUSED, f"AutoCAD stayed busy{_in(facts)} and never took the request; nothing was changed."
         elif "did not answer Heron" in facts.text:
@@ -459,6 +474,13 @@ def line(facts: Facts) -> str:
         why = f"the code stopped at {_stopped_part_way(facts.text)}; the pieces before it ran" + _so_far(
             facts, total, "and the plug-in could not count what changed."
         )
+    elif _left_open(facts.text):
+        # The code came to its end, but a command in it did not: Heron cancelled that one (D-184).
+        word = OUTCOME_UNKNOWN
+        why = (
+            f"the code left the {_left_open(facts.text)} command waiting at a prompt, and Heron cancelled it, so that "
+            "command did not finish"
+        ) + _so_far(facts, total, "and the plug-in could not count what changed.")
     elif _left_waiting(facts.text):
         # The raw command is still open: what it will do is not known yet, so never DONE (#359).
         word = OUTCOME_UNKNOWN
@@ -521,7 +543,7 @@ def failure(facts: Facts) -> tuple[str, str] | None:
         return "unknown", "Outcome unknown."
     if _lisp_error(text):
         return "failed", "AutoCAD reported a LISP error."
-    if _stopped_part_way(text) or _left_waiting(text):
+    if _stopped_part_way(text) or _left_open(text) or _left_waiting(text):
         return "unknown", "Outcome unknown."
     total = _total(facts.counted)
     if not total and (total == 0 or not facts.wrote) and _none_worked(text):

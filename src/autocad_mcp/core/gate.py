@@ -1754,7 +1754,7 @@ def companion_state() -> dict[str, Any]:
         "conversation": bridge_module.CONVERSATION,
         "drawing": _last_drawing,
         "activity": activity(companion.MOST_ROWS),
-        "last_change": last_change(),
+        "last_change": None if (_last_change or {}).get("changed_since") else last_change(),
     }
 
 

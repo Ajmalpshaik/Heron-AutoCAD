@@ -337,7 +337,7 @@ def _not_answering(pid: int | None, window: float, last: BaseException) -> str:
             f"{details}"
         )
     program = processes.program(pid)
-    if not bridge._alive(pid) or (program is not None and not program.startswith("acad")):
+    if bridge._alive(pid) is False or (program is not None and not program.startswith("acad")):
         return (
             f"{lost}: it is no longer running (process {pid}). Start AutoCAD, open the drawing (it may offer a recovered "
             f"copy) and press Heron, then try again. {details}"

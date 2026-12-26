@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 
+import pytest
 import test_gate
 from test_gate import FakeBridge, make_tool
 
@@ -106,9 +107,35 @@ def test_admin_and_publish_jobs_are_never_called_nothing_changed():
     assert said.startswith("DONE - ")
 
 
-def test_a_tool_error_with_nothing_changed_is_refused():
-    said = line(Facts("Error: That layer is locked.", ok=False, outcome="failed", counted=NONE, wrote=True))
+def test_a_tool_error_with_nothing_written_is_refused():
+    said = line(Facts("Error: That layer is locked.", ok=False, outcome="failed", counted=NONE, wrote=False))
     assert said == "REFUSED - the tool turned the job down; nothing was changed."
+
+
+def test_a_failed_job_that_began_to_write_is_not_refused_on_a_count_of_nothing():
+    """Layers, styles and settings are never counted, so 0 objects does not prove that nothing changed (#399)."""
+    said = line(Facts("Error: No linetype NOPE.", ok=False, outcome="failed", counted=NONE, wrote=True, marked=True))
+    assert said.startswith("OUTCOME UNKNOWN - the job failed after it began to write. No drawing object was counted")
+    assert "layers, styles and settings are not counted, so one of them may have changed" in said
+    assert answers.MARK_HELD in said
+
+
+def test_a_failed_job_that_put_everything_back_is_refused():
+    text = "Error: No linetype NOPE. The layer was put back. Nothing was changed."
+    said = line(Facts(text, ok=False, outcome="failed", counted=NONE, wrote=True))
+    assert said == "REFUSED - the tool turned the job down; nothing was changed."
+
+
+@pytest.mark.parametrize(
+    ("counted", "so_far"), [(NONE, "counted no drawing object"), (COUNT, "after 2 added"), (None, "could not count")]
+)
+def test_code_that_left_a_command_open_is_not_done(counted, so_far):
+    """The answer's note said the command was cancelled, and the first line and the log said DONE (#399)."""
+    text = json.dumps({"result": "nil", "timed_out": False, "cancelled_command": "LINE", "note": "It was cancelled."})
+    facts = Facts(text, ok=True, outcome="done", counted=counted, wrote=True, can_count=False)
+    said = line(facts)
+    assert said.startswith("OUTCOME UNKNOWN - the code left the LINE command waiting at a prompt, and Heron cancelled it")
+    assert so_far in said and answers.failure(facts) == ("unknown", "Outcome unknown.")
 
 
 def test_an_error_after_objects_changed_is_outcome_unknown_and_says_the_mark():

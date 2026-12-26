@@ -30,6 +30,7 @@ import win32event
 import win32file
 import win32pipe
 import win32process
+import winerror
 
 from . import processes
 from .errors import AutocadError
@@ -91,15 +92,14 @@ RUN_TIMEOUT = 300.0
 RUN_SINCE = "1.2.0"
 OLD_PLUGIN = (
     f"This needs Heron's plug-in {RUN_SINCE} or newer in AutoCAD, and the one running is older. "
-    "Rebuild and reinstall it (tools/build_plugin.py, then tools/install_plugin.py) and restart "
-    "AutoCAD. " + NOTHING_SENT
+    "Install the newest Heron release (AutoCAD closed), then start AutoCAD again. " + NOTHING_SENT
 )
 # The first plug-in that presses a button a job named for a box it expects (#101).
 EXPECT_SINCE = "1.7.0"
 OLD_EXPECT = (
     f"Naming a button for a box needs Heron's plug-in {EXPECT_SINCE} or newer in AutoCAD, and the one "
-    "running is older. Rebuild and reinstall it, or call without expect_box: the box would then be "
-    "cancelled. " + NOTHING_SENT
+    "running is older. Install the newest Heron release (AutoCAD closed), or call without expect_box: "
+    "the box would then be cancelled. " + NOTHING_SENT
 )
 # The first plug-in that reads a whole drawing itself, in one go (D-114):
 # count_entities and entity_extents. An older one is read over COM instead.
@@ -209,17 +209,34 @@ def acad_pid(app: Any) -> int:
     return pid
 
 
-def _alive(pid: int) -> bool:
+def _alive(pid: int) -> bool | None:
+    """Is that process there? False only when Windows says it is gone; None when there is no telling.
+
+    "Access denied" is not "gone" (D-184). By default Windows keeps a normal program only from writing to one run
+    as Administrator; whether it may look is then up to that process's own access list, which comes from who
+    started it (Microsoft, "Mandatory Integrity Control" and "Process Security and Access Rights"). Heron's pipe
+    tells instead: a connected plug-in has one, and a Windows service that got a crashed AutoCAD's number has
+    not (D-164).
+    """
     try:
         handle = win32api.OpenProcess(win32con.PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
-    except pywintypes.error:
-        # "Access denied" is a Windows service that got a crashed AutoCAD's number: this user's own AutoCAD,
-        # run as Administrator too, always lets itself be looked at this way (D-164).
-        return False
+    except pywintypes.error as exc:
+        if exc.winerror == winerror.ERROR_INVALID_PARAMETER:
+            return False  # no process has this number
+        return True if _has_pipe(pid) else None
     try:
         return win32process.GetExitCodeProcess(handle) == 259  # STILL_ACTIVE
     finally:
         win32api.CloseHandle(handle)
+
+
+def _has_pipe(pid: int) -> bool:
+    """Heron's plug-in in that process has its pipe open. Nothing is connected to, and nothing is waited for."""
+    try:
+        win32pipe.WaitNamedPipe(rf"\\.\pipe\heron.autocad.{pid}", 1)
+    except pywintypes.error as exc:
+        return exc.winerror != winerror.ERROR_FILE_NOT_FOUND  # any other answer is about a pipe that is there
+    return True
 
 
 def clear_left_over(path: Path) -> None:
@@ -257,13 +274,15 @@ class Bridge:
 
         A file whose process is gone is left over from a crash: it is deleted,
         so the next AutoCAD to reuse nothing of it starts clean. So is one whose
-        process number now belongs to another program (D-164).
+        process number now belongs to another program (D-164). Never on a doubt.
         """
         path = bridges_dir() / f"{self.pid}.json"
         if not path.is_file():
             return None
-        if not _alive(self.pid):
-            clear_left_over(path)
+        alive = _alive(self.pid)
+        if not alive:
+            if alive is False:
+                clear_left_over(path)
             return None
         try:
             address = json.loads(path.read_text(encoding="utf-8-sig"))

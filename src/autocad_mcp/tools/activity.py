@@ -45,8 +45,16 @@ async def autocad_activity(
           AutoCAD's UNDO list, which includes their own work.
     """
     last = gate.last_change()
-    undo = {"possible": last is not None}
-    if last:
+    changed = last.get("changed_since") if last else None
+    undo = {"possible": last is not None and not changed}
+    if changed:
+        undo["what"] = f"{last['what']} ({last['at']}, {last['drawing']})"
+        undo["why"] = (
+            "The drawing changed after it, so one undo step back could be the modeller's own work."
+            if changed == "yes"
+            else "Heron cannot tell whether the drawing changed after it."
+        )
+    elif last:
         undo["what"] = f"{last['what']} ({last['at']}, {last['drawing']})"
     else:
         undo["why"] = f"Heron has no change of its own to undo in this chat: {gate.why_no_undo()}."
@@ -79,7 +87,8 @@ async def autocad_undo_last() -> str:
         - Refused when Heron made no change in this chat, when an AutoLISP
           call, a raw command or a save came after it (even one that changed
           nothing: Heron cannot tell), when the drawing or the AutoCAD is
-          another one, when anything changed since, when Heron zoomed or ran a
+          another one, when anything changed since or Heron cannot tell (it
+          stays refused however often it is asked), when Heron zoomed or ran a
           command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
     """
     last = gate.last_change()
@@ -108,8 +117,8 @@ async def autocad_undo_last() -> str:
     since = await asyncio.to_thread(gate.changed_by_modeller_since)
     if since is None:
         raise AutocadError(
-            "Heron's plug-in in AutoCAD cannot say whether the drawing changed since (it needs plug-in "
-            "1.5.0 or newer). Undo by hand with Ctrl+Z if you are sure. Nothing was changed."
+            "Heron cannot tell whether the drawing changed since its last change (the plug-in in AutoCAD did not say, "
+            "or is older than 1.5.0). Look at the drawing, and use Ctrl+Z yourself if you are sure. Nothing was changed."
         )
     if since:
         raise AutocadError(

@@ -280,15 +280,54 @@ def test_the_bridge_too_never_talks_to_a_left_over_address(tmp_path, monkeypatch
     assert bridge.Bridge(1111).find() is not None
 
 
+def _windows_says(monkeypatch, error: int, pipe: int | None) -> None:
+    """OpenProcess fails with ``error``; asked for Heron's pipe, Windows says ``pipe`` (None: it is there and free)."""
+
+    def fails(code):
+        def ask(*_):
+            if code is not None:
+                raise bridge.pywintypes.error(code, "Windows", "no")
+
+        return ask
+
+    monkeypatch.setattr(bridge.win32api, "OpenProcess", fails(error))
+    monkeypatch.setattr(bridge.win32pipe, "WaitNamedPipe", fails(pipe))
+
+
 def test_a_number_now_held_by_a_windows_service_is_not_an_autocad(tmp_path, monkeypatch):
-    """Windows refuses a look at a service. This user's own AutoCAD, as Administrator too, is never refused."""
+    """Windows refuses a look at a service, and it has no pipe of Heron's: not an AutoCAD that is connected.
 
-    def refused(*args):
-        raise bridge.pywintypes.error(5, "OpenProcess", "Access is denied.")
-
+    Its file stays (#400): the refusal alone is no proof that the AutoCAD is gone. It goes when the number is free.
+    """
     left = _address(tmp_path, 2222)
-    monkeypatch.setattr(bridge.win32api, "OpenProcess", refused)
+    _windows_says(monkeypatch, error=5, pipe=2)
+    assert diagnose.connected_autocads(tmp_path) == [] and left.exists()
+    _windows_says(monkeypatch, error=87, pipe=2)
     assert diagnose.connected_autocads(tmp_path) == [] and not left.exists()
+
+
+@pytest.mark.parametrize("pipe", [None, 121, 5])
+def test_an_autocad_windows_does_not_let_us_look_at_is_kept(tmp_path, monkeypatch, pipe):
+    """Run as Administrator, by an access list of its own: its plug-in's pipe says it is there (#400)."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    folder = tmp_path / "Heron" / "autocad" / "bridges"
+    path = _address(folder, 2222)
+    _windows_says(monkeypatch, error=5, pipe=pipe)
+    assert [found["pid"] for found in diagnose.connected_autocads(folder)] == [2222]
+    assert bridge.Bridge(2222).find() is not None and path.exists()
+
+
+def test_the_bridge_deletes_no_address_on_a_doubt(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    path = _address(tmp_path / "Heron" / "autocad" / "bridges", 2222)
+    _windows_says(monkeypatch, error=5, pipe=2)
+    assert bridge.Bridge(2222).find() is None and path.exists()
+
+
+def test_an_older_plugin_is_updated_by_a_release_not_by_a_build():
+    """Who has a release has no tools/build_plugin.py."""
+    for said in (bridge.OLD_PLUGIN, bridge.OLD_EXPECT):
+        assert "Install the newest Heron release" in said and "tools/" not in said and "ebuild" not in said
 
 
 # ---------------------------------------------------------------------------
