@@ -82,6 +82,7 @@ namespace Heron.AutoCAD.Addin
 
         private static void OnIdle(object? sender, EventArgs e)
         {
+            CommandWatch.WhenIdle();
             // A few per Idle so a burst never makes AutoCAD feel stuck.
             for (var i = 0; i < 8 && Work.TryDequeue(out var action); i++)
             {

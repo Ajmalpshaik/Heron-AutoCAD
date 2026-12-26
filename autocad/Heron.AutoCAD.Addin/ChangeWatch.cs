@@ -25,10 +25,9 @@ namespace Heron.AutoCAD.Addin
     {
         private static readonly ConditionalWeakTable<Database, object> Hooked = new ConditionalWeakTable<Database, object>();
         private static bool _hooked;
-        private static volatile string _activeId = "";
 
         /// <summary>The number of the drawing in front; "" when there is none. Safe from any thread.</summary>
-        public static string ActiveId => _activeId;
+        public static string ActiveId => Drawings.Front;
 
         /// <summary>Which open drawing is which, for the count and for bringing objects back (#358, D-177).</summary>
         public static OpenDrawings Drawings { get; } = new OpenDrawings();
@@ -48,10 +47,19 @@ namespace Heron.AutoCAD.Addin
             manager.DocumentToBeDestroyed += OnToBeDestroyed;
             manager.DocumentBecameCurrent += OnBecameCurrent;
             InFront(manager.MdiActiveDocument);
-            LayoutManager.Current.LayoutRenamed += OnLayoutRenamed;
             AcApp.SystemVariableChanging += OnVariableWillChange;
             AcApp.SystemVariableChanged += OnVariableChanged;
             _hooked = true;
+            // Last, and by itself: AutoCAD may start with no drawing open, and whether there is a layout manager then
+            // is not known. An error here must not stop what Heron starts after this: the Heron tab too.
+            try
+            {
+                LayoutManager.Current.LayoutRenamed += OnLayoutRenamed;
+            }
+            catch (System.Exception ex)
+            {
+                HeronLog.Error("Watch for renamed tabs", ex);
+            }
         }
 
         public static void Unhook()
@@ -61,11 +69,18 @@ namespace Heron.AutoCAD.Addin
             manager.DocumentCreated -= OnCreated;
             manager.DocumentToBeDestroyed -= OnToBeDestroyed;
             manager.DocumentBecameCurrent -= OnBecameCurrent;
-            LayoutManager.Current.LayoutRenamed -= OnLayoutRenamed;
             AcApp.SystemVariableChanging -= OnVariableWillChange;
             AcApp.SystemVariableChanged -= OnVariableChanged;
             foreach (Document doc in manager) Detach(doc.Database);
             _hooked = false;
+            try
+            {
+                LayoutManager.Current.LayoutRenamed -= OnLayoutRenamed;
+            }
+            catch (System.Exception ex)
+            {
+                HeronLog.Error("Stop watching for renamed tabs", ex);
+            }
         }
 
         private static void OnCreated(object? sender, DocumentCollectionEventArgs e)
@@ -82,11 +97,11 @@ namespace Heron.AutoCAD.Addin
         {
             try
             {
-                _activeId = doc == null ? "" : IdOf(doc);
+                Drawings.ComesToFront(doc == null ? (long?)null : Address(doc.Database));
             }
             catch (System.Exception)
             {
-                _activeId = ""; // which one cannot be told: every drawing's changes count then
+                Drawings.ComesToFront(null); // which one cannot be told: every drawing's changes count then
             }
         }
 
@@ -106,7 +121,7 @@ namespace Heron.AutoCAD.Addin
         }
 
         /// <summary>A tab renamed by a double click runs no command.</summary>
-        private static void OnLayoutRenamed(object? sender, LayoutRenamedEventArgs e) => AcadJobHost.Counter.RecordChanged(_activeId);
+        private static void OnLayoutRenamed(object? sender, LayoutRenamedEventArgs e) => AcadJobHost.Counter.RecordChanged(ActiveId);
 
         private static long Address(Database db) => db.UnmanagedObject.ToInt64();
 

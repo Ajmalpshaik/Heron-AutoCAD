@@ -616,7 +616,7 @@ public class ChangedBeforeTests
     }
 
     [Fact]
-    public void Herons_own_layer_is_its_own_work_and_a_preview_is_nobodys()
+    public void Herons_own_layer_is_its_own_work()
     {
         Job("j1");
         _changes.Outside("d1");
@@ -624,12 +624,90 @@ public class ChangedBeforeTests
         _changes.RecordChanged("d1"); // create_layer: nothing the count names
         _changes.End("j2");
         Assert.False(BeforeUndo("u1"));
-        _changes.Begin("p1", Risk.Read, "chat-a", "d1"); // the preview changes the page setup and puts it back
+        _changes.Begin("v1", Risk.View, "chat-a", "d1"); // a view tool types commands and sets settings
         _changes.RecordChanged("d1");
-        _changes.End("p1");
+        _changes.End("v1");
         Assert.False(BeforeUndo("u2"));
         _changes.RecordChanged("d1");
         Assert.True(BeforeUndo("u3"));
+    }
+
+    [Theory]
+    [InlineData("LAYFRZ")]
+    [InlineData("UCS")]
+    [InlineData("PAGESETUP")]
+    [InlineData("DRAWORDER")]
+    [InlineData("AutoLISP")]
+    public void What_the_modeller_does_while_Heron_only_reads_is_his(string command)
+    {
+        // No read tool types a command or makes a layer (test_writes_are_told.py): taken for Heron's, it went with the undo.
+        Job("j1");
+        _changes.Begin("r1", Risk.Read, "chat-a", "d1");
+        Assert.False(_changes.IsHerons(command));
+        _changes.CommandOver(command, _changes.IsHerons(command), "d1");
+        _changes.End("r1");
+        Assert.True(_changes.ChangedSince("j1"));
+        Assert.True(BeforeUndo());
+    }
+
+    [Fact]
+    public void A_layer_or_a_setting_with_no_command_during_a_read_is_his_too()
+    {
+        Job("j1");
+        _changes.Begin("r1", Risk.Read, "chat-a", "d1");
+        _changes.RecordChanged("d1");
+        _changes.End("r1");
+        Assert.True(BeforeUndo());
+    }
+
+    [Theory]
+    [InlineData("LAYOUT_CONTROL")]
+    [InlineData("REGEN")]
+    [InlineData("PLOT")]
+    public void What_a_preview_makes_AutoCAD_run_is_not_the_modellers(string command)
+    {
+        Job("j1");
+        _changes.Begin("p1", Risk.Read, "chat-a", "d1");
+        Assert.True(_changes.IsHerons(command));
+        _changes.CommandOver(command, true, "d1");
+        _changes.End("p1");
+        Assert.False(_changes.LookedSince("j1"));
+        Assert.False(BeforeUndo());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void His_line_in_a_drawing_just_opened_is_seen_whichever_event_AutoCAD_raised_first(bool frontFirst)
+    {
+        // The front drawing kept a number from before it was opened, and his line was counted under the new one.
+        var open = new OpenDrawings();
+        open.Opened(1);
+        open.ComesToFront(1);
+        if (frontFirst) open.ComesToFront(2);
+        open.Opened(2);
+        if (!frontFirst) open.ComesToFront(2);
+        Job("j1", drawing: open.Front);
+        _changes.Outside(open.At(2));
+        Assert.True(_changes.ChangedSince("j1"));
+        Assert.True(BeforeUndo("u1", open.Front));
+        open.Closed(1, "a.dwg");
+        Assert.Equal(open.At(2), open.Front);
+        open.Closed(2, "b.dwg");
+        Assert.Equal("", open.Front);
+        open.ComesToFront(null);
+        Assert.Equal("", open.Front);
+    }
+
+    [Fact]
+    public void A_command_that_ends_as_its_drawing_closes_is_no_work_in_the_others()
+    {
+        Job("j1");
+        _changes.CommandOver("CLOSE", false, OpenDrawings.Closing);
+        Assert.False(_changes.ChangedSince("j1"));
+        Assert.False(BeforeUndo());
+        _changes.CommandOver("CLOSE", false); // it cannot be told at all: it counts for all
+        Assert.True(BeforeUndo("u2"));
     }
 
     [Theory]
@@ -675,16 +753,17 @@ public class ChangedBeforeTests
     {
         Job("j1");
         _changes.Begin("j2", Risk.Admin, "chat-a", "d1");
-        Assert.True(_changes.HeronAtWork);
+        Assert.True(_changes.IsHerons("UCS"));
         _changes.CommandOver("UCS", true, "d1");
         _changes.End("j2");
         _changes.CommandOver("AutoLISP", true, "d1"); // it ended after its job did
         Assert.False(BeforeUndo());
         _changes.Begin("v1", Risk.View, "chat-a", "d1");
-        Assert.True(_changes.HeronAtWork);
+        Assert.True(_changes.IsHerons("-VIEW"));
         _changes.CommandOver("-VIEW", true, "d1");
         _changes.End("v1");
-        Assert.False(_changes.HeronAtWork);
+        Assert.False(_changes.IsHerons("-VIEW"));
+        Assert.False(_changes.IsHerons("ZOOM"));
         Assert.False(BeforeUndo("u2"));
     }
 

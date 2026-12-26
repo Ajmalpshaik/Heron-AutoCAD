@@ -15,6 +15,7 @@ namespace Heron.AutoCAD.Bridge
     {
         // More than this open at once means an end was missed; start again.
         private const int Deepest = 16;
+        private const string Lisp = "AUTOLISP"; // as the add-in names an AutoLISP call
         private readonly object _gate = new object();
         private readonly List<string> _open = new List<string>();
         private readonly List<bool> _herons = new List<bool>(); // beside _open: it started while a Heron job ran
@@ -49,6 +50,23 @@ namespace Heron.AutoCAD.Bridge
                 Forget(at);
                 return herons;
             }
+        }
+
+        /// <summary>
+        /// AutoCAD waits for the user in no command, so whatever is open here is over and nobody said so: it kept
+        /// a lost job and its save guard for ever. What was forgotten, innermost first, each with whether it was
+        /// a Heron job's. Nothing while AutoLISP runs: a routine that waits for a point need not show in CMDACTIVE.
+        /// </summary>
+        public IReadOnlyList<KeyValuePair<string, bool>> NoneRuns()
+        {
+            var over = new List<KeyValuePair<string, bool>>();
+            lock (_gate)
+            {
+                if (_open.Contains(Lisp)) return over;
+                for (var i = _open.Count - 1; i >= 0; i--) over.Add(new KeyValuePair<string, bool>(_open[i], _herons[i]));
+                Forget(0);
+            }
+            return over;
         }
 
         private void Forget(int from)

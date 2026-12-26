@@ -824,6 +824,33 @@ public class CommandTrackerTests
     }
 
     [Fact]
+    public void An_end_that_AutoCAD_never_told_is_made_up_for_when_it_waits_in_no_command()
+    {
+        var tracker = new CommandTracker();
+        Assert.Empty(tracker.NoneRuns());
+        tracker.Started("LINE");
+        tracker.Started("'_ZOOM", true);
+        var over = tracker.NoneRuns();
+        Assert.Equal(new[] { "ZOOM", "LINE" }, over.Select(command => command.Key)); // as they would have ended
+        Assert.Equal(new[] { true, false }, over.Select(command => command.Value));
+        Assert.Null(tracker.Current);
+        Assert.Empty(tracker.NoneRuns());
+    }
+
+    [Fact]
+    public void An_AutoLISP_routine_that_waits_for_a_point_is_not_over()
+    {
+        // CMDACTIVE does not say that a routine waits for a point.
+        var tracker = new CommandTracker();
+        tracker.Started("AutoLISP", true);
+        tracker.Started("LINE", true);
+        Assert.Empty(tracker.NoneRuns());
+        Assert.Equal("LINE", tracker.Current);
+        Assert.True(tracker.Ended("AutoLISP"));
+        Assert.Null(tracker.Current);
+    }
+
+    [Fact]
     public void Nothing_running_is_null()
     {
         Assert.Null(new CommandTracker().Current);

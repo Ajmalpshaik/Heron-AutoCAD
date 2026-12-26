@@ -336,6 +336,21 @@ public class LongJobTests
     }
 
     [Fact]
+    public void A_command_whose_end_was_never_told_does_not_keep_a_lost_job_for_ever()
+    {
+        // His Ctrl+S stayed refused, for a job of a chat that was gone.
+        var tracker = new CommandTracker();
+        Begin("chat-a", "j1");
+        tracker.Started("LINE");
+        _command = tracker.Current;
+        _gone.Add(A);
+        Assert.Equal(0, _protocol.EndLostJobs());
+        tracker.NoneRuns(); // AutoCAD waits, and CMDACTIVE is 0
+        _command = tracker.Current;
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
     public void After_a_disconnect_too()
     {
         Begin("chat-a", "j1");

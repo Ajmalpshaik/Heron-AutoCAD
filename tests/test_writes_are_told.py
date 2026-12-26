@@ -117,6 +117,55 @@ def test_every_tool_that_may_write_tells_the_gate(code, tool):
     )
 
 
+def types_into_autocad(code: Code, tool: str) -> list[str]:
+    """Where a tool, or a function it uses, types a command or AutoLISP."""
+    hit = next(names[tool] for names in code.names.values() if names.get(tool, ("",))[0] == "def")
+    return typed(code, hit[1], hit[2], set())
+
+
+def typed(code: Code, module: str, function: ast.AST, seen: set) -> list[str]:
+    if (module, function.name) in seen:
+        return []
+    seen.add((module, function.name))
+    found = []
+    for node in (n for statement in function.body for n in ast.walk(statement)):
+        name, where = None, module
+        if isinstance(node, ast.Name):
+            name = node.id
+        elif isinstance(node, ast.Attribute):
+            if node.attr in ("SendCommand", "PostCommand", "EvaluateLisp", "Eval"):
+                found.append(f"{module}.{function.name}")
+            base = code.find(module, node.value.id) if isinstance(node.value, ast.Name) else None
+            if base and base[0] == "module":
+                name, where = node.attr, base[1]
+        hit = code.find(where, name) if name else None
+        if hit and hit[0] == "def":
+            found += typed(code, hit[1], hit[2], seen)
+    return found
+
+
+@pytest.mark.parametrize("tool", sorted(name for name, risk in RISK.items() if risk is Risk.READ))
+def test_no_read_tool_types_into_autocad(code, tool):
+    """The plug-in takes a command that starts during a read for the modeller's own (JobChanges.IsHerons, D-184)."""
+    assert types_into_autocad(code, tool) == [], f"{tool} is a read tool and types a command: make it a view tool"
+
+
+def test_the_sweep_sees_a_typed_command(code):
+    for tool in ("autocad_send_command", "autocad_run_lisp", "autocad_set_3d_view"):
+        assert types_into_autocad(code, tool), tool
+
+
+def test_heron_starts_when_there_is_no_layout_manager_yet():
+    """With no drawing open it may throw, and what is hooked after it went with it: the Heron tab too."""
+    source = Path(__file__).parents[1] / "autocad" / "Heron.AutoCAD.Addin" / "ChangeWatch.cs"
+    text = source.read_text(encoding="utf-8-sig")
+    for name, sign in (("Hook", "+="), ("Unhook", "-=")):
+        body = text.split(f"public static void {name}()")[1].split("\n        }\n")[0].replace("\r", "")
+        before, after = body.split(f"LayoutManager.Current.LayoutRenamed {sign}")
+        assert before.rstrip().endswith("try\n            {") and "catch (System.Exception ex)" in after
+        assert "+=" not in after and "-=" not in after and "_hooked = " in before, f"{name}: it comes last, by itself"
+
+
 def test_the_sweep_sees_a_tool_that_only_reads(code):
     hit = code.find("tools.document", "autocad_list_drawings")
     assert not code.tells(hit[1], hit[2], set())

@@ -59,6 +59,7 @@ namespace Heron.AutoCAD.Bridge
         private bool _touched; // a layer, a style, a setting or a command: nothing the count names
         private long _countedAtBegin;
         private string? _looking; // the read or view job now running
+        private bool _reading; // it is a read job
 
         private long _counted;
         private readonly HashSet<string> _added = new HashSet<string>();
@@ -85,10 +86,15 @@ namespace Heron.AutoCAD.Bridge
             get { lock (_gate) return _counted; }
         }
 
-        /// <summary>Any Heron job runs: a command that starts now is taken for the job's own.</summary>
-        public bool HeronAtWork
+        /// <summary>
+        /// Is a command that starts now taken for Heron's own? Any while a job that changes runs, and any of a
+        /// view job. No read job types one (tests/test_writes_are_told.py): the most it makes AutoCAD run is a
+        /// regen or a plot for a preview. So a freeze or a UCS that starts during a long read is the modeller's.
+        /// </summary>
+        /// <param name="command">As AutoCAD names it.</param>
+        public bool IsHerons(string? command)
         {
-            get { lock (_gate) return _job != null || _looking != null; }
+            lock (_gate) return _job != null || _looking != null && (!_reading || DrawingWork.OnlyLooks(command));
         }
 
         /// <param name="job">The job's name.</param>
@@ -106,6 +112,7 @@ namespace Heron.AutoCAD.Bridge
                     // A read or view job counts nothing and leaves the last count readable.
                     _job = null;
                     _looking = job;
+                    _reading = risk == Risk.Read;
                     return;
                 }
                 _looking = null;
@@ -174,15 +181,15 @@ namespace Heron.AutoCAD.Bridge
 
         /// <summary>
         /// A layer, a style, a layout or a setting changed. In a counted job it says that the job did
-        /// something. While a Heron job only looks it is that job's own: a preview changes the page setup and
-        /// puts it back. At any other time it is the modeller's work (#397).
+        /// something. During a view job it is that job's own: a tool that sets a view types commands. At any
+        /// other time it is the modeller's work (#397), also during a read: no read job changes one of these.
         /// </summary>
         public void RecordChanged(string drawing = "")
         {
             lock (_gate)
             {
                 if (_job != null) _touched = true;
-                else if (_looking == null) Changed(drawing);
+                else if (_looking == null || _reading) Changed(drawing);
             }
         }
 

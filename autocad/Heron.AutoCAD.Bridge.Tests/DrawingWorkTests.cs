@@ -10,6 +10,9 @@ public class DrawingWorkTests
     [InlineData("'_.zoom", true)]
     [InlineData("-PLOT", true)]
     [InlineData("HERONSTOP", true)]
+    [InlineData("LAYOUT_CONTROL", true)] // a click on a sheet tab
+    [InlineData("MODEL", true)]
+    [InlineData("AI_SELALL", true)] // Ctrl+A
     // Each of these can change the drawing without one object event.
     [InlineData("UCS", false)]
     [InlineData("UNDO", false)]
