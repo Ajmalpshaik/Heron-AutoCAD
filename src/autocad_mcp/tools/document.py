@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import math
 import os
 import re
@@ -1793,8 +1794,17 @@ async def autocad_use_autocad(
             ),
         ),
     ] = None,
+    release: Annotated[
+        bool,
+        Field(
+            description=(
+                "True: let go of this chat's own hold, so another chat can use that AutoCAD at once. "
+                "With pid only that AutoCAD, without it every connected one. Nothing is picked."
+            ),
+        ),
+    ] = False,
 ) -> str:
-    """List the AutoCADs connected to Heron, or pick the one to work in.
+    """List the AutoCADs connected to Heron, pick the one to work in, or let go of one.
 
     With one AutoCAD connected, Heron works in it and this is not needed.
     With two or more, nothing is sent until one is picked here: Heron never
@@ -1803,17 +1813,27 @@ async def autocad_use_autocad(
     moves on to another by itself. After picking, call autocad_status before
     drawing: the other AutoCAD's drawing may be in other units.
 
+    One chat works in an AutoCAD at a time. This chat's hold ends by itself
+    after 3 quiet minutes, when the chat is closed, or when it picks another
+    AutoCAD; release=True ends it now. Another chat's hold is never touched:
+    only the modeller frees that, with Free this AutoCAD on the Heron tab.
+
     Args:
         pid (int | None): the AutoCAD to work in; leave out to list them.
+        release (bool): let go of this chat's own hold instead of picking.
 
     Returns:
         str: JSON: {"connected": [{"pid", "acad_version", "plugin_version",
-             "connected_since", "in_use"}], "in_use": int | null, "note": str}
+             "connected_since", "drawing", "in_use"}], "in_use": int | null,
+             "released": [pid] (with release), "note": str}. "drawing" is the
+             file in front of that AutoCAD, "" with none open, null when its
+             plug-in cannot say.
 
     Examples:
         - Use when: a tool says "2 AutoCADs are connected to Heron" - list
-          them, ask the modeller which (by version), then pick it.
+          them, ask the modeller which (by version and drawing), then pick it.
         - Use when: "work in the AutoCAD 2025 one" or "use the other AutoCAD".
+        - Use when: "you are finished, let my other chat use this AutoCAD" -> release=True.
         - Don't use when: only one AutoCAD is connected - Heron already works in it.
         - Don't use when: switching drawings inside one AutoCAD -
           autocad_switch_drawing.
@@ -1823,19 +1843,34 @@ async def autocad_use_autocad(
           the list of those that are.
     """
     from ..core import gate, sessions
-    from ..core.connection import invalidate
 
-    if pid is not None:
-        picked = sessions.choose(pid)
-        invalidate()
+    # Asked of each plug-in through its pipe, a short wait each: off the event loop.
+    released: list[int] | None = None
+    if release:
+        asked = [(await asyncio.to_thread(sessions.find, pid))["pid"]] if pid is not None else [
+            acad["pid"] for acad in sessions.connected()
+        ]  # fmt: skip
+        released, kept = await asyncio.to_thread(sessions.let_go, asked)
+    elif pid is not None:
+        left = sessions.worked_in()
+        await asyncio.to_thread(sessions.choose, pid)  # the next call drops the pointer to the one left (_AppCache.get)
         gate.reset()  # another AutoCAD: its drawing's units are checked again
-    found = sessions.connected()
+        if left not in (None, pid):
+            await asyncio.to_thread(sessions.let_go, [left])  # it is another chat's to use now
+    found = await asyncio.to_thread(sessions.with_drawings, sessions.connected())
     in_use = sessions.chosen() if sessions.chosen() is not None else (found[0]["pid"] if len(found) == 1 else None)
     result: dict[str, Any] = {
         "connected": [{**acad, "in_use": acad["pid"] == in_use} for acad in found],
         "in_use": in_use,
     }
-    if pid is not None:
+    if released is not None:
+        result["released"] = released
+        done = f"Let go of process {', '.join(map(str, released))}: another chat can use it now. " if released else ""
+        none = "" if done or kept else "No AutoCAD is connected to Heron, so there is nothing to let go of."
+        again = " This chat takes an AutoCAD again with its next job there." if done else ""
+        result["note"] = f"{done}{kept}{none}".strip() + again
+    elif pid is not None:
+        picked = next((acad for acad in found if acad["pid"] == pid), {"pid": pid})
         result["note"] = (
             f"Heron now works in {sessions.describe(picked)}. Call autocad_status before drawing: "
             "it gives this drawing's units."

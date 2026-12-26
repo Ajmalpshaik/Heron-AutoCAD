@@ -20,7 +20,7 @@ import json
 import os
 import socket
 import uuid
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 import pywintypes
@@ -31,6 +31,7 @@ import win32file
 import win32pipe
 import win32process
 
+from . import processes
 from .errors import AutocadError
 from .folders import heron_local
 
@@ -128,6 +129,16 @@ RUN_UNKNOWN = (
 )
 
 
+# How an "in use" refusal starts (Texts.InUseStart in the plug-in), and what the server adds to one from a
+# plug-in of 1.10.0 or older, which does not say how to get in (#316, D-165).
+IN_USE = "This AutoCAD is in use by another chat."
+IN_USE_OLDER = (
+    f"{IN_USE} It frees itself after 3 quiet minutes. To free it now, press Free this AutoCAD on the Heron tab in "
+    f"AutoCAD (or type HERONFREE). {NOTHING_SENT}"
+)
+# How long the server waits for a word about another AutoCAD (its drawing in front): said only to help choose.
+GLANCE_TIMEOUT = 1.0
+
 # send_quiet refusals that must end the job's input, never fall back to COM:
 # the modeller's stop (D-51), another drawing in front since begin (#48), and
 # input AutoCAD did not get to in time (abandoned, never typed later).
@@ -143,7 +154,15 @@ def _int(value: Any) -> int:
 
 
 class BridgeRefused(AutocadError):
-    """The plug-in said no, or could not be asked. Nothing reached AutoCAD."""
+    """The plug-in said no, or could not be asked. Nothing reached AutoCAD.
+
+    ``refused_by`` is the plug-in's own word for what said no ("InUse", "Changes",
+    "Stopped"...), or "" when it was not the plug-in (not connected, no answer).
+    """
+
+    def __init__(self, message: str, refused_by: str = "") -> None:
+        super().__init__(message)
+        self.refused_by = refused_by
 
 
 class PipeUnavailable(OSError):
@@ -194,6 +213,8 @@ def _alive(pid: int) -> bool:
     try:
         handle = win32api.OpenProcess(win32con.PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     except pywintypes.error:
+        # "Access denied" is a Windows service that got a crashed AutoCAD's number: this user's own AutoCAD,
+        # run as Administrator too, always lets itself be looked at this way (D-164).
         return False
     try:
         return win32process.GetExitCodeProcess(handle) == 259  # STILL_ACTIVE
@@ -201,9 +222,25 @@ def _alive(pid: int) -> bool:
         win32api.CloseHandle(handle)
 
 
+def clear_left_over(path: Path) -> None:
+    """Delete the address file of an AutoCAD that is gone. Not being able to changes nothing."""
+    try:
+        path.unlink()
+    except OSError:
+        pass
+
+
 def _ensure_sentence(message: str) -> str:
     message = (message or "Heron in AutoCAD refused the request.").strip()
     return message if message.endswith(NOTHING_SENT) else f"{message} {NOTHING_SENT}"
+
+
+def _refusal(reply: dict) -> BridgeRefused:
+    """The plug-in's no, in its own words; an older plug-in's "in use" also says how to get in."""
+    message, by = str(reply.get("message", "")), str(reply.get("refusedBy") or "")
+    if by == "InUse" and "Free this AutoCAD" not in message:
+        message = IN_USE_OLDER
+    return BridgeRefused(_ensure_sentence(message), by)
 
 
 class Bridge:
@@ -219,20 +256,23 @@ class Bridge:
         """The address file, or None when this AutoCAD is not connected.
 
         A file whose process is gone is left over from a crash: it is deleted,
-        so the next AutoCAD to reuse nothing of it starts clean.
+        so the next AutoCAD to reuse nothing of it starts clean. So is one whose
+        process number now belongs to another program (D-164).
         """
         path = bridges_dir() / f"{self.pid}.json"
         if not path.is_file():
             return None
         if not _alive(self.pid):
-            try:
-                path.unlink()
-            except OSError:
-                pass
+            clear_left_over(path)
             return None
         try:
             address = json.loads(path.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError):
+            return None
+        if not isinstance(address, dict):
+            return None
+        if processes.is_another(self.pid, address):
+            clear_left_over(path)
             return None
         return address if address.get("pipeName") and address.get("token") else None
 
@@ -280,7 +320,7 @@ class Bridge:
             drawing=drawing,
         )
         if not reply.get("ok"):
-            raise BridgeRefused(_ensure_sentence(str(reply.get("message", ""))))
+            raise _refusal(reply)
         seq = reply.get("drawingSeq")
         # Where the plug-in's drawing log stood at begin (#165); None from an older plug-in.
         self.drawing_seq_at_begin = seq if isinstance(seq, int) and not isinstance(seq, bool) else None
@@ -380,6 +420,39 @@ class Bridge:
             "lost": reply.get("lost") is True,
             "events": events,
         }
+
+    def front_drawing(self, timeout: float = GLANCE_TIMEOUT) -> str | None:
+        """The file name of the drawing in front in this AutoCAD (D-164): "" when none is open, None when it cannot tell.
+
+        Only to help a modeller tell two AutoCADs apart. Answered on the
+        plug-in's pipe thread and takes no hold, so it asks nothing of an
+        AutoCAD that is busy or in use by another chat. Never raises.
+        """
+        try:
+            reply = self.call("drawings", timeout=timeout, since=LATEST)
+        except AutocadError:
+            return None
+        active = reply.get("active")
+        if reply.get("ok") is not True or reply.get("known") is not True or not isinstance(active, str):
+            return None
+        return PureWindowsPath(active).name
+
+    def release(self) -> tuple[bool | None, str]:
+        """Let go of this chat's own hold on this AutoCAD (#343, D-165): (let go, whose it is now).
+
+        The plug-in frees only the hold of the chat that asks, never another's,
+        and not under this chat's own running job. True: let go. False: it was
+        not this chat's to let go, or its job still runs; the second value then
+        says "free", "yours" or "other". None: a plug-in of 1.10.0 or older took
+        the request and does not say. Raises BridgeRefused when it could not be asked.
+        """
+        reply = self.call("release")
+        if reply.get("ok") is not True:
+            raise _refusal(reply)
+        hold = reply.get("hold")
+        state = str(hold.get("state") or "") if isinstance(hold, dict) else ""
+        released = reply.get("released")
+        return (released if isinstance(released, bool) else None), state
 
     def drawing_mark(self) -> tuple[str, int] | None:
         """(epoch, number of the newest drawing event) now, or None when the plug-in cannot tell (#48)."""
@@ -483,7 +556,7 @@ class Bridge:
             raise AutocadError(message or "AutoCAD refused the operation. Nothing was changed.")
         if reply.get("refusedBy") == "BadRequest" and "does not know the request 'run'" in message:
             raise BridgeRefused(OLD_PLUGIN)
-        raise BridgeRefused(_ensure_sentence(message))
+        raise _refusal(reply)
 
     def changes(self, job: str) -> dict | None:
         """What the job really did, counted by the plug-in from AutoCAD's events (D-50).

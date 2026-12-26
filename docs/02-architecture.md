@@ -55,6 +55,8 @@ tool, so the AutoCAD logic can be tested and reused without MCP.
 | `core/registry.py` | The shared FastMCP instance, undo grouping, the error wrapper that calls the gate |
 | `core/gate.py` | The Heron gate: order of checks, Keep or Discard, audit |
 | `core/bridge.py` | Finds this AutoCAD's plug-in pipe and talks to it |
+| `core/sessions.py` | Which AutoCAD this chat works in, when several are connected (D-49, D-164) |
+| `core/processes.py` | What Windows says of a process: when it was created, its program, Administrator (D-164) |
 | `core/risk.py` | The level of every tool |
 | `core/audit.py` | One JSON line per call |
 | `acad/entities.py` | Entity serialisation, handle lookup |

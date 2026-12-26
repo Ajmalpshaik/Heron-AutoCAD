@@ -106,7 +106,7 @@ namespace Heron.AutoCAD.Bridge
                     _loops.Add(Task.Run(() => Listen(protocol, token)));
                 }
                 var serving = Protocol;
-                _lostJobs = new Timer(_ => serving.EndLostJobs(), null, LostJobsEvery, LostJobsEvery);
+                _lostJobs = new Timer(_ => EndLostJobs(serving), null, LostJobsEvery, LostJobsEvery);
                 ListInWindows();
                 WriteAddress();
             }
@@ -156,6 +156,19 @@ namespace Heron.AutoCAD.Bridge
         }
 
         public void Dispose() => Stop();
+
+        /// <summary>On a timer's own thread, where an exception nobody catches would close AutoCAD.</summary>
+        private void EndLostJobs(BridgeProtocol serving)
+        {
+            try
+            {
+                serving.EndLostJobs();
+            }
+            catch (Exception ex)
+            {
+                Problem?.Invoke("End the job of a chat that is gone", ex);
+            }
+        }
 
         private void ListInWindows()
         {

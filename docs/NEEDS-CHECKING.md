@@ -1532,3 +1532,25 @@ the rest need only the server restarted. Changes on, **Ask to Keep off**, a scra
 | BO14 | Orbit by hand (3DORBIT, the owner presses) so the view's target is away from 0,0,0, then the BO1 window preview | The picture frames the box as in BO1 (the preview moves the target to 0,0,0 for the picture, which autocad_set_3d_view never does); the orbit view is back afterwards | NOT RUN |
 | BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | NOT RUN |
 | BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | NOT RUN |
+
+## Group BS - Several AutoCADs at once, and freeing the one-chat hold (D-164, D-165) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). Built and tested offline
+only. **Nothing here has run in AutoCAD.** Server and plug-in both changed. Set-up, once: **build and install the
+plug-in from this change with every AutoCAD closed**, restart the server (reopen the chat), start AutoCAD **three
+times**. In A open a saved drawing. In B and C leave the empty `Drawing1.dwg`. Press **Heron** in all three, turn
+Changes on in all three, Ask to Keep off.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BS1 | Ask "check the AutoCAD connection" | Refused: "3 AutoCADs are connected to Heron", each by year, drawing in front and process number. The numbers are the ones Bridge Status shows in A, B and C. Nothing drawn | NOT RUN |
+| BS2 | "Work in process <B>", check the status, draw a circle of 100 at 0,0 | The circle is in B, which has only the unsaved Drawing1. Nothing in A or C | NOT RUN |
+| BS3 | The same for C, then for A | Each circle lands in the AutoCAD named, no other | NOT RUN |
+| BS4 | In A type `OPEN` and leave the box open. Ask for a line in B (pick B, status, line) | The line is drawn in B at once; no "AutoCAD stayed busy" | NOT RUN |
+| BS5 | Draw a line in B with Heron, pick C (it shows Drawing1.dwg too), check the status, "undo what you just did" | Refused, naming the other AutoCAD; nothing undone in C or in B | NOT RUN |
+| BS6 | Close C by the X without disconnecting; ask for the list of AutoCADs | C closes as always and leaves no `acad.exe` in Task Manager; the list has A and B only | NOT RUN |
+| BS7 | A second chat: pick A and draw. First chat: pick A, check the status | Refused: "in use by another chat", how many seconds ago, "3 quiet minutes", Free this AutoCAD / HERONFREE | NOT RUN |
+| BS8 | Right after BS7, end the second chat's `python.exe` in Task Manager (or close that chat). First chat: check the status | It works at once, no 3 minutes | NOT RUN |
+| BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | NOT RUN |
+| BS10 | Publish off. A chat starts a long `autocad_run_lisp` in A (Admin on; for example 20,000 circles); end that chat's `python.exe` while it runs. When AutoCAD is idle again wait 15 seconds, then press Ctrl+S in A | The drawing saves; no "Publish is off" message | NOT RUN |
+| BS11 | With the plug-in installed before this change (1.10.0 or older) in all three: BS2 | Refused, and it says to open or save a drawing in that AutoCAD, or to update the plug-in. After saving the drawing in B, BS2 passes | NOT RUN |

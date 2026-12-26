@@ -37,7 +37,16 @@ from dataclasses import dataclass
 from typing import Any
 
 from .. import __version__
-from . import answers, audit, companion, connection, diagnose, progress, project_notes
+from . import (
+    answers,
+    audit,
+    companion,
+    connection,
+    diagnose,
+    progress,
+    project_notes,
+    sessions,
+)
 from . import bridge as bridge_module
 from .bridge import (
     NOT_CONNECTED,
@@ -644,6 +653,7 @@ async def guarded(
         # A replace job, or a sequence with one among its steps: the mark always, the whole-change
         # question, and refused with no mark (D-136, D-140).
         replacer = replacing(tool, args) if job and risk is Risk.CHANGE and not dry_run else None
+        sessions.stay_in(pid if job else None)  # to its end in the AutoCAD it began in (D-164)
         try:
             if dry_run:
                 try:
@@ -773,6 +783,7 @@ async def guarded(
                 _checked_mark = mark_before if tool == STATUS_TOOL else await _mark_now(job, pid)
             return result
         finally:
+            sessions.stay_in(None)
             if job and job.bridge:
                 # Whether Heron's UNDO mark is really there: the palette's Undo goes back to it only then (#206).
                 await asyncio.to_thread(job.bridge.end, job.id, ok, outcome, job.title, _ms(started), marked)
@@ -1182,6 +1193,9 @@ def _remember(
             {**entry, "created": created, "marked": marked, "views_since": 1 if zoomed else 0}
             if ok and outcome == "done" else None
         )  # fmt: skip
+        if _last_change is not None and job and job.bridge:
+            # Two AutoCADs can both show Drawing1.dwg: the name alone does not say which (D-164).
+            _last_change["pid"] = getattr(job.bridge, "pid", None)
     elif risk is Risk.CHANGE and marked:
         # A mark with nothing after it (#209): it is now the newest UNDO mark, so UNDO Back for an
         # older job would stop at it and undo nothing, and with no new handles to check say "undone".

@@ -46,7 +46,7 @@ def pc(tmp_path, monkeypatch):
         pid = pid or os.getpid()
         (bridges / f"{pid}.json").write_text(
             json.dumps({"pid": pid, "acadVersion": "25.1", "addinVersion": plugin, "protocolVersion": protocol,
-                        "token": "secret", "startedAt": "2026-11-15T08:00:00Z"}),
+                        "token": "secret", "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}),
             encoding="utf-8",
         )  # fmt: skip
 

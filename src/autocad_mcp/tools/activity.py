@@ -14,7 +14,7 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from ..core import gate
+from ..core import gate, sessions
 from ..core.connection import get_doc, mark_writing, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
@@ -73,8 +73,8 @@ async def autocad_undo_last() -> str:
         - Don't use when: one object should go - autocad_delete_entities.
 
     Error Handling:
-        - Refused when Heron made no change in this chat, when the drawing is
-          another one, when anything changed since, when Heron zoomed or ran a
+        - Refused when Heron made no change in this chat, when the drawing or the
+          AutoCAD is another one, when anything changed since, when Heron zoomed or ran a
           command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
     """
     last = gate.last_change()
@@ -83,6 +83,13 @@ async def autocad_undo_last() -> str:
             "Heron has no change of its own to undo in this chat (none yet, or it was already "
             "undone, discarded, or followed by a raw command or a save, by a job that put an UNDO mark "
             "down and wrote nothing, or by erased objects being brought back). Nothing was changed."
+        )
+
+    here = sessions.target()
+    if here is not None and last.get("pid") not in (None, here):
+        raise AutocadError(
+            f"Heron's last change was in another AutoCAD (process {last['pid']}), and this chat now works in process "
+            f"{here}. Press Ctrl+Z in that AutoCAD if you want it gone. Nothing was changed."
         )
 
     def look() -> str:
