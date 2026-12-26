@@ -42,6 +42,70 @@
    differs. An older plug-in: the stored box as before, with a note saying it may be too big. A frozen layer's
    objects now count.
 
+## D-166 - Sheets: a page setup lands whole or not at all, a copied sheet is a true copy, and a viewport can be changed
+
+**Decided:** 2026-12-26 (#335, #339, #340, #342). **Status:** in force. Tested offline only; **nothing was
+run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BT).
+
+1. **`autocad_page_setup(plot_area='window')` works, and a refused page setup is put back (#335).** The
+   corners went to `SetWindowToPlot` as three numbers; it takes two, so every window was refused after the
+   plotter and paper were already written, under the words "nothing was changed". The corners now go as two
+   numbers, lower left first, and a request that cannot work (no corners, no view name, a bad scale) is
+   refused before anything is written. Each sheet's own page setup is kept in a temporary named one
+   (`HERON_PAGE_RESTORE_n`, the way `autocad_export` does) and put back on **every** sheet of the call when
+   AutoCAD refuses a step. A sheet that cannot be put back is named under "Outcome unknown". Another plotter
+   named without a paper size keeps the sheet's size when that plotter offers it.
+2. **A copied sheet keeps its source's page setup, except what the call names (#339).** The plug-in set every
+   sheet, copy or new, to plot the layout at 1:1, and the server's default plotter was written on copies too.
+   Now neither: the default plotter is for new sheets only (a plotter the caller names is told apart from the
+   default, `_DefaultPlotter`), and the answer's `page_setup` is read off the sheet, with `kept_from`. A new
+   sheet is made as before. After a plug-in that still resets copies (1.10.0 or older) the server writes the
+   source's page back over COM, or says in `kept_note` that it could not.
+3. **A copy's tab goes last (#340),** or `after` a sheet or at a `position`. AutoCAD's CopyLayout puts it at
+   the second tab. Every tab gets its number, because AutoCAD wants them one after the other with none twice.
+   This is a change to where copies land, asked for by the issue; the sheets of `autocad_sheet_set` with a
+   template come out in list order too.
+4. **`autocad_change_viewport` changes a viewport already on a sheet (#342),** on the Changes padlock, by the
+   plug-in (`Viewports.cs`). The view is set whole from numbers (place, size, twist, view centre from the
+   viewport's own target, then CustomScale), so a new size alone keeps the scale and the middle. It is read
+   again in a **second** job after the commit, and a view that reads back different is "Outcome unknown", never
+   DONE: the owner's first script had been reported as done while the view stood still. Refused: the sheet's own
+   main viewport, a new size or place for a clipped viewport (its outline decides), a centre or twist for a 3D
+   view, a scale in perspective. There is **no COM way round** for an older plug-in: COM has no view centre to
+   write or to read back, so the call says to update Heron.
+
+## D-163 - The preview's size fits the drawing, an empty answer is proven, and a sheet tab opens with no padlock
+
+**Decided:** 2026-12-26, for #315, #345, #318, #329, #344 and #319. **Status:** in force; refines D-102, D-151,
+D-154 and D-157. Tested offline only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md)
+group BR). Server only: no plug-in change, and every plug-in the server took before still works.
+
+1. **The picture size is chosen for the shape (#315).** By width alone an A1 landscape sheet at 1200 went on
+   1200 x 1600, half blank. Now the area is known first and the size is **the smallest picture in which the
+   area itself is at least `width_px` wide; when none is, the one that gives it the most pixels**, less blank
+   first (`_picture_size`, pure). A size with a side over twice `width_px` (and over 1600) is passed over, so
+   a big size a modeller added to the plotter is not taken unasked. The current view's shape is SCREENSIZE.
+   Shape not known (a 3D extents preview, nothing measured): the nearest width, as before.
+2. **"Nothing drawn" only when it is known (#345).** With no box in PEXTMIN/PEXTMAX the plug-in's own
+   measurement was never asked. It now is, for the extents and for the off-window warning, and that box is
+   plotted as a window (`extents_note`). Neither: "could not be measured". "Nothing drawn" needs AutoCAD's own
+   count of the layout's block to say so. Why AutoCAD held no box is **not known**. So the picture is read
+   too: one colour all over is said (`window_warning` for a window, else `blank_note`), whatever the extents.
+3. **A sheet tab opens at VIEW level (#318): `autocad_show(layout=...)`.** A parameter, not another tool: it is
+   the same act, and `handles` with `layout` shows objects on that tab. It needs the connection and no padlock,
+   like a zoom, because nothing drawn changes. It sets CTAB and reads CTAB back; COM's ActiveLayout can lag it
+   (D-125, #39) and is never believed. A wrong name lists the tabs. It is not a Change: no Keep question, the
+   checked drawing and units stand, and Heron's last change stays undoable by its mark; like every View job it
+   counts as one view step (D-143), so an unmarked undo refuses instead of undoing the tab.
+4. **A preview is not a render (#329).** On the Model tab with DEFAULTLIGHTING 0 or SUNSTATUS 1 the answer names
+   the visual style the plug-in reads and says not to judge the light from the picture. Which styles do follow
+   the sun in a plot is not known; none is promised to.
+5. **Close-ups stay one plot each (#344), and a 3D view stays a plot (#319).** One big plot cut in pieces needs a
+   picture about twice as wide for the same readable text. The plotter's sizes seen so far end at 1600 across,
+   a bigger one is made by hand in the .pc3, and COM cannot add it (D-102); a smaller one would lose the
+   text the close-ups are for. Where the seconds go is not known, so the answer now gives `plot_seconds`,
+   AutoCAD's plotting time for each picture, to decide on.
+
 ## D-161 - A parameter the tool does not have is refused, never dropped
 
 **Decided:** 2026-12-26 (#314). **Status:** in force. Tested offline only, through a real MCP client
