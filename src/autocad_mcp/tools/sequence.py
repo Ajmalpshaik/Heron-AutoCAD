@@ -100,6 +100,67 @@ def _beside_args(step: dict[str, Any], tool: Any) -> str | None:
     return None
 
 
+# --- one step's checks, shared with the player of long jobs (tools/play_steps.py) -----
+
+
+def step_tool_name(where: str, step: Any) -> str:
+    """The full name of the tool a step asks for. Raises AutocadError when it is no step at all."""
+    if not isinstance(step, dict):
+        raise AutocadError(f"{where} is {step!r}; every step must be an object with a 'tool'.")
+    name = str(step.get("tool", "")).strip()
+    if not name:
+        raise AutocadError(f"{where} has no 'tool'. Give the tool name, e.g. 'autocad_draw_line'.")
+    return name if name.startswith("autocad_") else f"autocad_{name}"
+
+
+def step_tool(where: str, name: str) -> tuple[Any, Risk]:
+    """The registered tool of that name and its level, or an AutocadError with the closest names."""
+    tool = _tool(name)
+    if tool is None:
+        close = [n for n in _tool_names() if name.removeprefix("autocad_") in n]
+        raise AutocadError(
+            f"{where}: there is no tool called '{name}'."
+            + (f" Did you mean: {', '.join(close[:5])}?" if close else "")
+        )
+    try:
+        return tool, risk_of(name)
+    except KeyError:  # pragma: no cover - check_structure.py forbids this
+        raise AutocadError(f"{where}: '{name}' has no level, so a sequence will not run it.") from None
+
+
+def step_args(where: str, name: str, tool: Any, step: dict[str, Any]) -> dict[str, Any]:
+    """A step's arguments as the tool's own schema reads them, or an AutocadError saying what is wrong.
+
+    Only what the step gave, with the values the schema made of them: a chat's
+    call gets "false" as False, and so must a step (it was checked as False and
+    then ran with the text, which counts as yes).
+    """
+    args = step.get("args") or step.get("arguments") or {}
+    if not isinstance(args, dict):
+        raise AutocadError(f"{where} ('{name}'): 'args' must be an object, got {args!r}.")
+    if "dry_run" in args and getattr(tool.fn, "heron_dry_run", None) == GATE_DRY_RUN:
+        # The gate's dry run goes back to an UNDO mark, which a step inside a
+        # sequence cannot have of its own (D-63).
+        raise AutocadError(
+            f"{where} ('{name}'): a step cannot be a dry run on its own. Leave dry_run out of "
+            "the step, or try that tool on its own call with dry_run=true. Nothing was run."
+        )
+    wrong = inputs.unknown(tool, args)
+    if wrong:
+        raise AutocadError(f"{where} ('{name}'): {wrong} Nothing was run.")
+    try:
+        checked = tool.fn_metadata.arg_model.model_validate(args)
+    except Exception as exc:  # noqa: BLE001 - pydantic's own message is the useful part
+        raise AutocadError(
+            f"{where} ('{name}') would be rejected: {exc}. Nothing was run."
+        ) from exc
+    return {key: getattr(checked, key, value) for key, value in args.items()}
+
+
+def step_label(step: dict[str, Any], name: str) -> str:
+    return str(step.get("label", "") or "").strip() or name.removeprefix("autocad_").replace("_", " ")
+
+
 def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Check every step before any of them runs.
 
@@ -119,13 +180,7 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     planned = []
     for index, step in enumerate(steps):
         where = f"Step {index + 1}"
-        if not isinstance(step, dict):
-            raise AutocadError(f"{where} is {step!r}; every step must be an object with a 'tool'.")
-        name = str(step.get("tool", "")).strip()
-        if not name:
-            raise AutocadError(f"{where} has no 'tool'. Give the tool name, e.g. 'autocad_draw_line'.")
-        if not name.startswith("autocad_"):
-            name = f"autocad_{name}"
+        name = step_tool_name(where, step)
         if name == "autocad_saved_command":
             raise AutocadError(
                 f"{where} runs a saved command. A sequence cannot contain one; run the saved "
@@ -142,17 +197,7 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "would no longer land in the drawing Heron checked. Call it on its own, then the "
                 "sequence. Nothing was run."
             )
-        tool = _tool(name)
-        if tool is None:
-            close = [n for n in _tool_names() if name.removeprefix("autocad_") in n]
-            raise AutocadError(
-                f"{where}: there is no tool called '{name}'."
-                + (f" Did you mean: {', '.join(close[:5])}?" if close else "")
-            )
-        try:
-            level = risk_of(name)
-        except KeyError:  # pragma: no cover - check_structure.py forbids this
-            raise AutocadError(f"{where}: '{name}' has no level, so a sequence will not run it.") from None
+        tool, level = step_tool(where, name)
         if level not in ALLOWED:
             article = "an" if level.value[0] in "aeiou" else "a"
             raise AutocadError(
@@ -168,25 +213,7 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "takes 'tool', 'args' and 'label'; every parameter of the tool goes inside 'args'. "
                 "Nothing was run."
             )
-        args = step.get("args") or step.get("arguments") or {}
-        if not isinstance(args, dict):
-            raise AutocadError(f"{where} ('{name}'): 'args' must be an object, got {args!r}.")
-        if "dry_run" in args and getattr(tool.fn, "heron_dry_run", None) == GATE_DRY_RUN:
-            # The gate's dry run goes back to an UNDO mark, which a step inside a
-            # sequence cannot have of its own (D-63).
-            raise AutocadError(
-                f"{where} ('{name}'): a step cannot be a dry run on its own. Leave dry_run out of "
-                "the step, or try that tool on its own call with dry_run=true. Nothing was run."
-            )
-        wrong = inputs.unknown(tool, args)
-        if wrong:
-            raise AutocadError(f"{where} ('{name}'): {wrong} Nothing was run.")
-        try:
-            tool.fn_metadata.arg_model.model_validate(args)
-        except Exception as exc:  # noqa: BLE001 - pydantic's own message is the useful part
-            raise AutocadError(
-                f"{where} ('{name}') would be rejected: {exc}. Nothing was run."
-            ) from exc
+        args = step_args(where, name, tool, step)
 
         planned.append(
             {
@@ -194,7 +221,7 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "tool": name,
                 "level": level.value,
                 "args": args,
-                "label": str(step.get("label", "") or "").strip() or name.removeprefix("autocad_").replace("_", " "),
+                "label": step_label(step, name),
             }
         )
     return planned

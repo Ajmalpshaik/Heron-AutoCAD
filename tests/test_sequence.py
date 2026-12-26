@@ -333,3 +333,23 @@ class TestReplaceSteps:
 
     def test_steps_the_sequence_will_refuse_are_left_to_it(self):
         assert sequence.gate.replacing(SELF, {"steps": [{"tool": "autocad_draw_lion", "args": {}}, self.JOIN]}) is None
+
+
+class TestArgumentsReachTheToolAsAChatWouldSendThem:
+    """A step was checked with the tool's schema, then run with the raw values: "false" passed as no, and acted as yes."""
+
+    def test_the_checked_values_are_the_ones_that_run(self):
+        planned = sequence.plan_steps([{"tool": "autocad_draw_polyline",
+                                        "args": {"points": [["0", 0], [10, "5"]], "closed": "false"}}])  # fmt: skip
+        args = planned[0]["args"]
+        assert args["closed"] is False
+        assert [tuple(p) for p in args["points"]] == [(0.0, 0.0), (10.0, 5.0)]
+
+    def test_only_what_was_given_is_passed_on(self):
+        given = {"tool": "autocad_draw_line", "args": {"start": [0, 0], "end": [1, 0]}}
+        assert set(sequence.plan_steps([given])[0]["args"]) == {"start", "end"}
+
+    def test_the_gate_judges_the_same_values(self):
+        block = {"name": "A", "handles": ["1F"], "base_point": [0, 0], "keep_originals": "false"}
+        [(_, args)] = sequence.steps_of({"steps": [{"tool": "autocad_make_block", "args": block}]})
+        assert args["keep_originals"] is False

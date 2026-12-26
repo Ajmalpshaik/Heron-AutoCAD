@@ -134,7 +134,7 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "locks again the layers it unlocked, after the work; a refusal there must not hide the answer"),
     ("tools/patterns.py", "autocad_create_linetype.work"): (
         1, "the .lin file is written just before the load, so the run asked again would find its own file and refuse it; the message already says AutoCAD was busy"),
-    ("tools/sequence.py", "plan_steps"): (
+    ("tools/sequence.py", "step_args"): (
         1, "checks a step's arguments with pydantic; no AutoCAD call"),
     ("tools/sequence.py", "_close_undo_groups.close"): (
         1, "closes undo groups a step left open, after the run; tidying up must not hide the sequence's own answer"),
