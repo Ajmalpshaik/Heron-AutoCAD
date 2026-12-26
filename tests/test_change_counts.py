@@ -48,8 +48,19 @@ def test_the_line_names_changed_and_erased_objects_by_type():
     count = counted(modified=3, erased=2, objects=[
         row("modified", "viewport", 3), row("erased", "viewport", 1), row("erased", "polyline", 1)])
     assert said('{"result": "nil"}', count, can_count=False) == (
-        "DONE - 0 added, 3 changed, 2 erased. Changed: 3 viewports. Erased: 1 polyline, 1 viewport."
+        "DONE - 0 added, 3 changed, 2 erased. Changed: 3 viewports. Erased: 1 polyline, 1 viewport. "
+        "Counted while the job ran, the modeller's own work in that time included."
     )
+
+
+def test_a_command_or_autolisp_has_no_number_of_its_own_so_the_line_says_whose_the_count_may_be():
+    # #302: a LISP that only joined strings, and the modeller's two erases. The line alone must not
+    # read as if the LISP erased them: it is what a chat passes on.
+    words = "the modeller's own work in that time included"
+    assert words in said('{"result": "ab"}', counted(erased=2), can_count=False)
+    assert words in said('{"result": "ab"}', counted(modified=1), can_count=False)
+    assert words not in said('{"result": "ab"}', counted(added=3), can_count=False)  # nothing there before is touched
+    assert words not in said('{"moved": 2}', counted(modified=2))  # a typed tool: its number is the check
 
 
 def test_the_same_type_in_two_commands_is_said_once():
@@ -212,6 +223,12 @@ def changed(env):
 
 def test_no_change_yet_is_the_reason(fresh):
     assert "none yet" in refusal()
+
+
+def test_the_refusal_reads_as_one_sentence_after_the_last_change(env, fresh):
+    changed(env)
+    call(make_tool("autocad_send_command", "{}")[0])
+    assert re.search(r"its last change was '[^']+' \(\S+\); a raw command came after it", refusal())
 
 
 def test_a_lisp_before_any_change_is_not_blamed(env, fresh):

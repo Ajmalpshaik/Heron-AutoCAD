@@ -338,7 +338,7 @@ Every Change, Admin or Publish answer starts with one line, before anything else
 
 | Line | Means |
 |---|---|
-| `DONE - 2 added, 1 changed, 0 erased. Changed: 1 table.` | The job ran and was kept. The numbers are the plug-in's own count above, with the changed and erased objects by type. When the count is above the tool's own number, or the job only writes a file (a save, a PDF), the line says so: the rest is AutoCAD's own updates or your work in that time. |
+| `DONE - 2 added, 1 changed, 0 erased. Changed: 1 table.` | The job ran and was kept. The numbers are the plug-in's own count above, with the changed and erased objects by type. When the count is above the tool's own number, the job only writes a file (a save, a PDF), or it is a command or AutoLISP, the line says so: the rest is AutoCAD's own updates or your work in that time. |
 | `NOTHING CHANGED - ...` | The job ran and changed nothing, was a dry run, or the modeller chose Discard. The drawing is as it was. |
 | `REFUSED - ...` | Nothing was done: Heron or the plug-in said no before anything was sent, or the tool turned the job down. |
 | `OUTCOME UNKNOWN - ...` | It went wrong after a write began, so part of it may be in the drawing. The line says whether Heron's UNDO mark is there to go back to. |

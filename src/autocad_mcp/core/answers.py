@@ -55,6 +55,8 @@ COUNT_IS_ALL = (
     "the count is everything that changed while the job ran, AutoCAD's own updates and "
     "the modeller's work in that time included"
 )
+# A command or AutoLISP gives no number of its own to hold the count against (#302).
+COUNTED_WHILE = "Counted while the job ran, the modeller's own work in that time included."
 ASKS_NO_EDIT = (
     "This job writes a file and asks for no edit: the count is what changed while it ran, by AutoCAD "
     "itself or by the modeller."
@@ -231,6 +233,8 @@ def _counted_names(facts: Facts) -> str:
     )
     if facts.writes_files:
         return f"{said} {ASKS_NO_EDIT}"
+    if not facts.can_count:
+        return f"{said} {COUNTED_WHILE}" if facts.counted["modified"] or facts.counted["erased"] else said
     own = _own_number(facts.text, facts.counted, "modified") or _own_number(facts.text, facts.counted, "erased")
     return said + own
 

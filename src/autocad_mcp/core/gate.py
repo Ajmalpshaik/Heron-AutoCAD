@@ -1250,7 +1250,7 @@ def _overtaken(why: str) -> None:
     """A later job, or the undo itself, ends the last change's turn. With none there, the reason stays as it was."""
     last = _last_change
     if last is not None:
-        _nothing_to_undo(f"its last change was '{last['what']}' ({last['at']}), and {why}")
+        _nothing_to_undo(f"its last change was '{last['what']}' ({last['at']}); {why}")
 
 
 def why_no_undo() -> str:

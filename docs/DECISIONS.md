@@ -49,9 +49,9 @@
    was in (`heron_objects`, beside `heron_changes`, which is unchanged; the first line gets "Changed: ..." and
    "Erased: ..."). A type with no plain word keeps AutoCAD's own name. An object that cannot be named is still
    counted, and the names always add up to the count or are not said. When the count is above the tool's own
-   number, or the job only writes a file, the line says so. **The cause of the extra counts is not known**: why
-   a save or a publish counts changes, and what second object goes with a viewport. The names will show it the
-   next time; until then both issues stay open.
+   number, the job only writes a file, or it is a command or AutoLISP (no number of its own), the line says so.
+   **The cause of the extra counts is not known**: why a save or a publish counts changes, and what second
+   object goes with a viewport. The names will show it the next time; until then both issues stay open.
 3. **An object is its drawing and its handle.** Two open drawings use the same handles, and the count was kept
    by handle alone: an object made in one drawing hid the erase of its namesake in another. Also, an object
    changed, erased and brought back in one job is counted as changed again; it used to drop out.
