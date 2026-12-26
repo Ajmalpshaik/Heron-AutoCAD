@@ -1,12 +1,21 @@
-name: Bug report
-description: Something the server or a generator did wrong
+name: Something went wrong
+description: Heron did something wrong, or did nothing
 labels: [bug]
 body:
-  - type: input
-    id: tool
+  - type: markdown
     attributes:
-      label: Tool or script
-      placeholder: autocad_export / cctv_run.py pdf 102
+      value: |
+        **This page is public.** Please leave out client names, project names, job numbers and real drawings.
+        Most messages have a quick fix in [Help](https://github.com/Ajmalpshaik/Heron-AutoCAD/blob/main/docs/TROUBLESHOOTING.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: What did you ask Claude, and what did it answer? Copy the exact message.
+      placeholder: |
+        I asked: "Put sheet E-101 on A1 with our title block."
+        It answered: ...
+        I expected: ...
     validations:
       required: true
   - type: input
@@ -16,10 +25,14 @@ body:
       placeholder: AutoCAD 2027
     validations:
       required: true
-  - type: textarea
-    id: what
+  - type: input
+    id: heron
     attributes:
-      label: What happened, and what you expected
-      description: Paste the exact error message.
-    validations:
-      required: true
+      label: Heron version
+      description: 'Ask Claude: "Check the AutoCAD connection." It gives the plug-in and the server version.'
+      placeholder: plug-in 1.10.0, server 1.12.0
+  - type: input
+    id: tool
+    attributes:
+      label: Tool, if you know it
+      placeholder: autocad_export
