@@ -677,8 +677,6 @@ async def autocad_count_text(
         - Use when: "how many DN50 on this drawing" -> the tag values counted
           and grouped.
         - Don't use when: you are counting symbols - autocad_count_blocks.
-        - Don't use when: the words may be in labels, tables or dimensions -
-          autocad_find_text looks there, and gives how many it found.
     """
     regex = re.compile(pattern, re.IGNORECASE) if pattern else None
 

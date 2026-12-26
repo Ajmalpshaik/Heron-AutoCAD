@@ -2560,7 +2560,6 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **The problem it solves.**
 - "how many DN50 on this drawing" -> the tag values counted and grouped.
 - *Not for:* you are counting symbols - autocad_count_blocks.
-- *Not for:* the words may be in labels, tables or dimensions - autocad_find_text looks there, and gives how many it found.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
