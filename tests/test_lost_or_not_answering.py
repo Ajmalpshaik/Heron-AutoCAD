@@ -125,4 +125,4 @@ def test_after_a_write_began_it_is_still_outcome_unknown_and_never_run_twice(aca
 def test_the_first_line_does_not_say_the_tool_turned_it_down(acad):
     text = "Error: " + fails(acad)
     first = answers.line(answers.Facts(text, ok=False, outcome="failed", counted={"added": 0, "modified": 0, "erased": 0}))
-    assert first == "REFUSED - AutoCAD did not answer, so the request never reached it; nothing was changed."
+    assert first == "REFUSED - AutoCAD did not answer; nothing was changed."

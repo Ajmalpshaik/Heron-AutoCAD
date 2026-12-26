@@ -383,7 +383,7 @@ def line(facts: Facts) -> str:
         elif _says_busy(facts) and "stayed busy" in facts.text:
             word, why = REFUSED, f"AutoCAD stayed busy{_in(facts)} and never took the request; nothing was changed."
         elif "did not answer Heron" in facts.text:
-            word, why = REFUSED, "AutoCAD did not answer, so the request never reached it; nothing was changed."
+            word, why = REFUSED, "AutoCAD did not answer; nothing was changed."
         else:
             word, why = REFUSED, "the tool turned the job down; nothing was changed."
     elif _timed_out(facts.text):

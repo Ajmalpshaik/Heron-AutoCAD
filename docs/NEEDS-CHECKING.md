@@ -1704,6 +1704,6 @@ in AutoCAD.** Only the server changed: restart it. Use a **copy** of a drawing, 
 | CB3 | `autocad_open_drawing` on a copy, then draw a line at once | `checked: true` with the units; the line is drawn | NOT RUN |
 | CB4 | After CB3 close that drawing and open it again by hand; draw. The same with a drawing opened only by hand, and with one Heron opened read-only | Refused each time: call `autocad_status` first | NOT RUN |
 | CB5 | `autocad_run_lisp` with `(car 5)`; then `autocad_gaps` | The answer's first line says it failed, and the gaps report counts one failed `autocad_run_lisp` | NOT RUN |
-| CB6 | Start a long RENDER by hand and ask for `autocad_list_layers` while it runs | "still running", with the command's name if AutoCAD gives it; never "no longer running" | NOT RUN |
+| CB6 | Start a long RENDER by hand and ask for `autocad_list_layers` while it runs | It says AutoCAD is busy or still running, with the command's name if the plug-in gives it; it never says AutoCAD is gone | NOT RUN |
 | CB7 | Save all, close AutoCAD while the chat is connected, then ask for `autocad_list_layers` | It says AutoCAD is closed or not connected; never "still running" | NOT RUN |
 | CB8 | A layer with objects in model space and on a sheet: `autocad_get_extents` with that layer; then a layer used only on a sheet | The first box fits the model space objects alone; the second has a `note` about the sheets | NOT RUN |
