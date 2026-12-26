@@ -7,31 +7,43 @@ return entity handles — the identity the modify and delete tools accept.
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter
-from collections.abc import Iterable
-from typing import Annotated, Any
+from collections.abc import Callable, Iterable
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, StrictInt
 
+from ..acad.answer_size import ENVELOPE, MOST_CHARS, Room, cut_to_fit
 from ..acad.entities import (
+    ROW_COLUMNS,
     bounding_box,
     describe,
+    real_block_name,
     resolve_handle,
+    short_point,
+    short_row,
+    short_text,
     short_type,
     short_type_name,
 )
 from ..acad.selection import (
     ENTITY_TYPE_ALIASES,
     discard_selection_set,
+    dxf_type_for,
     filter_pairs,
     iter_selection,
+    known_type,
     select_filtered,
+    wildcard_match,
 )
+from ..acad.text import unformat
 from ..acad.units import unit_name
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta
 from ..core.variants import point_to_list
+from ._placed_blocks import plugin_placed_blocks
 from ._shared import faster_read
 from .takeoff import plugin_lengths
 from .text_tools import plugin_texts
@@ -39,6 +51,8 @@ from .text_tools import plugin_texts
 # Listing every entity in a large drawing would swamp the agent's context, so
 # results are paginated and this is the ceiling on one page.
 MAX_PAGE = 500
+# The characters one more handle takes in autocad_get_selection's answer.
+HANDLE_ROOM = 30
 
 
 def entity_summary(
@@ -92,6 +106,74 @@ def extents_answer(lo: list[float], hi: list[float], units: str, count: int, lay
     }
 
 
+def _shown_in(rows: int, offset: int, total: int, short: str) -> str:
+    """Why a page is shorter than asked for, and how to go on (#304, #311)."""
+    return (
+        f"Only {rows} given, so the chat can read the answer; {total} match. Go on with offset={offset + rows}, "
+        f"or ask for {short}."
+    )
+
+
+# EXTMIN/EXTMAX are bigger than the drawing when an edge is this share of its size further out.
+STORED_SHARE = 0.001
+
+
+def _stored_extents(doc: Any) -> tuple[list[float], list[float]] | None:
+    """EXTMIN and EXTMAX, or None when they hold no box (AutoCAD keeps 1E+20 for an empty one)."""
+    lo, hi = point_to_list(doc.GetVariable("EXTMIN")), point_to_list(doc.GetVariable("EXTMAX"))
+    if len(lo) != 3 or len(hi) != 3 or any(a > b for a, b in zip(lo, hi, strict=True)):
+        return None
+    return lo, hi
+
+
+def _stored_note(doc: Any, lo: list[float], hi: list[float]) -> str | None:
+    """A word on AutoCAD's own stored extents when they are not the box measured, else None."""
+    try:
+        # On a sheet EXTMIN is that sheet's: nothing to compare with.
+        stored = _stored_extents(doc) if int(doc.GetVariable("TILEMODE")) == 1 else None
+    except BaseException as exc:  # noqa: BLE001 - only a note is lost
+        raise_if_busy(exc)
+        return None
+    if stored is None:
+        return None
+    slack = max(b - a for a, b in zip(lo, hi, strict=True)) * STORED_SHARE + 1e-6
+    size = f"{[round(v, 3) for v in stored[0]]} to {[round(v, 3) for v in stored[1]]}"
+    if any(old < new - slack for old, new in zip(stored[0], lo, strict=True)) or any(
+        old > new + slack for old, new in zip(stored[1], hi, strict=True)
+    ):
+        return (
+            f"AutoCAD's own stored extents (EXTMIN/EXTMAX) are bigger, {size}: they can still reach where "
+            "something was, and shrink only on ZOOM Extents. The box here is measured from the objects in the drawing now."
+        )
+    if any(new < old - slack for old, new in zip(stored[0], lo, strict=True)) or any(
+        new > old + slack for old, new in zip(stored[1], hi, strict=True)
+    ):
+        return (
+            f"AutoCAD's own stored extents (EXTMIN/EXTMAX) are smaller, {size}: they leave out what is on a frozen "
+            "layer, for one. The box here is measured from every object in model space."
+        )
+    return None
+
+
+STORED_ONLY = (
+    "This is AutoCAD's stored box (EXTMIN/EXTMAX), not measured from the objects: after something far away is "
+    "erased or moved it can stay too big until ZOOM Extents. Heron's plug-in 1.9.0 or newer, connected, measures "
+    "the objects themselves; or give a layer, whose objects are always measured."
+)
+
+
+def _plugin_box(measured: dict[str, Any]) -> tuple[list[float], list[float]] | None:
+    """The box of the plug-in's entity_extents, rounded as bounding_box rounds COM's corners; None without one."""
+    box = {"min": point_to_list(measured.get("min") or []), "max": point_to_list(measured.get("max") or [])}
+    return box_around([box]) if len(box["min"]) == 3 and len(box["max"]) == 3 else None
+
+
+NOTHING_ATTACHED = (
+    "Nothing is attached to this leader now. AutoCAD does not say whether something was before, so this is not "
+    "proof that its text was erased; and a text near it is not proof that it belongs to it."
+)
+
+
 def _filter_args(*args: Any) -> dict[str, Any]:
     """The selection filter as the plug-in takes it: [[code, value], ...] (D-114)."""
     return {"filter": [[code, value] for code, value in filter_pairs(*args)]}
@@ -101,6 +183,13 @@ def _layer_empty(layer: str) -> AutocadError:
     return AutocadError(
         f"Layer '{layer}' has no geometry, so it has no extents. "
         "Check the layer name with autocad_list_layers."
+    )
+
+
+def _drawing_unmeasured(count: int) -> AutocadError:
+    return AutocadError(
+        f"Model space has {count} object(s), but none with extents (rays and construction lines run for "
+        "ever), so the drawing has no extents."
     )
 
 
@@ -124,7 +213,9 @@ async def autocad_list_entities(
             description=(
                 "Filter by type: line, circle, arc, polyline, text, mtext, "
                 "block, dimension, hatch, ellipse, spline, point, leader, "
-                "mleader, viewport, table, image. Omit for all types."
+                "mleader, viewport, table, image, region, 3dsolid (a 3D "
+                "solid; 'solid' is the flat 2D one). Any type name an answer "
+                "gives works here too. Omit for all types."
             ),
         ),
     ] = None,
@@ -143,8 +234,9 @@ async def autocad_list_entities(
         Field(
             default=None,
             description=(
-                "Filter block references by block name, e.g. 'DOOR-SINGLE'. "
-                "Implies entity_type='block'."
+                "Filter block references by block name, e.g. 'DOOR-SINGLE'; "
+                "'DOOR*' works. A dynamic block's changed copies are found "
+                "by the block's own name. Implies entity_type='block'."
             ),
         ),
     ] = None,
@@ -184,6 +276,16 @@ async def autocad_list_entities(
         int,
         Field(default=0, description="Entities to skip, for paging.", ge=0),
     ] = 0,
+    compact: Annotated[
+        bool,
+        Field(
+            description=(
+                "One short line per entity in 'rows' (handle | type | layer | "
+                "main points) instead of 'entities'. Use it for a long list: "
+                "about five times as many fit in one answer."
+            ),
+        ),
+    ] = False,
 ) -> str:
     """List entities in the active drawing, filtered by type, layer or colour.
 
@@ -195,6 +297,10 @@ async def autocad_list_entities(
     The summary is counted by Heron's plug-in inside AutoCAD in one go; with an
     older plug-in it is counted over COM, slower, with the same answer.
 
+    An answer is never longer than the chat can read: when the entities asked
+    for do not fit, the page ends early, "has_more" is true, "next_offset" says
+    where to go on and "size_note" says so. compact=true fits many more.
+
     Args:
         entity_type (Optional[str]): Type filter, e.g. "circle".
         layer (Optional[str]): Layer filter, wildcards allowed.
@@ -204,6 +310,7 @@ async def autocad_list_entities(
         include_geometry (bool): Include geometric and text properties.
         limit (int): Page size, 1-500.
         offset (int): Entities to skip, for paging.
+        compact (bool): One short line per entity, in "rows".
 
     Returns:
         str: JSON. With summary_only=false:
@@ -218,6 +325,15 @@ async def autocad_list_entities(
             {"handle": str, "type": str, "layer": str, "color": int, ...}
           ]                           # extra keys depend on the entity type
         }
+        A block has "block_name", its real name, and "stored_name" (*U12) when
+        it is a changed copy of a dynamic block. A leader has "arrow_point",
+        "vertices" and "attached_text": {"handle", "type", "text"}, or null when
+        nothing is attached now (null does not say whether something was).
+        A mleader has "arrow_points", "leader_lines" and its "text".
+        An entity too long by itself has "cut": {"vertices": {"shown", "of"}}.
+
+        With compact=true, "columns" and "rows" in place of "entities":
+          "rows": ["1A4 | line | A-WALL | 0,0 > 3000,0", ...]
 
         With summary_only=true:
         {
@@ -230,68 +346,106 @@ async def autocad_list_entities(
         - Use when: "what's in this drawing?" -> summary_only=true.
         - Use when: "list every circle on layer HOLES" ->
           entity_type="circle", layer="HOLES".
+        - Use when: "give me the handles of all 400 pipes on this layer" ->
+          layer=..., compact=true, limit=500.
+        - Use when: "which leaders have lost their text?" ->
+          entity_type="leader", compact=true: rows ending "no text attached".
+          That is not proof the text was erased; check with the modeller
+          before deleting any.
         - Don't use when: you already have a handle (use autocad_get_entity).
     """
     aci = to_aci(color)
     if entity_type:
-        key = entity_type.strip().lower()
-        if key not in ENTITY_TYPE_ALIASES and not entity_type.isupper():
+        if not known_type(entity_type):
             raise AutocadError(
                 f"'{entity_type}' is not a type this server recognises. Use one "
                 "of: " + ", ".join(sorted(ENTITY_TYPE_ALIASES)) + "."
             )
     resolved_type = entity_type or ("block" if block_name else None)
 
+    def by_name() -> bool:
+        """Block references asked for by name: only their real name tells (#301)."""
+        return bool(block_name) and dxf_type_for(resolved_type or "block") == "INSERT"
+
+    def page(total: int, item: Callable[[int], Any]) -> dict[str, Any]:
+        """The entities from offset on, as many as were asked for and fit (#311)."""
+        entities: list[Any] = []
+        room = Room()
+        full = False
+        for i in range(offset, min(offset + limit, total)):
+            info = describe(item(i), include_geometry=include_geometry)
+            row = short_row(info, include_geometry) if compact else info
+            if not room.take(row):
+                full = True
+                if not entities and not compact:  # one object too long on its own: its main parts, and what was cut
+                    entities.append(cut_to_fit(info))
+                break
+            entities.append(row)
+        end = offset + len(entities)
+        answer: dict[str, Any] = {
+            "total_matching": total,
+            "count": len(entities),
+            "offset": offset,
+            "has_more": end < total,
+            "next_offset": end if end < total else None,
+            "filters": {
+                "entity_type": resolved_type,
+                "layer": layer,
+                "block_name": block_name,
+                "color": aci,
+            },
+        }
+        if full and end < min(offset + limit, total):
+            short = "less with include_geometry=false" if compact else "compact=true"
+            answer["size_note"] = _shown_in(len(entities), offset, total, short)
+        if compact:
+            answer["columns"] = f"{ROW_COLUMNS} | main points" if include_geometry else ROW_COLUMNS
+            answer["rows"] = entities
+        else:
+            answer["entities"] = entities
+        return answer
+
     def work() -> dict[str, Any]:
-        if summary_only:
+        if by_name():
+            # The plug-in gives every block's real name in one go; COM, a few
+            # round trips each, only for an older one.
+            placed = plugin_placed_blocks(str(block_name), layer, aci)
+            if placed is not None:
+                if summary_only:
+                    classes = [("AcDbBlockReference", len(placed))] if placed else []
+                    return cut_to_fit(entity_summary(len(placed), classes, [(b.layer, 1) for b in placed]))
+                doc = get_doc()
+                return page(len(placed), lambda i: resolve_handle(doc, placed[i].handle))
+        elif summary_only:
             # Every object in the drawing is looked at: the plug-in counts them
             # in one go; COM, three round trips each, only for an older one.
             counted = faster_read("count_entities", _filter_args(resolved_type, layer, block_name, aci))
             if counted is not None:
-                return entity_summary(counted.get("total", 0), counted.get("by_class", []), counted.get("by_layer", []))
+                return cut_to_fit(
+                    entity_summary(counted.get("total", 0), counted.get("by_class", []), counted.get("by_layer", []))
+                )
 
         doc = get_doc()
         sel = select_filtered(doc, resolved_type, layer, block_name, aci)
         try:
             total = int(sel.Count)
+            if not summary_only:
+                return page(total, sel.Item)
 
-            if summary_only:
-                classes: Counter[str] = Counter()
-                layers: Counter[str] = Counter()
-                for entity in iter_selection(sel):
-                    try:
-                        classes[str(entity.ObjectName)] += 1
-                    except BaseException as exc:  # noqa: BLE001
-                        raise_if_busy(exc)
-                        classes[""] += 1
-                    try:
-                        layers[str(entity.Layer)] += 1
-                    except BaseException as exc:  # noqa: BLE001
-                        raise_if_busy(exc)
-                        layers["<unknown>"] += 1
-                return entity_summary(total, classes.items(), layers.items())
-
-            entities = []
-            for i in range(offset, min(offset + limit, total)):
-                entities.append(
-                    describe(sel.Item(i), include_geometry=include_geometry)
-                )
-
-            end = offset + len(entities)
-            return {
-                "total_matching": total,
-                "count": len(entities),
-                "offset": offset,
-                "has_more": end < total,
-                "next_offset": end if end < total else None,
-                "filters": {
-                    "entity_type": resolved_type,
-                    "layer": layer,
-                    "block_name": block_name,
-                    "color": aci,
-                },
-                "entities": entities,
-            }
+            by_class: Counter[str] = Counter()
+            layers: Counter[str] = Counter()
+            for entity in iter_selection(sel):
+                try:
+                    by_class[str(entity.ObjectName)] += 1
+                except BaseException as exc:  # noqa: BLE001
+                    raise_if_busy(exc)
+                    by_class[""] += 1
+                try:
+                    layers[str(entity.Layer)] += 1
+                except BaseException as exc:  # noqa: BLE001
+                    raise_if_busy(exc)
+                    layers["<unknown>"] += 1
+            return cut_to_fit(entity_summary(total, by_class.items(), layers.items()))
         finally:
             discard_selection_set(doc)
 
@@ -325,14 +479,21 @@ async def autocad_get_entity(
         str: JSON with the common properties (handle, type, layer, color,
              linetype), the type-specific geometry (for a circle: center,
              radius, area; for text: text, height, rotation_degrees; for a
-             block: block_name, insertion_point, scale, attributes), plus:
+             block: block_name, insertion_point, scale, attributes; for a
+             leader: arrow_point, vertices and attached_text, the handle and
+             words of the text it is attached to, or null when nothing is
+             attached now; for a mleader: arrow_points, leader_lines and
+             text), plus:
         {
           "bounding_box": {"min": [x,y,z], "max": [x,y,z]},
           "size": {"width": float, "height": float}
         }
+        One with thousands of vertices is cut to what the chat can read, and
+        "cut" says so: {"vertices": {"shown": int, "of": int}}.
 
     Examples:
         - Use when: you have a handle and need its exact coordinates.
+        - Use when: "which text does this leader point from?"
         - Don't use when: you want many entities (use autocad_list_entities).
     """
 
@@ -347,7 +508,9 @@ async def autocad_get_entity(
                 "width": round(box["max"][0] - box["min"][0], 6),
                 "height": round(box["max"][1] - box["min"][1], 6),
             }
-        return info
+        if info["type"] == "leader" and info["attached_text"] is None and "attached_text_unread" not in info:
+            info["attached_text_note"] = NOTHING_ATTACHED
+        return cut_to_fit(info)
 
     return dumps(await run(work))
 
@@ -384,7 +547,9 @@ async def autocad_get_selection(
     Returns:
         str: JSON: {"count": int, "truncated": bool, "handles": [str],
              "entities": [{...}]}
-             A count of 0 means nothing is selected.
+             A count of 0 means nothing is selected. When the entities do
+             not all fit in one answer, "entities" stops early and
+             "size_note" says so; "handles" still has every one up to limit.
 
     Examples:
         - Use when: "change the colour of what I've selected".
@@ -408,18 +573,77 @@ async def autocad_get_selection(
                     "clears the selection whenever a command runs."
                 ),
             }
-        entities = [
-            describe(sel.Item(i), include_geometry=include_geometry)
-            for i in range(min(total, limit))
-        ]
-        return {
+        entities: list[dict[str, Any]] = []
+        handles: list[str] = []
+        # Every handle fits, whatever is left out: they are what the chat acts on.
+        most = MOST_CHARS - ENVELOPE - HANDLE_ROOM * min(total, limit)
+        room = Room(most)
+        full = False
+        for i in range(min(total, limit)):
+            entity = sel.Item(i)
+            if full:
+                handles.append(str(entity.Handle))
+                continue
+            info = describe(entity, include_geometry=include_geometry)
+            handles.append(info["handle"])
+            if room.take(info):
+                entities.append(info)
+                continue
+            full = True
+            if not entities:  # one object too long on its own
+                entities.append(cut_to_fit(info, most))
+        answer = {
             "count": total,
             "truncated": total > len(entities),
-            "handles": [e["handle"] for e in entities],
+            "handles": handles,
             "entities": entities,
         }
+        if full and len(entities) < len(handles):
+            answer["size_note"] = (
+                f"Only the first {len(entities)} are described, so the chat can read the answer; 'handles' has "
+                f"{len(handles)}. Use include_geometry=false, or autocad_get_entity on one handle."
+            )
+        return answer
 
     return dumps(await run(work))
+
+
+def _text_test(query: str, match: str) -> Callable[[str], bool]:
+    """Whether a text is one asked for, by autocad_find_text's 'match' (#304)."""
+    if match == "wildcard":
+        return lambda value: wildcard_match(query.strip(), unformat(value)) or wildcard_match(query.strip(), value)
+    if match == "regex":
+        try:
+            pattern = re.compile(query, re.IGNORECASE)
+        except re.error as exc:
+            raise AutocadError(f"'{query}' is not a regular expression that can be read: {exc}.") from exc
+        return lambda value: bool(pattern.search(unformat(value)))
+    needle = query.strip().lower()
+    return lambda value: needle in value.lower()
+
+
+def _match_row(info: dict[str, Any]) -> str:
+    """A text match as one line; an attribute's says its tag and its block."""
+    row = f"{info['handle']} | {info['type']} | {info['layer']} | {short_point(info['position'])} | {short_text(info['text'])}"
+    if info["source"] == "attribute":
+        row += f" ({info['attribute_tag']} of {info['block_name']})"
+    return row
+
+
+def _name_of(ref: Any) -> str:
+    """The real name of a block that text was found in; COM is asked only for a changed dynamic copy (*U12).
+
+    The plug-in's text read gives the stored name, so the object itself says
+    the real one; when it will not, the stored name stands.
+    """
+    stored = str(ref.Name)
+    if not stored.startswith("*"):
+        return stored
+    try:
+        return real_block_name(resolve_handle(get_doc(), str(ref.Handle)), stored)
+    except BaseException as exc:  # noqa: BLE001 - the stored name is still the drawing's own
+        raise_if_busy(exc)
+        return stored
 
 
 @mcp.tool(
@@ -433,7 +657,8 @@ async def autocad_find_text(
         Field(
             description=(
                 "Text to search for, e.g. 'FFL' or 'ROOM 12'. Matching is "
-                "case-insensitive and matches any part of the string."
+                "case-insensitive and matches any part of the string, unless "
+                "'match' says otherwise."
             ),
             min_length=1,
         ),
@@ -452,43 +677,111 @@ async def autocad_find_text(
         int,
         Field(default=50, description="Maximum matches to return.", ge=1, le=MAX_PAGE),
     ] = 50,
+    layer: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Only texts (and blocks with attributes) on this layer; "
+                "wildcards work, 'M-*'. Omit for all layers."
+            ),
+        ),
+    ] = None,
+    match: Annotated[
+        Literal["contains", "wildcard", "regex"],
+        Field(
+            description=(
+                "How 'query' is read: contains (any part of the text), "
+                "wildcard (the whole text, AutoCAD's wildcards: 'DN*', "
+                "'##x##', a comma between alternatives) or regex (a regular "
+                "expression, as 'pattern' in autocad_count_text: '^DN ?50$')."
+            ),
+        ),
+    ] = "contains",
+    compact: Annotated[
+        bool,
+        Field(
+            description=(
+                "One short line per match in 'rows' (handle | type | layer | "
+                "position | text) instead of 'matches'. Use it when there "
+                "are many."
+            ),
+        ),
+    ] = False,
+    offset: Annotated[
+        int,
+        Field(description="Matches to skip, for paging.", ge=0),
+    ] = 0,
 ) -> str:
     """Search all text, mtext and block attributes for a string.
 
     This is the fastest way to locate something described by its label — a room
     name, a level marker, a drawing note, an equipment tag.
 
+    An answer is never longer than the chat can read: when the matches asked
+    for do not fit, it stops early and "next_offset" says where to go on.
+    compact=true fits several hundred.
+
     Args:
         query (str): Substring to look for, case-insensitive.
         include_attributes (bool): Also search block attribute values.
         limit (int): Maximum matches to return.
+        layer (Optional[str]): Only this layer, wildcards allowed.
+        match (str): "contains" (default), "wildcard" or "regex". The last two
+            read an mtext without its formatting codes.
+        compact (bool): One short line per match, in "rows".
+        offset (int): Matches to skip, for paging.
 
     Returns:
         str: JSON: {"query": str, "count": int, "truncated": bool,
+             "total_matching": int, "offset": int, "next_offset": int | null,
              "matches": [{"handle": str, "type": str, "layer": str,
                           "text": str, "position": [x, y, z],
                           "source": "text" | "mtext" | "attribute",
                           "attribute_tag": str,     # attribute matches only
                           "block_name": str}]}      # attribute matches only
+             A block counts once, by its first attribute that matches. With
+             compact=true, "columns" and "rows" in place of "matches":
+             "rows": ["1A4 | text | M-TEXT | 1200,350 | DN50", ...]
+             Long text is cut there, and an attribute shows its tag and block.
 
     Examples:
         - Use when: "where does it say FFL on this drawing?"
         - Use when: "find the block tagged D-101".
+        - Use when: "find every pipe size text" -> query="DN*",
+          match="wildcard", compact=true, limit=500.
+        - Don't use when: only how many of each value there are is wanted
+          (use autocad_count_text).
     """
-    needle = query.strip().lower()
+    hits = _text_test(query, match)
 
     def work() -> dict[str, Any]:
-        matches: list[dict[str, Any]] = []
+        matches: list[Any] = []
+        total = 0
+        room = Room()
+        full = False
         kinds = ["text", "mtext"] + (["block"] if include_attributes else [])
         # Every text and every attribute is looked at: the plug-in reads them in
         # one go, as the COM objects they stand for (D-134), and the same loop
         # below reads them; COM, a round trip per property, only for an older one.
-        found = plugin_texts([filter_pairs(kind) for kind in kinds], kinds)
+        found = plugin_texts([filter_pairs(kind, layer) for kind in kinds], kinds)
+
+        def keep(make: Callable[[], dict[str, Any]]) -> None:
+            """Count a match, and add it when it is on this page and fits."""
+            nonlocal total, full
+            total += 1
+            if full or not offset < total <= offset + limit:
+                return
+            info = make()
+            row = _match_row(info) if compact else info
+            if room.take(row):
+                matches.append(row)
+                return
+            full = True
+            if not matches and not compact:  # one text too long on its own
+                matches.append(cut_to_fit(info))
 
         def scan(type_filter: str, entities: Iterable[Any]) -> None:
             for entity in entities:
-                if len(matches) >= limit:
-                    return
                 if type_filter == "block":
                     try:
                         if not bool(entity.HasAttributes):
@@ -499,30 +792,30 @@ async def autocad_find_text(
                         continue
                     for att in attributes:
                         value = str(att.TextString)
-                        if needle in value.lower():
-                            matches.append(
-                                {
-                                    "handle": str(entity.Handle),
+                        if hits(value):
+                            keep(
+                                lambda e=entity, a=att, v=value: {
+                                    "handle": str(e.Handle),
                                     "type": "block",
-                                    "layer": str(entity.Layer),
-                                    "text": value,
-                                    "position": point_to_list(entity.InsertionPoint),
+                                    "layer": str(e.Layer),
+                                    "text": v,
+                                    "position": point_to_list(e.InsertionPoint),
                                     "source": "attribute",
-                                    "attribute_tag": str(att.TagString),
-                                    "block_name": str(entity.Name),
+                                    "attribute_tag": str(a.TagString),
+                                    "block_name": _name_of(e),
                                 }
                             )
                             break
                 else:
                     value = str(entity.TextString)
-                    if needle in value.lower():
-                        matches.append(
-                            {
-                                "handle": str(entity.Handle),
+                    if hits(value):
+                        keep(
+                            lambda e=entity, v=value: {
+                                "handle": str(e.Handle),
                                 "type": type_filter,
-                                "layer": str(entity.Layer),
-                                "text": value,
-                                "position": point_to_list(entity.InsertionPoint),
+                                "layer": str(e.Layer),
+                                "text": v,
+                                "position": point_to_list(e.InsertionPoint),
                                 "source": type_filter,
                             }
                         )
@@ -533,18 +826,30 @@ async def autocad_find_text(
         else:
             doc = get_doc()
             for kind in kinds:
-                sel = select_filtered(doc, kind, name=f"MCP_FIND_{kind}")
+                sel = select_filtered(doc, kind, layer, name=f"MCP_FIND_{kind}")
                 try:
                     scan(kind, iter_selection(sel))
                 finally:
                     discard_selection_set(doc, f"MCP_FIND_{kind}")
 
-        return {
+        end = offset + len(matches)
+        answer: dict[str, Any] = {
             "query": query,
             "count": len(matches),
-            "truncated": len(matches) >= limit,
-            "matches": matches,
+            "truncated": end < total,
+            "total_matching": total,
+            "offset": offset,
+            "next_offset": end if end < total else None,
         }
+        if full and end < min(offset + limit, total):
+            short = "a narrower query or layer" if compact else "compact=true"
+            answer["size_note"] = _shown_in(len(matches), offset, total, short)
+        if compact:
+            answer["columns"] = f"{ROW_COLUMNS} | position | text"
+            answer["rows"] = matches
+        else:
+            answer["matches"] = matches
+        return answer
 
     return dumps(await run(work))
 
@@ -569,9 +874,12 @@ async def autocad_get_extents(
     """Find the bounding box of the drawing's geometry.
 
     Use this to size a sheet, place a title block clear of the drawing, or work
-    out where to put new geometry relative to what already exists. One layer's
-    objects are measured by Heron's plug-in inside AutoCAD in one go; with an
-    older plug-in they are measured over COM, slower, with the same answer.
+    out where to put new geometry relative to what already exists. The objects
+    are measured by Heron's plug-in inside AutoCAD in one go, those on frozen
+    and switched-off layers too. With an older plug-in one layer's objects are
+    measured over COM, slower, with the same answer, but the whole drawing's
+    box is then the one AutoCAD keeps (EXTMIN/EXTMAX), which can stay too big
+    after something far away was erased: "note" says so.
 
     Args:
         layer (Optional[str]): Restrict to one layer's geometry.
@@ -579,7 +887,8 @@ async def autocad_get_extents(
     Returns:
         str: JSON: {"min": [x, y, z], "max": [x, y, z], "width": float,
              "height": float, "center": [x, y], "units": str,
-             "entity_count": int}
+             "entity_count": int, "scope": str,
+             "note": str}      # only when AutoCAD's own box differs, or is all there is
 
     Error Handling:
         - Returns an empty-drawing error when there is no geometry to measure,
@@ -602,15 +911,14 @@ async def autocad_get_extents(
             raise_if_busy(exc)
             units = "unknown"
 
+        note: str | None = None
         if layer:
             # Every object on the layer is measured: the plug-in in one go,
             # COM one round trip each, only for an older plug-in (D-114).
             measured = faster_read("entity_extents", _filter_args(None, layer, None, None))
             if measured is not None:
                 count = int(measured.get("total", 0))
-                # Rounded as bounding_box rounds COM's corners, so width and centre match to the last digit.
-                box = {"min": point_to_list(measured.get("min") or []), "max": point_to_list(measured.get("max") or [])}
-                found = box_around([box]) if len(box["min"]) == 3 and len(box["max"]) == 3 else None
+                found = _plugin_box(measured)
             else:
                 sel = select_filtered(doc, None, layer, None, None)
                 try:
@@ -630,12 +938,27 @@ async def autocad_get_extents(
                     "Model space is empty, so the drawing has no extents. Draw "
                     "something first."
                 )
-            # EXTMIN/EXTMAX only refresh on a regen, so force one.
-            doc.Regen(1)
-            lo = point_to_list(doc.GetVariable("EXTMIN"))
-            hi = point_to_list(doc.GetVariable("EXTMAX"))
+            # The objects themselves, measured by the plug-in: EXTMIN/EXTMAX grow
+            # as things are drawn but shrink only on ZOOM Extents, not on a regen,
+            # so after an erase they can be far too big (D-151, #308).
+            measured = faster_read("entity_extents", {"filter": [[410, "Model"]]})
+            if measured is not None and int(measured.get("total", 0)) > 0:
+                found = _plugin_box(measured)
+                if found is None:
+                    raise _drawing_unmeasured(count)
+                note = _stored_note(doc, *found)
+            else:
+                doc.Regen(1)
+                found = _stored_extents(doc)
+                if found is None:
+                    raise _drawing_unmeasured(count)
+                note = STORED_ONLY
+            lo, hi = found
 
-        return extents_answer(lo, hi, units, count, layer)
+        answer = extents_answer(lo, hi, units, count, layer)
+        if note:
+            answer["note"] = note
+        return answer
 
     return dumps(await run(work))
 

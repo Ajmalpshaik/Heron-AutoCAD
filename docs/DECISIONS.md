@@ -63,6 +63,34 @@ Tested offline with two and three stand-in AutoCADs, real Windows processes; **n
 **Older parts.** An older server works with this plug-in as before. With a plug-in of 1.10.0 or older, a second
 AutoCAD still needs a saved drawing open; the refusal says so and says to update.
 
+## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
+
+**Decided:** 2026-12-26. From #301, #303, #304, #308, #311 and #312, seen in live sessions on 2026-12-21 to
+2026-12-24. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group BV). No plug-in change: it uses reads plug-in 1.9.0 already has.
+
+1. **A block is found by its real name (#301).** DXF 2 holds `*U12` for a changed copy of a dynamic block, so a
+   filter on the block's name missed it. `filter_pairs` now makes a first sieve (the name, plus every `*U` copy)
+   and `select_filtered(block_name=...)` keeps those whose EffectiveName matches, wildcards included
+   (`block_name_matches`, `wildcard_match`): one place, for every tool. `autocad_list_entities` asks the
+   plug-in's `block_attributes` first (`plugin_placed_blocks`), so a big drawing costs one read; COM otherwise.
+   `block_name` in answers is the real name; `stored_name` gives the `*U` one.
+2. **A type name reported is a type name taken (#312).** `3dsolid` and `multiline` were missing; class names
+   given for objects without a short name (`AcDbFace`) work too. `solid` stays the flat 2D SOLID. `dimension` now
+   takes in the arc-length and jogged radius ones, whose DXF names differ.
+3. **Leaders say what they point at (#303).** Points, arrow end first, and `attached_text` from COM's Annotation.
+   Null means nothing is attached now: the answer says this does **not** prove its text was erased, and Heron never
+   guesses from a text nearby. A link that cannot be read is said apart.
+4. **An answer always fits the chat (#304, #311).** A chat refuses about 25,000 tokens, so an answer stays under
+   40,000 characters (`acad/answer_size.py`): a page ends early with `next_offset` and `size_note`; one object too
+   long on its own is cut and says so in `cut`. `compact=true` gives one line each. `autocad_find_text` gets
+   `layer`, `match` (contains, wildcard, regex), `offset` and `total_matching`. Its option is `match`, not
+   `pattern`, because `pattern` in `autocad_count_text` is a regular expression and one word must not mean two things.
+5. **The whole drawing's extents are measured (#308).** EXTMIN/EXTMAX shrink only on ZOOM Extents, not on a regen
+   (D-151). The plug-in's `entity_extents` over model space gives the box; a `note` says when AutoCAD's own
+   differs. An older plug-in: the stored box as before, with a note saying it may be too big. A frozen layer's
+   objects now count.
+
 ## D-160 - Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
 
 **Decided:** 2026-12-18. Found on 2026-12-06 (fan-coil CAD blocks, AutoCAD 2027) and, for the import,

@@ -595,7 +595,8 @@ From [D-102](DECISIONS.md), issue #41; NOT RUN live (NEEDS-CHECKING group AM).
   same way against PEXTMIN/PEXTMAX, by the sheet's own name, with the sheet's overall viewport (the
   paper-space view, whose box is the screen) left out; the floating viewports count. No plug-in, or one
   built before D-154 (it does not say it left the viewport out), still uses the variables
-  (AM4, AM8, AM9 NOT RUN).
+  (AM4, AM8, AM9 NOT RUN). `autocad_get_extents` measures model space the same way since
+  [D-168](DECISIONS.md) (#308), and with an older plug-in gives the stored box with a note.
 - Close-ups need a plan view in the world UCS (or a window you give): in a 3D view the plan box does
   not match the picture, so they are skipped with the reason.
 - **A model-space window out of plan** is taken from a plan view of the world, and the view is put back
