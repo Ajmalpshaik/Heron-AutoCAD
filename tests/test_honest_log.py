@@ -119,12 +119,9 @@ def test_a_batch_the_script_did_not_finish_says_so_in_the_first_line(env):
 # --- a failed replace job, undone whole ----------------------------------------
 
 
-def test_a_replace_job_undone_whole_shows_no_erased_count(env, monkeypatch):
+def test_a_replace_job_undone_whole_shows_no_erased_count(env):
     # It failed part-way after an erase; "undid the whole change" stood beside "erased": 1.
-    async def there(handles):
-        return [h for h in handles if h == "B"]
-
-    monkeypatch.setattr(gate, "_still_there", there)
+    env["back_on_undo"] = {"B"}  # back only after the undo, as in a real drawing
     FakeBridge.counted = {"added": 1, "modified": 0, "erased": 1, "erased_handles": ["B"]}
     FakeBridge.erase_answer = {"answer": "undo_whole"}
     gate._activity.clear()

@@ -58,7 +58,7 @@ from .bridge import (
     bridge_enabled,
 )
 from .connection import get_app, run
-from .drawing_events import Mark, Verdict, front_moved, judge, not_opened_here
+from .drawing_events import Mark, Verdict, front_moved, judge, not_opened_here, short
 from .errors import AutocadError, com_message, is_retryable, raise_if_busy
 from .risk import Risk, risk_of
 
@@ -158,6 +158,10 @@ NO_MARK_UNDO_OFF = "undo_off"
 NO_MARK_IN_COMMAND = "in_command"
 NO_MARK_UNREAD = "unread"
 _no_mark: str = ""
+# The drawing Heron's UNDO mark is in: (its window's number, its full path or name), or None when it
+# could not be told. Every drawing uses the same handles, so going back, and the look after it, must be there (#369).
+_marked_in: tuple[int, str] | None = None
+_open_drawings: int | None = None  # how many drawings were open at the last look
 
 
 @dataclass
@@ -294,7 +298,8 @@ def reset(looked_at: str | None = None, mark: Mark | None = None) -> None:
     belongs to one job, and a stale "AutoCAD was in a command" must never be
     the reason a later Discard gives (#254).
     """
-    global _last_drawing, _checked_mark, _no_mark
+    global _last_drawing, _checked_mark, _no_mark, _marked_in, _open_drawings
+    _marked_in = _open_drawings = None
     _last_drawing = looked_at
     _checked_mark = mark
     _no_mark = ""
@@ -397,6 +402,55 @@ async def _probe() -> tuple[int, str]:
         ) from exc
 
 
+def _which(doc: Any) -> tuple[int, str] | None:
+    """An open drawing by its window's number (0: not given) and its full path or name; None when it says neither."""
+
+    def read(name: str) -> Any:
+        try:
+            return getattr(doc, name)
+        except Exception as exc:  # noqa: BLE001 - this one it will not say
+            raise_if_busy(exc)
+            return None
+
+    window = read("HWND")
+    found = (window if type(window) is int else 0, str(read("FullName") or read("Name") or ""))
+    return found if any(found) else None
+
+
+def _marked_drawing(app: Any) -> tuple[Any, bool]:
+    """(the open drawing Heron's UNDO mark is in, or None; whether it is in front).
+
+    By its window, which stays the same through a Save As; then by its name,
+    for a window that was pulled out or docked. Should two drawings give one
+    number, the name decides; two open copies of one file are never guessed between. A drawing the mark could not name is the one in front.
+    """
+    global _open_drawings
+    front = app.ActiveDocument
+    if _marked_in is None:
+        _open_drawings = None
+        return front, True
+    window, name = _marked_in
+    here = _which(front)
+    try:
+        seen = [(doc, _which(doc) or (0, "")) for doc in (app.Documents.Item(i) for i in range(int(app.Documents.Count)))]
+        _open_drawings = len(seen)
+    except Exception as exc:  # noqa: BLE001 - AutoCAD will not list them: the one in front can still be the one
+        raise_if_busy(exc)
+        seen, _open_drawings = [(front, here or (0, ""))], None
+    named = [row for row in seen if name and row[1][1].casefold() == name.casefold()]
+    hits = [row for row in seen if window and row[1][0] == window]
+    if len(hits) != 1:
+        hits = [row for row in named if row in hits] or named
+    if len(hits) != 1:
+        return None, False
+    return hits[0][0], hits[0][1] == here
+
+
+def _where_marked() -> str:
+    """The drawing with Heron's UNDO mark, by its file name, for a sentence."""
+    return short(_marked_in[1]) if _marked_in and _marked_in[1] else "the drawing"
+
+
 async def _mark() -> bool:
     """Put an UNDO mark down before a job. False when UNDO is off, or AutoCAD is in a command.
 
@@ -408,11 +462,12 @@ async def _mark() -> bool:
     again, and a busy AutoCAD past it ends the call before anything is sent
     (#206). The plug-in is told at ``end`` whether the mark is there.
     """
-    global _no_mark
+    global _no_mark, _marked_in
     _no_mark = ""
+    _marked_in = None
 
     def mark() -> bool:
-        global _no_mark
+        global _no_mark, _marked_in
         doc = get_app().ActiveDocument
         try:
             control = int(doc.GetVariable("UNDOCTL"))
@@ -428,6 +483,7 @@ async def _mark() -> bool:
         if not control & 1 or control & 2:
             _no_mark = NO_MARK_UNDO_OFF
             return False
+        _marked_in = _which(doc)
         doc.SendCommand("_.UNDO _Mark ")
         return True
 
@@ -450,10 +506,22 @@ def _no_mark_reason() -> tuple[str, str]:
 
 
 async def _discard() -> None:
-    """Undo back to the mark put down before the job."""
+    """Undo back to the mark put down before the job, in the drawing that mark is in and no other (#369)."""
 
     def back() -> None:
-        doc = get_app().ActiveDocument
+        doc, in_front = _marked_drawing(get_app())
+        if doc is None:
+            raise AutocadError(
+                f"Heron cannot tell which open drawing has its UNDO mark ({_where_marked()} is not open any more, or open "
+                "twice), so it sent no UNDO."
+            )
+        if not in_front:
+            # UNDO Back in another drawing goes back to a mark of its own: the modeller's work there.
+            front = _which(get_app().ActiveDocument)
+            raise AutocadError(
+                f"{short(front[1]) if front else 'Another drawing'} is in front, so Heron sent no UNDO: it would have gone "
+                f"into the wrong drawing. To take the change away, bring {_where_marked()} to the front, then UNDO > Back."
+            )
         # A second Back would go past Heron's mark into the modeller's own work, so a
         # busy AutoCAD after this is Outcome unknown, never a second send (D-76).
         connection.mark_writing(BACK_UNKNOWN)
@@ -463,10 +531,12 @@ async def _discard() -> None:
 
 
 async def _still_there(handles: list[str]) -> list[str]:
-    """Which of these handles still resolve in the active drawing."""
+    """Which of these handles resolve in the drawing Heron's UNDO mark is in, whichever is in front (#369)."""
 
     def look() -> list[str]:
-        doc = get_app().ActiveDocument
+        doc, _ = _marked_drawing(get_app())
+        if doc is None:
+            raise AutocadError(f"Heron could not check in {_where_marked()}: it is not open any more, or open twice.")
         left = []
         for handle in handles:
             try:
@@ -918,12 +988,19 @@ async def _roll_back(
         return result, "dry_run", (answers.NOTHING_CHANGED, "a dry run that wrote nothing, so there was nothing to take back.")
     try:
         await _discard()
-        left = await _still_there(_created(text))
-    except AutocadError:
+    except AutocadError as exc:
         return result, "failed", (
             answers.OUTCOME_UNKNOWN,
             "the dry run could not go back to Heron's UNDO mark, so the job may still be in the "
-            "drawing: look at it before anything else.",
+            f"drawing: look at it before anything else. {exc}",
+        )
+    try:
+        left = await _still_there(_created(text))
+    except AutocadError as exc:
+        return result, "failed", (
+            answers.OUTCOME_UNKNOWN,
+            "the dry run went back to Heron's UNDO mark, but Heron could not check that the new objects are gone: "
+            f"look at the drawing before anything else. {exc}",
         )
     if left:
         return result, "failed", (
@@ -966,7 +1043,6 @@ async def _keep_or_discard(job: Job, text: str, marked: bool) -> tuple[str, str,
         )
     try:
         await _discard()
-        left = await _still_there(_created(text))
     except AutocadError as exc:
         return (
             f"Error: Discard failed, the change may still be in the drawing: {exc}",
@@ -974,6 +1050,18 @@ async def _keep_or_discard(job: Job, text: str, marked: bool) -> tuple[str, str,
             (
                 answers.OUTCOME_UNKNOWN,
                 "Discard failed, so the change may still be in the drawing: look at it before anything else.",
+            ),
+        )
+    try:
+        left = await _still_there(_created(text))
+    except AutocadError as exc:
+        return (
+            f"Error: Discard went back to Heron's UNDO mark, but Heron could not check that the change is gone: {exc}",
+            "failed",
+            (
+                answers.OUTCOME_UNKNOWN,
+                "Discard went back to Heron's UNDO mark, but Heron could not check that the change is gone: look at the "
+                "drawing before anything else.",
             ),
         )
     if left:
@@ -1216,11 +1304,17 @@ async def _ask_whole(
         why = "the modeller did not choose Keep the change"
     else:
         why = "Heron could not hear the modeller's answer, and only a clear keep keeps"
+    wanted = [str(h) for h in counted.get("erased_handles", [])]
+    # Handles that are in this drawing before the undo were not erased here: the plug-in counts every open
+    # drawing and does not say which (#369). An older plug-in's "restored" has put them back already.
+    here_before: list[str] = []
+    if said != "restored":
+        try:
+            here_before = await _still_there(wanted)
+        except AutocadError:
+            here_before = wanted  # not looked at before the undo, so finding them after it proves nothing
     try:
         await _discard()
-        left = await _still_there(_made(text))
-        wanted = [str(h) for h in counted.get("erased_handles", [])]
-        back = await _still_there(wanted)
     except AutocadError as exc:
         return (
             f"Error: Undo the whole change failed, so the change may still be in the drawing: {exc}",
@@ -1232,28 +1326,63 @@ async def _ask_whole(
                 "drawing: look at it before anything else.",
             ),
         )
-    missing = [h for h in wanted if h not in back]
-    if left or missing:
-        parts = []
-        if left:
-            parts.append(f"these new objects are still there: {', '.join(left)}")
-        if missing:
-            parts.append(f"these erased ones are not back: {', '.join(missing)}")
-        found = "; ".join(parts)
+    where = _where_marked()
+    try:
+        left = await _still_there(_made(text))
+        back = await _still_there(wanted)
+    except AutocadError as exc:
         return (
-            f"Error: Undo the whole change did not take: {found}. Look at the drawing and fix it by hand if needed.",
+            f"Error: Heron went back to its UNDO mark in {where}, but could not check the drawing after it: {exc}",
             "failed",
             counted,
             (
                 answers.OUTCOME_UNKNOWN,
-                f"{why}, and Heron went back to its UNDO mark, but the drawing is not as it was ({found}): "
-                "look at it before anything else.",
+                f"{why}, and Heron went back to its UNDO mark, but could not check {where} after it: look at it "
+                "before anything else.",
+            ),
+        )
+    unsure = [h for h in dict.fromkeys(wanted) if h in here_before or wanted.count(h) > 1]
+    missing = [h for h in dict.fromkeys(wanted) if h not in back and h not in unsure]
+    if left or missing or unsure:
+        only_one = bool(missing) and await _only_drawing(job)
+        parts = []
+        if left:
+            parts.append(f"these new objects are still there: {', '.join(left)}")
+        if missing and only_one:
+            parts.append(f"these erased ones are not back: {', '.join(missing)}")
+        elif missing:
+            parts.append(
+                f"these erased ones are not in {where}: {', '.join(missing)}. If they were erased in another open "
+                "drawing, this undo does not bring them back, and Heron could not check that"
+            )
+        if unsure:
+            parts.append(
+                f"Heron could not check these erased ones: {', '.join(unsure)}. {where} had an object with the same "
+                "number before the undo, so they may have been erased in another open drawing"
+            )
+        found = "; ".join(parts)
+        proven = bool(left) or only_one
+        head = (
+            "Undo the whole change did not take"
+            if proven
+            else f"Heron went back to its UNDO mark in {where}, but cannot say that everything is back"
+        )
+        return (
+            f"Error: {head}: {found}. Look at the drawing and fix it by hand if needed.",
+            "failed",
+            counted,
+            (
+                answers.OUTCOME_UNKNOWN,
+                f"{why}, and Heron went back to its UNDO mark, but "
+                + (f"the drawing is not as it was ({found}): " if proven else f"not everything is proven back ({found}): ")
+                + "look at it before anything else.",
             ),
         )
     undone = WHOLE_UNDONE.format(why=why, what=job.title)
     line = (
         answers.NOTHING_CHANGED,
-        f"{why}, so Heron undid the whole change: the drawing is back exactly as it was before the job.",
+        f"{why}, so Heron undid the whole change: the drawing is back exactly as it was before the job."
+        + (f" (Heron checked {len(wanted)} of the {erased} erased objects.)" if len(wanted) < erased else ""),
     )
     # Checked above: what it made is gone and what it erased is back, so nothing is counted any more.
     now = {**counted, "added": 0, "modified": 0, "erased": 0, "erased_handles": [], "objects": []}
@@ -1262,6 +1391,18 @@ async def _ask_whole(
         result = _restate_changes(result, counted, now)
         return (_with_note(result, undone) if isinstance(result, str) else result), None, now, line
     return undone, "discarded", now, line
+
+
+async def _only_drawing(job: Job) -> bool:
+    """No drawing but the job's was open from the job's begin to the last look, as far as can be proven (#369)."""
+    since = getattr(job.bridge, "drawing_seq_at_begin", None)
+    ask = getattr(job.bridge, "drawing_events", None)
+    if _open_drawings != 1 or since is None or ask is None:
+        return False
+    history = await asyncio.to_thread(ask, since)
+    if history is None or history.get("lost") is True:
+        return False
+    return not any(event.get("kind") in ("opened", "closed") for event in history.get("events") or [])
 
 
 def _remember(

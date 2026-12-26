@@ -786,3 +786,15 @@ NOT RUN.
 - **One record for a job.** Playing it in a second drawing forgets how far it had got in the first; the answer says so.
 - **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
 - **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.
+
+## 41. Undo the whole change, and old-style polylines, have their own limits
+
+[D-179](DECISIONS.md); live rows CF1 to CF5 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **Undo the whole change works in one drawing**: the one with Heron's UNDO mark. What the job erased in another open
+  drawing stays erased, and the answer says Heron could not check it: the plug-in counts such an erase, but does not
+  tell the server in which drawing it was.
+- **At most 200 erased objects are looked for after the undo**, the ones the plug-in names. The answer says how many.
+- **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then UNDO > Back.
+- **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines: a
+  list, and a count where both kinds are there, first asks each one for its class over COM.
