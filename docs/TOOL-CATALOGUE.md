@@ -20,7 +20,7 @@ Every one of Heron's **204** tools, in plain words, grouped by the job it does. 
 | Publish (9 tools) | Changes + Publish | saving, exporting, plotting, reports written to files |
 | Admin (5 tools) | Changes + Admin | commands, AutoLISP, system variables, purge, audit |
 
-- **Every change answers with one line first**: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Every change is one undo step.
+- **Every change answers with one line first**: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. A change is one undo step; a sequence, a saved command and a played job have one for each step.
 - **Coordinates are in the drawing's own units**, and angles are degrees. Claude checks the units first with `autocad_status`.
 - **AutoCAD versions.** The plug-in is built for AutoCAD **2020 to 2027** (full AutoCAD, not LT): 2020 on .NET Framework 4.7, 2021-2024 on .NET Framework 4.8, 2025-2026 on .NET 8, 2027 on .NET 10. It has only ever been run in **2027**, and only the rows marked PASS in [NEEDS-CHECKING](NEEDS-CHECKING.md). For 2020-2026 nothing was run: groups B, C and BN there are NO MACHINE.
 - **A tool Claude cannot find or is refused**: ask Claude `why can't you do this?` (the tool `autocad_why`), which names the real reason and what you do about it. The longer fixes are in [TROUBLESHOOTING](TROUBLESHOOTING.md).
@@ -6598,7 +6598,7 @@ Every step is checked first with nothing sent: unknown tools, unknown, missing o
 
 **Limits and versions.**
 - Steps that cannot run as written: all named together, none sent.
-- A job already played in this drawing is not played again unless start_at says so.
+- A job already played in this drawing, or in one of another name, is not played again unless start_at says so.
 - A step whose outcome is not known is never sent again by itself: look at the drawing first.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
@@ -6760,8 +6760,8 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Saved commands** lists t
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
-- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON. run: the sequence's own report, plus "command" and "inputs".`
+- Each step that ran is an undo step of its own. `dry_run=true` checks every step and runs none; with *save* or *delete* it says what would change and changes nothing.
+- Technical shape of the answer: `JSON. run: the sequence's own report, plus "command" and "inputs". "warning" and "not_used" name what the command was given and does not use.`
 
 **Limits and versions.**
 - A step a sequence would refuse, an input used but not declared (or declared but not used), or an input without an example is refused when saving; nothing is saved.
@@ -6830,8 +6830,8 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
-- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: { "ran": int, "failed": int, "skipped": int, "dry_run": bool, "steps": [{"index", "tool", "label", "level", "ok", "result": {...} | str, "skipped": bool}] } Each step's "result" is that tool's own answer, so handles from one step can ...`
+- Each step that ran is an undo step of its own. `dry_run=true` checks every step and runs none.
+- Technical shape of the answer: `JSON: { "ran": int, "failed": int, "skipped": int, "dry_run": bool, "steps": [{"index", "tool", "label", "level", "ok", "why" (a step that did not finish), "result": {...} | str, "skipped": bool}] } Each step's "result" is that tool's own ...`
 
 **Limits and versions.**
 - An unknown tool, a Publish or Admin step, a nested sequence, or arguments a tool would reject: all are reported with the step number before anything runs.

@@ -14,7 +14,7 @@ import test_play_steps
 import test_sequence
 
 from autocad_mcp.core import answers, connection, gate
-from autocad_mcp.core.errors import AutocadError
+from autocad_mcp.core.errors import AutocadError, OutcomeUnknown
 from autocad_mcp.core.registry import mcp
 from autocad_mcp.tools import play_steps, register_all, saved_commands, sequence
 
@@ -223,6 +223,15 @@ class TestTheGatesSentencesThePlayerReads:
         call = mcp.call_tool("autocad_draw_circle", test_play_steps.CIRCLE["args"])
         line, body = answers.split(asyncio.run(call).content[0].text)
         assert play_steps._BROUGHT_BACK in json.loads(body)["heron_note"]
+
+    def test_an_outcome_nobody_knows_without_the_gates_line(self):
+        # With the bridge off, or when the gate itself failed, there is no first line to read.
+        for text in (f"Error: {OutcomeUnknown()}", "Error: Outcome unknown: Heron itself failed while this step ran."):
+            assert play_steps.Said(text, None, None).word == answers.OUTCOME_UNKNOWN
+
+    def test_a_change_undone_whole_begins_with_words_of_its_own(self):
+        # The player looks for the text before the first blank to fill in: were there none, every answer would match.
+        assert len(gate.WHOLE_UNDONE.partition("{")[0].strip()) > 3 and len(gate.DISCARDED) > 10
 
     def test_a_change_the_modeller_did_not_keep(self, acad):
         for text in (gate.DISCARDED, gate.WHOLE_UNDONE.format(why="the modeller chose it", what="Draw Circle")):

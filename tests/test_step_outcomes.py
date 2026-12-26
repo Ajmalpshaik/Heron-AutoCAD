@@ -127,6 +127,12 @@ class TestThePlayerSeesTheSame:
         assert play(acad.job({**MOVE, "expect": {"missing": 3}}, CIRCLE))[1]["status"] == "finished"
 
 
+def test_the_servers_instructions_do_not_call_a_sequence_one_undo_step():
+    said = " ".join(mcp.instructions.split())
+    assert "One call is one undo step" not in said
+    assert "One drawing call is one undo step, a sequence or a played job one per step." in said
+
+
 class TestThePalettesSentence:
     def said(self, *steps):
         """What the palette shows for a saved command with these steps."""
