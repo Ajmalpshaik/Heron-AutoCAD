@@ -64,7 +64,9 @@ boxes were cancelled, other chats were kept out, for up to 20 minutes or until t
 5. **Undo remembers a doubt.** Plug-ins 1.8 to 1.10 forget "the drawing changed since" at the next job, so the second
    "undo that" took your own work. The server now asks as each job begins and keeps the answer; the new plug-in keeps
    it for each chat. Not sure is refused: use Ctrl+Z. `autocad_set_variable` and `autocad_audit` are steps in AutoCAD's
-   undo list, so after one of them an older change is not undone either.
+   undo list, so after one of them an older change is not undone either. Nor is a sequence of several steps with no UNDO
+   mark before it (Ask to Keep off): one step back took its last step only, and the answer said all was undone. After an
+   undo Heron now looks whether what it had made is gone; it always meant to, but had lost the handles.
 6. **REFUSED needs proof.** Layers, styles and settings are never counted, so "0 objects" proved nothing. A job that
    failed after it began to write is OUTCOME UNKNOWN, unless its error says "Nothing was changed" or "Nothing was sent".
    AutoLISP that left a command open, which Heron cancelled, is OUTCOME UNKNOWN too, in the line and in the log.

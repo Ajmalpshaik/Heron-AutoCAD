@@ -1646,7 +1646,7 @@ def _remember(
     told: how far it had come when the chat stopped it, "" when it did not (D-184).
     """
     global _last_change
-    text = result if isinstance(result, str) else ""
+    text = answers.body(result) if isinstance(result, str) else ""  # the plain line before it hid every handle (#397)
     created = _created(text) if ok else []
     entry = {
         "at": time.strftime("%H:%M:%S"),
@@ -1659,6 +1659,7 @@ def _remember(
     }
     if created:
         entry["created"] = created[:MOST_HANDLES]
+        entry["created_count"] = len(created)
     if counted:
         entry["changes"] = {key: counted[key] for key in ("added", "modified", "erased")}
     if told:
@@ -1691,7 +1692,12 @@ def _remember(
     if risk is Risk.VIEW and _last_change is not None:
         _last_change["views_since"] += 1
     elif risk is Risk.CHANGE and wrote:
-        if ok and outcome == "done":
+        if ok and outcome == "done" and tool in STEPS_OF and not marked and not _one_step(text):
+            _nothing_to_undo(
+                f"its last change, {this}, ran several steps, each an undo step of its own, and Heron put no UNDO mark "
+                "before them (Ask to Keep was off): Ctrl+Z takes them back one at a time"
+            )
+        elif ok and outcome == "done":
             _last_change = {**entry, "created": created, "marked": marked, "views_since": 1 if zoomed else 0}
             if job and job.bridge:
                 # Two AutoCADs can both show Drawing1.dwg: the name alone does not say which (D-164).
@@ -1712,6 +1718,12 @@ def _remember(
         # counted as 0 objects: a layer, a style or a setting is not counted, and its own undo
         # group and settings may be the newest steps (#327).
         _overtaken(_came_after(tool, risk, entry))
+
+
+def _one_step(text: str) -> bool:
+    """A sequence or saved command that says it ran exactly one step: then one UNDO step back is all of it (D-180)."""
+    payload = _payload(text)
+    return isinstance(payload, dict) and payload.get("ran") == 1 and not payload.get("failed")
 
 
 def _came_after(tool: str, risk: Risk, entry: dict[str, Any]) -> str:

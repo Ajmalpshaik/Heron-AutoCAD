@@ -6432,7 +6432,7 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 ### `autocad_activity`
 
 **What it does.** List what Heron did in this chat, newest first: each change, its drawing and what it made.
-Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last, and if not, why.
+Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created (at most 200 of a job; "created_count" says how many, and older jobs of a long list say only that) and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last, and if not, why.
 
 **The problem it solves.**
 - "what have you done so far?" or "what did that last step make?"
@@ -6844,7 +6844,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A step that fails while running is reported with its own error text; the steps after it are marked skipped unless stop_on_error=false.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1, CK13).
 
 ### `autocad_set_variable`
 

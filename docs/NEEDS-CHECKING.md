@@ -1909,6 +1909,7 @@ AutoCAD.** The server and the plug-in both changed: install both. A scratch draw
 | CK10 | `autocad_create_layer` with a linetype that does not exist | REFUSED, and there is no new layer | NOT RUN |
 | CK11 | Start AutoCAD as Administrator and press Heron; the chat runs as usual. Read `autocad://diagnose`, then look in `%LOCALAPPDATA%\Heron\autocad\bridges` | The file with that AutoCAD's process number is still there | NOT RUN |
 | CK12 | One job longer than 20 minutes, if you have one (a PDF of many heavy sheets) | The guard stays until it ends: no other chat gets in while it works | NOT RUN |
+| CK13 | Ask to Keep off. `autocad_sequence` of three circles, then "undo that"; then the same with Ask to Keep on and Keep pressed | Off: refused, the three circles stay, Ctrl+Z takes them one at a time. On: all three go and `removed` names them | NOT RUN |
 
 ## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
 

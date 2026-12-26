@@ -16,7 +16,7 @@ from test_gate import audit_lines, make_tool
 
 from autocad_mcp.core import gate
 from autocad_mcp.core.errors import AutocadError, OutcomeUnknown
-from autocad_mcp.tools import activity
+from autocad_mcp.tools import activity, saved_commands, sequence
 
 env = test_gate.env  # the gate with the bridge and COM faked
 
@@ -159,3 +159,61 @@ def test_a_normal_undo_is_logged_as_before(cad):
     assert (line["tool"], line["ok"], line["outcome"]) == ("autocad_undo_last", True, "done")
     assert "stopped" not in line
 
+
+# Loading the two tools tells the gate that they run steps.
+assert gate.STEPS_OF[sequence.SELF] is sequence.steps_of
+assert gate.STEPS_OF["autocad_saved_command"] is saved_commands.steps_of
+
+
+def steps(ran: int, failed: int = 0) -> str:
+    return json.dumps({"dry_run": False, "ran": ran, "failed": failed, "skipped": 0, "steps": []})
+
+
+@pytest.mark.parametrize("tool", ["autocad_sequence", "autocad_saved_command"])
+@pytest.mark.parametrize("result", [steps(3), steps(1, failed=1), "no count of steps"], ids=["3 ran", "1 of 2 ran", "not said"])
+def test_several_steps_with_no_mark_are_not_undone_by_one_step_back(cad, tool, result):
+    """Each step is an undo step of its own (D-180): one step back took the last one and said all was undone."""
+    in_between(tool, writes=True, result=result)()
+    said = undo()
+    assert "Nothing was changed" in said and "each an undo step of its own" in said and cad == []
+    assert "each an undo step" in json.loads(asyncio.run(activity.autocad_activity()))["undo_last"]["why"]
+
+
+def test_a_sequence_of_one_step_is_undone(cad):
+    in_between("autocad_sequence", writes=True, result=steps(1))()
+    assert '"undone"' in undo() and cad == ["_.UNDO 1 "]
+
+
+def test_several_steps_with_a_mark_are_undone_whole(cad, monkeypatch):
+    async def marked():
+        return True
+
+    monkeypatch.setattr(gate, "_mark", marked)
+    monkeypatch.setattr(test_gate.FakeBridge, "ask_to_keep", True)
+    in_between("autocad_sequence", writes=True, result=steps(3))()
+    assert '"undone"' in undo() and cad == ["_.UNDO _Back "]
+
+
+def test_what_heron_made_is_named_and_looked_for_after_the_undo(cad, monkeypatch):
+    """The plain first line stood before the JSON, so the handles were lost and "undone" was said unproven."""
+    assert json.loads(asyncio.run(activity.autocad_activity()))["jobs"][-1]["created"] == ["2A"]
+    assert json.loads(undo().split("\n\n", 1)[1])["removed"] == ["2A"]
+
+
+def test_an_undo_that_did_not_take_is_said(cad, monkeypatch):
+    monkeypatch.setattr(activity.get_doc, "HandleToObject", lambda self, handle: object())
+    said = undo()
+    assert said.startswith("OUTCOME UNKNOWN") and "still there: 2A" in said and cad == ["_.UNDO 1 "]
+
+
+def test_a_list_of_big_jobs_stays_short_enough_for_a_chat(cad):
+    """A batch names up to 200 handles, and the list takes 50 jobs: the older ones then only say how many."""
+    made = json.dumps({"created": 300, "handles": [f"{0x1A2B3C00 + i:X}" for i in range(300)]})
+    for _ in range(20):
+        in_between("autocad_batch_draw", writes=True, result=made)()
+    text = asyncio.run(activity.autocad_activity(limit=50))
+    jobs = json.loads(text)["jobs"]
+    assert len(jobs) == 21 and len(text) < 40_000
+    assert len(jobs[0]["created"]) == 200 and jobs[0]["created_count"] == 300
+    assert "created" not in jobs[10] and jobs[10]["created_count"] == 300
+    assert jobs[-1]["created_count"] == 1

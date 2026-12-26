@@ -858,7 +858,7 @@ NOT RUN.
 
 ## 46. A call you stop in the chat has its own limits
 
-[D-184](DECISIONS.md); live rows CK1 to CK12 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-184](DECISIONS.md); live rows CK1 to CK13 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **What AutoCAD has begun is not broken off.** The piece it works on is finished, and a command or AutoLISP already sent
   runs on. Nothing more is written after it.
@@ -866,6 +866,7 @@ NOT RUN.
   `autocad_activity` says so. With Ask to Keep on, UNDO > Back goes to before the job.
 - **Undo is refused more often.** After a setting, an audit, or an undo that was refused once, `autocad_undo_last` stays
   refused until Heron's next change: use Ctrl+Z. Drawing by hand and undoing it again counts as a change too.
+  With Ask to Keep off, a sequence of several steps is not undone by Heron: Ctrl+Z takes its steps back one at a time.
 - **With a plug-in of 1.10.0 or older**, a chat still cannot see that another chat's job came between your change and its
   undo. And when the chat's program closes while AutoCAD still works for it, the guard ends at once, not when AutoCAD is done.
 - **A crashed AutoCAD's address file may stay** while its process number belongs to a Windows service. It is not counted as
