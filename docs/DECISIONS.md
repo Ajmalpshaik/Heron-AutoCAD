@@ -5,6 +5,37 @@
 
 ---
 
+## D-185 - Find text looks wherever words are drawn, and says where it did not
+
+**Decided:** 2026-12-26. From #388. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CL). Extends D-134, D-168, D-173 and D-179. No plug-in change.
+
+`autocad_find_text` said it searched all text, but read only text, mtext and block attributes. "0 found" for a word in
+a multileader was wrong, and nothing said so.
+
+1. **Multileaders, the typed words of a dimension and table cells are searched too**, after the texts, so the earlier
+   pages of a long answer stay as they were. `source` has three new values: `mleader`, `dimension`, `table`; a table
+   gives one match for each cell, with `cell` as "row,column" from 0.
+2. **No selection over COM for them when the plug-in is there.** A selection costs the modeller an undo step. The
+   plug-in's `entity_texts` (1.9.0 and later) already gives a handle for any object a filter picks; the words are then
+   read by handle. An older plug-in: a selection over COM, as for texts.
+3. **Text drawn inside a block is never in the list of matches**, since it belongs to the block. As in
+   `autocad_find_replace_text` (D-173), a quick look says whether blocks hold a match, and `in_blocks=true` gives them.
+4. **What was not searched is in the answer**: `searched` names the places, `not_searched` what was left out and why
+   (more than 20,000 reads, a balloon with a block in it, an object that would not be read).
+5. **`contains` also looks at the words without their formatting codes**, as wildcard and regex already did.
+6. **A class name an answer gives (`AecDbDuct`) works as `entity_type` in `autocad_list_entities`.** No DXF name for it is known,
+   so everything is selected and the class kept. Only there: erasing by a rule still refuses it. A class nobody has
+   gets `type_note`, never a plain 0.
+7. **`autocad_measure` keeps its total.** That a circle, an ellipse and a spline add no length was kept on purpose
+   (D-134), and people compare those numbers. The answer now counts them in `length_not_counted` and names
+   `autocad_total_length`, which measures them.
+8. **A layer or a block of exactly the name given is that one alone** in the list, the search, the measuring and the
+   counts (D-183 point 1; `block_pattern` does it for blocks). Layer M.DUCT was also M-DUCT there. A list and a delete by
+   a rule now mean the same objects.
+
+---
+
 ## D-183 - Deleting a layer touches only that layer, and an answer gives the true reason
 
 **Decided:** 2026-12-26 (#379 to #387). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
@@ -36,7 +67,7 @@
 
 ## D-182 - A drawing tool changes the whole object, in its own space, or leaves it and says why
 
-**Decided:** 2026-12-26 (#389 to #394, #404). **Status:** in force. Tested offline only; **nothing was
+**Decided:** 2026-12-26 (#389 to #394, #404, #408). **Status:** in force. Tested offline only; **nothing was
 run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D-96 and D-178. No plug-in change.
 
 1. **Flatten** (`autocad_tidy_entities`) looks at both ends of a line and sets both; it is read back before it counts
@@ -60,6 +91,52 @@ run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D
    ([Autodesk's help](https://help.autodesk.com/cloudhelp/2015/ENU/AutoCAD-ActiveX/files/GUID-11CAC0D6-DFCF-4653-8403-CF5AFD689773.htm)).
 7. **A layer of exactly the name given wins** (`layer_pattern`, [D-183](#d-183---deleting-a-layer-touches-only-that-layer-and-an-answer-gives-the-true-reason)
    point 9) in the text, tidy and geometry tools too. Wildcards stay where they were offered.
+8. **A count says what it did not count** (#408): `not_counted` in `autocad_count_text`. The number itself stays as it
+   was, and `autocad_find_text` ([D-185](#d-185---find-text-looks-wherever-words-are-drawn-and-says-where-it-did-not))
+   looks in the other places. Both tools read the words of an MText with one function, `unformat`.
+
+---
+
+## D-180 - Steps say what they did not use and did not finish; a played job stays in its drawing
+
+**Decided:** 2026-12-26 (#370, and #313's comment). **Status:** in force. Closes what
+[D-161](#d-161---a-parameter-the-tool-does-not-have-is-refused-never-dropped) point 3 and
+[D-178](#d-178---what-is-not-used-inside-a-list-is-named-and-the-work-is-still-done) point 6 left open. Tested offline only; **nothing
+was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CG).
+
+1. **Named, not refused.** A tool's own parameter beside a step's `args` (`{"tool": "autocad_draw_line", "args": {...},
+   "layer": "M-DUCT"}`), and what a saved command holds but no step of it reads, are still not used, as today, and now
+   told in `warning` and `not_used` (D-178). Not told: any other key, which is the step's own note; null; a value the
+   step runs with anyway. A job file already refuses every key it does not know; there `name` is the step's own name.
+2. **A dry run says what it cannot know.** The dry run of a sequence, a saved command and a job runs no step, so its
+   answer says: only a run can check the names inside a step's lists, and whether the drawing holds what the steps
+   need. `autocad_saved_command` really saved and really deleted with `dry_run=true`; now it says what it would do.
+3. **A step that did not finish is a failed step.** A batch with `completed: false` or `missing: 3` counted as run, and
+   the line said a clean DONE. It now counts in `failed`, and `stop_on_error` stops there: the next steps build on what
+   it left out. **A step with parts that failed (three objects on a locked layer) still counts as run and the next one
+   still runs**, since saved commands that tidy a drawing are used that way; `failed_in_part` counts such steps, `hint`
+   names them, and the first line and the palette's Run say it. Only for a step that changes: a read's failures are its
+   findings. The player and the sequence judge by the same code (`core/answers.py`), and the player now stops at
+   `missing` too.
+4. **Objects brought back always stop a job.** When the plug-in answered in its own words, the player did not see that
+   the modeller had erased objects brought back, and went on. It now reads the gate's note too, which always says so.
+   Tests fail when a sentence of the gate that the player goes by is reworded.
+5. **A job stays in the drawing it began in.** The gate is free between two steps, so another call of the same chat
+   (a second agent, or calls sent together) could check another drawing, and the rest of the job was drawn there. Before
+   each step the player lets the waiting calls through, then looks which drawing Heron has checked; nothing is awaited
+   between that look and the step's own turn at the gate. A Save As is the same drawing: known from the plug-in's
+   document events, as the gate knows it (D-98), and from the answer of the job's own save.
+6. **A job that ran under another drawing name asks.** After a Save As the job was not recognised, and a new chat could
+   play it again on top of itself. Without `start_at`, and with no `drawing` in the job, it is refused with the choices:
+   the same drawing (nothing to do, or where to go on), or another one (`start_at=1`). The price: one job played in many
+   drawings needs `start_at=1` in each, or its `drawing`.
+7. **The player does not give the one-chat hold back.** The comment on #313 asked it of a script that had a hold of its
+   own, beside the chat's. The player has none: its steps are the chat's own calls, and the chat goes on afterwards
+   (looks, saves, plays the next part). Given back at the end of a part, another chat could get in half-way. The hold
+   frees itself after 3 quiet minutes or when the chat ends, and `autocad_use_autocad(release=true)` frees it at once
+   ([D-165](#d-165---the-one-chat-hold-a-chat-that-is-gone-lets-go-at-once-a-chat-can-let-go-itself-the-refusal-says-how)).
+8. **Undo is said as it is.** The server's instructions and the catalogue called a sequence one undo step. Each of its
+   steps is one of its own, as in a saved command and a played job.
 
 ---
 
@@ -115,7 +192,6 @@ check of a check list, a layer of the standards rules.
 5. **A test holds every tool parameter that takes objects**, found from the schemas. A new one fails until it refuses,
    or reads through `core/unused.py`, or its names are the drawing's own (attribute tags) and the missing ones listed.
 6. **Not done:** the steps of a sequence and the inputs of a saved command, which are checked by the sequence.
-
 
 ---
 

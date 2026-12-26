@@ -81,7 +81,6 @@ OUTLINE = [[0, 0], [100, 0], [100, 50], [0, 50]]
 NAMED = "does the work and names what it did not read"
 REFUSED = "refuses a name it does not take"
 OWN_NAMES = "the names are the drawing's own, and the ones not found are listed"
-SEQUENCE = "a step list, checked by the sequence itself (D-161)"
 
 LISTS = {
     ("autocad_batch_draw", "operations"): NAMED,
@@ -113,9 +112,9 @@ LISTS = {
     ("autocad_set_attributes", "values"): OWN_NAMES,
     ("autocad_set_dynamic_properties", "values"): OWN_NAMES,  # failed
     ("autocad_sheet_set", "attributes"): OWN_NAMES,
-    ("autocad_saved_command", "inputs"): SEQUENCE,
-    ("autocad_saved_command", "steps"): SEQUENCE,
-    ("autocad_sequence", "steps"): SEQUENCE,
+    ("autocad_saved_command", "inputs"): NAMED,  # these three: tests/test_step_names.py (D-180)
+    ("autocad_saved_command", "steps"): NAMED,
+    ("autocad_sequence", "steps"): NAMED,
 }
 
 

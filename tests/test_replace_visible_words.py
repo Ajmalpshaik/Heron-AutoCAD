@@ -91,6 +91,15 @@ def test_the_codes_come_out_as_they_went_in():
         assert done.count == 1 and [u.raw for u in words.units(done.after, True)[0] if u.shown is None] == codes
 
 
+@pytest.mark.parametrize("raw", [
+    "PUMP P-01", r"{\fArial|b1;ROOM 12}\PFFL 0.00", r"\A1;DN100", r"{\H25;\C1;AB \LCD\l} E{\W0.8;G}", r"a\\b \{x\}", r"\S1/2; in", r"A\~B",
+])  # fmt: skip
+def test_what_find_text_reads_is_what_a_change_is_matched_on(raw):
+    """autocad_find_text reads a text with ``unformat``: a word it finds, find and replace must find too."""
+    shown = "".join(" " if u.shown == "\n" else u.shown or "" for u in words.units(raw, True)[0])
+    assert shown == words.unformat(raw)
+
+
 # ---- the tool ----------------------------------------------------------------------
 
 
@@ -203,3 +212,24 @@ def test_cleaning_keeps_the_braces_and_backslashes_that_are_words(cad):
     out = ask(text_tools.autocad_text_clean(handles=["3", "1", "2"]))
     assert out["cleaned"] == 2 and (note.TextString, stuck.TextString) == ("C", "B")
     assert [f["handle"] for f in out["failed"]] == ["3"] and "locked" in out["failed"][0]["reason"]
+
+
+def test_a_count_says_what_it_did_not_count(cad, monkeypatch):
+    """A count of DN50 that leaves out the labels and the tables looked like the whole drawing (#408)."""
+    monkeypatch.setattr(text_tools, "faster_read", lambda *a, **k: None)
+
+    def refuses():
+        raise RuntimeError("no attributes")
+
+    tag = SimpleNamespace(TagString="SIZE", TextString="DN50")
+    cad(Text("1", TextString="DN50"), Text("2", "AcDbMLeader", TextString="DN50"),
+        Text("3", "AcDbBlockReference", HasAttributes=True, GetAttributes=lambda: [tag]),
+        Text("4", "AcDbBlockReference", HasAttributes=True, GetAttributes=refuses))  # fmt: skip
+    count = lambda **more: json.loads(asyncio.run(text_tools.autocad_count_text(**more)))  # noqa: E731
+    out = count()
+    assert out["counts"] == {"DN50": 2}
+    where, silent = out["not_counted"]
+    assert all(word in where for word in ("multileaders", "dimensions", "tables", "blocks", "autocad_find_text"))
+    assert silent == "1 block(s) that would not give their attributes."
+    assert len(count(source="text")["not_counted"]) == 1
+    assert "multileaders" not in count(source="attributes")["not_counted"][0]

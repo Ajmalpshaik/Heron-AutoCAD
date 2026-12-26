@@ -649,6 +649,14 @@ async def autocad_number_tags(
     return dumps(await run(work))
 
 
+# Said with every count: a number that leaves the labels out looks like the whole drawing (#408).
+_NOT_COUNTED = (
+    "Words in multileaders, dimensions, tables and xrefs, and text drawn inside blocks. autocad_find_text looks in "
+    "all of these but xrefs."
+)
+_ATTRIBUTES_ONLY = "Attributes of a block nested in another block or in an xref."
+
+
 @mcp.tool(name="autocad_count_text", **tool_meta("Count Text Values", read_only=True, idempotent=True))
 @tool_errors
 async def autocad_count_text(
@@ -662,20 +670,28 @@ async def autocad_count_text(
     """Count text and tag values: how many DN50, how many of each camera type.
 
     Returns:
-        JSON: {"total", "distinct", "counts": {value: n}, "sum"?}
+        JSON: {"total", "distinct", "counts": {value: n}, "sum"?,
+        "not_counted": [the places left out, in words]}
 
     Examples:
         - Use when: "how many DN50 on this drawing" -> the tag values counted
           and grouped.
         - Don't use when: you are counting symbols - autocad_count_blocks.
+        - Don't use when: the words may be in labels, tables or dimensions -
+          autocad_find_text looks there, and gives how many it found.
     """
     regex = re.compile(pattern, re.IGNORECASE) if pattern else None
 
+    silent = 0  # blocks that would not give their attributes
+
     def work() -> list[str]:
+        nonlocal silent
+        silent = 0
         values: list[str] = []
         kinds = (["text", "mtext"] if source in ("all", "text") else []) + (["insert"] if source in ("all", "attributes") else [])
 
         def read(kind: str, entities: Iterable[Any]) -> None:
+            nonlocal silent
             for e in entities:
                 if kind != "insert":
                     values.append(str(e.TextString))
@@ -686,9 +702,9 @@ async def autocad_count_text(
                     for a in e.GetAttributes():
                         if not tag or str(a.TagString).upper() == tag.upper():
                             values.append(str(a.TextString))
-                except BaseException as exc:  # noqa: BLE001
+                except BaseException as exc:  # noqa: BLE001 - said in the answer
                     raise_if_busy(exc)
-                    continue
+                    silent += 1
 
         # Every text and attribute is read: the plug-in in one go, as the COM
         # objects they stand for (D-134); COM, a round trip each, only for an older one.
@@ -710,7 +726,10 @@ async def autocad_count_text(
     values = await run(work)
     if regex:
         values = [v for v in values if regex.search(unformat(v))]
-    return dumps(tally(values, normalise, sum_numeric))
+    left_out = [_ATTRIBUTES_ONLY if source == "attributes" else _NOT_COUNTED]
+    if silent:
+        left_out.append(f"{silent} block(s) that would not give their attributes.")
+    return dumps({**tally(values, normalise, sum_numeric), "not_counted": left_out})
 
 
 @mcp.tool(name="autocad_text_clean", **tool_meta("Clean MText Formatting"))

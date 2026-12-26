@@ -1811,6 +1811,23 @@ the server changed: restart it. Use **copies** of drawings, never the originals.
 | CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
 | CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |
 
+## Group CG - What steps did not use or finish, and a job that stays in its drawing (D-180) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-180](DECISIONS.md), #370). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+server changed: restart it. A scratch drawing, `autocad_status` first, Changes on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CG1 | `autocad_sequence` with one circle that has `"layer": "0"` beside its `args`, on another current layer | The circle is on the current layer. `warning` names 'layer' and says `args.layer` | NOT RUN |
+| CG2 | `autocad_saved_command` save over a command that exists, then delete it, both with dry_run=true | It says what it would do; `action="show"` gives the old command both times | NOT RUN |
+| CG3 | A sequence: move three circles, two of them on a locked layer, then draw a line | One circle moves and the line is drawn. The first line says 1 step did only part of its work; `hint` names step 1 | NOT RUN |
+| CG4 | CG3 as a saved command, run from the Heron palette | The palette says the same, in red | NOT RUN |
+| CG5 | Two drawings open. Play a job of 40 circles; while it runs have a second agent of the same chat switch to the other drawing and call `autocad_status` | The job stops and names both drawings; no circle is in the other one | NOT RUN |
+| CG6 | A job of circles with a Save As to a new name in the middle (Publish on) | It goes on to the end in the new file | NOT RUN |
+| CG7 | CG6 while you do the Save As by hand in AutoCAD | The same | NOT RUN |
+| CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | NOT RUN |
+| CG9 | A job whose one step erases two objects; in the erase question press **Bring them back** | The job stops at that step and says the modeller did not keep all of its work | NOT RUN |
+
 ## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #404). Tested offline only. **Nothing here has run in AutoCAD.** Only
@@ -1845,3 +1862,22 @@ Only the server changed: restart it. A scratch drawing, `autocad_status` first, 
 | CJ7 | `autocad_place_title_block` with replace_existing on a sheet whose old title block is on a locked layer; unlock and repeat | Refused, the sheet has one title block; then replaced, still one | NOT RUN |
 | CJ8 | `autocad_page_setup` for the same sheet twice and a second sheet, with a plot style that does not exist | Refused, and both sheets read the page setup they had | NOT RUN |
 | CJ9 | `autocad_set_sun` with a place and a time in a normal drawing | Both are set as before. The put-back needs a refusal by AutoCAD: note it if one happens | NOT RUN |
+
+## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-185](DECISIONS.md), #388). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+server changed: restart it. A scratch drawing with the word AHU-01 in: a text, a multileader, a dimension typed over
+as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CL1 | `autocad_find_text` query=AHU-01 | Four matches, `source` text, mleader, dimension and table, each at its place (the label at its arrow); `in_blocks` names the block | NOT RUN |
+| CL2 | CL1 with in_blocks=true | The text in the block is listed under `in_blocks`, with 2 copies | NOT RUN |
+| CL3 | Draw a line yourself, run CL1, press Ctrl+Z once | Your line goes: the search left no undo step | NOT RUN |
+| CL4 | CL1 on a server started with `--no-bridge` | The same matches (Ctrl+Z may need one press more) | NOT RUN |
+| CL5 | A multileader whose content is a block (a balloon) with the word in it, then CL1 | `not_searched` names one multileader with a block | NOT RUN |
+| CL6 | A real drawing with thousands of dimensions: time `autocad_find_text` query=zzz | Write the time; AutoCAD stays usable, no time-out in the chat | NOT RUN |
+| CL7 | AutoCAD MEP or Architecture, one duct or wall: `autocad_list_entities` summary_only=true, then again with entity_type set to the class name it gave, with and without summary_only | The same number each time, and only those objects | NOT RUN |
+| CL8 | CL7 with a letter wrong in the class name | 0, and `type_note` says the name must be written exactly | NOT RUN |
+| CL9 | A layer with two lines, a circle and a spline: `autocad_measure` layer=..., then `autocad_total_length` | measure gives the length of the two lines and names 1 circle and 1 spline; the other tool includes them | NOT RUN |
+| CL10 | Layers `M.DUCT` and `M-DUCT`, two lines on the first and three on the other: `autocad_list_entities` layer=M.DUCT, `autocad_measure` and `autocad_total_length` on it, then `autocad_delete_entities` layer=M.DUCT without confirm | 2 every time, and only on M.DUCT | NOT RUN |

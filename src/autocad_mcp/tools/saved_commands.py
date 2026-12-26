@@ -24,13 +24,15 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from ..core import gate
+from ..core import gate, unused
+from ..core import inputs as parameters
 from ..core.errors import AutocadError
 from ..core.folders import heron_local
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 from . import sequence
 
 MAX_COMMANDS = 100
+INPUT_KEYS = ("description", "default", "example")
 PLACEHOLDER = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 WHOLE = re.compile(r"^\{\{\s*([a-z][a-z0-9_]*)\s*\}\}$")
 
@@ -102,7 +104,7 @@ def check(name: str, steps: list[dict[str, Any]], inputs: dict[str, Any]) -> dic
             value = {"description": str(value)}
         if "example" not in value and "default" not in value:
             raise AutocadError(f"Input '{key}' needs an 'example' (or a 'default'), so the steps can be checked now.")
-        spec[key] = {k: value[k] for k in ("description", "default", "example") if k in value}
+        spec[key] = {k: value[k] for k in INPUT_KEYS if k in value}
     named = placeholders(steps)
     missing = sorted(named - set(spec))
     if missing:
@@ -113,6 +115,25 @@ def check(name: str, steps: list[dict[str, Any]], inputs: dict[str, Any]) -> dic
     sample = {key: value.get("example", value.get("default")) for key, value in spec.items()}
     sequence.plan_steps(fill(steps, sample))  # the same checks a sequence makes: tool, level, arguments
     return {"name": name.strip(), "inputs": spec, "steps": steps}
+
+
+def not_read(record: dict[str, Any]) -> list[str]:
+    """The inputs that stand only where a step reads nothing: in a note, or beside its 'args' (D-180)."""
+    read = [{key: step[key] for key in sequence.STEP_KEYS if key in step} for step in record["steps"]]
+    return sorted(set(record.get("inputs", {})) - placeholders(read))
+
+
+def left_out(record: dict[str, Any], given: dict[str, Any]) -> list[unused.Unused]:
+    """What this command was given to keep and will not use on any run: saved all the same, and named (D-180)."""
+    sample = {key: value.get("example", value.get("default")) for key, value in record["inputs"].items()}
+    steps = fill(record["steps"], sample)
+    found = sequence.beside_args(steps, sequence.plan_steps(steps))
+    for name, value in given.items():
+        for key in value if isinstance(value, dict) else ():
+            if key not in INPUT_KEYS and value[key] is not None:
+                open_keys = [one for one in INPUT_KEYS if one not in value]
+                found.append(unused.Unused("inputs", key, name, parameters.closest(key, open_keys)))
+    return found + [unused.Unused("inputs", name) for name in not_read(record)]
 
 
 def saved() -> list[dict[str, Any]]:
@@ -174,7 +195,11 @@ async def autocad_saved_command(
         )),
     ] = None,
     description: Annotated[str | None, Field(description="For save: what the command does, in the modeller's words.")] = None,
-    dry_run: Annotated[bool, Field(description="For run: fill the inputs and check every step, run none.")] = False,
+    dry_run: Annotated[
+        bool,
+        Field(description="For run: fill the inputs and check every step, run none. For save and delete: say what would "
+                          "be done, and keep the saved commands as they are."),
+    ] = False,
 ) -> str:
     """Save a job that worked as a named command with inputs, and run it again the same way.
 
@@ -191,10 +216,11 @@ async def autocad_saved_command(
         steps (list[dict]): for save.
         inputs (dict): for save, the inputs' descriptions and examples; for run, the values.
         description (str): for save.
-        dry_run (bool): for run.
+        dry_run (bool): run no step, save nothing, delete nothing.
 
     Returns:
         str: JSON. run: the sequence's own report, plus "command" and "inputs".
+        "warning" and "not_used" name what the command was given and does not use.
 
     Examples:
         - Use when: "save that as 'pipe support' so I can do it again with another size".
@@ -222,6 +248,8 @@ async def autocad_saved_command(
         path = _file(name)
         if not path.is_file():
             raise AutocadError(f"There is no saved command called '{name}'.")
+        if dry_run:
+            return dumps({"dry_run": True, "would_delete": name})
         path.unlink()
         return dumps({"deleted": name})
     if action == "save":
@@ -230,15 +258,22 @@ async def autocad_saved_command(
         path = _file(name)
         if not path.is_file() and len(saved()) >= MAX_COMMANDS:
             raise AutocadError(f"There are already {MAX_COMMANDS} saved commands. Delete one first.")
+        kept = {"inputs": sorted(record["inputs"]), "steps": len(record["steps"])}
+        not_used = left_out(record, inputs or {})
+        if dry_run:
+            return dumps(unused.say({"dry_run": True, "would_save": record["name"], **kept}, not_used))
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = path.with_suffix(".tmp")
         temp.write_text(json.dumps(record, indent=2), encoding="utf-8")
         os.replace(temp, path)
-        return dumps({"saved": record["name"], "inputs": sorted(record["inputs"]), "steps": len(record["steps"])})
+        return dumps(unused.say({"saved": record["name"], **kept}, not_used))
 
     record = load(name)
     values = _values(record, inputs or {})
     filled = fill(record["steps"], values)
     body = getattr(sequence.autocad_sequence, "__wrapped__", sequence.autocad_sequence)
     report = json.loads(await body(steps=filled, stop_on_error=True, dry_run=dry_run))
-    return dumps({"command": record["name"], "inputs": values, **report})
+    # The steps have named theirs already; an input is named only when this run was given it.
+    told = unused.say(report, [unused.Unused("inputs", name) for name in not_read(record) if name in (inputs or {})])
+    told |= {unused.NOT_USED: {**report.get(unused.NOT_USED, {}), **told[unused.NOT_USED]}} if unused.NOT_USED in told else {}
+    return dumps({"command": record["name"], "inputs": values, **told})

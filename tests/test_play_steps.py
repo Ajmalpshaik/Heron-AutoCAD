@@ -73,7 +73,7 @@ def acad(gate_env, monkeypatch, tmp_path):  # noqa: F811
         return answered("autocad_run_lisp", {"expression": expression}, {"result": "3", "timed_out": False})
 
     async def save(path: str | None = None) -> str:
-        return answered("autocad_save_drawing", {}, {"saved": "a.dwg"})
+        return answered("autocad_save_drawing", {"path": path} if path else {}, {"saved": True, "path": path or acad.env["drawing"]})
 
     async def layers() -> str:
         return answered("autocad_list_layers", {}, {"layers": [], "count": 2})
@@ -388,6 +388,12 @@ class TestPartsAndGoingOn:
 
         monkeypatch.setattr(play_steps, "time", SimpleNamespace(monotonic=tick))  # asyncio keeps the real clock
 
+    @staticmethod
+    def now_in(acad, drawing):
+        """Another drawing is in front, and autocad_status has looked at it."""
+        acad.env["drawing"] = drawing
+        gate.reset(looked_at=drawing)
+
     def test_a_long_job_is_played_in_parts_and_every_step_runs_once(self, acad, monkeypatch):
         self.clock(monkeypatch, 2)
         path = acad.job(*[{**CIRCLE, "args": {"center": [n, 0], "radius": 5}} for n in range(12)])
@@ -412,21 +418,53 @@ class TestPartsAndGoingOn:
         assert len(acad.ran) == 1
         assert play(path, start_at=1)[1]["status"] == "finished" and len(acad.ran) == 2
 
-    def test_the_same_job_in_another_drawing_starts_from_the_beginning(self, acad):
+    def test_a_finished_job_is_not_played_by_itself_under_another_name(self, acad):
+        # b.dwg may be a.dwg after a Save As, with the whole job in it already: only the modeller can say.
         path = acad.job(CIRCLE)
         play(path)
-        acad.env["drawing"] = r"C:\b.dwg"
-        gate.reset(looked_at=r"C:\b.dwg")
-        out = play(path)[1]
-        assert out["status"] == "finished" and "notes" not in out  # it was finished there: nothing is lost
+        self.now_in(acad, r"C:\b.dwg")
+        line, out = play(path)
+        assert line.startswith("REFUSED") and len(acad.ran) == 1
+        assert "played in a.dwg" in out and "all 1 steps" in out and "b.dwg" in out and "start_at=1" in out
+        again = play(path, start_at=1)[1]
+        assert again["status"] == "finished" and "notes" not in again  # it was finished there: nothing is lost
 
-    def test_a_half_played_job_begun_in_another_drawing_says_where_it_had_got_to(self, acad):
+    def test_a_half_played_job_under_another_name_gives_the_choices(self, acad):
         acad.answer = {2: AutocadError("No.")}
         path = acad.job(CIRCLE, CIRCLE)
         play(path)
-        acad.env["drawing"] = r"C:\b.dwg"
-        gate.reset(looked_at=r"C:\b.dwg")
-        assert any("a.dwg" in note and "start_at=2" in note for note in play(path)[1]["notes"])
+        self.now_in(acad, r"C:\b.dwg")
+        line, out = play(path)
+        assert line.startswith("REFUSED") and len(acad.ran) == 2
+        assert "start_at=2" in out and '"drawing": "b.dwg"' in out and "start_at=1" in out
+        assert any("a.dwg" in note and "start_at=2" in note for note in play(path, start_at=1)[1]["notes"])
+
+    def test_a_job_that_names_this_drawing_was_written_for_it(self, acad):
+        play(acad.job(CIRCLE))
+        self.now_in(acad, r"C:\b.dwg")
+        assert play(acad.job(CIRCLE, drawing="b.dwg"))[1]["status"] == "finished"
+
+    def test_a_job_that_ends_with_its_own_save_as_is_known_under_the_new_name(self, acad):
+        path = acad.job(CIRCLE, {**SAVE, "args": {"path": r"C:\issue\b.dwg"}})
+        play(path)
+        self.now_in(acad, r"C:\issue\b.dwg")  # a new chat, on the drawing as it is called now
+        line, out = play(path)
+        assert line.startswith("REFUSED") and "already played in this drawing" in out and len(acad.ran) == 2
+
+    def test_a_job_that_stopped_after_its_own_save_as_goes_on_under_the_new_name(self, acad):
+        acad.answer = {3: AutocadError("No.")}
+        path = acad.job(CIRCLE, {**SAVE, "args": {"path": r"C:\issue\b.dwg"}}, CIRCLE)
+        play(path)
+        self.now_in(acad, r"C:\issue\b.dwg")
+        assert "start_at=3" in play(path)[1]
+        assert play(path, start_at=3)[1]["status"] == "finished" and len(acad.ran) == 4
+
+    def test_a_plain_save_or_a_refused_one_renames_nothing(self, acad):
+        acad.answer = {2: AutocadError("No.")}
+        path = acad.job(SAVE, {**SAVE, "args": {"path": r"C:\issue\b.dwg"}})
+        play(path)
+        assert play_record.load(Path(path)).drawing == r"C:\a.dwg"
+        assert "already played in this drawing" in play(path)[1]
 
     def test_it_never_goes_on_in_another_drawing(self, acad):
         acad.answer = {2: AutocadError("No.")}
