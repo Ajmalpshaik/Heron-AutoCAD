@@ -1,43 +1,38 @@
 # Examples
 
-## claude_desktop_config.json
+Two things: a settings file that connects Claude Desktop to Heron, and sentences you can say to Claude.
 
-Drop-in configuration for Claude Desktop. Copy the `autocad` entry into
-`%APPDATA%\Claude\claude_desktop_config.json`.
+---
 
-If you already have other MCP servers configured, merge the `autocad` key into
-your existing `mcpServers` object rather than replacing the file.
+## `claude_desktop_config.json`: connect Claude Desktop by hand
 
-Two things to watch:
+> [!NOTE]
+> **Installed Heron with the setup program? You do not need this file.** The setup connects Claude itself:
+> [INSTALL, section 5](../docs/INSTALL.md#5-connect-claude). The file here is for a Heron built from its source
+> ([SETUP](../docs/SETUP.md)).
 
-- **Backslashes must be doubled.** JSON treats `\` as an escape character, so a
-  Windows path needs `\\` throughout.
-- **Restart Claude Desktop completely** after editing — quit from the system
-  tray icon, not just the window. The running process will not reload the file.
-
-The path in this file is an example. Change it to the folder where **your** copy of the project is.
+1. Quit Claude Desktop completely: right-click its icon in the system tray and choose Quit. Closing the window is not enough.
+2. Open `claude_desktop_config.json` in Claude's data folder. It is in `%LOCALAPPDATA%\Claude-Data\<package>` for the Microsoft
+   Store app, and in `%APPDATA%\Claude` for the older installer. Make the file if it is not there. Keep a copy of it first.
+3. Copy the `autocad` entry from the [example](claude_desktop_config.json) into it. Do you have other MCP servers there? Put
+   `autocad` next to them, inside `mcpServers`. Do not replace the file.
+4. Change the path to the folder where **your** copy of the project is. **Double every backslash**: in this kind of file, `\` must be
+   written as `\\`.
+5. Start Claude Desktop again.
 
 ## Things to ask Claude
 
-Once connected, these all work in plain language:
+These are examples of plain sentences, not commands to learn. Press **Heron** in AutoCAD first. The padlock you need is next to
+each group.
 
-**Getting oriented**
+**Look at the drawing** (no padlock)
+
 > Check the AutoCAD connection and tell me what's open.
 
 > What's in this drawing? Give me a summary by layer and entity type.
 
 > What layers does this drawing use?
 
-**Drawing**
-> Draw a 5000 x 3000 rectangle at the origin on a new layer A-WALL, in red.
-
-> Put a 600 diameter circle at the centre of that rectangle.
-
-> Label it "PUMP ROOM" in 200 high text above the rectangle.
-
-> Dimension the rectangle's width, with the text 600 below it.
-
-**Reading a drawing you already have**
 > Find every text that says FFL and tell me where it is.
 
 > How many door blocks are in this drawing, and what are their tag numbers?
@@ -46,8 +41,19 @@ Once connected, these all work in plain language:
 
 > What's the overall size of this drawing?
 
-**Editing**
-> I've selected some objects in AutoCAD — move them 1200 to the right.
+**Draw** (Changes)
+
+> Draw a 5000 x 3000 rectangle at the origin on a new layer A-WALL, in red.
+
+> Put a 600 diameter circle at the centre of that rectangle.
+
+> Label it "PUMP ROOM" in 200 high text above the rectangle.
+
+> Dimension the rectangle's width, with the text 600 below it.
+
+**Edit** (Changes)
+
+> I've selected some objects in AutoCAD. Move them 1200 to the right.
 
 > Put everything on layer OLD-STUFF onto layer ARCHIVE instead, and make it grey.
 
@@ -55,7 +61,16 @@ Once connected, these all work in plain language:
 
 > Array 8 of those bolts evenly around the circle at 2500,2500.
 
-**Cleanup and output**
-> Purge the unused blocks and layers, then save.
+**Clean up** (Changes and Admin)
 
-> Export this to PDF at D:\out\plan.pdf.
+> Purge the unused blocks and layers.
+
+**Save and print** (Changes and Publish)
+
+> Save the drawing.
+
+> Export this to PDF as plan.pdf, next to the drawing.
+
+---
+
+**Next:** [First use](../docs/guides/first-use.md) · [Buttons and padlocks](../docs/guides/buttons-and-padlocks.md) · [Help](../docs/TROUBLESHOOTING.md)
