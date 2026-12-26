@@ -296,10 +296,11 @@ A sheet from nothing in four calls, or one `autocad_sequence`. Detail:
 
 | Tool | Purpose |
 |---|---|
-| `autocad_create_layout` | New sheet: paper size, orientation, plotter, plot style table, optionally copied from another layout (with everything on it, by the plug-in). Returns the frame, the drawing space and where the title block goes. Made by the plug-in in .NET, over COM with an older one; `made_by` says which ([D-90](DECISIONS.md)) |
-| `autocad_page_setup` | Page Setup on one sheet or `all_layouts`: plotter, paper, `plot_area`, scale, `monochrome.ctb`, lineweights. Only what you pass is written |
+| `autocad_create_layout` | New sheet: paper size, orientation, plotter, plot style table, optionally copied from another layout (with everything on it, by the plug-in, and its page setup kept except what you name). A copy goes last, or `after` a sheet or at a `position` ([D-166](DECISIONS.md)). Returns the frame, the drawing space and where the title block goes. Made by the plug-in in .NET, over COM with an older one; `made_by` says which ([D-90](DECISIONS.md)) |
+| `autocad_page_setup` | Page Setup on one sheet or `all_layouts`: plotter, paper, `plot_area`, scale, `monochrome.ctb`, lineweights. Only what you pass is written; if AutoCAD refuses a step, every sheet is put back ([D-166](DECISIONS.md)) |
 | `autocad_place_title_block` | The title block in the sheet's corner (ISO 5457 bottom-right by default) with its attributes filled; `all_layouts` and `per_layout_attributes` do a whole set |
 | `autocad_add_viewport` | A viewport at a real scale (`"1:50"`, or omitted to fit) looking at a point, a window, a saved view or a set of objects; `twist` / `align_to_ucs` for a rotated plan; locked by default. `clip_outline` / `clip_handle` clip it to a shape (plug-in only); `annotation_scale` (default `match`) sets its annotation scale. In the layout's own block by the plug-in ([D-90](DECISIONS.md)) |
+| `autocad_change_viewport` | A viewport already on a sheet, by handle: its place and size on the paper, scale, centre or area, twist, locked. Only what you pass changes; a new size keeps the scale. Read back after the change; plug-in only ([D-166](DECISIONS.md)) |
 | `autocad_sheet_set` | **A drawing list into sheets in one call:** per row (number, title, scale, view) a layout, a viewport at that scale on that view, and the title block filled with number, title and scale. The whole list is checked first; one undo step; `dry_run` shows the plan; `template_layout` copies a sheet for each ([D-90](DECISIONS.md)) |
 
 ## Saved locations (Read; saving is Change)

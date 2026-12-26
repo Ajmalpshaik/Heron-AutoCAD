@@ -29,8 +29,10 @@ namespace Heron.AutoCAD.Addin
         // ---------------------------------------------------------------------
 
         /// <summary>
-        /// A new layout, empty or copied from another one with everything on it, set
-        /// to plot the layout at 1:1 on the plotter and sheet asked. Every refusal
+        /// A new layout, empty or copied from another one with everything on it. An empty
+        /// one is set to plot the layout at 1:1 on the plotter and sheet asked; a copy keeps
+        /// its source's page setup except what is asked, as AutoCAD's own Move or Copy does
+        /// (#339), and its tab goes last or where asked (#340). Every refusal
         /// comes before the layout is made: AutoCAD's layout manager is not trusted
         /// to take a new layout back out when the transaction is aborted.
         /// </summary>
@@ -43,6 +45,7 @@ namespace Heron.AutoCAD.Addin
             var orientation = args.Text("orientation").Trim().ToLowerInvariant();
             var styleSheet = args.Text("plot_style_table").Trim();
             var activate = args.Flag("activate", true);
+            var place = args.Has("position") ? (int?)args.Number("position") : null;
 
             if (name.Length == 0) throw new RunRefusal("Give the new sheet a name, e.g. 'E-101'.");
             try
@@ -95,7 +98,11 @@ namespace Heron.AutoCAD.Addin
             });
             var layout = (Layout)tr.GetObject(id, OpenMode.ForWrite);
             var written = new List<(string key, string value)>();
-            var centred = Apply(psv, layout, plan, written);
+            if (source != null) ApplyToCopy(psv, layout, plan, written);
+            else Apply(psv, layout, plan, written);
+            // AutoCAD puts each copy at the second tab, ahead of the copy made before it (#340).
+            var placed = source != null || place.HasValue;
+            if (placed) PlaceTab(db, tr, layout, place);
 
             // Making it current waits for the commit: a layout that the transaction
             // could still take back must never be the one on screen.
@@ -109,11 +116,15 @@ namespace Heron.AutoCAD.Addin
                 if (source != null) w.WriteString("copied_from", copyFrom);
                 w.WriteBoolean("activated", activate);
                 w.WriteStartObject("page_setup");
+                if (source != null) w.WriteString("kept_from", copyFrom);
                 foreach (var (key, value) in written) w.WriteString(key, value);
-                w.WriteString("plot_area", "layout");
-                w.WriteString("scale", "1:1");
-                w.WriteBoolean("centred", centred);
+                // Read off the sheet, not what was meant.
+                w.WriteString("plot_area", layout.PlotType.ToString().ToLowerInvariant());
+                var scale = ScaleOf(layout);
+                if (scale.Length > 0) w.WriteString("scale", scale);
+                w.WriteBoolean("centred", layout.PlotCentered);
                 w.WriteEndObject();
+                if (placed) w.WriteBoolean("tab_placed", true);
                 WritePaper(w, layout);
             });
         }
@@ -203,10 +214,85 @@ namespace Heron.AutoCAD.Addin
             }
         }
 
-        /// <summary>The page setup written to the new layout. True when it is centred.</summary>
-        private static bool Apply(PlotSettingsValidator psv, Layout layout, PagePlan plan, List<(string key, string value)> written)
+        /// <summary>
+        /// The sheet's tab at a place among the sheets, last when none is asked. Every tab
+        /// gets its number: AutoCAD wants them one after the other with none twice.
+        /// </summary>
+        private static void PlaceTab(Database db, Transaction tr, Layout made, int? place)
         {
-            var centred = false;
+            var sheets = Layouts(db, tr).Values.Select(id => (Layout)tr.GetObject(id, OpenMode.ForRead)).Where(l => !l.ModelType).ToList();
+            var others = sheets.Where(l => l.ObjectId != made.ObjectId).OrderBy(l => l.TabOrder).Select(l => l.LayoutName);
+            var order = SheetMath.TabsWith(others, made.LayoutName, place);
+            for (var i = 0; i < order.Count; i++)
+            {
+                var layout = sheets.First(l => l.LayoutName == order[i]);
+                if (layout.TabOrder == i + 1) continue;
+                if (!layout.IsWriteEnabled) layout.UpgradeOpen();
+                layout.TabOrder = i + 1;
+            }
+        }
+
+        /// <summary>A sheet's plot scale as it goes on the sheet, or "fit".</summary>
+        private static string ScaleOf(PlotSettings page)
+        {
+            if (page.UseStandardScale)
+                return page.StdScaleType == StdScaleType.ScaleToFit ? "fit" : page.StdScale > 0 ? SheetMath.ScaleName(page.StdScale) : "";
+            var custom = page.CustomPrintScale;
+            return custom.Numerator > 0 && custom.Denominator > 0 ? SheetMath.ScaleName(custom.Numerator / custom.Denominator) : "";
+        }
+
+        /// <summary>
+        /// Only what was asked, written over the page setup a copy brought with it; then
+        /// what it has, for the answer. Another plotter keeps the source's sheet size when it
+        /// offers it: AutoCAD drops to the plotter's own default size.
+        /// </summary>
+        private static void ApplyToCopy(PlotSettingsValidator psv, Layout layout, PagePlan plan, List<(string key, string value)> written)
+        {
+            using (var ps = new PlotSettings(layout.ModelType))
+            {
+                ps.CopyFrom(layout);
+                var changed = false;
+                var other = plan.Device.Length > 0 && !string.Equals(plan.Device, layout.PlotConfigurationName, StringComparison.OrdinalIgnoreCase);
+                if (other)
+                {
+                    var mediaWas = layout.CanonicalMediaName ?? "";
+                    var turnWas = layout.PlotRotation;
+                    psv.SetPlotConfigurationName(ps, plan.Device, plan.Media.Length > 0 ? plan.Media : null);
+                    psv.RefreshLists(ps);
+                    if (plan.Media.Length == 0 && psv.GetCanonicalMediaNameList(ps).Cast<string>().Contains(mediaWas))
+                    {
+                        psv.SetCanonicalMediaName(ps, mediaWas);
+                        psv.SetPlotRotation(ps, turnWas);
+                    }
+                    changed = true;
+                }
+                else if (plan.Media.Length > 0)
+                {
+                    psv.RefreshLists(ps);
+                    psv.SetCanonicalMediaName(ps, plan.Media);
+                    changed = true;
+                }
+                if (plan.Media.Length > 0 && plan.Orientation.Length > 0)
+                    psv.SetPlotRotation(ps, SheetMath.PlotTurned(plan.Media, plan.Orientation) ? PlotRotation.Degrees090 : PlotRotation.Degrees000);
+                if (plan.StyleSheet.Length > 0)
+                {
+                    psv.SetCurrentStyleSheet(ps, plan.StyleSheet);
+                    ps.PlotPlotStyles = true;
+                    changed = true;
+                }
+                if (changed) layout.CopyFrom(ps);
+
+                written.Add(("plotter", layout.PlotConfigurationName ?? ""));
+                written.Add(("paper_size", LocaleName(psv, ps, layout.CanonicalMediaName ?? "")));
+                if (plan.Orientation.Length > 0) written.Add(("orientation", plan.Orientation));
+                written.Add(("plot_rotation", Rotation(layout.PlotRotation).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                written.Add(("plot_style_table", layout.CurrentStyleSheet ?? ""));
+            }
+        }
+
+        /// <summary>The page setup written to a new, empty layout.</summary>
+        private static void Apply(PlotSettingsValidator psv, Layout layout, PagePlan plan, List<(string key, string value)> written)
+        {
             using (var ps = new PlotSettings(layout.ModelType))
             {
                 ps.CopyFrom(layout);
@@ -238,7 +324,6 @@ namespace Heron.AutoCAD.Addin
                 try
                 {
                     psv.SetPlotCentered(ps, true);
-                    centred = true;
                 }
                 catch (Autodesk.AutoCAD.Runtime.Exception)
                 {
@@ -252,7 +337,6 @@ namespace Heron.AutoCAD.Addin
                 }
                 layout.CopyFrom(ps);
             }
-            return centred;
         }
 
         private static string LocaleName(PlotSettingsValidator psv, PlotSettings ps, string media)
@@ -373,18 +457,7 @@ namespace Heron.AutoCAD.Addin
 
             // The annotation scale is found now and only made at the end, after every
             // refusal: the drawing's scale list is not trusted to roll back.
-            AnnotationScale? annotationScale = null;
-            string? scaleToMake = null;
-            if (annotation.Length > 0)
-            {
-                annotationScale = FindScale(db, annotation, ratio);
-                if (annotationScale == null)
-                {
-                    if (!string.Equals(annotation, SheetMath.ScaleName(ratio), StringComparison.OrdinalIgnoreCase))
-                        throw new RunRefusal("This drawing has no annotation scale called '" + annotation + "'. Use the viewport's own scale, or one autocad_list_annotation_scales shows.");
-                    scaleToMake = SheetMath.ScaleName(ratio);
-                }
-            }
+            var annotationScale = FindScaleOrName(db, annotation, ratio, out var scaleToMake);
 
             var layerName = args.Text("layer").Trim();
             if (layerName.Length > 0)
@@ -453,12 +526,9 @@ namespace Heron.AutoCAD.Addin
             var scaleAdded = false;
             if (scaleToMake != null)
             {
-                SheetMath.ScaleUnits(ratio, out var paperUnits, out var drawingUnits);
-                var collection = db.ObjectContextManager.GetContextCollection(Collection);
-                collection.AddContext(new AnnotationScale { Name = scaleToMake, PaperUnits = paperUnits, DrawingUnits = drawingUnits });
-                annotationScale = FindScale(db, scaleToMake, ratio);
+                annotationScale = MakeScale(db, scaleToMake, ratio);
                 scaleAdded = annotationScale != null;
-                if (annotationScale == null) notes.Add(("annotation_scale_note", "AutoCAD did not add the scale " + scaleToMake + " to the drawing's list, so the viewport keeps its own annotation scale."));
+                if (annotationScale == null) notes.Add(("annotation_scale_note", ScaleNotAdded(scaleToMake)));
             }
             if (annotationScale != null) vp.AnnotationScale = annotationScale;
 
@@ -487,6 +557,34 @@ namespace Heron.AutoCAD.Addin
                 foreach (var (key, value) in notes) w.WriteString(key, value);
             });
         }
+
+        /// <summary>
+        /// The annotation scale asked for, when the drawing has it. When it is the viewport's
+        /// own scale and missing, null and the name to make it by; any other missing one is refused.
+        /// </summary>
+        internal static AnnotationScale? FindScaleOrName(Database db, string annotation, double ratio, out string? toMake)
+        {
+            toMake = null;
+            if (annotation.Length == 0) return null;
+            var found = FindScale(db, annotation, ratio);
+            if (found != null) return found;
+            if (!string.Equals(annotation, SheetMath.ScaleName(ratio), StringComparison.OrdinalIgnoreCase))
+                throw new RunRefusal("This drawing has no annotation scale called '" + annotation + "'. Use the viewport's own scale, or one autocad_list_annotation_scales shows.");
+            toMake = SheetMath.ScaleName(ratio);
+            return null;
+        }
+
+        /// <summary>A scale added to the drawing's list, or null when AutoCAD did not add it.</summary>
+        internal static AnnotationScale? MakeScale(Database db, string name, double ratio)
+        {
+            SheetMath.ScaleUnits(ratio, out var paperUnits, out var drawingUnits);
+            var collection = db.ObjectContextManager.GetContextCollection(Collection);
+            collection.AddContext(new AnnotationScale { Name = name, PaperUnits = paperUnits, DrawingUnits = drawingUnits });
+            return FindScale(db, name, ratio);
+        }
+
+        internal static string ScaleNotAdded(string name) =>
+            "AutoCAD did not add the scale " + name + " to the drawing's list, so the viewport keeps its own annotation scale.";
 
         /// <summary>An annotation scale of the drawing by name, else one at the same ratio.</summary>
         private static AnnotationScale? FindScale(Database db, string name, double ratio)

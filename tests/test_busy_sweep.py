@@ -75,6 +75,14 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         2, "walks every program's entries in Windows' list; one busy program, or a drawing closing, must not stop the search for the right AutoCAD"),
     ("tools/sheets.py", "_made_but_busy"): (
         2, "it is the answer to a busy AutoCAD after a sheet is added (#40): it looks for the sheet again while AutoCAD is busy, then says what it found"),
+    ("tools/sheets.py", "autocad_page_setup.work"): (
+        1, "puts every sheet's page setup back before it answers (D-166): with all of them back a busy refusal is a plain, known answer, and with one not back it is 'Outcome unknown' naming that sheet"),
+    ("tools/sheets.py", "_put_pages_back"): (
+        1, "goes on to the other sheets when one will not take its page setup back; the ones that would not are named in 'Outcome unknown'"),
+    ("tools/sheets.py", "_place_tab"): (
+        1, "moves the tab of a sheet that is already made (#340); raising would make a retry be told the name is taken, so it is said in tab_order_note"),
+    ("tools/sheets.py", "_keep_source_page"): (
+        1, "gives a copy already made by an older plug-in its source's page setup again (#339); raising would make a retry be told the name is taken, so it is said in kept_note"),
     ("tools/sheet_set.py", "autocad_sheet_set.work"): (
         1, "a sheet refused or busy part-way stops the set and is reported with the sheets made (one undo step); raising it would lose that list"),
     ("tools/sheet_set.py", "autocad_sheet_set._make_one"): (
