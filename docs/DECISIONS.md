@@ -5,6 +5,15 @@
 
 ---
 
+## D-172 - More reason words in the gaps report, added without moving old ones (2026-12-26, #307)
+
+- Most refusals were logged as `other`. Eight new words: `no_converter`, `bad_lisp`, `not_found`,
+  `file_unreadable`, `view_not_plan`, `not_written`, `command_refused`, `heron_error`; wrong values,
+  old plug-in and AutoCAD refusals reuse the words that exist.
+- New signs go after every older group, so no message changes the word it already had. A sign is a
+  fixed phrase Heron writes, never a short word a file name or COM text could hold.
+- Lines already in the log keep the word stored with them: only the word was kept, not the message.
+
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 
 **Decided:** 2026-12-26. From #301, #303, #304, #308, #311 and #312, seen in live sessions on 2026-12-21 to
@@ -161,6 +170,40 @@ group BR). Server only: no plug-in change, and every plug-in the server took bef
    a bigger one is made by hand in the .pc3, and COM cannot add it (D-102); a smaller one would lose the
    text the close-ups are for. Where the seconds go is not known, so the answer now gives `plot_seconds`,
    AutoCAD's plotting time for each picture, to decide on.
+
+## D-162 - The count names what it counted and never says whose it is; one undo reason, one undo instruction
+
+**Decided:** 2026-12-26, for #302, #310, #327, #337 and #338. **Status:** in force. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BQ).
+
+1. **"Erased while this job ran", never "the job erased" (#302).** The plug-in counts every object event in
+   every open drawing while a job runs. AutoCAD does not say who asked for one, and an ERASE a job sent looks
+   like one the modeller typed, so nothing is split off or left out: a real erase hidden is worse than one too
+   many. Instead the texts are true. The erase box, the notes and the progress line say what was erased *while
+   the job ran*; the box says bringing back takes in the modeller's own erase too; no note orders Ctrl+Z, which
+   takes back AutoCAD's newest step, perhaps the modeller's. **This supersedes the box's words in D-50 and
+   D-136**; what each button does is unchanged, and so is when it is asked.
+2. **The changed and erased objects are named (#310, #338).** Type, up to ten handles, and the command AutoCAD
+   was in (`heron_objects`, beside `heron_changes`, which is unchanged; the first line gets "Changed: ..." and
+   "Erased: ..."). A type with no plain word keeps AutoCAD's own name. An object that cannot be named is still
+   counted, and the names always add up to the count or are not said. When the count is above the tool's own
+   number, the job only writes a file, or it is a command or AutoLISP (no number of its own), the line says so.
+   **The cause of the extra counts is not known**: why a save or a publish counts changes, and what second
+   object goes with a viewport. The names will show it the next time; until then both issues stay open.
+3. **An object is its drawing and its handle.** Two open drawings use the same handles, and the count was kept
+   by handle alone: an object made in one drawing hid the erase of its namesake in another. Also, an object
+   changed, erased and brought back in one job is counted as changed again; it used to drop out.
+4. **The undo rule stays; the refusal gives the one reason (#327).** AutoLISP that counted 0 objects may have
+   changed a layer, a style or a setting, which are not counted, so `autocad_undo_last` is still refused after
+   it. It now says which job came after Heron's last change, and when, not a list of everything it could be.
+   `autocad_activity` says the same in `undo_last.why`.
+5. **One undo instruction (#337).** One sentence, used in both places: look at the drawing, press Ctrl+Z one
+   step at a time until the job's work is gone, and stop there. It promises no number of steps: `run_lisp` puts
+   its settings back after its undo group closes. The "Outcome unknown" messages themselves (a busy AutoCAD, a
+   plug-in that did not answer, a boundary trace, a layer merge, attribute writes) no longer say "one Ctrl+Z
+   reverses it": the first line above them gives the instruction, and with Heron's mark held it is UNDO > Back.
+   After a command, AutoLISP or a save the line no longer says that Ask to Keep would have put a mark down,
+   because it would not have.
 
 ## D-161 - A parameter the tool does not have is refused, never dropped
 

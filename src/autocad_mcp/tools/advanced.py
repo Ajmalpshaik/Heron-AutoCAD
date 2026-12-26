@@ -25,7 +25,7 @@ from ..acad.lisp_forms import (
     chunk_forms,
     split_forms,
 )
-from ..core import gate
+from ..core import answers, gate
 from ..core.connection import get_doc, mark_writing, note_busy, require_idle, run
 from ..core.errors import AutocadError, com_message, is_retryable, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
@@ -557,7 +557,7 @@ async def autocad_run_lisp(
             answer.update({"result": None, "timed_out": False, "lisp_error": last["error"]})
             note = (
                 f"AutoCAD reported a LISP error: {last['error']}. The code stopped there; what it "
-                "did before the error is in the drawing (one Ctrl+Z takes it back)."
+                f"did before the error is in the drawing. {answers.BY_HAND}"
             )
             if last["cancelled"]:
                 answer["cancelled_command"] = last["cancelled"]

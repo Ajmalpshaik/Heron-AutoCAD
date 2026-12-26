@@ -488,7 +488,7 @@ async def autocad_trace_boundary(
                 raise AutocadError(
                     f"Outcome unknown: the boundary trace took longer than {timeout:.0f} s, so Heron "
                     "stopped waiting. AutoCAD may still be tracing and may still make the outline: "
-                    "look at the drawing before trying again (one Ctrl+Z takes it away). Next time "
+                    "look at the drawing before trying again. Next time "
                     "give a smaller window, or freeze the layers that do not bound the room."
                 ) from exc
             raise

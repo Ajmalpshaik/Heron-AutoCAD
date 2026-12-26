@@ -318,7 +318,12 @@ padlocks, no banner, no Keep or Discard. The wrong-drawing guard and the audit s
 
 While a Change, Admin or Publish job runs, the plug-in counts every object appended, modified and
 erased from AutoCAD's own database events, whoever did it: a typed tool, a raw command, AutoLISP or
-a purge. The count comes back to the chat as `heron_changes`. Anything the job erased is asked about
+a purge. **Whoever did it includes you**: an object you erase or move by hand while a job runs is in
+the count too, and so is what AutoCAD updates by itself. AutoCAD does not say whose a change is, so
+Heron never says "the job erased" ([D-162](DECISIONS.md)). The count comes back to the chat as
+`heron_changes`; `heron_objects` beside it names the changed and erased ones by type, up to ten
+handles each, and the command AutoCAD was in (`ERASE`, `AUTOLISP > ERASE`; empty when in none). A
+plug-in of 1.10.0 or older gives the numbers only. Anything erased while the job ran is asked about
 in a Heron box, **whether Ask to Keep is on or off**: *Bring them back* (Enter, Esc, closing the box
 or no answer in 9 minutes) or *Keep them erased*. When Ask to Keep is on, its Keep or Discard
 question already covers the erase, so it is not asked twice. A chat can set `confirm=true` by
@@ -342,7 +347,7 @@ Every Change, Admin or Publish answer starts with one line, before anything else
 
 | Line | Means |
 |---|---|
-| `DONE - 2 added, 1 changed, 0 erased.` | The job ran and was kept. The numbers are the plug-in's own count above. |
+| `DONE - 2 added, 1 changed, 0 erased. Changed: 1 table.` | The job ran and was kept. The numbers are the plug-in's own count above, with the changed and erased objects by type. When the count is above the tool's own number, the job only writes a file (a save, a PDF), or it is a command or AutoLISP, the line says so: the rest is AutoCAD's own updates or your work in that time. |
 | `NOTHING CHANGED - ...` | The job ran and changed nothing, was a dry run, or the modeller chose Discard. The drawing is as it was. |
 | `REFUSED - ...` | Nothing was done: Heron or the plug-in said no before anything was sent, or the tool turned the job down. |
 | `OUTCOME UNKNOWN - ...` | It went wrong after a write began, so part of it may be in the drawing. The line says whether Heron's UNDO mark is there to go back to. |

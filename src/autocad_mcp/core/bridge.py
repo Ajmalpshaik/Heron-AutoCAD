@@ -125,7 +125,7 @@ READS_1_9 = frozenset({"block_references", "block_definitions", "entity_lengths"
 NEWER_READS: frozenset[str] = frozenset()
 RUN_UNKNOWN = (
     "Outcome unknown: Heron in AutoCAD did not answer within {seconds:.0f} s, so the operation may "
-    "still have run (one Ctrl+Z reverses it). Look at the drawing before trying again. (details: {details})"
+    "still have run. Look at the drawing before trying again. (details: {details})"
 )
 
 
@@ -562,7 +562,9 @@ class Bridge:
         """What the job really did, counted by the plug-in from AutoCAD's events (D-50).
 
         None when it was not counted, the plug-in is older, or it could not be
-        asked. Never raises: the work is already done.
+        asked. Never raises: the work is already done. "objects" names the
+        changed and erased ones by type, handle and the command AutoCAD was in
+        (D-162); not there from a plug-in of 1.10.0 or older.
         """
         try:
             reply = self.call("changes", job=job)
@@ -570,12 +572,16 @@ class Bridge:
             return None
         if reply.get("ok") is not True or reply.get("counted") is not True:
             return None
-        return {
+        found = {
             "added": int(reply.get("added", 0)),
             "modified": int(reply.get("modified", 0)),
             "erased": int(reply.get("erased", 0)),
             "erased_handles": [str(h) for h in reply.get("erasedHandles", [])],
         }
+        objects = _counted_objects(reply.get("objects"))
+        if objects:
+            found["objects"] = objects
+        return found
 
     def expect_dialog(self, job: str, title: str, button: str) -> str | None:
         """Tell the plug-in this job expects one box: press ``button`` on a box titled exactly ``title``, once (#101).
@@ -625,7 +631,7 @@ class Bridge:
         return found
 
     def ask_erase(self, job: str, summary: str, whole: bool = False) -> dict:
-        """Ask the modeller about what the job erased; the plug-in brings them back unless kept.
+        """Ask the modeller about what was erased while the job ran; the plug-in brings them back unless kept.
 
         {"answer": "keep_erased" | "restored" | "undo_whole" | "nothing_erased" | "unknown",
         "restored": int, "asked": bool}. "unknown" means the plug-in could not be asked: the objects may still
@@ -677,6 +683,22 @@ class Bridge:
         self.keep_zoomed = reply.get("zoomed") is not False
         answer = reply.get("answer")
         return answer if answer in {"keep", "discard", "keep_rest"} else "unknown"
+
+
+def _counted_objects(rows: Any) -> list[dict[str, Any]]:
+    """The changes reply's optional "objects" list, each row checked; what cannot be read is left out (D-162)."""
+    found = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or row.get("what") not in ("modified", "erased"):
+            continue
+        kind, count, handles = row.get("type"), row.get("count"), row.get("handles")
+        if not isinstance(kind, str) or not kind or type(count) is not int or count < 1:
+            continue
+        found.append({
+            "what": row["what"], "type": kind, "count": count, "during": str(row.get("during") or ""),
+            "handles": [str(h) for h in handles] if isinstance(handles, list) else [],
+        })
+    return found
 
 
 def _exchange(pipe_name: str, request: dict, timeout: float) -> dict:

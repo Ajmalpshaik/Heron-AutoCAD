@@ -55,6 +55,15 @@ namespace Heron.AutoCAD.Bridge
             }
         }
 
+        /// <summary>Everything running now, outermost first: "ERASE", "AUTOLISP > ERASE". Empty when in no command (D-162).</summary>
+        public string Path
+        {
+            get
+            {
+                lock (_gate) return string.Join(" > ", _open);
+            }
+        }
+
         private static string Clean(string? command) => (command ?? "").Trim().TrimStart('_', '.', '\'', '-').ToUpperInvariant();
     }
 }

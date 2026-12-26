@@ -354,7 +354,7 @@ below is NOT RUN**. Plug-in 1.5.0 installed.
 | N1 | Open AutoCAD 2027 and a second AutoCAD (any version), each with a saved drawing; press Heron in BOTH; ask for `autocad_status` | Refused: "2 AutoCADs are connected to Heron", both listed by version and process; nothing drawn anywhere | NOT RUN |
 | N2 | `autocad_use_autocad(pid=<the second one>)`, then `autocad_status`, then draw a line | Status and the line are in the SECOND AutoCAD, even though COM's first choice is the other one | NOT RUN |
 | N3 | Close the AutoCAD picked in N2, then ask to draw a line | Refused with "never moves on"; nothing is drawn in the AutoCAD still open | NOT RUN |
-| N4 | Ask to Keep OFF: `autocad_send_command("_ERASE\n_L\n\n")` on a drawing with a line | The Heron box "Heron erased 1 object." appears; press Enter: the line is back. The result has `heron_changes` erased 1 and a note that it was brought back | NOT RUN |
+| N4 | Ask to Keep OFF: `autocad_send_command("_ERASE\n_L\n\n")` on a drawing with a line | The Heron box "1 object was erased while this job ran." appears, naming 1 line; press Enter: the line is back. The result has `heron_changes` erased 1 and a note that it was brought back | NOT RUN |
 | N5 | Same, but choose "Keep them erased" | The line stays erased; the note says the modeller kept it erased | NOT RUN |
 | N6 | Ask to Keep ON: `autocad_delete_entities(..., confirm=true)` | Only Keep or Discard is asked (not the erase box too) | NOT RUN |
 | N7 | Start a 20-step `autocad_sequence`; pick **Stop Heron now** after the first steps land | The sequence ends at the next step with "HERONSTOP" in its hint; later steps not drawn; the next call is refused until HERONSTOP is typed again | NOT RUN |
@@ -1428,7 +1428,7 @@ and count, or LIST at the spot). **Every row below is NOT RUN.**
 | BC4 | A plain block: `autocad_explode`, press Enter. Then again, press Keep the change | Enter: the block is back and none of its pieces is left on top of it. Keep: the pieces, no block under them | NOT RUN |
 | BC5 | A circle and a line through its centre: `autocad_trim_extend` trim one half, press Enter. Then `autocad_break_curve` on the circle with two points, press Enter | Each time the circle is back and no arc is left on it | NOT RUN |
 | BC6 | Turn UNDO off (`UNDO` > Control > None), then `autocad_join_curves` on two lines | REFUSED before anything is sent: it names UNDO off and "Undo the whole change"; the lines are unchanged. Turn UNDO back on (`UNDO` > All) | NOT RUN |
-| BC7 | Any other erase: `autocad_delete_entities` on two lines, press Enter | The box is the usual one, word for word: "Heron erased 2 objects.", "Bring them back" first; the two lines come back (D-50 as before) | NOT RUN |
+| BC7 | Any other erase: `autocad_delete_entities` on two lines, press Enter | The box is the usual one: "2 objects were erased while this job ran." (D-162), "Bring them back" first; the two lines come back (D-50 as before) | NOT RUN |
 | BC8 | Switch **Ask before keeping erased objects** off in Settings, then `autocad_join_curves` on two lines | No box; the join stays; the note says they stay erased without asking. Switch it back on | NOT RUN |
 | BC9 | Ask to Keep **on**: `autocad_join_curves` on two lines, press Discard | The Keep or Discard question asks (not the erase box); after Discard both lines are back as before | NOT RUN |
 | BC10 | An xref whose layers include `MECH\|M-DUCT`, with layer 0 current: `autocad_isolate_layers(layers=["MECH\|M-DUCT"])`, then `action='unisolate'` | Only the xref's duct layer is seen; layer 0 stays current (turned off); no error. Unisolate puts every layer back | NOT RUN |
@@ -1545,6 +1545,25 @@ drawing with one line in it, `autocad_status` first. Ask the chat to send each c
 | BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | NOT RUN |
 | BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | NOT RUN |
 | BP4 | An ordinary job in each client in use (Claude Desktop, Claude Code): `autocad_status`, `autocad_list_views` (it has no parameters), `autocad_draw_line` | All answer as before: the client adds nothing that is refused | NOT RUN |
+
+## Group BQ - Honest change counts and one undo instruction (D-162) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-162](DECISIONS.md), #302, #310, #327, #337, #338). Built and tested offline only.
+**Nothing here has run in AutoCAD.** Server and plug-in both changed; BQ9 needs the plug-in installed before
+this change. Changes and Admin on, **Ask to Keep off**, a scratch drawing in millimetres. BQ3 to BQ5 find out
+a cause that is not known yet: write down the whole first line and `heron_objects`, whatever they say.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BQ1 | #302: draw 20 short lines by hand. Ask the chat to run `autocad_run_lisp` with `(strcat "a" "b")` fifteen times, one call after another, and meanwhile erase the lines by hand one at a time (E, pick, Enter) | At least one answer counts an erase; if none does, repeat. It never says "the job erased": the box and the note say "erased while this job ran", name the lines, and say your own erase comes back too. `heron_objects` says which command AutoCAD was in | NOT RUN |
+| BQ2 | `autocad_delete_entities` on one line and one circle, press Enter | The box names 1 circle, 1 line; both come back; the first line names nothing as erased | NOT RUN |
+| BQ3 | #338: on a sheet with one viewport, `autocad_delete_entities` on it with the erase question off. Then the same on a viewport clipped to a polyline | One viewport asked for. If the count is 2, the line names the second object by type (AutoCAD's own name when Heron has no word for it): write it down. Nothing is guessed | NOT RUN |
+| BQ4 | #310: a drawing with three sheets of viewports: `autocad_save_drawing`, then `autocad_publish_pdf`, touching nothing meanwhile | The line names what changed by type and says this job asks for no edit: write down the types and numbers | NOT RUN |
+| BQ5 | Draw a table and some text, then `autocad_move_entities` on the table only | "Changed:" names the table; if more than 1 is counted the line says the tool's own number is 1 (moved): write down the other types | NOT RUN |
+| BQ6 | `autocad_draw_line`, then `autocad_run_lisp` `(getvar "CLAYER")`, then `autocad_undo_last` | Refused with one reason only: an AutoLISP call came after it, with both times. The line is still there. `autocad_activity` gives the same reason in `undo_last.why` | NOT RUN |
+| BQ7 | `autocad_run_lisp` with `(progn (command "_.LINE" "0,0" "100,0" "") (car 5))`, then press Ctrl+Z one step at a time and count | OUTCOME UNKNOWN, with one undo instruction: the same words in the first line and in `note`. Write down how many Ctrl+Z it took until the line was gone | NOT RUN |
+| BQ8 | Two drawings open, a line in each. `autocad_delete_entities` on the line in the second drawing, press Enter; then `autocad_run_lisp` that draws a circle and erases it again in one call | The first is counted as 1 erased and comes back; the second counts nothing. (One job making and erasing the same handle in two drawings cannot be set up by hand: tested offline only) | NOT RUN |
+| BQ9 | Negative, with the plug-in installed before this change (v1.10.0 or older): `autocad_delete_entities` on two lines | The counts as before, no names, no `heron_objects`, no error; the box still has the old words | NOT RUN |
 
 ## Group BR - The preview fits the drawing, and a sheet tab opens with no padlock (D-163) (AutoCAD 2027, this PC)
 

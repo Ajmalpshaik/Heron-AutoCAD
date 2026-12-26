@@ -80,7 +80,7 @@ BRIDGE_OFF = (
 )
 DIAGNOSE_HINT = "Read the resource autocad://diagnose: it checks the install, the connection and the versions."
 ERASE_QUESTION_NAME = "Ask before keeping erased objects"
-ERASE_WAITING = "Waiting for the answer in AutoCAD: the job erased {count} object(s), keep them erased? ({seconds} s so far)."
+ERASE_WAITING = "Waiting for the answer in AutoCAD: {count} object(s) were erased while the job ran, keep them erased? ({seconds} s so far)."
 # Jobs whose real effect the plug-in counts (D-50).
 WATCHED = (Risk.CHANGE, Risk.ADMIN, Risk.PUBLISH)
 KEEP_WAITING = "Waiting for the answer in AutoCAD: keep or discard '{what}'? ({seconds} s so far)."
@@ -99,15 +99,15 @@ BACK_UNKNOWN = (
     "Outcome unknown: AutoCAD went busy as UNDO Back was sent, so the drawing may or may not be back at "
     "Heron's mark. Heron did not send it again: a second Back would go past the mark, into earlier work."
 )
-COULD_NOT_ASK = (
-    "Heron could not ask whether to keep this change, so it was kept. "
-    "One Ctrl+Z in AutoCAD reverses it."
-)
+COULD_NOT_ASK = "Heron could not ask whether to keep this change, so it was kept."
 
 _lock = asyncio.Lock()
 # What Heron did in this chat, for autocad_activity, and its last change for autocad_undo_last (D-54).
 _activity: deque[dict[str, Any]] = deque(maxlen=50)
 _last_change: dict[str, Any] | None = None
+# Why there is no last change to undo, for the refusal: the one reason, never a list of them (#327).
+NO_CHANGE_YET = "it has made none yet, or none since its server started"
+_no_undo: str = NO_CHANGE_YET
 MOST_HANDLES = 200
 # Undoes Heron's own last change: no UNDO mark, no Keep or Discard, no erase question about it.
 UNDOES = {"autocad_undo_last"}
@@ -766,7 +766,7 @@ async def guarded(
                 # One plain line first: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN (D-62).
                 facts = answers.Facts(
                     text, ok=ok, outcome=outcome, counted=counted, wrote=wrote, marked=marked,
-                    can_count=risk is Risk.CHANGE,
+                    can_count=risk is Risk.CHANGE, writes_files=risk is Risk.PUBLISH,
                     word=said[0] if said else None, note=said[1] if said else None,
                     busy=busy, where=where,
                 )  # fmt: skip
@@ -861,7 +861,8 @@ async def _keep_or_discard(job: Job, text: str, marked: bool) -> tuple[str, str,
     if answer in ("keep", "keep_rest"):
         return text, "done", None
     if answer != "discard":
-        return _with_note(text, COULD_NOT_ASK), "done", None
+        # Never "one Ctrl+Z": the question may have zoomed first, an undo step after the job (D-130, D-162).
+        return _with_note(text, f"{COULD_NOT_ASK} {answers.MARK_HELD if marked else answers.BY_HAND}"), "done", None
     if not marked:
         why, fix = _no_mark_reason()
         return (
@@ -897,13 +898,19 @@ async def _keep_or_discard(job: Job, text: str, marked: bool) -> tuple[str, str,
 
 
 def _with_changes(result: Any, counted: dict[str, Any]) -> Any:
-    """Add what the plug-in counted, so the chat knows what really happened."""
+    """Add what the plug-in counted, so the chat knows what really happened.
+
+    "heron_objects" names the changed and erased ones by type, a few handles and
+    the command AutoCAD was in, when the plug-in says them (D-162).
+    """
     if not isinstance(result, str):
         return result
     shown = {key: counted[key] for key in ("added", "modified", "erased")}
     payload = _payload(result)
     if isinstance(payload, dict):
         payload["heron_changes"] = shown
+        if counted.get("objects"):
+            payload["heron_objects"] = counted["objects"]
         return json.dumps(payload, indent=2, default=str)
     if result.startswith("Error:") and not any(shown.values()):
         return result
@@ -949,6 +956,8 @@ def _restate_changes(result: Any, before: dict[str, Any], now: dict[str, Any]) -
     if isinstance(payload, dict):
         if "heron_changes" in payload:
             payload["heron_changes"] = {key: now[key] for key in keys}
+            if payload.pop("heron_objects", None) and now.get("objects"):
+                payload["heron_objects"] = now["objects"]
             return json.dumps(payload, indent=2, default=str)
         return result
     old = f"heron_changes: {json.dumps({key: before[key] for key in keys})}"
@@ -975,12 +984,12 @@ async def _ask_erase(
     now, brought_back = counted, False
     line: tuple[str | None, str] | None = None
     if said == "keep_erased" and answer.get("asked") is False:
-        note = _not_asked_note(erased, answer)
+        note = _not_asked_note(erased, answer, counted)
     elif said == "keep_erased":
         note = f"The modeller chose to keep the {erased} erased object(s) erased."
     elif said == "restored":
         note = (
-            f"The job erased {erased} object(s), and the modeller had them brought back "
+            f"{_erased_while(erased, counted)}, and the modeller had them brought back "
             f"({answer.get('restored', 0)} restored). Do not erase them again without asking."
         )
         if answer.get("message"):
@@ -989,13 +998,15 @@ async def _ask_erase(
         brought_back = True
         restored = min(max(int(answer.get("restored", 0) or 0), 0), erased)
         if restored:
-            now = {**counted, "erased": erased - restored}
+            # Which ones came back is not said, so the erased ones are no longer named.
+            left = [row for row in counted.get("objects", []) if row["what"] != "erased"]
+            now = {**counted, "erased": erased - restored, "objects": left}
             result = _restate_changes(result, counted, now)
         others = int(now.get("added", 0)) + int(now.get("modified", 0))
         if restored == erased and not others and risk is Risk.CHANGE:
             line = (
                 answers.NOTHING_CHANGED,
-                f"the job erased {erased} object(s) and the modeller had all of them brought back, "
+                f"{erased} object(s) were erased while the job ran and the modeller had all of them brought back, "
                 "so no drawing object is added, changed or erased now.",
             )
         elif restored == erased:
@@ -1011,13 +1022,24 @@ async def _ask_erase(
         return result, counted, None, False
     else:
         note = (
-            f"The job erased {erased} object(s) and Heron could not ask the modeller about it. "
+            f"{_erased_while(erased, counted)}, and Heron could not ask the modeller about it. "
             "Tell the modeller, and look at the drawing."
         )
     return (_with_note(result, note) if isinstance(result, str) else result), now, line, brought_back
 
 
-def _not_asked_note(erased: int, answer: dict[str, Any]) -> str:
+def _erased_while(erased: int, counted: dict[str, Any]) -> str:
+    """"2 object(s) were erased while this job ran (1 viewport, 1 line, while AutoCAD was in ERASE)".
+
+    Never "the job erased": the plug-in counts every erase in that time, whoever
+    did it, and cannot tell the modeller's ERASE from one a job sent (#302, D-162).
+    """
+    names, command = answers.named(counted, "erased"), answers.during(counted, "erased")
+    inside = ", ".join(part for part in (names, command and f"while AutoCAD was in {command}") if part)
+    return f"{erased} object(s) were erased while this job ran" + (f" ({inside})" if inside else "")
+
+
+def _not_asked_note(erased: int, answer: dict[str, Any], counted: dict[str, Any]) -> str:
     """The erase question is off: the objects stay erased, and nobody was asked (D-50, D-62, D-123)."""
     # Never "the modeller chose": nobody was asked.
     where = (
@@ -1026,9 +1048,10 @@ def _not_asked_note(erased: int, answer: dict[str, Any]) -> str:
         else "off in Heron's Settings"
     )
     return (
-        f"The job erased {erased} object(s) and they stay erased without asking: "
+        f"{_erased_while(erased, counted)}, and they stay erased without asking: "
         f"the erase question ({ERASE_QUESTION_NAME}) is {where}. "
-        "Tell the modeller what was erased; Ctrl+Z in AutoCAD brings them back."
+        "That is every erase in that time, the modeller's own work too. Tell the modeller what was "
+        "erased; Ctrl+Z takes back AutoCAD's newest step, which may be their own, so look first."
     )
 
 
@@ -1087,7 +1110,7 @@ async def _ask_whole(
         return result, None, counted, None
     if said == "keep_erased":
         note = (
-            _not_asked_note(erased, answer)
+            _not_asked_note(erased, answer, counted)
             if answer.get("asked") is False
             else f"The modeller chose Keep the change: the new shape stays and the {erased} object(s) it replaced stay erased."
         )
@@ -1174,34 +1197,79 @@ def _remember(
         entry["changes"] = {key: counted[key] for key in ("added", "modified", "erased")}
     if risk is not Risk.READ:
         _activity.append(entry)
+    this = f"'{entry['what']}' ({entry['at']})"
     if dry_run:
         # The undo history moved (a mark, then back to it): undo nothing older on a guess.
-        _last_change = None
+        _overtaken(f"a dry run, {this}, came after it and moved AutoCAD's undo list")
         return
     if tool in UNDOES:
         if ok:
-            _last_change = None
+            _overtaken("it was already undone")
         return
     if brought_back:
         # One UNDO step back could erase again what the modeller had brought back: undo nothing on a guess.
-        _last_change = None
+        _nothing_to_undo(
+            f"objects erased while its last job, {this}, ran were brought back after it, and one undo step "
+            "back could erase them again"
+        )
         return
     if risk is Risk.VIEW and _last_change is not None:
         _last_change["views_since"] += 1
     elif risk is Risk.CHANGE and wrote:
-        _last_change = (
-            {**entry, "created": created, "marked": marked, "views_since": 1 if zoomed else 0}
-            if ok and outcome == "done" else None
-        )  # fmt: skip
-        if _last_change is not None and job and job.bridge:
-            # Two AutoCADs can both show Drawing1.dwg: the name alone does not say which (D-164).
-            _last_change["pid"] = getattr(job.bridge, "pid", None)
+        if ok and outcome == "done":
+            _last_change = {**entry, "created": created, "marked": marked, "views_since": 1 if zoomed else 0}
+            if job and job.bridge:
+                # Two AutoCADs can both show Drawing1.dwg: the name alone does not say which (D-164).
+                _last_change["pid"] = getattr(job.bridge, "pid", None)
+        elif outcome == "discarded":
+            # Discard, or Undo the whole change (D-136): either way Heron went back to its mark.
+            _nothing_to_undo(f"its last change, {this}, was taken back at the question in AutoCAD, so it is already gone")
+        else:
+            _nothing_to_undo(
+                f"its last job, {this}, did not end cleanly ({outcome}), so what one undo step holds is not known"
+            )
     elif risk is Risk.CHANGE and marked:
         # A mark with nothing after it (#209): it is now the newest UNDO mark, so UNDO Back for an
         # older job would stop at it and undo nothing, and with no new handles to check say "undone".
-        _last_change = None
+        _overtaken(f"a job after it, {this}, put an UNDO mark down and wrote nothing")
     elif risk in (Risk.ADMIN, Risk.PUBLISH) and wrote:
-        _last_change = None  # a raw command or a save in between: no safe undo of what came before
+        # A raw command, AutoLISP or a save in between: no safe undo of what came before. Even one
+        # counted as 0 objects: a layer, a style or a setting is not counted, and its own undo
+        # group and settings may be the newest steps (#327).
+        _overtaken(_came_after(tool, risk, entry))
+
+
+def _came_after(tool: str, risk: Risk, entry: dict[str, Any]) -> str:
+    """Why an Admin or Publish job leaves no safe undo of the change before it (#327)."""
+    at = entry["at"]
+    if tool == "autocad_run_lisp":
+        return (
+            f"an AutoLISP call came after it ({at}), and Heron cannot tell that it wrote nothing (layers, "
+            "styles and settings are not counted), so one undo step back may be the AutoLISP instead"
+        )
+    if tool == "autocad_send_command":
+        return f"a raw command came after it ({at}), so one undo step back may be that command instead"
+    if risk is Risk.PUBLISH:
+        return f"a save, an export or another file job came after it ('{entry['what']}', {at})"
+    return f"'{entry['what']}' came after it ({at}), so one undo step back may be that instead"
+
+
+def _nothing_to_undo(why: str) -> None:
+    """Forget the last change and keep the one reason (#327): the newest change job cannot be undone."""
+    global _last_change, _no_undo
+    _last_change, _no_undo = None, why
+
+
+def _overtaken(why: str) -> None:
+    """A later job, or the undo itself, ends the last change's turn. With none there, the reason stays as it was."""
+    last = _last_change
+    if last is not None:
+        _nothing_to_undo(f"its last change was '{last['what']}' ({last['at']}); {why}")
+
+
+def why_no_undo() -> str:
+    """Why there is nothing of Heron's own to undo: one reason, for the refusal and the activity list."""
+    return _no_undo
 
 
 def companion_state() -> dict[str, Any]:
