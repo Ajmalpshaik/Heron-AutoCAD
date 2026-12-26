@@ -354,7 +354,7 @@ below is NOT RUN**. Plug-in 1.5.0 installed.
 | N1 | Open AutoCAD 2027 and a second AutoCAD (any version), each with a saved drawing; press Heron in BOTH; ask for `autocad_status` | Refused: "2 AutoCADs are connected to Heron", both listed by version and process; nothing drawn anywhere | NOT RUN |
 | N2 | `autocad_use_autocad(pid=<the second one>)`, then `autocad_status`, then draw a line | Status and the line are in the SECOND AutoCAD, even though COM's first choice is the other one | NOT RUN |
 | N3 | Close the AutoCAD picked in N2, then ask to draw a line | Refused with "never moves on"; nothing is drawn in the AutoCAD still open | NOT RUN |
-| N4 | Ask to Keep OFF: `autocad_send_command("_ERASE\n_L\n\n")` on a drawing with a line | The Heron box "Heron erased 1 object." appears; press Enter: the line is back. The result has `heron_changes` erased 1 and a note that it was brought back | NOT RUN |
+| N4 | Ask to Keep OFF: `autocad_send_command("_ERASE\n_L\n\n")` on a drawing with a line | The Heron box "1 object was erased while this job ran." appears, naming 1 line; press Enter: the line is back. The result has `heron_changes` erased 1 and a note that it was brought back | NOT RUN |
 | N5 | Same, but choose "Keep them erased" | The line stays erased; the note says the modeller kept it erased | NOT RUN |
 | N6 | Ask to Keep ON: `autocad_delete_entities(..., confirm=true)` | Only Keep or Discard is asked (not the erase box too) | NOT RUN |
 | N7 | Start a 20-step `autocad_sequence`; pick **Stop Heron now** after the first steps land | The sequence ends at the next step with "HERONSTOP" in its hint; later steps not drawn; the next call is refused until HERONSTOP is typed again | NOT RUN |
@@ -703,7 +703,7 @@ folder of three small saved drawings, one with an xref. **Every row below is NOT
 |---|---|---|---|
 | AF1 | `autocad_create_layout(name="AF-101", paper_size="A1", plot_style_table="monochrome.ctb")` (row D8 again) | Answers at once with `made_by: "plugin"` and no "Outcome unknown"; the AF-101 tab is on screen; Page Setup shows DWG To PDF, ISO full bleed A1, Layout, 1:1, monochrome.ctb; the sheet has **no** viewport of AutoCAD's own; the answer's `frame` matches PAGESETUP; one Ctrl+Z removes the tab | NOT RUN |
 | AF2 | Five calls with `activate=false` (AF-102..106) | Five tabs, every answer `created: true`, none busy; the tab on screen does not change | NOT RUN |
-| AF3 | `autocad_create_layout(name="AF-107", copy_from="<a sheet with a title block and a viewport>")` | AF-107 has the same title block and viewport (CopyLayout), and its page setup is DWG To PDF A1 | NOT RUN |
+| AF3 | `autocad_create_layout(name="AF-107", copy_from="<a sheet with a title block and a viewport>")` | AF-107 has the same title block and viewport (CopyLayout), and its page setup is that sheet's own (D-166) | NOT RUN |
 | AF4 | `paper_size="A7"`; then `plotter="No Such.pc3"`; then `plot_style_table="none.ctb"` | Each refused in words naming what the plotter does have; no tab is left behind | NOT RUN |
 | AF5 | On AF-101: `autocad_add_viewport(view_name="<plan>", scale="1:100", title_block_width=180, layer="G-VPRT")` | `made_by: "plugin"`; Properties: Custom scale 1:100, Display locked Yes, layer G-VPRT; the saved view's centre is in the middle of the viewport; the status bar's annotation scale in it is 1:100; nothing scrolls when you zoom inside | NOT RUN |
 | AF6 | On a UCS turned 23 degrees: `autocad_add_viewport(..., align_to_ucs=true)`; then `twist=-23` on a world UCS | Both answers say `twist_degrees: 337`; the plan drawn on the 23 degree grid reads square on the sheet, and the viewport still looks at the same centre. **The sign changed in this PR** (D-90: it was +23, which by the view-centre rule turns the plan 46 degrees off). If it now reads 46 degrees off, the reasoning is wrong: flip it back in `make_viewport` and in `SheetMath.ViewCentre` together, and re-run AF5 too | NOT RUN |
@@ -1428,7 +1428,7 @@ and count, or LIST at the spot). **Every row below is NOT RUN.**
 | BC4 | A plain block: `autocad_explode`, press Enter. Then again, press Keep the change | Enter: the block is back and none of its pieces is left on top of it. Keep: the pieces, no block under them | NOT RUN |
 | BC5 | A circle and a line through its centre: `autocad_trim_extend` trim one half, press Enter. Then `autocad_break_curve` on the circle with two points, press Enter | Each time the circle is back and no arc is left on it | NOT RUN |
 | BC6 | Turn UNDO off (`UNDO` > Control > None), then `autocad_join_curves` on two lines | REFUSED before anything is sent: it names UNDO off and "Undo the whole change"; the lines are unchanged. Turn UNDO back on (`UNDO` > All) | NOT RUN |
-| BC7 | Any other erase: `autocad_delete_entities` on two lines, press Enter | The box is the usual one, word for word: "Heron erased 2 objects.", "Bring them back" first; the two lines come back (D-50 as before) | NOT RUN |
+| BC7 | Any other erase: `autocad_delete_entities` on two lines, press Enter | The box is the usual one: "2 objects were erased while this job ran." (D-162), "Bring them back" first; the two lines come back (D-50 as before) | NOT RUN |
 | BC8 | Switch **Ask before keeping erased objects** off in Settings, then `autocad_join_curves` on two lines | No box; the join stays; the note says they stay erased without asking. Switch it back on | NOT RUN |
 | BC9 | Ask to Keep **on**: `autocad_join_curves` on two lines, press Discard | The Keep or Discard question asks (not the erase box); after Discard both lines are back as before | NOT RUN |
 | BC10 | An xref whose layers include `MECH\|M-DUCT`, with layer 0 current: `autocad_isolate_layers(layers=["MECH\|M-DUCT"])`, then `action='unisolate'` | Only the xref's duct layer is seen; layer 0 stays current (turned off); no error. Unisolate puts every layer back | NOT RUN |
@@ -1533,6 +1533,38 @@ the rest need only the server restarted. Changes on, **Ask to Keep off**, a scra
 | BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | NOT RUN |
 | BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | NOT RUN |
 
+## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a scratch
+drawing with one line in it, `autocad_status` first. Ask the chat to send each call exactly as written.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BP1 | `autocad_list_layers` with pattern="E-*" | "REFUSED - nothing was sent to AutoCAD.", then that the tool has no parameter 'pattern' and what it takes; no layer list | NOT RUN |
+| BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | NOT RUN |
+| BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | NOT RUN |
+| BP4 | An ordinary job in each client in use (Claude Desktop, Claude Code): `autocad_status`, `autocad_list_views` (it has no parameters), `autocad_draw_line` | All answer as before: the client adds nothing that is refused | NOT RUN |
+
+## Group BQ - Honest change counts and one undo instruction (D-162) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-162](DECISIONS.md), #302, #310, #327, #337, #338). Built and tested offline only.
+**Nothing here has run in AutoCAD.** Server and plug-in both changed; BQ9 needs the plug-in installed before
+this change. Changes and Admin on, **Ask to Keep off**, a scratch drawing in millimetres. BQ3 to BQ5 find out
+a cause that is not known yet: write down the whole first line and `heron_objects`, whatever they say.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BQ1 | #302: draw 20 short lines by hand. Ask the chat to run `autocad_run_lisp` with `(strcat "a" "b")` fifteen times, one call after another, and meanwhile erase the lines by hand one at a time (E, pick, Enter) | At least one answer counts an erase; if none does, repeat. It never says "the job erased": the box and the note say "erased while this job ran", name the lines, and say your own erase comes back too. `heron_objects` says which command AutoCAD was in | NOT RUN |
+| BQ2 | `autocad_delete_entities` on one line and one circle, press Enter | The box names 1 circle, 1 line; both come back; the first line names nothing as erased | NOT RUN |
+| BQ3 | #338: on a sheet with one viewport, `autocad_delete_entities` on it with the erase question off. Then the same on a viewport clipped to a polyline | One viewport asked for. If the count is 2, the line names the second object by type (AutoCAD's own name when Heron has no word for it): write it down. Nothing is guessed | NOT RUN |
+| BQ4 | #310: a drawing with three sheets of viewports: `autocad_save_drawing`, then `autocad_publish_pdf`, touching nothing meanwhile | The line names what changed by type and says this job asks for no edit: write down the types and numbers | NOT RUN |
+| BQ5 | Draw a table and some text, then `autocad_move_entities` on the table only | "Changed:" names the table; if more than 1 is counted the line says the tool's own number is 1 (moved): write down the other types | NOT RUN |
+| BQ6 | `autocad_draw_line`, then `autocad_run_lisp` `(getvar "CLAYER")`, then `autocad_undo_last` | Refused with one reason only: an AutoLISP call came after it, with both times. The line is still there. `autocad_activity` gives the same reason in `undo_last.why` | NOT RUN |
+| BQ7 | `autocad_run_lisp` with `(progn (command "_.LINE" "0,0" "100,0" "") (car 5))`, then press Ctrl+Z one step at a time and count | OUTCOME UNKNOWN, with one undo instruction: the same words in the first line and in `note`. Write down how many Ctrl+Z it took until the line was gone | NOT RUN |
+| BQ8 | Two drawings open, a line in each. `autocad_delete_entities` on the line in the second drawing, press Enter; then `autocad_run_lisp` that draws a circle and erases it again in one call | The first is counted as 1 erased and comes back; the second counts nothing. (One job making and erasing the same handle in two drawings cannot be set up by hand: tested offline only) | NOT RUN |
+| BQ9 | Negative, with the plug-in installed before this change (v1.10.0 or older): `autocad_delete_entities` on two lines | The counts as before, no names, no `heron_objects`, no error; the box still has the old words | NOT RUN |
+
 ## Group BR - The preview fits the drawing, and a sheet tab opens with no padlock (D-163) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-163](DECISIONS.md), #315, #318, #319, #329, #344, #345). Built and tested offline only.
@@ -1550,18 +1582,62 @@ has a title block and a viewport, and a 3D model with a sun; every padlock off; 
 | BR7 | 3D view, `autocad_switch_lights` default_lighting=false sun=true: `autocad_preview` area=view in the hidden style, then in realistic; in realistic again with the sun at 10:00 and at 16:00 | `visual_style` is the style on screen and `lighting_note` says it is not a render. Record whether the two realistic pictures differ | NOT RUN |
 | BR8 | Time `autocad_preview` of a sheet with detail=1 and detail=2, and of a detailed 3D view | Record `plot_seconds` and the whole call's time: it tells whether the wait is AutoCAD's plotter (#319, #344) | NOT RUN |
 
-## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
+## Group BS - Several AutoCADs at once, and freeing the one-chat hold (D-164, D-165) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **Nothing here has run in
-AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a scratch
-drawing with one line in it, `autocad_status` first. Ask the chat to send each call exactly as written.
+Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). Built and tested offline
+only. **Nothing here has run in AutoCAD.** Server and plug-in both changed. Set-up, once: **build and install the
+plug-in from this change with every AutoCAD closed**, restart the server (reopen the chat), start AutoCAD **three
+times**. In A open a saved drawing. In B and C leave the empty `Drawing1.dwg`. Press **Heron** in all three, turn
+Changes on in all three, Ask to Keep off.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BP1 | `autocad_list_layers` with pattern="E-*" | "REFUSED - nothing was sent to AutoCAD.", then that the tool has no parameter 'pattern' and what it takes; no layer list | NOT RUN |
-| BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | NOT RUN |
-| BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | NOT RUN |
-| BP4 | An ordinary job in each client in use (Claude Desktop, Claude Code): `autocad_status`, `autocad_list_views` (it has no parameters), `autocad_draw_line` | All answer as before: the client adds nothing that is refused | NOT RUN |
+| BS1 | Ask "check the AutoCAD connection" | Refused: "3 AutoCADs are connected to Heron", each by year, drawing in front and process number. The numbers are the ones Bridge Status shows in A, B and C. Nothing drawn | NOT RUN |
+| BS2 | "Work in process <B>", check the status, draw a circle of 100 at 0,0 | The circle is in B, which has only the unsaved Drawing1. Nothing in A or C | NOT RUN |
+| BS3 | The same for C, then for A | Each circle lands in the AutoCAD named, no other | NOT RUN |
+| BS4 | In A type `OPEN` and leave the box open. Ask for a line in B (pick B, status, line) | The line is drawn in B at once; no "AutoCAD stayed busy" | NOT RUN |
+| BS5 | Draw a line in B with Heron, pick C (it shows Drawing1.dwg too), check the status, "undo what you just did" | Refused, naming the other AutoCAD; nothing undone in C or in B | NOT RUN |
+| BS6 | Close C by the X without disconnecting; ask for the list of AutoCADs | C closes as always and leaves no `acad.exe` in Task Manager; the list has A and B only | NOT RUN |
+| BS7 | A second chat: pick A and draw. First chat: pick A, check the status | Refused: "in use by another chat", how many seconds ago, "3 quiet minutes", Free this AutoCAD / HERONFREE | NOT RUN |
+| BS8 | Right after BS7, end the second chat's `python.exe` in Task Manager (or close that chat). First chat: check the status | It works at once, no 3 minutes | NOT RUN |
+| BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | NOT RUN |
+| BS10 | Publish off. A chat starts a long `autocad_run_lisp` in A (Admin on; for example 20,000 circles); end that chat's `python.exe` while it runs. When AutoCAD is idle again wait 15 seconds, then press Ctrl+S in A | The drawing saves; no "Publish is off" message | NOT RUN |
+| BS11 | With the plug-in installed before this change (1.10.0 or older) in all three: BS2 | Refused, and it says to open or save a drawing in that AutoCAD, or to update the plug-in. After saving the drawing in B, BS2 passes | NOT RUN |
+
+## Group BT - Window plot area, true sheet copies, tab order, change a viewport (D-166) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-166](DECISIONS.md), #335, #339, #340, #342). Built and tested offline only. **Nothing
+here has run in AutoCAD.** Server and plug-in both changed: BT1 and BT2 need only the server restarted, BT3 to
+BT8 the new plug-in, BT9 the old one. Changes on, **Ask to Keep off**, a scratch drawing in millimetres with a
+plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", paper_size="A1")`.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BT1 | `autocad_page_setup(layouts=["BT-01"], plotter="DWG To PDF.pc3", paper_size="A1", orientation="landscape", plot_area="window", corner1=[0,0], corner2=[841,594], scale="1:1", centred=true)` | DONE, no "SafeArray"; Page Setup shows Window, 1:1, centred; Preview shows that window | NOT RUN |
+| BT2 | Negative: the BT1 call with paper_size="A3", plot_area="extents" and plot_style_table="none.ctb" | Refused naming none.ctb and "put back"; Page Setup still shows BT1's A1 and Window; no `HERON_PAGE_RESTORE` in the Page Setup Manager | NOT RUN |
+| BT3 | Set BT-01 to extents, 1:1, centred. `autocad_create_layout(name="BT-02", copy_from="BT-01", activate=false)`, then BT-03 and BT-04 the same way | Each copy's Page Setup is extents, 1:1, centred, same plotter, paper and .ctb, as the answer says; `tab_order` 2, 3, 4 (after any other sheets) and the tabs **on screen** are in that order | NOT RUN |
+| BT4 | `autocad_create_layout(name="BT-01A", copy_from="BT-01", after="BT-01")`; then name="BT-00", position=1, no copy_from; then one Ctrl+Z | BT-01A straight after BT-01; BT-00 the first sheet; Ctrl+Z removes BT-00 and the other tabs keep their order | NOT RUN |
+| BT5 | On BT-01 add a viewport 200 x 100 at 1:50 on a corner of the plan. `autocad_change_viewport(handle=..., paper_height=160)`; then `centre=[...]` on another corner | First: taller, same scale, same middle. Second: **the view really moves on screen** to that corner; still 1:50 and locked. `autocad_measure` a known wall on the sheet against `model_window` | NOT RUN |
+| BT6 | Same viewport: `scale="1:20"`; then `corner1`/`corner2` round a room with `scale="fit"`; then `twist=30`; then `twist=0, locked=false` | Properties shows the scale said each time and the annotation scale follows it; the twist turns the view about its middle; unlocked at the end; one Ctrl+Z per call | NOT RUN |
+| BT7 | Double-click into that viewport (MSPACE), pan it if unlocked, then `centre=[...]` again. Then the same from another sheet's tab | The view is where asked both times, `space_note` the first time, and the viewport's sheet is on screen after the second | NOT RUN |
+| BT8 | Negative: the handle of the sheet's own main viewport (`autocad_list_entities` on the sheet); of a line; a viewport clipped to a polyline with paper_width; a viewport showing an isometric view with centre | Each refused in plain words, nothing changed; the clipped one still takes `scale` | NOT RUN |
+| BT9 | With the plug-in from before this change: BT3 once, then BT5 | The copy still ends extents, 1:1, centred and last; `autocad_change_viewport` says a newer Heron plug-in is needed and nothing changed | NOT RUN |
+
+## Group BU - A PDF published again is really replaced (D-167) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-167](DECISIONS.md), #334). Tested offline on real files only. **Nothing here has run in
+AutoCAD.** Plug-in and server both built from this change (BU7: the server only). Changes and Publish on, a saved
+drawing with 3 sheets, a test folder, `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BU1 | `autocad_publish_pdf` to a new path P. Change a sheet, save, publish to P again with overwrite=true | `replaced` true, no `heron_dialogs`; P's file time is now and it shows the changed sheet, 3 pages; no `~heron-` folder is left | NOT RUN |
+| BU2 | Look at the title and the bookmarks of the PDF after each publish of BU1 (viewer tab, Document Properties) | The same both times: no `~heron-` in them | NOT RUN |
+| BU3 | P open in Acrobat or Reader, publish again with overwrite=true | An error, "NOT replaced", not DONE; P is the old one; the new one is `P (new).pdf` and opens; no `~heron-` folder | NOT RUN |
+| BU4 | P marked read-only, publish again with overwrite=true | Refused at once, nothing plotted; P unchanged | NOT RUN |
+| BU5 | Press Esc or Cancel in AutoCAD's plot progress while BU1's second publish runs (3 or more sheets) | Best: an error and P is still the old one. If the answer is `replaced` with pages missing, write it down: Heron cannot see that cancel | NOT RUN |
+| BU6 | BU1 with P on a network drive, and in a OneDrive or Desktop Connector folder | As BU1 | NOT RUN |
+| BU7 | BU1 with the released plug-in 1.10.0 (built before D-167) and this server | An error, "NOT published ... still the earlier PDF", and to update the plug-in; P unchanged | NOT RUN |
 
 ## Group BV - Finding and listing: real block names, leaders, short answers, extents (D-168) (AutoCAD 2027, this PC)
 
@@ -1596,3 +1672,22 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 | BX7 | Leave Settings open and have the PC's administrator hold Publish off, then lift it (as rows R5 and R6 do for Changes, with the value AllowPublish) | Within about a second Publish shows a readable **HELD**, then **OFF** again, without closing the window | NOT RUN |
 | BX8 | Close Settings; write `hello` into `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json`; press Settings | It opens in the middle of AutoCAD; every switch is as it was | NOT RUN |
 | BX9 | Open **Bridge Status** and the Keep box (Ask to Keep on) | Both look as before, in the middle of AutoCAD | NOT RUN |
+
+## Group CA - Inside blocks, layer materials, erasing by a rule (D-173, D-174) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-173](DECISIONS.md), [D-174](DECISIONS.md), #305, #314, #322, #323, #324, #341). Tested offline
+only. **Nothing here has run in AutoCAD.** Only the server changed: restart it. A **copy** of a drawing, never the
+original; `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CA1 | `autocad_create_layer` on an existing layer with material=one of `autocad_list_materials`; `autocad_list_layers`; Ctrl+Z | LAYER shows the material and so does the list; one Ctrl+Z takes it back. A made-up name changes nothing | NOT RUN |
+| CA2 | `autocad_list_layers` name='E-*' | Only those layers, `count` theirs and `total_layers` all of them | NOT RUN |
+| CA3 | `autocad_apply_material` to a layer that holds only blocks | Refused; it says how many blocks there are and names `solids_only=false` | NOT RUN |
+| CA4 | `autocad_list_blocks` contents=a block with parts on two layers, one ByBlock, one with its own colour, one nested block | The counts match what BEDIT shows, and the nested block is named | NOT RUN |
+| CA5 | A block with text in it, placed three times. `autocad_find_replace_text` for that text, then with in_blocks=true dry_run=true, then without dry_run; Ctrl+Z | First: not searched, 1 block holds a match. Then 3 copies named and nothing changed. Then all three show the new text without a REGEN by hand; one Ctrl+Z takes it back | NOT RUN |
+| CA6 | CA5 with a dynamic block, one copy stretched | The stretched copy changes too; stretching it again keeps the new text | NOT RUN |
+| CA7 | `autocad_delete_entities` text='DN*' with such texts on a locked layer and on a sheet too; then confirm=true with the count | The first erases nothing, and `left_out` has the locked and the other-space ones. The second erases exactly the counted ones; one Ctrl+Z brings them back | NOT RUN |
+| CA8 | CA7's first call, draw one more matching text by hand, then the second call | Refused with the new count, nothing erased | NOT RUN |
+| CA9 | block_name=a dynamic block with stretched copies, beside another dynamic block; the same with dry_run=true | Only that block's copies, all of them; after the dry run nothing has changed | NOT RUN |
+| CA10 | On a sheet, then double-clicked into a viewport: the same rule without `space` | `space` is the sheet, then model space | NOT RUN |

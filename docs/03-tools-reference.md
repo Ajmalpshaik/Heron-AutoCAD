@@ -47,11 +47,11 @@ The group headings below give the level.
 | `autocad_checklist_report` | **Publish.** Runs a check list and saves it as a new `.xlsx` and `.html` next to the drawing; an earlier report is never overwritten (` (2)`, ` (3)`) ([D-65](DECISIONS.md)) |
 | `autocad_check_folder` | **View.** Runs a check list over every `.dwg` in a folder (`subfolders` too): each opened read only, checked with its own project's changes, closed unsaved; an open drawing is checked where it is; the modeller's drawing is active again at the end. Verdict and coverage per drawing, worst first; one that will not open is NOT RUN with the reason ([D-70](DECISIONS.md)) |
 | `autocad_companion` | **Read.** Opens the Heron Companion page: one HTML file per chat on this PC with the drawing, units, layout, view, selection and this chat's activity, rewritten after every Heron job. No server, no port, no script; it sends nothing to AutoCAD. `stop` ends the updates ([D-71](DECISIONS.md)) |
-| `autocad_use_autocad` | **Read.** List the AutoCADs connected to Heron, or pick the one to work in. One connected: used without asking. Two or more: nothing is sent until one is picked ([D-49](DECISIONS.md)) |
+| `autocad_use_autocad` | **Read.** List the AutoCADs connected to Heron, or pick the one to work in. One connected: used without asking. Two or more: nothing is sent until one is picked ([D-49](DECISIONS.md)); each is named by its year and the drawing in front ([D-164](DECISIONS.md)). `release=true` lets go of this chat's own hold, so another chat can use that AutoCAD at once ([D-165](DECISIONS.md)) |
 | `autocad_export` | PDF, DWF, DXF, WMF, SAT, BMP, EPS, STL. DWF plots like PDF, through `DWF6 ePlot.pc3` ([D-111](DECISIONS.md)). PDF and DWF take `paper_size` (`A3`, `A1 portrait`), `area` (`extents` default, `layout`, `limits`, `display`, `window`, `view`), `corner1`/`corner2`, `view_name` and `scale` |
 | `autocad_zoom` | Extents, all, or a window |
 | `autocad_show` | **View, done by the plug-in.** Selects the objects given by handle and zooms to them, so "which ones?" is answered in the drawing; `isolate` hides the rest for now (ISOLATEOBJECTS, not saved), `end_isolation` brings it back. At most 500 at once. `layout` opens a tab by name (`Model` or a sheet) and leaves it in front, with or without objects to show ([D-163](DECISIONS.md)) |
-| `autocad_publish_pdf` | **Publish, done by the plug-in.** The drawing's sheets in ONE multi-page PDF through AutoCAD's publisher, in tab order, each with its own page setup; `layouts` to choose, `include_model`, `overwrite`. Made from the drawing as last saved: unsaved changes are refused ([D-41](DECISIONS.md)). `folder` (with `recursive`) or `drawings` publishes several drawings into one PDF, drawing by drawing; each must be saved and have its xrefs, or nothing is published ([D-91](DECISIONS.md)) |
+| `autocad_publish_pdf` | **Publish, done by the plug-in.** The drawing's sheets in ONE multi-page PDF through AutoCAD's publisher, in tab order, each with its own page setup; `layouts` to choose, `include_model`, `overwrite`. Made from the drawing as last saved: unsaved changes are refused ([D-41](DECISIONS.md)). With `overwrite` the new PDF is made and checked first, then takes the old one's place; on any failure the old one stays and the answer is an error ([D-167](DECISIONS.md)). `folder` (with `recursive`) or `drawings` publishes several drawings into one PDF, drawing by drawing; each must be saved and have its xrefs, or nothing is published ([D-91](DECISIONS.md)) |
 | `autocad_get_variable` | Read a system variable |
 | `autocad_set_variable` | Write a system variable; the value may be a number or text (Admin padlock) |
 
@@ -193,7 +193,9 @@ it was typed is called off (it can then never draw) and sent once more; the answ
 path, use `autocad_associative_array` (below).
 
 `autocad_delete_entities` needs `confirm=true`. Without it the tool returns a preview and changes
-nothing.
+nothing. Beside handles it takes a rule: `layer`, `entity_type`, `text`, `block_name`, in the space on
+screen unless `space` says another. The first call only counts; the second needs `expected_count` too and
+erases nothing if the count has changed ([D-174](DECISIONS.md)).
 
 Move, copy, rotate, scale, mirror and array take `coords="ucs"`: a displacement is turned with the
 UCS, a base point is moved through it, and a rectangular array's rows follow its axes
@@ -232,6 +234,10 @@ step; an object on a locked layer is refused before anything is written. Not pro
 (its counts and definitions read by the plug-in in one go, COM for an older one, [D-127](DECISIONS.md)),
 `autocad_list_styles`
 
+`autocad_list_layers` takes a `name` filter and shows each layer's material; `autocad_create_layer` sets it, on
+a layer that exists too. `autocad_list_blocks(contents=...)` says what a block is made of: its parts by type,
+layer, colour and material, and the blocks nested in it ([D-173](DECISIONS.md)).
+
 | Tool | Level | Purpose |
 |---|---|---|
 | `autocad_layer_states` | Change | Save the layers as a named layer state (what it remembers is up to you), restore one (every layer it changed comes back in `before_after`), or delete one. Done by the plug-in ([D-81](DECISIONS.md)) |
@@ -268,7 +274,7 @@ alternative, because a dialog blocks COM until a person closes it.
 | `autocad_apply_attribute_sheet` | Change | Reads the edited `.xlsx` (or a `.csv` with a Handle column) and writes only the cells that changed, in one undo step; blanks change nothing; a value the drawing changed since the export is kept; a cell changed in both is a conflict, listed; `dry_run` ([D-69](DECISIONS.md); the blocks read by the plug-in in one go and the changed cells written in one transaction, all or none (a cell AutoCAD will not take then refuses the sheet), COM for an older one, [D-138](DECISIONS.md), [D-148](DECISIONS.md)) |
 | `autocad_number_tags` | Change | Prefix + padded number + suffix on blocks (`tag`), texts or new text; sort rows / columns / path |
 | `autocad_text_clean` | Change | Strip MText formatting codes; `dry_run` |
-| `autocad_find_replace_text` | Change | Find / replace (plain or regex) in text, mtext, attributes, mleaders, dim overrides, tables; `dry_run` |
+| `autocad_find_replace_text` | Change | Find / replace (plain or regex) in text, mtext, attributes, mleaders, dim overrides, tables; `dry_run`. Text inside block definitions only with `in_blocks=true`; the answer always says whether it was searched ([D-173](DECISIONS.md)) |
 | `autocad_align_text` | Change | Line up (left, right, centre, top, bottom, middle) or space evenly; the first object stays put |
 | `autocad_add_field_label` | Change | Live Length / Area field (sum of several) in new text or an attribute; `factor` for m / m2 |
 | `autocad_label_segment_lengths` | Change | Length at each segment's middle; `split_at_layer` splits at crossings |
@@ -296,10 +302,11 @@ A sheet from nothing in four calls, or one `autocad_sequence`. Detail:
 
 | Tool | Purpose |
 |---|---|
-| `autocad_create_layout` | New sheet: paper size, orientation, plotter, plot style table, optionally copied from another layout (with everything on it, by the plug-in). Returns the frame, the drawing space and where the title block goes. Made by the plug-in in .NET, over COM with an older one; `made_by` says which ([D-90](DECISIONS.md)) |
-| `autocad_page_setup` | Page Setup on one sheet or `all_layouts`: plotter, paper, `plot_area`, scale, `monochrome.ctb`, lineweights. Only what you pass is written |
+| `autocad_create_layout` | New sheet: paper size, orientation, plotter, plot style table, optionally copied from another layout (with everything on it, by the plug-in, and its page setup kept except what you name). A copy goes last, or `after` a sheet or at a `position` ([D-166](DECISIONS.md)). Returns the frame, the drawing space and where the title block goes. Made by the plug-in in .NET, over COM with an older one; `made_by` says which ([D-90](DECISIONS.md)) |
+| `autocad_page_setup` | Page Setup on one sheet or `all_layouts`: plotter, paper, `plot_area`, scale, `monochrome.ctb`, lineweights. Only what you pass is written; if AutoCAD refuses a step, every sheet is put back ([D-166](DECISIONS.md)) |
 | `autocad_place_title_block` | The title block in the sheet's corner (ISO 5457 bottom-right by default) with its attributes filled; `all_layouts` and `per_layout_attributes` do a whole set |
 | `autocad_add_viewport` | A viewport at a real scale (`"1:50"`, or omitted to fit) looking at a point, a window, a saved view or a set of objects; `twist` / `align_to_ucs` for a rotated plan; locked by default. `clip_outline` / `clip_handle` clip it to a shape (plug-in only); `annotation_scale` (default `match`) sets its annotation scale. In the layout's own block by the plug-in ([D-90](DECISIONS.md)) |
+| `autocad_change_viewport` | A viewport already on a sheet, by handle: its place and size on the paper, scale, centre or area, twist, locked. Only what you pass changes; a new size keeps the scale. Read back after the change; plug-in only ([D-166](DECISIONS.md)) |
 | `autocad_sheet_set` | **A drawing list into sheets in one call:** per row (number, title, scale, view) a layout, a viewport at that scale on that view, and the title block filled with number, title and scale. The whole list is checked first; one undo step; `dry_run` shows the plan; `template_layout` copies a sheet for each ([D-90](DECISIONS.md)) |
 
 ## Saved locations (Read; saving is Change)
@@ -438,7 +445,7 @@ drafting tools ([D-97](DECISIONS.md)).
 | Tool | Level | Purpose |
 |---|---|---|
 | `autocad_list_materials` | Read | The materials in this drawing, and how many objects use each. Run it first: only a material already in the drawing can be applied |
-| `autocad_apply_material` | Change | Apply one to objects or to a whole layer. Refuses an unknown name **and lists what the drawing does have** |
+| `autocad_apply_material` | Change | Apply one to objects or to a whole layer. Refuses an unknown name **and lists what the drawing does have**. For a whole layer's blocks, give the layer the material: `autocad_create_layer(material=...)` |
 
 Three limits worth knowing before you plan around them ([D-33](DECISIONS.md)):
 

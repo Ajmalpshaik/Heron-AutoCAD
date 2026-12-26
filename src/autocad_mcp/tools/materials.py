@@ -28,6 +28,7 @@ from Autodesk's library; the render is the modeller's.
 from __future__ import annotations
 
 import os
+from collections import Counter
 from typing import Annotated, Any
 
 from pydantic import Field
@@ -144,6 +145,22 @@ async def autocad_list_materials() -> str:
     return dumps(await run(work))
 
 
+def _all_skipped(skipped: Counter[str]) -> str:
+    """Why nothing was left to apply a material to, and the way out (#322)."""
+    kinds = ", ".join(f"{count} {kind}" for kind, count in skipped.most_common())
+    said = (
+        f"{sum(skipped.values())} object(s) were not 3D solids ({kinds}). Pass solids_only=false to apply it "
+        "to them anyway. "
+    )
+    if skipped["block"]:
+        said += (
+            "A block's own material reaches only the parts inside it that are ByBlock; for parts that are "
+            "ByLayer, give their layer the material with autocad_create_layer(name=..., material=...). "
+            "autocad_list_blocks(contents=<block name>) shows which they are. "
+        )
+    return said
+
+
 @mcp.tool(name="autocad_apply_material", **tool_meta("Apply A Material"))
 @tool_errors
 async def autocad_apply_material(
@@ -182,6 +199,7 @@ async def autocad_apply_material(
 
     Returns:
         str: JSON: {"material", "applied": int, "skipped": int,
+             "skipped_types": {type: int},      # what was left out, by type
              "handles": [str], "failed": [{"handle", "reason"}]}
 
     Examples:
@@ -192,6 +210,8 @@ async def autocad_apply_material(
         - Don't use when: the material is not in the drawing yet — make it
           with autocad_create_material first; autocad_list_materials shows
           what is available.
+        - Don't use when: the parts inside blocks should follow their layer -
+          give the layer the material with autocad_create_layer(material=...).
     """
     if bool(handles) == bool(layer_filter):
         raise AutocadError("Give either 'handles' or 'layer_filter' — one of the two.")
@@ -218,12 +238,13 @@ async def autocad_apply_material(
 
         applied: list[str] = []
         failed: list[dict[str, Any]] = []
-        skipped = 0
+        skipped: Counter[str] = Counter()
         with undo_mark(doc):
             for entity in targets:
                 handle = _try(lambda e=entity: str(e.Handle), "?")
-                if solids_only and short_type(entity) != "3dsolid":
-                    skipped += 1
+                kind = short_type(entity) if solids_only else "3dsolid"
+                if kind != "3dsolid":
+                    skipped[kind] += 1
                     continue
                 try:
                     entity.Material = real
@@ -239,7 +260,8 @@ async def autocad_apply_material(
             "handles": applied,
         }
         if skipped:
-            payload["skipped"] = skipped
+            payload["skipped"] = sum(skipped.values())
+            payload["skipped_types"] = dict(skipped.most_common())
             payload["skipped_note"] = (
                 "Not 3D solids, so a material would not show. Pass solids_only=false to "
                 "apply it anyway."
@@ -249,7 +271,8 @@ async def autocad_apply_material(
         if not applied:
             raise AutocadError(
                 f"'{real}' was applied to nothing. "
-                + (f"{skipped} object(s) were not 3D solids. " if skipped else "")
+                + (_all_skipped(skipped) if skipped else "")
+                + (f"Nothing is on a layer '{layer_filter}'. autocad_list_layers has the names. " if not targets else "")
                 + "; ".join(f"{f['handle']}: {f['reason']}" for f in failed)
             )
         payload["note"] = (

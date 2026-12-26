@@ -11,7 +11,15 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from ..acad.selection import block_name_matches, filter_pairs
+from ..acad.entities import real_block_name
+from ..acad.selection import (
+    block_name_matches,
+    discard_selection_set,
+    filter_pairs,
+    iter_selection,
+    select_filtered,
+)
+from ..core.errors import raise_if_busy
 from ._shared import faster_read
 
 
@@ -19,6 +27,7 @@ class PlacedBlock(NamedTuple):
     handle: str
     name: str
     layer: str
+    stored: str = ""  # the name the drawing keeps it under, *U12 for a changed dynamic copy
 
 
 def plugin_placed_blocks(
@@ -43,5 +52,23 @@ def plugin_placed_blocks(
             return None  # a block whose real name the plug-in could not read: COM may
         handle, stored, real, on_layer = row[:4]
         if block_name_matches(block_name, real, stored):
-            found.append(PlacedBlock(handle, real, on_layer))
+            found.append(PlacedBlock(handle, real, on_layer, stored))
+    return found
+
+
+def placed_names(doc: Any) -> list[tuple[str, str]]:
+    """(stored name, real name) of every block placed in model space and on the sheets (#341)."""
+    read = plugin_placed_blocks("*")
+    if read is not None:
+        return [(block.stored, block.name) for block in read]
+    found = []
+    try:
+        for ref in iter_selection(select_filtered(doc, "block")):
+            try:
+                stored = str(ref.Name)
+                found.append((stored, real_block_name(ref, stored)))
+            except BaseException as exc:  # noqa: BLE001 - it will not say its name
+                raise_if_busy(exc)
+    finally:
+        discard_selection_set(doc)
     return found

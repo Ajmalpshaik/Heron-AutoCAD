@@ -1,0 +1,369 @@
+using System.Text.Json;
+using Heron.AutoCAD.Bridge;
+
+namespace Heron.AutoCAD.Bridge.Tests;
+
+/// <summary>What the one-chat hold says and does through the protocol (#316, #343, D-165).</summary>
+public class HoldRulesTests
+{
+    private const string Token = "tok";
+    private readonly FakeHost _host = new();
+    private readonly HeronConfig _config = new() { WriteEnabled = true };
+    private DateTime _now = new(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);
+    private readonly BridgeProtocol _protocol;
+
+    public HoldRulesTests() =>
+        _protocol = new BridgeProtocol(_host, () => _config, Token, new HeronHold(), () => _now);
+
+    private JsonElement Send(object request) => JsonDocument.Parse(_protocol.Handle(JsonSerializer.Serialize(request))).RootElement;
+
+    private JsonElement Begin(string conversation, string job) => Send(new
+    {
+        op = "begin", token = Token, conversation, job, tool = "autocad_draw_line", risk = "change", summary = "Draw Line", drawing = "a.dwg",
+    });
+
+    private JsonElement End(string conversation, string job) => Send(new
+    {
+        op = "end", token = Token, conversation, job, ok = true, outcome = "done", summary = "Draw Line", ms = 5,
+    });
+
+    private string Refusal(string conversation = "chat-b", string job = "j9")
+    {
+        var reply = Begin(conversation, job);
+        Assert.Equal("InUse", reply.GetProperty("refusedBy").GetString());
+        return reply.GetProperty("message").GetString()!;
+    }
+
+    [Fact]
+    public void The_refusal_says_when_it_was_last_used_and_how_to_free_it()
+    {
+        Begin("chat-a", "j1");
+        End("chat-a", "j1");
+        _now = _now.AddSeconds(40);
+        var words = Refusal();
+        Assert.StartsWith("This AutoCAD is in use by another chat.", words);
+        Assert.Contains("40 s ago", words);
+        Assert.Contains("3 quiet minutes", words);
+        Assert.Contains("Free this AutoCAD", words);
+        Assert.Contains("HERONFREE", words);
+        Assert.EndsWith(Texts.NothingSent, words);
+    }
+
+    [Fact]
+    public void Ending_a_job_does_not_take_back_a_hold_the_modeller_freed()
+    {
+        Begin("chat-a", "j1");
+        Assert.Equal(HoldFree.Freed, _protocol.Hold.Free());
+        End("chat-a", "j1");
+        Assert.True(Begin("chat-b", "j2").GetProperty("ok").GetBoolean());
+    }
+
+    [Fact]
+    public void Another_chat_cannot_get_in_while_the_modeller_is_being_asked()
+    {
+        // Discard sends UNDO Back: a job of another chat begun meanwhile would go with it.
+        _config.AskBeforeKeeping = true;
+        Begin("chat-a", "j1");
+        JsonElement? other = null;
+        _host.OnAsk = () =>
+        {
+            _now = _now.AddMinutes(12); // the modeller was away from the PC
+            other = Begin("chat-b", "j2");
+        };
+        Send(new { op = "ask_keep", token = Token, conversation = "chat-a", job = "j1", summary = "Draw Line", handles = new string[0] });
+        Assert.Equal("InUse", other!.Value.GetProperty("refusedBy").GetString());
+        // And straight after: the undo comes next.
+        Refusal();
+    }
+
+    [Fact]
+    public void Another_chat_cannot_get_in_while_the_erase_question_is_open()
+    {
+        _host.Report = new ChangeReport { Erased = 1 };
+        Begin("chat-a", "j1");
+        JsonElement? other = null;
+        _host.OnAsk = () =>
+        {
+            _now = _now.AddMinutes(12);
+            other = Begin("chat-b", "j2");
+        };
+        Send(new { op = "ask_erase", token = Token, conversation = "chat-a", job = "j1", summary = "Erase" });
+        Assert.Equal("InUse", other!.Value.GetProperty("refusedBy").GetString());
+    }
+}
+
+/// <summary>The hold itself, with the processes behind the chats faked (#316, D-165).</summary>
+public class HoldProcessTests
+{
+    private static readonly DateTime T0 = new(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly ChatProcess A = new(100, 1);
+    private static readonly ChatProcess B = new(200, 2);
+
+    /// <summary>Processes that are gone, and ones Windows will not say anything about.</summary>
+    private readonly HashSet<ChatProcess> _gone = new();
+    private readonly HashSet<ChatProcess> _hidden = new();
+
+    private HeronHold Hold() => new(process => _hidden.Contains(process) ? null : _gone.Contains(process));
+
+    [Fact]
+    public void The_hold_of_a_chat_whose_process_is_gone_is_let_go_at_once()
+    {
+        var hold = Hold();
+        hold.TryTake("chat-a", T0, A);
+        Assert.False(hold.TryTake("chat-b", T0.AddSeconds(5), B));
+        _gone.Add(A);
+        Assert.Equal(HoldLook.Free, hold.Look("chat-b", T0.AddSeconds(6)).State);
+        Assert.True(hold.TryTake("chat-b", T0.AddSeconds(6), B));
+        Assert.Equal("chat-b", hold.Holder);
+    }
+
+    [Fact]
+    public void A_running_operation_is_never_broken_even_when_its_chat_is_gone()
+    {
+        var hold = Hold();
+        Assert.True(hold.TryPin("chat-a", T0, A));
+        _gone.Add(A);
+        Assert.False(hold.TryTake("chat-b", T0.AddMinutes(10), B));
+        hold.Unpin(T0.AddMinutes(10));
+        Assert.True(hold.TryTake("chat-b", T0.AddMinutes(10), B));
+    }
+
+    [Fact]
+    public void A_chat_reopened_in_a_new_process_keeps_its_hold()
+    {
+        // The same chat after a restart (D-61): its old process is gone, the new one is there.
+        var hold = Hold();
+        hold.TryTake("chat-a", T0, A);
+        var again = new ChatProcess(300, 3);
+        hold.TryTake("chat-a", T0.AddSeconds(10), again);
+        _gone.Add(A);
+        Assert.False(hold.TryTake("chat-b", T0.AddSeconds(11), B));
+        _gone.Add(again);
+        Assert.True(hold.TryTake("chat-b", T0.AddSeconds(12), B));
+    }
+
+    [Fact]
+    public void A_process_that_cannot_be_looked_at_is_never_taken_as_gone()
+    {
+        var hold = Hold();
+        _hidden.Add(A);
+        hold.TryTake("chat-a", T0, A);
+        Assert.False(hold.TryTake("chat-b", T0.AddMinutes(2.9), B));
+        Assert.True(hold.TryTake("chat-b", T0.AddMinutes(3), B));
+    }
+
+    [Fact]
+    public void One_request_from_a_process_not_named_leaves_it_to_the_three_minutes()
+    {
+        var hold = Hold();
+        hold.TryTake("chat-a", T0, A);
+        hold.TryTake("chat-a", T0.AddSeconds(1));
+        _gone.Add(A);
+        Assert.False(hold.TryTake("chat-b", T0.AddMinutes(1), B));
+        Assert.True(hold.TryTake("chat-b", T0.AddMinutes(3.1), B));
+    }
+
+    [Fact]
+    public void A_job_still_running_over_COM_is_not_quiet()
+    {
+        // A plot or a long AutoLISP says nothing to the plug-in between its begin and its end.
+        var hold = Hold();
+        hold.TryTake("chat-a", T0, A);
+        hold.JobBegan("chat-a", "j1", T0);
+        Assert.False(hold.TryTake("chat-b", T0.AddMinutes(8), B));
+        Assert.True(hold.Look("chat-b", T0.AddMinutes(8)).Working);
+        hold.JobEnded("chat-a", "j1", T0.AddMinutes(9));
+        Assert.False(hold.TryTake("chat-b", T0.AddMinutes(11), B));
+        Assert.True(hold.TryTake("chat-b", T0.AddMinutes(12), B));
+    }
+
+    [Fact]
+    public void A_job_whose_end_never_came_does_not_hold_for_good()
+    {
+        var hold = Hold();
+        hold.TryTake("chat-a", T0, A);
+        hold.JobBegan("chat-a", "j1", T0);
+        Assert.False(hold.TryTake("chat-b", T0.AddMinutes(19), B));
+        Assert.True(hold.TryTake("chat-b", T0.AddMinutes(20), B));
+    }
+
+    [Fact]
+    public void A_job_of_a_chat_that_cannot_be_looked_at_counts_as_quiet_after_three_minutes_as_before()
+    {
+        var hold = Hold();
+        hold.TryTake("chat-a", T0);
+        hold.JobBegan("chat-a", "j1", T0);
+        Assert.True(hold.TryTake("chat-b", T0.AddMinutes(3.1), B));
+    }
+
+    [Fact]
+    public void The_modellers_Free_works_under_a_job_over_COM_as_before()
+    {
+        var hold = Hold();
+        hold.TryTake("chat-a", T0, A);
+        hold.JobBegan("chat-a", "j1", T0);
+        Assert.Equal(HoldFree.Freed, hold.Free());
+        Assert.True(hold.TryTake("chat-b", T0.AddSeconds(1), B));
+    }
+
+    [Fact]
+    public void A_chat_releases_only_its_own_hold()
+    {
+        var hold = Hold();
+        hold.TryTake("chat-a", T0, A);
+        Assert.False(hold.Release("chat-b"));
+        Assert.Equal("chat-a", hold.Holder);
+        Assert.True(hold.Release("chat-a"));
+        Assert.Null(hold.Holder);
+        Assert.False(hold.Release("chat-a"));
+    }
+
+    [Fact]
+    public void A_chat_does_not_release_its_hold_under_its_own_work()
+    {
+        var hold = Hold();
+        hold.TryPin("chat-a", T0, A);
+        Assert.False(hold.Release("chat-a"));
+        hold.Unpin(T0);
+        hold.JobBegan("chat-a", "j1", T0);
+        Assert.False(hold.Release("chat-a", T0));
+        hold.JobEnded("chat-a", "j1", T0);
+        Assert.True(hold.Release("chat-a", T0));
+    }
+}
+
+/// <summary>The protocol with the chats' processes faked: release, ping and jobs that lost their end (D-165).</summary>
+public class LostChatTests
+{
+    private const string Token = "tok";
+    private static readonly ChatProcess A = new(100, 1);
+    private static readonly ChatProcess B = new(200, 2);
+    private readonly HashSet<ChatProcess> _gone = new();
+    private readonly FakeHost _host = new();
+    private string? _command;
+    private DateTime _now = new(2026, 12, 26, 9, 0, 0, DateTimeKind.Utc);
+    private readonly BridgeProtocol _protocol;
+
+    public LostChatTests() =>
+        _protocol = new BridgeProtocol(_host, () => new HeronConfig { WriteEnabled = true }, Token, new HeronHold(p => _gone.Contains(p)), () => _now)
+        {
+            CurrentCommand = () => _command,
+        };
+
+    private JsonElement Send(object request, ChatProcess? from) =>
+        JsonDocument.Parse(_protocol.Handle(JsonSerializer.Serialize(request), from)).RootElement;
+
+    private JsonElement Begin(string conversation, string job, ChatProcess? from) => Send(new
+    {
+        op = "begin", token = Token, conversation, job, tool = "autocad_draw_line", risk = "change", summary = "Draw Line", drawing = "a.dwg",
+    }, from);
+
+    private JsonElement End(string conversation, string job, ChatProcess? from) =>
+        Send(new { op = "end", token = Token, conversation, job, ok = true, outcome = "done", summary = "Draw Line", ms = 5 }, from);
+
+    private JsonElement Release(string conversation, ChatProcess? from) => Send(new { op = "release", token = Token, conversation }, from);
+
+    private string Hold(string conversation) =>
+        Send(new { op = "ping", token = Token, conversation }, null).GetProperty("hold").GetProperty("state").GetString()!;
+
+    [Fact]
+    public void Ping_says_who_has_this_AutoCAD_without_naming_the_other_chat()
+    {
+        Assert.Equal("free", Hold("chat-a"));
+        Begin("chat-a", "j1", A);
+        Assert.Equal("yours", Hold("chat-a"));
+        Assert.Equal("other", Hold("chat-b"));
+        var ping = _protocol.Handle(JsonSerializer.Serialize(new { op = "ping", token = Token, conversation = "chat-b" }));
+        Assert.DoesNotContain("chat-a", ping);
+        Assert.True(JsonDocument.Parse(ping).RootElement.GetProperty("hold").GetProperty("working").GetBoolean());
+    }
+
+    [Fact]
+    public void Release_says_whether_it_let_go_and_never_touches_another_chats_hold()
+    {
+        Begin("chat-a", "j1", A);
+        Assert.False(Release("chat-a", A).GetProperty("released").GetBoolean()); // its own job is still running
+        End("chat-a", "j1", A);
+        var others = Release("chat-b", B);
+        Assert.False(others.GetProperty("released").GetBoolean());
+        Assert.Equal("other", others.GetProperty("hold").GetProperty("state").GetString());
+        Assert.Equal("yours", Hold("chat-a"));
+        Assert.True(Release("chat-a", A).GetProperty("released").GetBoolean());
+        Assert.True(Begin("chat-b", "j2", B).GetProperty("ok").GetBoolean());
+    }
+
+    [Fact]
+    public void The_refusal_while_a_job_runs_does_not_promise_three_minutes()
+    {
+        Begin("chat-a", "j1", A);
+        _now = _now.AddMinutes(5);
+        var words = Begin("chat-b", "j2", B).GetProperty("message").GetString()!;
+        Assert.StartsWith(Texts.InUseStart, words);
+        Assert.Contains("running right now", words);
+        Assert.DoesNotContain("quiet minutes", words);
+        Assert.Contains("Free this AutoCAD", words);
+        Assert.EndsWith(Texts.NothingSent, words);
+    }
+
+    [Fact]
+    public void The_job_of_a_killed_chat_is_ended_so_the_modellers_own_save_works_again()
+    {
+        // The add-in's save guard, as AcadJobHost drives it: with Publish off it stops QSAVE during a job.
+        var guard = new PublishGuard(() => _now);
+        _host.OnEnd = end => guard.End(end.Job);
+        Begin("chat-a", "j1", A);
+        guard.Begin("j1", Risk.Change);
+        _gone.Add(A);
+        _now = _now.AddMinutes(30);
+        Assert.True(guard.InJob); // what the modeller met: Ctrl+S refused for good
+
+        Assert.Equal(1, _protocol.EndLostJobs());
+        _now = _now.AddSeconds(4);
+        Assert.False(guard.InJob);
+        var end = Assert.Single(_host.Ended);
+        Assert.Equal("j1", end.Job);
+        Assert.False(end.Ok);
+        Assert.False(end.Marked);
+        Assert.Equal("Draw Line", end.Summary);
+        Assert.Equal(0, _protocol.EndLostJobs()); // once
+    }
+
+    [Fact]
+    public void What_a_killed_chat_typed_is_watched_until_AutoCAD_is_done_with_it()
+    {
+        // Its AutoLISP runs on without it: ended now, a QSAVE inside would get through with Publish off.
+        Begin("chat-a", "j1", A);
+        _gone.Add(A);
+        _command = "AutoLISP";
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _command = null;
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void A_job_of_a_chat_that_is_there_is_never_ended_for_it()
+    {
+        Begin("chat-a", "j1", A);
+        Assert.Equal(0, _protocol.EndLostJobs());
+        Begin("chat-c", "j3", null);
+        Assert.Empty(_host.Ended);
+    }
+
+    [Fact]
+    public void The_next_begin_ends_what_the_killed_chat_left_before_it_starts()
+    {
+        Begin("chat-a", "j1", A);
+        _gone.Add(A);
+        Assert.True(Begin("chat-b", "j2", B).GetProperty("ok").GetBoolean());
+        Assert.Equal("j1", Assert.Single(_host.Ended).Job);
+        Assert.Equal(new[] { "j1", "j2" }, _host.Begun.Select(job => job.Job));
+    }
+
+    [Fact]
+    public void A_server_that_begins_again_lost_the_end_of_its_job_before()
+    {
+        Begin("chat-a", "j1", A);
+        Begin("chat-a", "j2", A);
+        Assert.Equal("j1", Assert.Single(_host.Ended).Job);
+    }
+}

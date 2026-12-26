@@ -42,11 +42,10 @@ namespace Heron.AutoCAD.Addin
             var sheets = PublishPlan.Choose(Layouts(doc.Database), args.Texts("layouts"), args.Flag("include_model", false), out var refusal);
             if (refusal != null) throw new RunRefusal(refusal);
 
-            Publish(sheets.Select(sheet => new PublishPlan.Entry(source, sheet)).ToList(), target);
+            var written = Publish(sheets.Select(sheet => new PublishPlan.Entry(source, sheet)).ToList(), target);
             return RunResult.Done(w =>
             {
-                w.WriteBoolean("published", true);
-                w.WriteString("path", target);
+                Say(w, target, written);
                 w.WriteNumber("count", sheets.Count);
                 w.WriteStartArray("sheets");
                 foreach (var sheet in sheets) w.WriteStringValue(sheet);
@@ -68,11 +67,10 @@ namespace Heron.AutoCAD.Addin
             var entries = PublishPlan.ChooseAcross(drawings, args.Texts("layouts"), args.Flag("include_model", false), out var refusal);
             if (refusal != null) throw new RunRefusal(refusal);
 
-            Publish(entries, target);
+            var written = Publish(entries, target);
             return RunResult.Done(w =>
             {
-                w.WriteBoolean("published", true);
-                w.WriteString("path", target);
+                Say(w, target, written);
                 w.WriteNumber("count", entries.Count);
                 w.WriteStartArray("sheets");
                 foreach (var entry in entries) w.WriteStringValue(entry.Layout);
@@ -203,8 +201,42 @@ namespace Heron.AutoCAD.Addin
             }
         }
 
-        /// <summary>The PDF itself: a DSD list and AutoCAD's publisher, in the foreground.</summary>
-        private static void Publish(List<PublishPlan.Entry> entries, string target)
+        private static void Say(Utf8JsonWriter w, string target, PdfSwap.Written written)
+        {
+            w.WriteBoolean("published", true);
+            w.WriteString("path", target);
+            w.WriteBoolean("replaced", written.Replaced);
+            w.WriteNumber("size_bytes", written.Bytes);
+            if (written.Leftover != null) w.WriteString("leftover", written.Leftover);
+        }
+
+        /// <summary>
+        /// The PDF at the target, or a refusal: one already there is replaced only by a new
+        /// one that is made and checked, never by AutoCAD over it (#334, <see cref="PdfSwap"/>).
+        /// </summary>
+        private static PdfSwap.Written Publish(List<PublishPlan.Entry> entries, string target)
+        {
+            return PdfSwap.Make(target, path =>
+            {
+                try
+                {
+                    Plot(entries, path);
+                }
+                catch (System.Exception ex)
+                {
+                    HeronLog.Error("Publish to " + path, ex);
+                    throw;
+                }
+            }, () =>
+            {
+                var boxes = DialogGuard.Watch.Refused();
+                return boxes.Count == 0 ? null
+                    : "NOT replaced: AutoCAD opened " + string.Join(", ", boxes.Select(b => "'" + b + "'")) + " while it published, and Heron closed it without a yes.";
+            });
+        }
+
+        /// <summary>AutoCAD's publisher over a DSD list, in the foreground.</summary>
+        private static void Plot(List<PublishPlan.Entry> entries, string target)
         {
             var background = AcApp.GetSystemVariable("BACKGROUNDPLOT");
             var dsdFile = Path.Combine(Path.GetTempPath(), "heron-publish-" + Guid.NewGuid().ToString("N") + ".dsd");
@@ -261,9 +293,6 @@ namespace Heron.AutoCAD.Addin
                     HeronLog.Error("Remove the publish list", ex);
                 }
             }
-
-            if (!File.Exists(target))
-                throw new RunRefusal("AutoCAD's publisher finished but wrote no PDF at '" + target + "'. Its log (PUBLISH's details) says why.");
         }
 
         /// <summary>The drawing's layouts in tab order, Model first.</summary>

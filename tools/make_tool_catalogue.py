@@ -72,7 +72,7 @@ _G = {
         clip_reference import_from_drawing copy_from_drawing break_at_blocks""",
     "layers": """create_layer delete_layer list_layers set_current_layer set_layer_state layer_states
         isolate_layers merge_layers remap_layers layer_standard create_linetype""",
-    "sheets": """create_layout add_viewport manage_layouts list_layouts page_setup place_title_block sheet_set
+    "sheets": """create_layout add_viewport change_viewport manage_layouts list_layouts page_setup place_title_block sheet_set
         publish_pdf save_view list_views""",
     "solids": """add_solid add_pyramid add_polysolid add_surface add_mesh extrude_profile loft solid_boolean
         shell_solid slice_solid section_plane fillet_solid_edges chamfer_solid_edges edit_solid_faces
@@ -100,7 +100,7 @@ HERON_TAB: dict[str, str] = {
     "autocad_undo_last": "**Heron tab > Heron > Heron palette > Activity**, the Undo button beside a change, does the same for that change.",
     "autocad_saved_command": "**Heron tab > Heron > Heron palette > Saved commands** lists the commands saved with this tool.",
     "autocad_show": "**Heron tab > Heron > Heron palette > Activity**: Select and Zoom beside a change do the same for that change.",
-    "autocad_use_autocad": "**Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once.",
+    "autocad_use_autocad": "**Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once, whichever chat holds it. **Bridge Status** there shows this AutoCAD's process number.",
 }
 
 # Why a padlock is named the way it is, for the "Where to find it" line.

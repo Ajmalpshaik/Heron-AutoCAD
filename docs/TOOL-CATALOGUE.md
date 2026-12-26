@@ -2,9 +2,9 @@
 
 <!-- Made by tools/make_tool_catalogue.py from the live tool list. Do not edit by hand: run `python tools/make_tool_catalogue.py` instead. tests/test_tool_catalogue.py fails when this file is stale. -->
 
-Every one of Heron's **200** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
+Every one of Heron's **201** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **156** NOT RUN, **0** FAIL, **21** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **157** NOT RUN, **0** FAIL, **21** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -16,7 +16,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 |---|---|---|
 | Read (44 tools) | none: reads the drawing | looking, listing, measuring, checking |
 | View (9 tools) | none: changes only the screen | zoom, switch or open a drawing, 3D view direction |
-| Change (133 tools) | Changes | drawing, editing, text, blocks, layers, sheets, 3D |
+| Change (134 tools) | Changes | drawing, editing, text, blocks, layers, sheets, 3D |
 | Publish (9 tools) | Changes + Publish | saving, exporting, plotting, reports written to files |
 | Admin (5 tools) | Changes + Admin | commands, AutoLISP, system variables, purge, audit |
 
@@ -35,7 +35,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [Dimensions](#dimensions) | 5 | Dimensions, dimension runs, centre marks. |
 | [Blocks, attributes and references](#blocks-attributes-and-references) | 21 | Blocks and their attributes, dynamic blocks, xrefs, underlays, taking objects from another drawing. |
 | [Layers and linetypes](#layers-and-linetypes) | 11 | Layers, layer states, the office layer standard, linetypes. |
-| [Sheets and printing](#sheets-and-printing) | 10 | Layouts, viewports, title blocks, drawing lists, page set-up, PDF. |
+| [Sheets and printing](#sheets-and-printing) | 11 | Layouts, viewports, title blocks, drawing lists, page set-up, PDF. |
 | [3D, lights and rendering set-up](#3d-lights-and-rendering-set-up) | 36 | Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, cameras. Never the render itself. |
 | [Checks and reports](#checks-and-reports) | 8 | Check lists, standards checks, drawing reports, audit and purge. |
 | [Files and drawings](#files-and-drawings) | 8 | Open, create, save, export, switch drawing, read a file without AutoCAD. |
@@ -83,6 +83,7 @@ Every one of Heron's **200** tools, in plain words, grouped by the job it does. 
 | [`autocad_break_curve`](#autocad_break_curve) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_break_dimensions`](#autocad_break_dimensions) | Dimensions | Changes | NOT RUN |
 | [`autocad_chamfer_solid_edges`](#autocad_chamfer_solid_edges) | 3D, lights and rendering set-up | Changes | NOT RUN |
+| [`autocad_change_viewport`](#autocad_change_viewport) | Sheets and printing | Changes | NOT RUN |
 | [`autocad_check_folder`](#autocad_check_folder) | Checks and reports | none: changes only what is on screen | NOT RUN |
 | [`autocad_check_interference`](#autocad_check_interference) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_check_standards`](#autocad_check_standards) | Checks and reports | none: reads the drawing | NOT RUN |
@@ -710,7 +711,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6).
 
 ### `autocad_draw_multiline`
 
@@ -1272,24 +1273,26 @@ A closed polyline broken at one point opens there; a circle needs two points and
 
 ### `autocad_delete_entities`
 
-**What it does.** Delete entities from the drawing.
+**What it does.** Delete entities from the drawing, by handle or by a rule.
 This removes geometry. The whole call lands as one undo step, so the user can restore it with a single Ctrl+Z in AutoCAD — but nothing else brings it back once the drawing is saved and closed. Confirm what will be deleted with the user before setting confirm=true. If you are unsure which entities the handles refer to, inspect them first with autocad_get_entity.
 
 **The problem it solves.**
 - The user has explicitly asked to delete specific objects.
+- "delete all the pipe size texts" -> text='DN*', then the same with confirm=true and expected_count.
+- "remove every copy of this arrow block" -> block_name='ARROW'; "erase the leaders on that layer" -> entity_type='leader', layer='M-TEXT'.
 - *Not for:* you only want to hide things — freeze the layer with autocad_set_layer_state instead.
+- *Not for:* the layer itself should go too - autocad_delete_layer.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
 1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
-3. Ask Claude, for example: *"Delete entities from the drawing."*
+3. Ask Claude, for example: *"delete all the pipe size texts"*
 4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
-- Optional: `confirm`.
+- Optional: `handles`, `confirm`, `layer`, `entity_type`, `text`, `block_name`, `space`, `expected_count`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -1299,7 +1302,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7).
 
 ### `autocad_draw_order`
 
@@ -1697,7 +1700,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BV1, BV2, BV5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5).
 
 ### `autocad_list_groups`
 
@@ -1820,7 +1823,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5).
 
 ### `autocad_mirror_entities`
 
@@ -1916,7 +1919,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI2, BQ5).
 
 ### `autocad_offset_entities`
 
@@ -2053,7 +2056,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 
 **The problem it solves.**
 - "this detail came in at 1:10, make it full size" -> scale_factor=10 about a base point you can check afterwards.
-- *Not for:* you only want the plot bigger - that is the viewport scale, autocad_add_viewport.
+- *Not for:* you only want the plot bigger - that is the viewport scale, autocad_change_viewport.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -2613,11 +2616,12 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 ### `autocad_find_replace_text`
 
 **What it does.** Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables.
-Use for revisions: a renamed room, a changed size, a new project name. Try dry_run first on a large drawing. One undo step.
+Use for revisions: a renamed room, a changed size, a new project name. Try dry_run first on a large drawing. One undo step. Plain text drawn inside a block belongs to the block, not to the drawing: it is searched only with in_blocks=true, and the answer always says whether it was. Never searched there: xrefs, attribute definitions, attributes of a block nested in a block, and arrays.
 
 **The problem it solves.**
 - "change every REV A to REV B across the whole sheet set", including attributes and dimension overrides.
 - A client renames a room or a system and it appears in thirty places.
+- "change this wording everywhere, in the blocks too" (a bill of material or a legend made as a block) -> in_blocks=true.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -2630,17 +2634,17 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **What it needs from you.**
 - Needs `find`: Text (or regular expression) to find.
 - Needs `replace`: Replacement. With regex, \1 refers to a group.
-- Optional: `regex`, `case_sensitive`, `kinds`, `layer`.
+- Optional: `regex`, `case_sensitive`, `kinds`, `layer`, `in_blocks`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"replaced": n, "hits": [{handle, kind, where, before, after}], "before_after": the first 50 as {handle, property, from, to}}`
+- Technical shape of the answer: `JSON: {"replaced": n, "hits": [{handle, kind, where, before, after}], "hit_count", "truncated", "failed": [{handle, kind, reason}], "in_blocks": {"searched": false, "blocks_with_match": n | null, "names", "note"} or {"searched": true ...`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7, CA5).
 
 ### `autocad_find_text`
 
@@ -3505,6 +3509,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **The problem it solves.**
 - "what blocks can I insert?"
 - "how many door blocks are in this drawing?"
+- "what is this block made of?" or "will a layer colour or material reach the parts inside?" -> contents='PUMP'.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -3514,7 +3519,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `include_counts`, `include_unused`.
+- Optional: `include_counts`, `include_unused`, `contents`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
@@ -3523,7 +3528,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10).
+**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
 
 ### `autocad_make_block`
 
@@ -3802,6 +3807,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 
 **The problem it solves.**
 - "make a layer M-HVAC-DUCT, cyan, dashed".
+- "give everything on this layer the painted metal material, the equipment blocks too" -> name=<the layer>, material=<its name>. Parts with a material of their own keep it (autocad_list_blocks contents=<block> shows which); autocad_apply_material sets objects.
 - *Not for:* you are sorting out a whole import - the layers come out of autocad_remap_layers already.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -3814,17 +3820,17 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 
 **What it needs from you.**
 - Needs `name`: Layer name, e.g. 'A-WALL' or 'M-DUCT-SUPPLY'. Cannot contain < > / \ " : ; ? * | , = `
-- Optional: `color`, `linetype`, `lineweight`, `make_current`.
+- Optional: `color`, `linetype`, `lineweight`, `make_current`, `material`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"name": str, "created": bool, "current": bool, "color": int, "linetype": str, "lineweight": int, ..., "before_after": [{layer, property, from, to}]} "created" is false when the layer already existed and was updated.`
+- Technical shape of the answer: `JSON: {"name": str, "created": bool, "current": bool, "color": int, "linetype": str, "lineweight": int, ..., "material": str, # only when a material was asked for "before_after": [{layer, property, from, to}]} "created" is false when the ...`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1).
 
 ### `autocad_create_linetype`
 
@@ -3996,13 +4002,14 @@ A layer state remembers which layers are on, frozen and locked (and, unless you 
 
 ### `autocad_list_layers`
 
-**What it does.** List every layer with its colour, linetype and visibility state.
+**What it does.** List every layer with its colour, linetype, material and visibility state.
 Reading the layer list first is the reliable way to use the drawing's own naming convention instead of inventing new layers alongside it.
 
 **The problem it solves.**
 - "what layers does this drawing use?"
 - Before drawing, to match the existing naming convention.
 - "which layer states are saved in this drawing?" — they come back in "layer_states"; autocad_layer_states saves and restores them.
+- "show me only the electrical layers" -> name="E-*".
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -4012,16 +4019,16 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `include_entity_counts`.
+- Optional: `include_entity_counts`, `name`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"count": int, "current_layer": str, "layers": [ {"name": str, "color": int, "linetype": str, "lineweight": int, "on": bool, "frozen": bool, "locked": bool, "plottable": bool, "entity_count": int}], "layer_states": [{"name": str ...`
+- Technical shape of the answer: `JSON: {"count": int, "total_layers": int, "current_layer": str, "layers": [ {"name": str, "color": int, "linetype": str, "lineweight": int, "on": bool, "frozen": bool, "locked": bool, "plottable": bool, "material": str | null ...`
 
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2).
 
 ### `autocad_merge_layers`
 
@@ -4195,6 +4202,42 @@ Say where to look — a point, a window, a saved view, or a set of objects — a
 
 **Live proof.** **PARTLY**: rows D16 passed in AutoCAD 2027; the rest are NOT RUN (rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AF11, AF19, AQ7, AL7, S9).
 
+### `autocad_change_viewport`
+
+**What it does.** Resize, move, rescale, re-aim, turn or lock a viewport that is already on a sheet.
+Only what you pass changes. A new size or place keeps the scale and what the viewport looks at; a new centre keeps the scale. A locked viewport is unlocked for the change and locked again. The answer is read back from the drawing afterwards. Its sheet is put on screen. One undo step.
+
+**The problem it solves.**
+- "the detail grew: make its viewport taller and centre it on the detail again, still at 1:20" — paper_height and handles.
+- "change this viewport to 1:50" or "unlock that viewport".
+- *Not for:* the sheet has no such viewport yet — autocad_add_viewport.
+- *Not for:* the shape of a clipped viewport is wrong — change its clip outline with the ordinary edit tools.
+
+**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+
+**How to use it.**
+1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+3. Ask Claude, for example: *"the detail grew: make its viewport taller and centre it on the detail again, still at 1:20"*
+4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+
+**What it needs from you.**
+- Needs `handle`: The viewport's handle, as autocad_add_viewport or autocad_list_entities gives it.
+- Optional: `paper_centre`, `paper_width`, `paper_height`, `scale`, `centre`, `corner1`, `corner2`, `view_name`, `handles`, `twist`, and 3 more.
+
+**The result to expect.**
+- One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
+- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
+- Technical shape of the answer: `JSON: { "changed": true, "handle": str, "layout": str, "layer": str, "scale": "1:20", "scale_ratio": float, "paper_rect": [x1, y1, x2, y2], "model_window": [x1, y1, x2, y2], "looking_at": [x, y], "twist_degrees": float, "locked": bool ...`
+
+**Limits and versions.**
+- The sheet's own main viewport, and a handle that is not a viewport, are refused, and so are a new size or place for a clipped viewport and a new centre or twist for one that shows a 3D view.
+- If the view reads back different from what was asked, the answer is "Outcome unknown" and says both.
+- Done by Heron's plug-in in AutoCAD; an older one is told to update.
+- The plug-in does part of the work (`change_viewport`, `read_viewport`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BT5, BT9).
+
 ### `autocad_create_layout`
 
 **What it does.** Make a new sheet: the layout, its paper and plotter, and the space left to draw in.
@@ -4203,6 +4246,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 **The problem it solves.**
 - "add sheet E-102, A1 landscape, mono".
 - "copy sheet E-101 for the next level" — copy_from='E-101'.
+- "put the copy straight after E-101" — after='E-101'.
 - *Not for:* renaming or reordering existing sheets (autocad_manage_layouts).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -4215,7 +4259,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 
 **What it needs from you.**
 - Needs `name`: The new sheet's name, e.g. 'E-101'.
-- Optional: `paper_size`, `orientation`, `plotter`, `plot_style_table`, `copy_from`, `margins`, `title_block_width`, `activate`.
+- Optional: `paper_size`, `orientation`, `plotter`, `plot_style_table`, `copy_from`, `margins`, `title_block_width`, `activate`, `after`, `position`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -4227,7 +4271,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - copy_from naming a layout that is not there lists the ones that are.
 - The plug-in does part of the work (`create_layout`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4, BT3, BT4).
 
 ### `autocad_list_layouts`
 
@@ -4343,9 +4387,10 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 **Limits and versions.**
 - A plotter or sheet size AutoCAD does not have is named in the error, with the sizes that plotter does offer.
 - The plotter is set before the sheet size, because a device only offers its own sizes.
+- If AutoCAD refuses a step part-way, every sheet gets its page setup back; a sheet that could not be put back is named.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D10, D11, AF20, AF21, BL4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D10, D11, AF20, AF21, BL4, BT1).
 
 ### `autocad_place_title_block`
 
@@ -4385,7 +4430,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 ### `autocad_publish_pdf`
 
 **What it does.** Publish sheets to ONE multi-page PDF, in tab order (AutoCAD's PUBLISH): of the open drawing, or of a folder or a list of drawings.
-Each layout is plotted with its own page setup - paper, scale, plot style - as PUBLISH does, and sheets never opened are set up first so they do not come out blank. The PDF is made from the drawings as last saved, so save first: a drawing with unsaved changes is refused rather than published out of date. With folder or drawings, every drawing's sheets go in, drawing by drawing (layouts then picks the same-named sheets from each).
+Each layout is plotted with its own page setup - paper, scale, plot style - as PUBLISH does, and sheets never opened are set up first so they do not come out blank. The PDF is made from the drawings as last saved, so save first: a drawing with unsaved changes is refused rather than published out of date. With overwrite=true the new PDF is made beside the old one first and takes its place only when it is there and is a PDF; if anything fails, the old PDF stays as it was and the answer is an error, never published.
 
 **The problem it solves.**
 - "publish all the sheets to one PDF for issue".
@@ -4410,7 +4455,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.
-- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings`
+- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings A plug-in built from D-167 adds "replaced" (an earlier PDF was ...`
 
 **Limits and versions.**
 - A drawing never saved, or with unsaved changes, is refused: save it with autocad_save_drawing first.
@@ -4418,7 +4463,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - A layout name that is not in the drawing(s) is named.
 - The plug-in does part of the work (`active_sheet`, `publish_pdf`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12, BQ4, BU1).
 
 ### `autocad_save_view`
 
@@ -4769,6 +4814,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 - "make those beams look like steel" — material='Steel', layer_filter='S-BEAM'.
 - "put the concrete material on the slab" before a render or a shaded view.
 - *Not for:* the material is not in the drawing yet — make it with autocad_create_material first; autocad_list_materials shows what is available.
+- *Not for:* the parts inside blocks should follow their layer - give the layer the material with autocad_create_layer(material=...).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -4785,12 +4831,12 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"material", "applied": int, "skipped": int, "handles": [str], "failed": [{"handle", "reason"}]}`
+- Technical shape of the answer: `JSON: {"material", "applied": int, "skipped": int, "skipped_types": {type: int}, # what was left out, by type "handles": [str], "failed": [{"handle", "reason"}]}`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F19, F20, F21, K8).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F19, F20, F21, K8, CA3).
 
 ### `autocad_chamfer_solid_edges`
 
@@ -5244,7 +5290,7 @@ Worth running before you try to apply one: only a material already in the drawin
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F18).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F18, CA1).
 
 ### `autocad_list_solid_faces_and_edges`
 
@@ -6257,7 +6303,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - A never-saved drawing with no path given returns an error asking for one, rather than triggering AutoCAD's blocking Save As dialog.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D30, T5, X26).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D30, T5, X26, BQ4).
 
 ### `autocad_switch_drawing`
 
@@ -6295,7 +6341,7 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 ### `autocad_activity`
 
 **What it does.** List what Heron did in this chat, newest first: each change, its drawing and what it made.
-Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last.
+Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last, and if not, why.
 
 **The problem it solves.**
 - "what have you done so far?" or "what did that last step make?"
@@ -6315,12 +6361,12 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity** lists the sam
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"jobs": [...], "undo_last": {"possible": bool, "what": str}}`
+- Technical shape of the answer: `JSON: {"jobs": [...], "undo_last": {"possible": bool, "what": str, "why": str (only when it is not possible)}}`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4, BO13).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4, BO13, BQ6).
 
 ### `autocad_companion`
 
@@ -6354,7 +6400,7 @@ The page is one HTML file on this PC (one per chat). This call reads the drawing
 ### `autocad_gaps`
 
 **What it does.** Sum up Heron's own log of recent days: what ran, what failed and why, what was slow.
-Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call, every chat): calls per tool, how many failed or were refused, the failures grouped by their plain reason with what to do (a padlock off, Heron not pressed, AutoCAD busy, an old plug-in), and the slowest jobs. Drawings appear by file name only; the log holds no drawing contents, so neither does this.
+Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call, every chat): calls per tool, how many failed or were refused, the failures grouped by their plain reason with what to do (a padlock off, Heron not pressed, AutoCAD busy, an old plug-in, something not found, broken AutoLISP, a wrong value, no ODA File Converter), and the slowest jobs. Drawings appear by file name only; the log holds no drawing contents, so neither does this.
 
 **The problem it solves.**
 - "what went wrong this week?" / "what keeps failing?" / "which jobs were slow?"
@@ -6565,7 +6611,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10).
 
 ### `autocad_saved_command`
 
@@ -6836,24 +6882,25 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Technical shape of the answer: `JSON: {"undone": str, "drawing": str, "removed": [handles]}`
 
 **Limits and versions.**
-- Refused when Heron made no change in this chat, when the drawing is another one, when anything changed since, when Heron zoomed or ran a command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
+- Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing or the AutoCAD is another one, when anything changed since ...
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BR6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).
 
 ### `autocad_use_autocad`
 
-**What it does.** List the AutoCADs connected to Heron, or pick the one to work in.
-With one AutoCAD connected, Heron works in it and this is not needed. With two or more, nothing is sent until one is picked here: Heron never guesses, because a change in the wrong AutoCAD is the worst mistake it can make. If the picked one closes, Heron stops and asks again; it never moves on to another by itself. After picking, call autocad_status before drawing: the other AutoCAD's drawing may be in other units.
+**What it does.** List the AutoCADs connected to Heron, pick the one to work in, or let go of one.
+With one AutoCAD connected, Heron works in it and this is not needed. With two or more, nothing is sent until one is picked here: Heron never guesses, because a change in the wrong AutoCAD is the worst mistake it can make. If the picked one closes, Heron stops and asks again; it never moves on to another by itself. After picking, call autocad_status before drawing: the other AutoCAD's drawing may be in other units. One chat works in an AutoCAD at a time.
 
 **The problem it solves.**
-- A tool says "2 AutoCADs are connected to Heron" - list them, ask the modeller which (by version), then pick it.
+- A tool says "2 AutoCADs are connected to Heron" - list them, ask the modeller which (by version and drawing), then pick it.
 - "work in the AutoCAD 2025 one" or "use the other AutoCAD".
+- "you are finished, let my other chat use this AutoCAD" -> release=True.
 - *Not for:* only one AutoCAD is connected - Heron already works in it.
 - *Not for:* switching drawings inside one AutoCAD - autocad_switch_drawing.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
-On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once.
+On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once, whichever chat holds it. **Bridge Status** there shows this AutoCAD's process number.
 
 **How to use it.**
 1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
@@ -6861,11 +6908,11 @@ On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat us
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `pid`.
+- Optional: `pid`, `release`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"connected": [{"pid", "acad_version", "plugin_version", "connected_since", "in_use"}], "in_use": int | null, "note": str}`
+- Technical shape of the answer: `JSON: {"connected": [{"pid", "acad_version", "plugin_version", "connected_since", "drawing", "in_use"}], "in_use": int | null, "released": [pid] (with release), "note": str}.`
 
 **Limits and versions.**
 - A process that is not an AutoCAD connected to Heron is refused, with the list of those that are.

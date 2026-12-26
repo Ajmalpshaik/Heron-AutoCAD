@@ -11,6 +11,11 @@ namespace Heron.AutoCAD.Addin
     /// (JobChanges, D-50): what was really appended, modified and erased,
     /// whoever did it inside the job. Hooked once per drawing on the main
     /// thread; each handler returns at once when no job is counted.
+    ///
+    /// The changed and erased ones are named too (D-162): their type, and the
+    /// command AutoCAD was in. AutoCAD does not say who asked for a change, and an
+    /// ERASE a job sent looks like one the modeller typed, so the name is only
+    /// ever words in the answer. It never leaves an object out of the count.
     /// </summary>
     internal static class ChangeWatch
     {
@@ -102,6 +107,30 @@ namespace Heron.AutoCAD.Addin
 
         private static bool CountsErased(DBObject obj) => obj is Entity || obj is SymbolTableRecord;
 
+        /// <summary>
+        /// Which open drawing the object is in. Two drawings use the same handles, and
+        /// without this an object made in one hid the erase of its namesake in another.
+        /// </summary>
+        private static string DrawingOf(object? sender, DBObject obj)
+        {
+            try
+            {
+                var db = sender as Database ?? obj.Database;
+                return db == null ? "" : db.UnmanagedObject.ToInt64().ToString("X");
+            }
+            catch (System.Exception)
+            {
+                return ""; // counted all the same
+            }
+        }
+
+        /// <summary>What it is, in a modeller's words, and the command AutoCAD is in now.</summary>
+        private static CountedNote NoteOf(DBObject obj)
+        {
+            var kind = obj.GetRXClass();
+            return new CountedNote(ObjectKinds.Word(kind.DxfName, kind.Name), CommandWatch.Path);
+        }
+
         /// <summary>An entity changed with no Heron change job running: the modeller's own work.</summary>
         private static void Outside(DBObject obj)
         {
@@ -124,10 +153,10 @@ namespace Heron.AutoCAD.Addin
             }
             try
             {
-                if (Counts(e.DBObject)) AcadJobHost.Counter.Appended(e.DBObject.Handle.ToString());
+                if (Counts(e.DBObject)) AcadJobHost.Counter.Appended(e.DBObject.Handle.ToString(), DrawingOf(sender, e.DBObject));
                 // A table record made in the job (an xref attached, its layers) is not
                 // "added", but its erase in the same job must not be an erase either (#218).
-                else if (e.DBObject is SymbolTableRecord) AcadJobHost.Counter.RecordMade(e.DBObject.Handle.ToString());
+                else if (e.DBObject is SymbolTableRecord) AcadJobHost.Counter.RecordMade(e.DBObject.Handle.ToString(), DrawingOf(sender, e.DBObject));
             }
             catch (System.Exception)
             {
@@ -145,7 +174,7 @@ namespace Heron.AutoCAD.Addin
             }
             try
             {
-                if (Counts(e.DBObject)) AcadJobHost.Counter.Modified(e.DBObject.Handle.ToString());
+                if (Counts(e.DBObject)) AcadJobHost.Counter.Modified(e.DBObject.Handle.ToString(), DrawingOf(sender, e.DBObject), () => NoteOf(e.DBObject));
             }
             catch (System.Exception)
             {
@@ -162,7 +191,7 @@ namespace Heron.AutoCAD.Addin
             }
             try
             {
-                if (CountsErased(e.DBObject)) AcadJobHost.Counter.Erased(e.DBObject.Handle.ToString(), e.Erased);
+                if (CountsErased(e.DBObject)) AcadJobHost.Counter.Erased(e.DBObject.Handle.ToString(), e.Erased, DrawingOf(sender, e.DBObject), () => NoteOf(e.DBObject));
             }
             catch (System.Exception)
             {

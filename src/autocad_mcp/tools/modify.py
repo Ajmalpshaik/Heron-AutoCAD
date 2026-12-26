@@ -19,6 +19,7 @@ from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint
+from ._erase_rule import EraseRule, check_count, erase, matching, preview
 from ._shared import (
     COORDS_OPT,
     HANDLES_OPT,
@@ -377,7 +378,7 @@ async def autocad_scale_entities(
         - Use when: "this detail came in at 1:10, make it full size" ->
           scale_factor=10 about a base point you can check afterwards.
         - Don't use when: you only want the plot bigger - that is the
-          viewport scale, autocad_add_viewport.
+          viewport scale, autocad_change_viewport.
     """
 
     def work() -> dict[str, Any]:
@@ -1058,7 +1059,17 @@ async def autocad_modify_entity(
 )
 @tool_errors
 async def autocad_delete_entities(
-    handles: Annotated[list[str], HANDLES_OPT],
+    handles: Annotated[
+        list[str] | None,
+        Field(
+            min_length=1,
+            description=(
+                "Handles of the entities to delete, e.g. ['1A4', '1A5'], from autocad_list_entities, "
+                "autocad_get_selection or the tool that made them. Or give a rule instead: layer, "
+                "entity_type, text, block_name. Never both."
+            ),
+        ),
+    ] = None,
     confirm: Annotated[
         bool,
         Field(
@@ -1069,8 +1080,48 @@ async def autocad_delete_entities(
             ),
         ),
     ] = False,
+    layer: Annotated[
+        str | None,
+        Field(description="Rule: everything on this layer. Wildcards work beside a letter or digit: 'M-TEXT*'."),
+    ] = None,
+    entity_type: Annotated[
+        str | None,
+        Field(description="Rule: only this type, as autocad_list_entities names it: text, mtext, leader, line, block..."),
+    ] = None,
+    text: Annotated[
+        str | None,
+        Field(
+            description=(
+                "Rule: only text and mtext whose whole wording is this, AutoCAD's wildcards allowed: "
+                "'DN*', 'FFL*', a comma between alternatives. Case ignored."
+            )
+        ),
+    ] = None,
+    block_name: Annotated[
+        str | None,
+        Field(description="Rule: every placed copy of this block, by its real name; a dynamic block's changed copies too."),
+    ] = None,
+    space: Annotated[
+        str,
+        Field(
+            description=(
+                "With a rule: 'current' (default: what is on screen), 'model', a sheet's name, or 'all' "
+                "for model space and every sheet."
+            )
+        ),
+    ] = "current",
+    expected_count: Annotated[
+        int | None,
+        Field(
+            ge=0,
+            description=(
+                "With a rule and confirm=true, always: the count the first call gave and the user agreed "
+                "to. If the rule matches another number by then, nothing is erased."
+            ),
+        ),
+    ] = None,
 ) -> str:
-    """Delete entities from the drawing.
+    """Delete entities from the drawing, by handle or by a rule.
 
     This removes geometry. The whole call lands as one undo step, so the user
     can restore it with a single Ctrl+Z in AutoCAD — but nothing else brings it
@@ -1080,24 +1131,75 @@ async def autocad_delete_entities(
     you are unsure which entities the handles refer to, inspect them first with
     autocad_get_entity.
 
+    By a rule (a layer, a type, a text, a block name, or some of them
+    together: all must fit) it takes two calls. The first erases nothing and
+    counts what matches, by type, layer, wording and block. Show that to the
+    user. The second, with confirm=true and expected_count set to that number,
+    counts again and erases only if it is still the same. A rule that matches
+    everything is refused. Left alone and counted apart: objects on locked
+    layers, xrefs, viewports, and the other spaces.
+
     Args:
-        handles (list[str]): Handles of entities to delete.
+        handles (Optional[list[str]]): Handles of entities to delete.
         confirm (bool): Must be true to proceed.
+        layer, entity_type, text, block_name (Optional[str]): The rule.
+        space (str): Where the rule looks: current, model, a sheet's name, all.
+        expected_count (Optional[int]): The count the user agreed to.
 
     Returns:
         str: JSON: {"deleted": int, "handles": [str]}
              With confirm=false: a preview of what would be deleted, and no
              change to the drawing.
+             By a rule, first: {"deleted": 0, "would_delete": int,
+             "expected_count": int, "space", "by_type", "by_layer", "by_text",
+             "by_block", "sample", "left_out", "on_hidden_layers", "next_step"};
+             then: {"deleted": int, "by_type", "by_layer", "by_text",
+             "by_block", "left_out", "failed"}, counts and no handles.
 
     Examples:
         - Use when: the user has explicitly asked to delete specific objects.
+        - Use when: "delete all the pipe size texts" -> text='DN*', then the
+          same with confirm=true and expected_count.
+        - Use when: "remove every copy of this arrow block" ->
+          block_name='ARROW'; "erase the leaders on that layer" ->
+          entity_type='leader', layer='M-TEXT'.
         - Don't use when: you only want to hide things — freeze the layer with
           autocad_set_layer_state instead.
+        - Don't use when: the layer itself should go too - autocad_delete_layer.
     """
+    rule = EraseRule(layer, entity_type, text, block_name)
+    if handles is not None and rule.given():
+        raise AutocadError("Give handles or a rule (layer, entity_type, text, block_name), not both. Nothing was erased.")
+    if handles and (expected_count is not None or space != "current"):
+        raise AutocadError("expected_count and space go with a rule, not with handles. Nothing was erased.")
+    if not handles and not rule.given():
+        raise AutocadError(
+            "Say what to delete: handles, or a rule (layer, entity_type, text, block_name). Nothing was erased."
+        )
+    if not handles:
+        rule.check()
+    if not handles and confirm and expected_count is None:
+        raise AutocadError(
+            "Erasing by a rule needs expected_count: call without confirm first, show the user the counts, and give "
+            "back the number they agreed to. Nothing was erased."
+        )
+
+    def by_rule(doc: Any) -> dict[str, Any]:
+        found = matching(doc, rule, space)
+        if not confirm:
+            return preview(rule, found)
+        check_count(found, int(expected_count or 0))
+        if not found.matches:
+            return {"deleted": 0, "confirmed": True, "rule": rule.given(), "space": found.space,
+                    "note": "Nothing matches the rule, so nothing was erased."}  # fmt: skip
+        with undo_mark(doc):
+            return erase(rule, found)
 
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
+        if not handles:
+            return by_rule(doc)
 
         if not confirm:
             preview = []
