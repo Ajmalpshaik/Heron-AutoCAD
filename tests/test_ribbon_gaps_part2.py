@@ -464,8 +464,9 @@ class TestHyperlinks:
         links.items.append(Link(links, "https://old.example", "old", ""))
         out = call(hyperlinks.autocad_hyperlinks(handles=["2C"], url="https://new.example"))
         assert out["failed"][0]["handle"] == "2C"
-        # Add refuses on 2C, so the old link goes back through the same refusal: said, and Ctrl+Z.
-        assert "Ctrl+Z" in out["failed"][0]["reason"]
+        # Add refuses on 2C, so the old link goes back through the same refusal: said, with the link itself.
+        assert "could not be put back" in out["failed"][0]["reason"]
+        assert out["failed"][0]["lost"] == [{"url": "https://old.example", "description": "old", "location": ""}]
 
     def test_the_old_link_is_put_back_when_only_the_new_one_is_refused(self, link_doc):
         links = link_doc.objects["2A"].Hyperlinks
@@ -480,7 +481,7 @@ class TestHyperlinks:
         links.Add = add_once_refused
         out = call(hyperlinks.autocad_hyperlinks(handles=["2A"], url="https://new.example"))
         assert [link.URL for link in links.items] == ["https://old.example"]
-        assert "Ctrl+Z" not in out["failed"][0]["reason"]
+        assert "put back" not in out["failed"][0]["reason"] and "lost" not in out["failed"][0]
 
     def test_set_without_a_target_is_refused_before_anything_changes(self, link_doc):
         assert "url" in error(hyperlinks.autocad_hyperlinks(handles=["2A"], description="no target"))

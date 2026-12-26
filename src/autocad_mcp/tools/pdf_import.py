@@ -35,7 +35,7 @@ FIXED_FOR_CALL: dict[str, Any] = {"FILEDIA": 0, "AUNITS": 0, "ANGBASE": 0.0, "AN
 CANCELLED = (
     "AutoCAD was still asking a question of PDFIMPORT ({command}) when every answer had been given, "
     "so Heron cancelled it: nothing is left open. Nothing should have come in, but look with "
-    "autocad_preview and press Ctrl+Z if something did. Usually the page is not in the file{pages}; "
+    "autocad_preview. Usually the page is not in the file{pages}; "
     "otherwise this AutoCAD {year} asks its questions differently (NEEDS-CHECKING AO). "
     "By hand: Insert > Import > PDF Import."
 )
@@ -240,8 +240,7 @@ async def autocad_import_pdf(
                 )
             raise AutocadError(
                 f"Outcome unknown: AutoCAD reported a LISP error ({broken['error']}; {where}) while PDFIMPORT "
-                "was being sent, so part of the page may have come in. Look with autocad_preview and press "
-                "Ctrl+Z if something did." + restore
+                "was being sent, so part of the page may have come in. Look with autocad_preview." + restore
             )
         command = by_number.get(pdf.COMMAND_PIECE)
         if command is None or command["value"] == advanced.LISP_SENTINEL:

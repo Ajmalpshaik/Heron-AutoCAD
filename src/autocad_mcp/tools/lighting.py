@@ -894,7 +894,7 @@ async def autocad_change_light(
             if wrong:
                 raise OutcomeUnknown(
                     "Outcome unknown: the change was written, but it reads back different: " + "; ".join(wrong)
-                    + ". Look at autocad_list_lights; Ctrl+Z once takes the change back."
+                    + ". Look at autocad_list_lights."
                 )
         after = [now.get(str((item.get("after") or {}).get("handle"))) or item.get("after") or {} for item in changed]
         if any(row.get("block") for row in after):
@@ -998,8 +998,9 @@ async def autocad_set_sun(
         - A date or time that does not exist, or a UTC offset that is not a
           time zone, is refused before anything changes.
         - It works on the Model tab only: a layout is refused.
-        - If the sun's date cannot be set after the place was, the error says
-          the place was set and Ctrl+Z takes it back.
+        - If the sun's date is refused after the place was set, the place is
+          put back as it was, so nothing is changed; if it will not go back,
+          the answer is "Outcome unknown" and names what stayed.
     """
     if latitude is not None and not -90 <= latitude <= 90:
         raise AutocadError("The latitude must be -90 to 90 degrees, north positive.")
@@ -1049,11 +1050,7 @@ async def autocad_set_sun(
                     report = in_plugin("set_sun", sun_args, "Setting the sun's date and time")
                 except AutocadError as exc:
                     if done:
-                        words = str(exc).replace("Nothing was changed.", "").strip()
-                        raise AutocadError(
-                            f"{words} The sun's date and time were not changed, but the place was "
-                            f"already set ({', '.join(done)}); Ctrl+Z takes it back."
-                        ) from exc
+                        raise _place_after_refusal(doc, exc, place_was, done) from exc
                     raise
                 done.append("sun date and time" if (dated or timed) else "daylight saving")
             if on is not None:
@@ -1211,17 +1208,36 @@ def render_quality_answer(values: dict[str, int | None]) -> dict[str, Any]:
     return out
 
 
-def _put_back(doc: Any, before: dict[str, int | None], names: list[str]) -> list[str]:
+def _put_back(doc: Any, before: dict[str, Any], names: list[str]) -> list[str]:
     """Write the old values back, last first. Returns the ones that do not read as before. Never raises."""
     failed = []
     for name in reversed(names):
         try:
             doc.SetVariable(name, before[name])
-            if _whole(doc.GetVariable(name)) != before[name]:
+            if _number(doc.GetVariable(name)) != _number(before[name]):
                 failed.append(name)
         except BaseException:  # noqa: BLE001 - named in "Outcome unknown" by the caller
             failed.append(name)
     return failed
+
+
+def _place_after_refusal(doc: Any, exc: AutocadError, was: dict[str, Any], names: list[str]) -> AutocadError:
+    """The answer when the sun's date was refused after its place was written: the place goes back (#385).
+
+    Settings are not in the plug-in's count, so an error that only said "the
+    place was already set" stood under a first line saying nothing was changed.
+    """
+    words = str(exc).replace("Nothing was changed.", "").strip()
+    if "Outcome unknown" in words:
+        # The date itself may be in: nothing is taken back on a guess, and what is known is said.
+        return OutcomeUnknown(f"{words} The place was set before it ({', '.join(names)}).")
+    failed = _put_back(doc, was, names)
+    if not failed:
+        return AutocadError(f"{words} The place was put back as it was. Nothing was changed.")
+    return OutcomeUnknown(
+        f"Outcome unknown: {words} The sun's date and time were not changed, but the place was set, and AutoCAD "
+        "would not put back " + ", ".join(f"{name} (it was {was[name]})" for name in failed) + "."
+    )
 
 
 def _set_together(doc: Any, wanted: dict[str, int], before: dict[str, int | None]) -> None:
@@ -1247,7 +1263,7 @@ def _set_together(doc: Any, wanted: dict[str, int], before: dict[str, int | None
     raise OutcomeUnknown(
         f"Outcome unknown: {why.rstrip('.')}, and AutoCAD would not put back "
         + ", ".join(f"{name} (it was {before[name]})" for name in failed)
-        + ". Look at the Render Presets Manager (RPREF), or press Ctrl+Z once."
+        + ". Look at the Render Presets Manager (RPREF)."
     )
 
 
