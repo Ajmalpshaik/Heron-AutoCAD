@@ -369,7 +369,7 @@ Revit the banner is correct, as per that you can update here". **Status:** in fo
    ribbon. While it shows, it goes along when the window is moved or resized (looked at ten times a second). When a job
    begins while AutoCAD is minimised it stands at the top of the screen, as in Revit. Measured with a stand-in window: in
    the middle to the pixel after a move, a resize and a minimise, and still moving while that window's own thread was busy
-   for 4 seconds.
+   for 4 seconds. A card whose job ended while AutoCAD was minimised does not come back with it.
 2. **A job of the plug-in that only reads takes a read lock.** Locking a drawing for writing leaves an empty undo step even when
    nothing is written ([D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed)). Should AutoCAD ask for more, the job runs once more with the lock it had before, and
    the log says so. Jobs that write are not changed.
