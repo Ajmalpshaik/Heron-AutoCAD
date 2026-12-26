@@ -366,7 +366,7 @@ def test_an_unknown_outcome_gives_one_undo_instruction(env, body, marked):
 
 def test_no_outcome_unknown_message_in_the_code_gives_its_own_undo_instruction():
     # Every message that starts "Outcome unknown" gets the gate's line above it, and its instruction with it.
-    # pdf_import only says to press Ctrl+Z if something came in: no number of steps, so no second instruction.
+    # Any other wording: tests/test_layers_and_answers_1226.py looks at every text in the tools.
     root = Path(answers.__file__).parents[1]
     named = [path.name for path in root.rglob("*.py")
              if re.search(r"one Ctrl\+Z (reverses it|takes (it|the merge|the writes))", path.read_text(encoding="utf-8"))]

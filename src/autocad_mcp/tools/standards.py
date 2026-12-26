@@ -42,7 +42,7 @@ from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 from ..core.variants import point_to_list
 from . import layer_standard as layer_files
-from ._shared import faster_read
+from ._shared import faster_read, layer_pattern
 from .takeoff import NotTheSame, plugin_number
 from .text_tools import attribute_blocks, plugin_attribute_blocks
 
@@ -600,11 +600,12 @@ async def autocad_extract_attributes(
 
         # Every block reference is read: the plug-in in one go, as the COM objects
         # they stand for (D-138); COM, 7-9 round trips each, only for an older one.
-        blocks = plugin_attribute_blocks(block_name, layer)
+        doc = get_doc()
+        on = layer_pattern(doc, layer) if layer else None
+        blocks = plugin_attribute_blocks(block_name, on)
         if blocks is not None:
             return rows(blocks)
-        doc = get_doc()
-        sel = select_filtered(doc, entity_type="insert", layer=layer)
+        sel = select_filtered(doc, entity_type="insert", layer=on)
         try:
             return rows(iter_selection(sel))
         finally:

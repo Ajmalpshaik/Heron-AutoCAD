@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **3** tools PASS, **20** PARTLY, **161** NOT RUN, **0** FAIL, **20** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **2** tools PASS, **21** PARTLY, **162** NOT RUN, **0** FAIL, **19** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -177,7 +177,7 @@ Every one of Heron's **204** tools, in plain words, grouped by the job it does. 
 | [`autocad_match_properties`](#autocad_match_properties) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_measure`](#autocad_measure) | Editing and reading objects | none: reads the drawing | NOT RUN |
 | [`autocad_merge_layers`](#autocad_merge_layers) | Layers and linetypes | Changes | NOT RUN |
-| [`autocad_mirror_entities`](#autocad_mirror_entities) | Editing and reading objects | Changes | NO ROW |
+| [`autocad_mirror_entities`](#autocad_mirror_entities) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_modify_entity`](#autocad_modify_entity) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_move_entities`](#autocad_move_entities) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_number_tags`](#autocad_number_tags) | Text, labels and tables | Changes | NO ROW |
@@ -187,7 +187,7 @@ Every one of Heron's **204** tools, in plain words, grouped by the job it does. 
 | [`autocad_page_setup`](#autocad_page_setup) | Sheets and printing | Changes | NOT RUN |
 | [`autocad_place_along`](#autocad_place_along) | Blocks, attributes and references | Changes | NO ROW |
 | [`autocad_place_from_csv`](#autocad_place_from_csv) | Blocks, attributes and references | Changes | NO ROW |
-| [`autocad_place_title_block`](#autocad_place_title_block) | Sheets and printing | Changes | PASS |
+| [`autocad_place_title_block`](#autocad_place_title_block) | Sheets and printing | Changes | PARTLY |
 | [`autocad_play_steps`](#autocad_play_steps) | Heron itself, looking, commands and settings | Changes | NOT RUN |
 | [`autocad_polyline_info`](#autocad_polyline_info) | Editing and reading objects | none: reads the drawing | NOT RUN |
 | [`autocad_press_pull_faces`](#autocad_press_pull_faces) | 3D, lights and rendering set-up | Changes | NOT RUN |
@@ -1596,7 +1596,7 @@ In AutoCAD, Ctrl+click on the object opens the link: a supplier's data sheet on 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"action": str, "changed": int, "handles": [str], "objects": [{"handle", "type", "before": [link], "after": [link]}], "failed"?: [{"handle", "reason"}]}`
+- Technical shape of the answer: `JSON: {"action": str, "changed": int, "handles": [str], "objects": [{"handle", "type", "before": [link], "after": [link]}], "failed"?: [{"handle", "reason", "lost"?: [link]}]}`
 
 **Limits and versions.**
 - 'set' with neither a url nor a location is refused before anything changes.
@@ -1852,12 +1852,12 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"mirrored": int, "new_handles": [str], "originals_deleted": bool}`
+- Technical shape of the answer: `JSON: {"mirrored": int, "new_handles": [str], "originals_deleted": bool} With delete_original, "originals_deleted" is true only when every original is gone; "originals_kept" lists those that would not go.`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CJ6).
 
 ### `autocad_modify_entity`
 
@@ -1885,13 +1885,13 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"modified": int, "handles": [str], "applied": [str], "before_after": [{"handle", "property", "from", "to"}] (first 50), "already": [str], "skipped": [{"handle": str, "type": str, "property": str}]}`
+- Technical shape of the answer: `JSON: {"modified": int, "handles": [str], "applied": [str], "before_after": [{"handle", "property", "from", "to"}] (first 50), "already": [str], "skipped": [{"handle": str, "type": str, "property": str}], "failed": [{"handle": str ...`
 
 **Limits and versions.**
 - Reports a locked layer explicitly, and can work around it when layer_lock_override is true.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T4, T6, AA16, AL6, AL9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T4, T6, AA16, AL6, AL9, CJ6).
 
 ### `autocad_move_entities`
 
@@ -3833,9 +3833,10 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - Technical shape of the answer: `JSON: {"name": str, "created": bool, "current": bool, "color": int, "linetype": str, "lineweight": int, ..., "material": str, # only when a material was asked for "before_after": [{layer, property, from, to}]} "created" is false when the ...`
 
 **Limits and versions.**
+- A linetype, lineweight or material AutoCAD does not have is refused before the layer is made. A later refusal takes back what was written, or says what it could not take back.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5).
 
 ### `autocad_create_linetype`
 
@@ -3874,11 +3875,12 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 ### `autocad_delete_layer`
 
 **What it does.** Delete a layer, optionally deleting the geometry on it.
-AutoCAD will not delete layer 0, the current layer, or a layer that still holds entities. Set delete_contents=true to clear it first — that destroys the geometry.
+AutoCAD will not delete layer 0, the current layer, an xref's layer, or a layer that still holds entities. Set delete_contents=true to clear it first — that destroys the geometry. Only what is on this one layer goes: the name is never read as a wildcard. When the layer could not go anyway (it is locked, or used inside a block), nothing is erased.
 
 **The problem it solves.**
 - An import left empty layers behind and you are tidying up.
 - *Not for:* you only want it out of the way - freeze or turn it off with autocad_set_layer_state. Deleting takes the geometry too if you ask it to.
+- *Not for:* the objects should stay - autocad_merge_layers moves them to another layer, inside blocks too, and removes the empty one.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -3895,12 +3897,13 @@ AutoCAD will not delete layer 0, the current layer, or a layer that still holds 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"deleted": bool, "layer": str, "entities_deleted": int} With confirm=false: a preview of what the call would remove.`
+- Technical shape of the answer: `JSON: {"deleted": bool, "layer": str, "entities_deleted": int} With confirm=false: a preview of what the call would remove, with "cannot_delete": str when AutoCAD would refuse, and why.`
 
 **Limits and versions.**
-- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+- If AutoCAD refuses after the contents were erased, the error says how many are erased, which would not go, and that the layer is still there.
+- Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1).
 
 ### `autocad_isolate_layers`
 
@@ -4033,7 +4036,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CJ1).
 
 ### `autocad_merge_layers`
 
@@ -4396,7 +4399,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - If AutoCAD refuses a step part-way, every sheet gets its page setup back; a sheet that could not be put back is named.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D10, D11, AF20, AF21, BL4, BT1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D10, D11, AF20, AF21, BL4, BT1, CJ8).
 
 ### `autocad_place_title_block`
 
@@ -4424,14 +4427,15 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"count": int, "placed": [{"layout", "handle", "at", "attributes_set": [str], "attributes_not_found": [str], "replaced": int}], "block": str}, with "warning" and "not_used" when per_layout_attributes names a sheet that was not one of ...`
+- Technical shape of the answer: `JSON: {"count": int, "placed": [{"layout", "handle", "at", "attributes_set": [str], "attributes_not_found": [str], "replaced": int, "not_replaced"?: [{"handle", "reason"}]}], "block": str}, with "warning" and "not_used" when ...`
 
 **Limits and versions.**
 - A block that is neither in the drawing nor a .dwg on disk is reported with the blocks the drawing does have.
 - Attribute tags the block does not carry come back in "attributes_not_found" rather than failing the sheet.
+- With replace_existing, an old title block on a locked layer refuses the call before anything changes, naming the sheets and the layer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows D12).
+**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7).
 
 ### `autocad_publish_pdf`
 
@@ -5651,10 +5655,10 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 **Limits and versions.**
 - A date or time that does not exist, or a UTC offset that is not a time zone, is refused before anything changes.
 - It works on the Model tab only: a layout is refused.
-- If the sun's date cannot be set after the place was, the error says the place was set and Ctrl+Z takes it back.
+- If the sun's date is refused after the place was set, the place is put back as it was, so nothing is changed; if it will not go back, the answer is "Outcome unknown" and names what stayed.
 - The plug-in does part of the work (`list_lights`, `set_sun`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE5, AE6, AE7, AE8, AQ12, BW1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
 
 ### `autocad_shell_solid`
 

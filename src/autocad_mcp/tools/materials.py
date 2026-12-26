@@ -46,7 +46,7 @@ from ..acad.tables import validate_name
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
-from ._shared import in_plugin
+from ._shared import in_plugin, layer_pattern
 
 
 def _try(getter, default=None):
@@ -234,7 +234,7 @@ async def autocad_apply_material(
         if handles:
             targets = list(resolve_handles(doc, handles))
         else:
-            targets = list(select_filtered(doc, layer=layer_filter))
+            targets = list(select_filtered(doc, layer=layer_pattern(doc, layer_filter)))
 
         applied: list[str] = []
         failed: list[dict[str, Any]] = []
