@@ -40,7 +40,7 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 
 1. **CK23 first, before the new plug-in is installed:** the new server with the plug-in you have now. It cannot be done
    afterwards without going back.
-2. **BP4**, with the new plug-in: an ordinary job from Claude Desktop and from Claude Code. If a client adds an option of
+2. **BP4**: an ordinary job from Claude Desktop and from Claude Code. If a client adds an option of
    its own, every call would now be refused.
 3. **CK1 and CK7**: stop the chat while the Keep box is open and then press Discard; ask "undo that" twice after a line of
    your own. Then **CK24, CK25 and CK18**: undo in a drawing you opened by hand, after a click on a sheet tab, and the
@@ -56,8 +56,8 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
    (flatten, break, formats), then the rest of CK. Group CH needs a real release.
 
 **Next:** run CK23; then build the plug-in, install it with AutoCAD closed, and run the other rows; then the owner
-decides on a release ([how](../CONTRIBUTING.md#a-release)). All rows but CK23 need the new plug-in: v1.10.0 does not
-have these changes.
+decides on a release ([how](../CONTRIBUTING.md#a-release)). Most rows need the new plug-in: v1.10.0 does not have these
+changes.
 
 ---
 

@@ -181,10 +181,11 @@ job it cannot do says so.
 - A call that waited behind a stopped one hears why after about 10 seconds (#419).
 - "Undo that" no longer takes work you drew yourself when it is asked a second time. It looks whether what Heron made is
   really gone, and a job of several steps is no longer called undone after one step (#397).
-- "Undo that" no longer takes your own layer, style, setting, page setup or draw order, also when made while Heron was
-  only reading, and it sees when another chat's job came in between (#397, #416, #418) **[plug-in]**. With a plug-in of
-  1.10.0 or older, a layer you only renamed, froze or recoloured, a page setup and a draw order are not seen: use
-  Ctrl+Z after such work. A page setup applied inside the Plot box is not seen with any plug-in
+- "Undo that" also sees a layer, style, layout or UCS you made or deleted, and another current layer or setting. It then
+  leaves your work alone (#397, #416, #418).
+- The new plug-in also sees a layer you only renamed, froze or recoloured, a page setup, a draw order, what you did while
+  Heron was only reading, and another chat's job in between (#397, #416) **[plug-in]**. With 1.10.0 or older use Ctrl+Z
+  after such work. A page setup applied inside the Plot box is not seen with any plug-in
   ([known limits](docs/05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)).
 - A save, a PDF or another file job that fails says whether a file may have been written, and never tells you to press
   Ctrl+Z for it. A save you stopped stays stopped (#417).

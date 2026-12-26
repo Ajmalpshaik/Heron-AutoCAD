@@ -70,10 +70,11 @@ second time, it can take what you drew. And it does not see a layer, a style, a 
 ## A PDF that takes more than 5 minutes
 
 **With Heron 1.10.0 or older**, the chat waits 5 minutes. Then it says "Outcome unknown" while AutoCAD may still be
-publishing, and Heron no longer watches the boxes AutoCAD opens. A box it closed before that is not told, so a sheet can
-be missing; and if you answer Yes when AutoCAD asks to replace the older PDF, the good one is gone.
+publishing. From then on Heron answers no box AutoCAD opens and does not look at the finished PDF, and the chat hears
+nothing more. A box may wait for you in AutoCAD, and a sheet may be missing.
 
-So publish a big set to a **new file name**, wait until AutoCAD is done, and look at every sheet before you send it.
+So publish a big set to a **new file name**, which keeps the good old PDF safe. Wait until AutoCAD is done, and look at
+every sheet before you send it.
 The next release waits up to 30 minutes and keeps watching to the end ([D-184](DECISIONS.md)).
 
 ## "2 AutoCADs are connected to Heron"
