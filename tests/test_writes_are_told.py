@@ -366,6 +366,16 @@ def test_a_stopped_save_says_that_it_was_at_work(at_gate, monkeypatch, tmp_path)
     assert audit_lines()[-1]["stopped"] == gate.STOPPED_WORKING
 
 
+@pytest.mark.parametrize("writes", [True, False])
+def test_the_plugin_hears_at_the_end_whether_the_job_wrote(env, monkeypatch, writes):
+    """What it counted in the time of a job that wrote nothing is the modeller's (#416)."""
+    told = []
+    monkeypatch.setattr(test_gate.FakeBridge, "end", lambda self, *args: told.append(args))
+    asyncio.run(test_gate.make_tool("autocad_draw_line", writes=writes)[0]())
+    job, ok, outcome, _title, _ms, marked, wrote = told[0]
+    assert (job, ok, outcome, marked, wrote) == ("job1", True, "done", False, writes)
+
+
 def test_a_save_stopped_before_it_began_saves_nothing(at_gate, monkeypatch, tmp_path):
     looking, go = threading.Event(), threading.Event()
     found = Doc(tmp_path)

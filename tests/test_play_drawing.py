@@ -233,6 +233,33 @@ class TestAfterAStoppedCall:
         assert began.is_set() and len(seen) == 1
         assert [call[3] for call in FakeBridge.calls if call[0] == "end"].count("cancelled") == 1
 
+    def test_one_with_its_question_still_open_stops_the_job_with_the_reason(self, acad, chat, monkeypatch):  # noqa: F811
+        """The player waited behind it in silence for up to nine minutes (#419)."""
+        monkeypatch.setattr(gate, "CLOSING_WAIT", 0.1)
+        over = asyncio.Event()
+
+        async def still_being_finished():
+            async with gate._lock:
+                call = gate._Call(anyio.CancelScope(), "Draw Line")
+                call.asking = True
+                gate._finishing(call)
+                await over.wait()
+                gate._finishing(None)
+
+        async def main():
+            chat.at(1, still_being_finished)
+            path = acad.job(CIRCLE, CIRCLE)
+            said = await play_steps.mcp.call_tool("autocad_play_steps", {"path": path})
+            over.set()
+            await asyncio.gather(*chat.calls)
+            return path, said
+
+        path, said = asyncio.run(asyncio.wait_for(main(), 10))
+        text = said.content[0].text
+        assert "Step 2 was not sent" in text and "'Draw Line'" in text and "answer the question Heron shows there" in text
+        assert acad.landed == [A] and not gate._lock.locked()
+        assert play(path, start_at=2)[1]["status"] == "finished" and acad.landed == [A, A]
+
     def test_a_played_job_that_is_stopped_finishes_its_step_and_can_go_on(self, acad, chat):  # noqa: F811
         path = acad.job(CIRCLE, CIRCLE, CIRCLE)
 

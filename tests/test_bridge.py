@@ -20,6 +20,7 @@ import win32pipe
 
 from autocad_mcp.core import bridge
 from autocad_mcp.core.bridge import (
+    NO_ANSWER,
     NOT_CONNECTED,
     NOTHING_SENT,
     Bridge,
@@ -161,6 +162,42 @@ def test_hung_pipe_times_out(home):
             Bridge(os.getpid()).begin("autocad_status", "read", "Checking", "a.dwg", timeout=1.0)
         assert time.monotonic() - started < 6
     assert str(err.value).endswith(NOTHING_SENT)
+
+
+@needs_pipes
+def test_end_says_whether_the_job_wrote(home):
+    """Only then the plug-in knows whose the changes of a refused job's time are (#416)."""
+    for wrote, said in ((True, {"wrote": True}), (False, {"wrote": False}), (None, {})):
+        with FakePlugin({"ok": True}) as plugin:
+            write_address(home, os.getpid(), plugin.name)
+            Bridge(os.getpid()).end("job1", True, "done", "Draw Line", 5, False, *([] if wrote is None else [wrote]))
+        assert {key: value for key, value in plugin.requests[0].items() if key == "wrote"} == said
+
+
+@needs_pipes
+@pytest.mark.parametrize(("reply", "changed", "looked"), [
+    ({"known": True, "changedSince": True, "lookedSince": False}, True, False),
+    ({"known": True, "changedSince": False, "lookedSince": True}, False, True),
+    ({"known": True, "changedSince": False}, False, None),  # 1.10.0 or older does not tell a zoom
+    ({"known": False}, None, None),
+])  # fmt: skip
+def test_since_last_hears_of_work_and_of_a_look(home, reply, changed, looked):
+    with FakePlugin({"ok": True, **reply}) as plugin:
+        write_address(home, os.getpid(), plugin.name)
+        bridge = Bridge(os.getpid())
+        assert bridge.since_last("job1") is changed and bridge.looked_since is looked
+
+
+@needs_pipes
+def test_a_begin_with_no_answer_is_told_apart_from_one_that_was_never_sent(home):
+    with FakePlugin(None, answer=False) as plugin:
+        write_address(home, os.getpid(), plugin.name)
+        with pytest.raises(BridgeRefused) as sent:
+            Bridge(os.getpid()).begin("autocad_draw_line", "change", "Draw Line", "a.dwg", timeout=0.2)
+    assert sent.value.refused_by == NO_ANSWER
+    with pytest.raises(BridgeRefused) as nobody:  # its pipe is gone
+        Bridge(os.getpid()).begin("autocad_draw_line", "change", "Draw Line", "a.dwg", timeout=0.2)
+    assert nobody.value.refused_by == ""
 
 
 def test_end_never_raises_when_not_connected(home):

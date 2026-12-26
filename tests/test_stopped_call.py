@@ -25,6 +25,7 @@ from autocad_mcp.core import connection, gate, progress
 from autocad_mcp.core.errors import CalledOff
 from autocad_mcp.core.own_thread import own_thread
 from autocad_mcp.core.registry import tool_errors
+from autocad_mcp.tools import draw
 
 env = test_gate.env  # the gate with the bridge and COM faked
 FOUND = {"added": 1, "modified": 0, "erased": 0, "erased_handles": []}
@@ -220,6 +221,53 @@ def test_work_that_has_not_written_yet_writes_nothing_any_more(at_gate):
     assert [end[3] for end in ends()] == ["cancelled"]
 
 
+@pytest.mark.parametrize("when", ["before the line", "in the middle of it"])
+def test_heron_s_own_line_tool_is_stopped_the_same_way(at_gate, monkeypatch, when):
+    """Not a stand-in: the tool, its undo group and its write as they are, with only the drawing made up."""
+    came, go, did = threading.Event(), threading.Event(), []
+
+    def hold(here):
+        if here == when:
+            came.set()
+            go.wait(5)
+
+    class Line:
+        Handle, ObjectName, Layer, Length, Angle = "2A", "AcDbLine", "0", 5000.0, 0.0
+
+    class Doc:
+        FullName = Name = r"C:\a.dwg"
+
+        def __init__(self):
+            self.ModelSpace = self
+
+        def GetVariable(self, name):
+            hold("before the line")
+            return 0
+
+        def StartUndoMark(self):
+            did.append("group begins")
+
+        def EndUndoMark(self):
+            did.append("group ends")
+
+        def AddLine(self, start, end):
+            hold("in the middle of it")
+            did.append("line")
+            return Line()
+
+    monkeypatch.setattr(draw, "get_doc", Doc)
+    monkeypatch.setattr(draw, "get_space", lambda doc, space: doc)
+    monkeypatch.setattr(draw, "ready_properties", lambda *_: None)
+    monkeypatch.setattr(draw, "apply_properties", lambda *_: [])
+    stopped(draw.autocad_draw_line, came, then=go.set, start=[0, 0], end=[5000, 0])
+    line = audit_lines()[-1]
+    if when == "before the line":
+        assert did == [] and line["stopped"] == gate.STOPPED_BEFORE
+    else:
+        assert did == ["group begins", "line", "group ends"] and line["stopped"] == gate.STOPPED_WORKING
+    assert [end[3] for end in ends()] == ["cancelled"]
+
+
 def test_work_still_waiting_for_autocads_thread_never_runs(at_gate):
     busy, go, ran = threading.Event(), threading.Event(), []
 
@@ -379,6 +427,97 @@ def test_the_next_call_is_told_why_it_waits(at_gate, monkeypatch):
     assert at_gate["discards"] == 1
 
 
+async def hears(client, tool: str, into: dict) -> None:
+    began = time.monotonic()
+    into[tool] = (await client.call_tool(tool, {})).content[0].text, time.monotonic() - began
+
+
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+def test_the_real_library_tells_every_call_behind_a_stopped_one_why_it_waits(at_gate, monkeypatch, mode):
+    """One was at the gate already when the chat stopped the first call, and waited nine minutes in silence (#419)."""
+    monkeypatch.setattr(gate, "_lock", asyncio.Lock())  # one that was waited for belongs to its test's event loop
+    monkeypatch.setattr(gate, "CLOSING_WAIT", 0.3)
+    monkeypatch.setattr(gate, "LOOK_EVERY", 0.01)
+    test_gate.FakeBridge.ask_to_keep, test_gate.FakeBridge.answer = True, "discard"
+    first, _ = make_tool("autocad_draw_line")
+    waits, drawn = make_tool("autocad_draw_circle")
+    later, drawn_later = make_tool("autocad_draw_arc")
+    why, _ = make_tool("autocad_why", "it says why", writes=False)
+    said: dict = {}
+
+    async def main():
+        async with served(first, waits, later, why) as (wire, _, _ended):
+            async with Client(wire(), mode=mode) as client, anyio.create_task_group() as calls:
+                with anyio.CancelScope() as chat_waits:
+                    async with anyio.create_task_group() as of_the_first:
+                        of_the_first.start_soon(client.call_tool, "it", {})
+                        await there(Bridge.asked)
+                        calls.start_soon(hears, client, "autocad_draw_circle", said)
+                        await asyncio.sleep(0.5)
+                        assert said == {}, "with nothing stopped, a call waits for its turn as long as it takes"
+                        chat_waits.cancel()  # Esc: the client tells the server that nobody wants the answer
+                for _ in range(500):
+                    if gate._closing is not None:
+                        break
+                    await asyncio.sleep(0.01)
+                calls.start_soon(hears, client, "autocad_draw_arc", said)
+                await hears(client, "autocad_why", said)
+                assert said["autocad_why"][0] == "it says why" and said["autocad_why"][1] < 0.3
+                while len(said) < 3:
+                    await asyncio.sleep(0.01)
+                assert drawn == drawn_later == [] and at_gate["discards"] == 0, "the question is still open"
+                Bridge.answer_now.set()
+                while gate._closing is not None or gate._lock.locked():
+                    await asyncio.sleep(0.01)
+                test_gate.FakeBridge.ask_to_keep = False
+                await hears(client, "autocad_draw_circle", said_after)
+
+    said_after: dict = {}
+    asyncio.run(asyncio.wait_for(main(), 15))
+    for tool in ("autocad_draw_circle", "autocad_draw_arc"):
+        answer, seconds = said[tool]
+        assert answer.startswith("REFUSED") and "'Draw Line'" in answer and "answer the question Heron shows there" in answer
+        assert seconds < 5
+    assert said_after["autocad_draw_circle"][0].startswith("DONE") and drawn == [1]
+    assert at_gate["discards"] == 1
+
+
+def test_calls_that_wait_behind_a_stopped_one_go_on_in_their_order_when_it_is_soon_over(at_gate, monkeypatch):
+    monkeypatch.setattr(gate, "_lock", asyncio.Lock())
+    monkeypatch.setattr(gate, "CLOSING_WAIT", 5)
+    tool, held = drawing_tool()
+    held.may_write.set()
+    order: list[str] = []
+
+    def named(name):
+        async def work() -> str:
+            order.append(name)
+            return "[]"
+
+        work.__name__ = name
+        return tool_errors(work)
+
+    async def main():
+        scope = anyio.CancelScope()
+        running = asyncio.create_task(within(scope, tool))
+        await there(held.writing)
+        behind = [asyncio.create_task(named(name)()) for name in ("autocad_list_layers", "autocad_list_blocks", "autocad_status")]
+        await asyncio.sleep(0.05)
+        scope.cancel()
+        await asyncio.sleep(0.2)
+        assert gate._closing is not None and order == []
+        held.may_finish.set()
+        await asyncio.gather(running, *behind)
+
+    async def within(scope, work):
+        with scope:
+            await work()
+
+    asyncio.run(asyncio.wait_for(main(), 10))
+    assert order == ["autocad_list_layers", "autocad_list_blocks", "autocad_status"]
+    assert gate._closing is None and not gate._waiting
+
+
 # --- the chat's program has closed -------------------------------------------------
 
 
@@ -470,10 +609,12 @@ def test_a_long_job_tells_the_plugin_that_it_goes_on(at_gate, monkeypatch):
 
 
 @asynccontextmanager
-async def served(tool):
-    """The library's server with this one tool, a client of it, and the wire between them to cut."""
+async def served(tool, *others):
+    """The library's server with this tool ("it") and others by their own name, and the wire to it to cut."""
     server = MCPServer("heron test")
     server.tool(name="it")(tool)
+    for other in others:
+        server.tool(name=other.__name__)(other)
     progress.install(server)  # as registry.py does for Heron's own
     async with create_client_server_memory_streams() as (ours, theirs), anyio.create_task_group() as running:
         ended = anyio.Event()
