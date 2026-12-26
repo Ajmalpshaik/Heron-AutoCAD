@@ -798,3 +798,17 @@ NOT RUN.
 - **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then UNDO > Back.
 - **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines: a
   list, and a count where both kinds are there, first asks each one for its class over COM.
+
+## 42. Flatten, break at blocks, and find and replace have their own limits
+
+[D-182](DECISIONS.md); live rows CI1 to CI9 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **`flatten_z` moves, it does not redraw.** A 3D polyline, a solid, a dimension, a leader or work on a tilted plane is
+  named in `not_flattened`; AutoCAD's own FLATTEN redraws such work. A block goes by its insertion point: what is drawn
+  inside it at other heights stays there.
+- **`autocad_break_at_blocks` leaves whole** a polyline whose width changes along it, one on a flipped or tilted plane,
+  and a vertical line, each named in `skipped`. It works in plan: a line far above the block is cut too.
+- **A match across a change of format takes the format where it began.** A match that takes in part of a stacked
+  fraction is left.
+- **What a table cell and a multiline attribute give over COM is not proven**: their codes may be left out of what
+  AutoCAD answers, and a changed cell would then lose the format it had inside the cell.

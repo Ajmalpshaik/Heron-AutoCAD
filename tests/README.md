@@ -25,6 +25,11 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_layer_material.py` | No (fake COM) | A layer's material set and listed, the layer name filter, the refusal that names `solids_only` ([D-173](../docs/DECISIONS.md)) |
 | `test_block_insides.py` | No (fake COM) | What a block is made of, and its text found and changed ([D-173](../docs/DECISIONS.md)) |
 | `test_delete_by_rule.py` | No (fake COM) | Erasing by handle as always, and by a rule: refusals, the agreed count, what stays ([D-174](../docs/DECISIONS.md)) |
+| `test_flatten_heights.py` | No (fake COM) | `flatten_z`: both ends of a line, and what cannot be flat is named ([D-182](../docs/DECISIONS.md)) |
+| `test_own_space.py` | No (fake COM) | Blocks along a run and length labels stay on the sheet they are on ([D-182](../docs/DECISIONS.md)) |
+| `test_replace_visible_words.py` | No (fake COM) | Find and replace on the words seen, every format code kept ([D-182](../docs/DECISIONS.md)) |
+| `test_batch_ucs_same.py` | No | A batch step is the same object in world and in a set UCS, with the same names unused ([D-182](../docs/DECISIONS.md)) |
+| `test_old_polyline_corners.py` | No (fake COM) | The corners of the three kinds of polyline ([D-182](../docs/DECISIONS.md)) |
 | `test_unused_names.py` | No (fake COM and plug-in) | Every tool parameter that takes objects: a name it does not read is refused, or named in the answer ([D-178](../docs/DECISIONS.md)) |
 | `test_standards.py` | No | Standards rules, attribute CSV, resources and prompts |
 | `test_checklists_qa.py` | No | Check lists: NO DATA, coverage, office and project lists, reports never overwriting, PASS wording (D-64, D-65) |

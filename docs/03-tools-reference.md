@@ -146,7 +146,9 @@ lists any pair of leaders that cross in `crossing` (drafting rule 4).
 
 `autocad_make_block` turns drawn objects into a named block and puts one insert in their place
 (`keep_originals=true` only defines it). Use it for every separate part (fitting, elbow, clamp, plate,
-anchor); pipes and runs can stay as lines. More copies: `autocad_insert_block`; mirrored copies:
+anchor); pipes and runs can stay as lines. The insert goes where the objects are, model space or
+their sheet; objects from two spaces, or on a locked layer, are refused before anything is made
+([D-182](DECISIONS.md)). More copies: `autocad_insert_block`; mirrored copies:
 `autocad_mirror_entities` on the insert. Labels: `text_align="right"` hangs a label from its
 top-right corner, for a tidy column left of a detail.
 
@@ -165,7 +167,8 @@ position, height, and the flags `invisible`, `constant` (needs a default) and `p
 anything above about ten entities. Every operation is checked in Python first, so a bad batch fails
 naming the operation index without touching the drawing. A field its type does not read (a `linetype`, a
 `radius` on a line) is drawn without and named in `warning` and `not_used`; the other tools that take a
-list of objects do the same or refuse it ([D-178](DECISIONS.md)). Supports line, polyline, rectangle, circle,
+list of objects do the same or refuse it ([D-178](DECISIONS.md)). The height of a polyline, rectangle or
+hatch is `elevation`; a z in its corners is not used, and named. Supports line, polyline, rectangle, circle,
 arc, text, point, **mtext** (an attachment point; long text in pieces), **hatch** (a SOLID fill of
 its own outline, arcs and holes included: arrowheads, north points, filled symbols) and linear
 **dimension** (aligned, horizontal, vertical, rotated; the drawing's DIMSCALE) ([D-96](DECISIONS.md)).
@@ -282,13 +285,13 @@ alternative, because a dialog blocks COM until a person closes it.
 | `autocad_apply_attribute_sheet` | Change | Reads the edited `.xlsx` (or a `.csv` with a Handle column) and writes only the cells that changed, in one undo step; blanks change nothing; a value the drawing changed since the export is kept; a cell changed in both is a conflict, listed; `dry_run` ([D-69](DECISIONS.md); the blocks read by the plug-in in one go and the changed cells written in one transaction, all or none (a cell AutoCAD will not take then refuses the sheet), COM for an older one, [D-138](DECISIONS.md), [D-148](DECISIONS.md)) |
 | `autocad_number_tags` | Change | Prefix + padded number + suffix on blocks (`tag`), texts or new text; sort rows / columns / path |
 | `autocad_text_clean` | Change | Strip MText formatting codes; `dry_run` |
-| `autocad_find_replace_text` | Change | Find / replace (plain or regex) in text, mtext, attributes, mleaders, dim overrides, tables; `dry_run`. Text inside block definitions only with `in_blocks=true`; the answer always says whether it was searched ([D-173](DECISIONS.md)) |
+| `autocad_find_replace_text` | Change | Find / replace (plain or regex) in text, mtext, attributes, mleaders, dim overrides, tables; `dry_run`. It matches the words you see and keeps every format code; what it had to leave is in `not_replaced` ([D-182](DECISIONS.md)). Text inside block definitions only with `in_blocks=true`; the answer always says whether it was searched ([D-173](DECISIONS.md)) |
 | `autocad_align_text` | Change | Line up (left, right, centre, top, bottom, middle) or space evenly; the first object stays put |
 | `autocad_add_field_label` | Change | Live Length / Area field (sum of several) in new text or an attribute; `factor` for m / m2 |
-| `autocad_label_segment_lengths` | Change | Length at each segment's middle; `split_at_layer` splits at crossings |
-| `autocad_place_along` | Change | Blocks along a run by `spacing` (equal ends) or `count`; `align` turns them to the run |
+| `autocad_label_segment_lengths` | Change | Length at each segment's middle, in the space the line is in; `split_at_layer` splits at crossings |
+| `autocad_place_along` | Change | Blocks along a run by `spacing` (equal ends) or `count`, in the space the run is in; `align` turns them to the run |
 | `autocad_place_from_csv` | Change | Blocks at x, y (rotation, block) from a CSV; other columns fill attributes |
-| `autocad_break_at_blocks` | Change | Cut lines and polylines through block extents + `gap`. Arcs are cut too and keep their centre and radius; a closed polyline cut once becomes one open run ([D-97](DECISIONS.md)) |
+| `autocad_break_at_blocks` | Change | Cut lines and polylines through block extents + `gap`. Arcs are cut too and keep their centre and radius; a closed polyline cut once becomes one open run ([D-97](DECISIONS.md)). Only in the block's own space; what cannot be cut is whole and in `skipped` ([D-182](DECISIONS.md)) |
 | `autocad_import_from_drawing` | Change | Blocks, layers, linetypes, text / dim styles from a closed DWG; existing names skipped |
 | `autocad_manage_layouts` | Change | Order, renumber, rename layouts; copy paper-space objects to other layouts |
 
@@ -342,7 +345,7 @@ Both default to `dry_run=true`: read the counts, then run it. Detail:
 | Tool | Purpose |
 |---|---|
 | `autocad_remap_layers` | Rules match `name_like` (layer **or** block name), `source_layer`, `block_name`, `entity_type`, `source_color`, `text_contains`; the target layer is created with its colour, linetype, lineweight, description and plot setting. `preset="ifc"` is a starting point; `rules_path` takes an office standard written as rules; `layer_standard` (`office`, `example` or a `.csv` / `.json`) keeps objects on its layers (and on the layers its pattern rows cover), gives those layers its colour, linetype, lineweight, plot and description, and moves the old names each row `replaces`. A rule may say `keep: true` instead of a target `layer`: what it matches stays where it is. `office` with none loaded is refused ([D-120](DECISIONS.md)) |
-| `autocad_tidy_entities` | Colour / linetype / lineweight back to ByLayer, `flatten_z`, `zero_thickness`, `off_layer_0`, `delete_empty` |
+| `autocad_tidy_entities` | Colour / linetype / lineweight back to ByLayer, `flatten_z` (both ends of a line; what cannot be flat is in `not_flattened`), `zero_thickness`, `off_layer_0`, `delete_empty` |
 
 ## Several tools in one call (Change)
 

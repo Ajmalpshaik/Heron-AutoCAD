@@ -1810,3 +1810,20 @@ the server changed: restart it. Use **copies** of drawings, never the originals.
 | CF3 | CF1 with the drawing pulled out into a floating window (AutoCAD 2022 or later) | The same as CF1, never "another drawing is in front" | NOT RUN |
 | CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
 | CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |
+
+## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394). Tested offline only. **Nothing here has run in AutoCAD.** Only
+the server changed: restart it. A scratch drawing in millimetres, `autocad_status` first, Changes on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CI1 | Draw a line from 0,0,500 to 1000,0,900, a circle at Z 300, a centred text at Z 300, an attributed block at Z 300, a 3DPOLY that climbs and a line straight up. `autocad_tidy_entities` with flatten_z=0, first dry, then dry_run=false | Properties shows Z 0 for both ends of the line, the circle, the text and the block with its attributes; none moved in plan. The 3DPOLY and the vertical line are untouched and in `not_flattened`, each with its reason | NOT RUN |
+| CI2 | On a sheet, draw a circle and a line; `autocad_make_block` with both handles | The block is on the sheet at the same place, nothing new in model space, `space` names the sheet. One Undo brings the circle and line back | NOT RUN |
+| CI3 | CI2 with one object on a locked layer; then with one object from model space | Refused both times before anything is made: INSERT does not list the name | NOT RUN |
+| CI4 | `autocad_place_along` and `autocad_label_segment_lengths` on a line on the sheet | The blocks and the label are on the sheet, on the line | NOT RUN |
+| CI5 | Model space: a valve block over a pipe line at Z 3000, a second line under it on a locked layer. The sheet: a frame line at the same x and y. `autocad_break_at_blocks` | The pipe has a gap and all four ends are at Z 3000. The locked line is whole and in `skipped` with its layer. The frame is whole | NOT RUN |
+| CI6 | An MText with "ROOM 25", 25 high by its own format, and one word "FCU-01" with 01 in red. `autocad_find_replace_text` 25 to 30, then FCU-01 to AHU-07 | ROOM 30 in the same height; AHU-07 in the colour FCU had, and `across_format` 1 | NOT RUN |
+| CI7 | The same find in a multileader, a table cell with its own format, a dimension override and a multiline attribute | Only the words change; the look stays. **Not known offline:** whether a table cell and a multiline attribute give their codes over COM. If one loses its format, write down which | NOT RUN |
+| CI8 | `autocad_batch_draw` with a rectangle (`"bulges"` and `"elevation": 100` on it), a polyline and a hatch with elevation 100, in world; then `autocad_set_ucs` with the origin at Z 1000 and the same with coords="ucs" | The same shapes, square corners both times; Z 100, then Z 1100. `bulges` is named as not used both times | NOT RUN |
+| CI9 | PLINETYPE 0, then PLINE with four corners. `autocad_get_entity` on it | Four corners, with the x and y of the drawing | NOT RUN |
