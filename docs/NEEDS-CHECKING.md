@@ -1848,7 +1848,7 @@ setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\auto
 
 ## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #402, #404, #408). Tested offline only. **Nothing here has run in AutoCAD.** Only
+Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #402, #404, #408, #409). Tested offline only. **Nothing here has run in AutoCAD.** Only
 the server changed: restart it. A scratch drawing in millimetres, `autocad_status` first, Changes on.
 
 | Row | Do | Pass looks like | Result |
@@ -1865,6 +1865,7 @@ the server changed: restart it. A scratch drawing in millimetres, `autocad_statu
 | CI10 | Layers M.DUCT and M-DUCT, a text "25" on each. `autocad_find_replace_text` 25 to 30 with layer="M.DUCT", then the same with layer="M?DUCT" | First only the text on M.DUCT changes, then the other one too | NOT RUN |
 | CI11 | A drawing with "DN50" as a text, in a multileader and in a table. `autocad_count_text(pattern="DN50")`, then `autocad_find_text(query="DN50")` | The count is 1 and `not_counted` names the labels and tables; the search finds all three | NOT RUN |
 | CI12 | `autocad_make_block` and `autocad_place_along` named POST, with layer="A/B"; then `autocad_batch_draw` with two points, on layers NEW-A and "B/AD" | Each refused with nothing drawn, no block POST and no layer NEW-A in the drawing | NOT RUN |
+| CI13 | Two texts, one typed `%%c50` and one Ø50, an MText typed 45%%d and a tag `%%c80` in a block. `autocad_find_text` for "Ø50", "45°", "Ø80" and `%%c50`; then `autocad_count_text(pattern="Ø")` | Two, one, one and one found, each text as it was typed; the count names Ø50 in `counted_apart` with 2. Note what an MText gives for a sign typed in the editor | NOT RUN |
 
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 

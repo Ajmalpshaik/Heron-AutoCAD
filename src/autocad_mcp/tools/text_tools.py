@@ -37,7 +37,7 @@ from ..acad.selection import (
     wildcard_match,
 )
 from ..acad.tables import apply_properties, ready_properties
-from ..acad.text import replace_words, unformat
+from ..acad.text import replace_words, seen, unformat
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.gate import stopped_by_modeller
@@ -650,6 +650,18 @@ async def autocad_number_tags(
     return dumps(await run(work))
 
 
+def _counted_apart(counts: dict[str, int]) -> list[dict[str, Any]]:
+    """The values that look the same in the drawing and are apart in the counts: %%C50 and Ø50 (#409)."""
+    same: dict[str, list[str]] = {}
+    for value in counts:
+        same.setdefault(seen(value).upper().strip(), []).append(value)
+    return [
+        {"text": text, "values": values, "total": sum(counts[value] for value in values)}
+        for text, values in same.items()
+        if len({unformat(value).upper().strip() for value in values}) > 1  # not two for capitals or a font alone
+    ]
+
+
 # Said with every count: a number that leaves the labels out looks like the whole drawing (#408).
 _NOT_COUNTED = (
     "Words in multileaders, dimensions, tables and xrefs, and text drawn inside blocks. autocad_find_text looks in "
@@ -672,7 +684,9 @@ async def autocad_count_text(
 
     Returns:
         JSON: {"total", "distinct", "counts": {value: n}, "sum"?,
-        "not_counted": [the places left out, in words]}
+        "counted_apart"?: [{text, values, total}], one text whose sign is
+        typed in two ways (Ø50 and %%c50), "not_counted": [the places left
+        out, in words]}
 
     Examples:
         - Use when: "how many DN50 on this drawing" -> the tag values counted
@@ -724,11 +738,14 @@ async def autocad_count_text(
 
     values = await run(work)
     if regex:
-        values = [v for v in values if regex.search(unformat(v))]
+        values = [v for v in values if regex.search(unformat(v)) or regex.search(seen(v))]
     left_out = [_ATTRIBUTES_ONLY if source == "attributes" else _NOT_COUNTED]
     if silent:
         left_out.append(f"{silent} block(s) that would not give their attributes.")
-    return dumps({**tally(values, normalise, sum_numeric), "not_counted": left_out})
+    result = tally(values, normalise, sum_numeric)
+    if apart := _counted_apart(result["counts"]):
+        result["counted_apart"] = apart
+    return dumps({**result, "not_counted": left_out})
 
 
 @mcp.tool(name="autocad_text_clean", **tool_meta("Clean MText Formatting"))

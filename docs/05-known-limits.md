@@ -842,7 +842,7 @@ NOT RUN.
 
 ## 45. Flatten, break at blocks, and find and replace have their own limits
 
-[D-182](DECISIONS.md); live rows CI1 to CI12 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-182](DECISIONS.md); live rows CI1 to CI13 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **`flatten_z` moves, it does not redraw.** A 3D polyline, a solid, a dimension, a leader or work on a tilted plane is
   named in `not_flattened`; AutoCAD's own FLATTEN redraws such work. A block goes by its insertion point: what is drawn
@@ -853,5 +853,5 @@ NOT RUN.
   fraction is left.
 - **What a table cell and a multiline attribute give over COM is not proven**: their codes may be left out of what
   AutoCAD answers, and a changed cell would then lose the format it had inside the cell.
-- **A sign typed as a code (`%%c`, `%%d`, `\U+00B2`) is read in two ways.** `autocad_find_replace_text` sees Ø, ° and ²;
-  `autocad_find_text` and `autocad_count_text` see the code as it is typed, so search for `%%c50` there, not Ø50.
+- **A sign typed as a code (`%%c50`) is found as Ø50, but the answer gives it as it is typed** (#409). A count keeps
+  `%%C50` and Ø50 as two values and says so in `counted_apart`. Deleting by a rule goes by the text as typed.
