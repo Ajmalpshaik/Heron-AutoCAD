@@ -12,15 +12,23 @@ COM server. Two consequences shape this module:
    reported as a failure. It is retried at two levels: one refused COM call is
    asked again by the worker thread's message filter (message_filter.py), and
    a whole tool is re-run by ``_with_retry`` while nothing has been written.
+
+A chat can stop a call (Esc, Stop, a host's time-out). The worker thread cannot
+be interrupted, so each piece of a job's work carries a ticket (``Work``): a
+piece called off is skipped, or ends before its first write; one that has begun
+to write is finished, and the gate waits for it (D-184).
 """
 
 from __future__ import annotations
 
 import asyncio
 import queue
+import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, TypeVar
 
 import pythoncom
@@ -29,6 +37,7 @@ import win32com.client
 from . import message_filter, processes
 from .errors import (
     AutocadError,
+    CalledOff,
     OutcomeUnknown,
     StaleDispatchError,
     com_message,
@@ -111,6 +120,78 @@ def check_member_gets(cls: Any) -> None:
 
 check_member_gets(win32com.client.CDispatch)
 
+class Ticket:
+    """One piece of work on the COM worker, and whether its chat still wants it.
+
+    puts_back: given while a tool was already ending because its chat stopped
+    it, so it puts back what the tool had set. That is always done.
+    """
+
+    def __init__(self, puts_back: bool = False) -> None:
+        self._lock = threading.Lock()
+        self._puts_back = puts_back
+        self._off = self._writing = False
+
+    def call_off(self) -> None:
+        with self._lock:
+            self._off = not self._puts_back
+
+    def off(self) -> bool:
+        """Called off, and nothing of it is written: it may still end here."""
+        with self._lock:
+            return self._off and not self._writing
+
+    def may_write(self) -> bool:
+        """Asked before a write. True from the first write on: what has begun is finished."""
+        with self._lock:
+            if not self._off:
+                self._writing = True
+            return self._writing
+
+
+class Work:
+    """The pieces of one job that are with the COM worker (D-184). Used on the event loop only."""
+
+    def __init__(self) -> None:
+        self._open: dict[Ticket, asyncio.Future] = {}
+
+    def add(self, ticket: Ticket, over: asyncio.Future) -> None:
+        self._open[ticket] = over
+
+    def over(self, ticket: Ticket) -> None:
+        over = self._open.pop(ticket, None)
+        if over is not None and not over.done():
+            over.set_result(None)
+
+    @property
+    def going_on(self) -> bool:
+        return bool(self._open)
+
+    def call_off(self) -> None:
+        """What is with the worker writes nothing any more, unless it has begun to or puts back what the tool had set."""
+        for ticket in self._open:
+            ticket.call_off()
+
+    async def settled(self) -> None:
+        """Return when nothing of this job is with the worker any more."""
+        while self._open:
+            await asyncio.wait(list(self._open.values()))
+
+
+_work: ContextVar[Work | None] = ContextVar("heron_work", default=None)
+
+
+@contextmanager
+def work_of_a_job() -> Iterator[Work]:
+    """Everything ``run`` is given inside, by the tool and its steps, belongs to one job."""
+    work = Work()
+    token = _work.set(work)
+    try:
+        yield work
+    finally:
+        _work.reset(token)
+
+
 class _ComWorker:
     """Runs every COM call on one dedicated apartment thread.
 
@@ -120,7 +201,7 @@ class _ComWorker:
     """
 
     def __init__(self) -> None:
-        self._jobs: queue.Queue[tuple[Callable[[], Any], queue.Queue]] = queue.Queue()
+        self._jobs: queue.Queue[tuple[Callable[[], Any], Callable[[bool, Any], None], Ticket | None]] = queue.Queue()
         self._thread = threading.Thread(
             target=self._loop, name="autocad-com", daemon=True
         )
@@ -140,19 +221,29 @@ class _ComWorker:
         message_filter.install()
         try:
             while True:
-                fn, reply = self._jobs.get()
+                fn, tell, ticket = self._jobs.get()
                 message_filter.new_job()  # each job gets the filter's whole wait
+                _attempt.ticket = ticket
                 try:
-                    reply.put((True, fn()))
+                    ok, result = True, fn()
                 except BaseException as exc:  # noqa: BLE001 - relayed to the caller
-                    reply.put((False, exc))
+                    ok, result = False, exc
+                finally:
+                    _attempt.ticket = None
+                tell(ok, result)
+                fn = tell = ticket = result = None  # nothing of a finished piece is kept while waiting for the next
         finally:  # pragma: no cover - daemon thread outlives the process
             pythoncom.CoUninitialize()
 
-    def submit(self, fn: Callable[[], T]) -> T:
+    def post(self, fn: Callable[[], Any], tell: Callable[[bool, Any], None], ticket: Ticket | None = None) -> None:
+        """Queue ``fn``; ``tell(ok, its result or its error)`` is called on the worker thread and must not raise."""
         self._ensure_started()
+        self._jobs.put((fn, tell, ticket))
+
+    def submit(self, fn: Callable[[], T]) -> T:
+        """Run ``fn`` on the worker and wait for it on this thread."""
         reply: queue.Queue = queue.Queue(maxsize=1)
-        self._jobs.put((fn, reply))
+        self.post(fn, lambda ok, result: reply.put((ok, result)))
         ok, result = reply.get()
         if ok:
             return result
@@ -194,10 +285,30 @@ def mark_writing(unknown: str | None = None) -> None:
     is no longer safe to retry: the first try may already have drawn part of
     the work. ``unknown`` is the "Outcome unknown" sentence to give then, for
     a write that is not a drawing (an UNDO sent as a command, #42).
+
+    Raises CalledOff when the chat stopped the call and nothing is written yet.
     """
-    global _writes
+    about_to_write()
     _attempt.writing = True
     _attempt.unknown = unknown
+    count_write()
+
+
+def about_to_write() -> None:
+    """Raise CalledOff when the chat stopped this call and nothing of it is written yet (D-184).
+
+    ``mark_writing`` asks it. By itself, with ``count_write`` after the write,
+    it is for a write that a busy AutoCAD turns down whole and that may be
+    asked again: setting a variable.
+    """
+    ticket = getattr(_attempt, "ticket", None)
+    if ticket is not None and not ticket.may_write():
+        raise CalledOff
+
+
+def count_write() -> None:
+    """Record that something was written, for the gate (``write_count``)."""
+    global _writes
     _writes += 1
 
 
@@ -261,7 +372,10 @@ def _with_retry(fn: Callable[[], T]) -> T:
     last: BaseException | None = None
     before = _worked_in()  # a closed AutoCAD is forgotten on the first try
     started = time.monotonic()
+    ticket = getattr(_attempt, "ticket", None)
     for _ in range(RETRY_ATTEMPTS):
+        if ticket is not None and ticket.off():
+            raise CalledOff
         _attempt.writing = False
         _attempt.unknown = None
         try:
@@ -301,11 +415,36 @@ async def run(fn: Callable[[], T]) -> T:
 
     Every tool funnels its COM work through here, so thread affinity and retry
     are handled in exactly one place.
+
+    No thread but the worker's own waits for it: that one is a daemon, so a
+    piece AutoCAD holds on to never keeps the server from closing (D-184).
     """
     loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(
-        None, lambda: _worker.submit(lambda: _with_retry(fn))
-    )
+    answer: asyncio.Future = loop.create_future()
+    ticket, work = Ticket(isinstance(sys.exc_info()[1], asyncio.CancelledError)), _work.get()
+    if work is not None:
+        work.add(ticket, loop.create_future())
+
+    def told(ok: bool, result: Any) -> None:
+        if work is not None:
+            work.over(ticket)
+        if answer.done():
+            return  # the chat stopped waiting for it
+        if ok:
+            answer.set_result(result)
+        elif isinstance(result, StopIteration):
+            answer.set_exception(RuntimeError(f"StopIteration: {result}"))  # a future takes no StopIteration
+        else:
+            answer.set_exception(result)
+
+    def tell(ok: bool, result: Any) -> None:
+        try:
+            loop.call_soon_threadsafe(told, ok, result)
+        except RuntimeError:
+            pass  # the server has closed: nobody is left to tell
+
+    _worker.post(lambda: _with_retry(fn), tell, ticket)
+    return await answer
 
 
 class _AppCache:

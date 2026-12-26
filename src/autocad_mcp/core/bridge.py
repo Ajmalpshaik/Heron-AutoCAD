@@ -517,6 +517,28 @@ class Bridge:
         command = reply.get("command")
         return True, (str(command).strip() or None) if command else None
 
+    def still_working(self, job: str) -> None:
+        """Say that this job goes on (D-184). Never raises.
+
+        The plug-in ends a job nothing was heard of for 20 minutes, and lets
+        another chat in. A plug-in of 1.10.0 or older takes it as a plain ping.
+        """
+        try:
+            self.call("ping", job=job)
+        except AutocadError:
+            pass
+
+    def ends_lost_jobs(self) -> bool:
+        """True when this plug-in ends the job of a chat that has gone by itself, once AutoCAD is idle (D-165).
+
+        Its ping says whose hold it is since the same version; 1.10.0 and older
+        say nothing and wait for the end for good. False when it cannot tell.
+        """
+        try:
+            return isinstance(self.call("ping").get("hold"), dict)
+        except AutocadError:
+            return False
+
     def stopped(self) -> bool:
         """True when the modeller pressed the emergency stop (HERONSTOP). False if it cannot tell."""
         try:
