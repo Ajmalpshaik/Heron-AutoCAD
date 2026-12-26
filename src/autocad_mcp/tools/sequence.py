@@ -38,7 +38,7 @@ from typing import Annotated, Any
 import pythoncom
 from pydantic import Field
 
-from ..core import gate, inputs, unused
+from ..core import answers, gate, inputs, unused
 from ..core.connection import get_doc, run
 from ..core.drawing_events import switched_in_job
 from ..core.errors import AutocadError, com_message
@@ -337,8 +337,8 @@ async def autocad_sequence(
         Field(
             default=True,
             description=(
-                "Stop at the first step that fails, leaving the rest unrun. On by "
-                "default: in a sheet set-up, a viewport is no use once the layout "
+                "Stop at the first step that fails or does not finish, leaving the rest unrun. "
+                "On by default: in a sheet set-up, a viewport is no use once the layout "
                 "failed. Turn off for independent steps, such as tidying ten layers."
             ),
         ),
@@ -388,10 +388,14 @@ async def autocad_sequence(
         str: JSON: {
           "ran": int, "failed": int, "skipped": int, "dry_run": bool,
           "steps": [{"index", "tool", "label", "level", "ok",
+                     "why" (a step that did not finish),
                      "result": {...} | str, "skipped": bool}]
         }
         Each step's "result" is that tool's own answer, so handles from one
-        step can be read out and used in the next call. A tool's parameter
+        step can be read out and used in the next call. A step that ran to its
+        end but says parts of it failed (three objects on a locked layer) still
+        counts as ran, and the next one runs: "failed_in_part" counts those steps and
+        "hint" names them. A tool's parameter
         written beside a step's 'args' is not used: "warning" and "not_used" name it.
 
     Examples:
@@ -448,12 +452,14 @@ async def autocad_sequence(
             rows.append({**_head(step), "ok": None, "skipped": True})
             continue
         text = await _call(_tool(step["tool"]), step["args"])
-        ok = not str(text).startswith("Error:")
         answer = _payload(text)
+        why, in_part = _short_of_done(step, answer)
+        ok = why is None and not str(text).startswith("Error:")
         if quiet:
             answer = quieted(answer) if isinstance(answer, dict) else quiet_text(answer)
             answer = say_once(answer, step["index"], said, step["args"])
-        rows.append({**_head(step), "ok": ok, "skipped": False, "result": answer})
+        row = {**_head(step), "ok": ok, "skipped": False}
+        rows.append(row | ({"why": why} if why else {}) | ({"failed_in_part": in_part} if in_part else {}) | {"result": answer})
         if ok:
             ran += 1
         else:
@@ -485,7 +491,27 @@ async def autocad_sequence(
             f"Stopped at step {stopped_at}. The steps before it are in the drawing; the ones "
             "after were not run. Fix that step and run the rest."
         )
+    short = [row for row in rows if row.get("failed_in_part")]
+    if short:
+        result["failed_in_part"] = len(short)
+        named = "; ".join(f"step {row['index']} ({row['label']}): {row['failed_in_part']} failed" for row in short)
+        told = f"Not every step did all of its work: {named}. What did work is in the drawing; see each step's result."
+        result["hint"] = f"{result['hint']} {told}" if "hint" in result else told
     return dumps(unused.say(result, not_used))
+
+
+def _short_of_done(step: dict[str, Any], answer: Any) -> tuple[str | None, int]:
+    """(why this step did not run to its end, or None; how many parts of it failed), as the step itself says (D-180).
+
+    A step that did not finish counts as failed, and stop_on_error stops there: the steps after it build on
+    what it left out. One with parts that failed (three walls on a locked layer) goes on, as it always did:
+    saved commands that tidy a drawing are run knowing that. Only for a change: a read's failures are its findings.
+    """
+    if step["level"] != Risk.CHANGE.value or not isinstance(answer, dict):
+        return None, 0
+    why = answers.not_finished(answer)
+    failed = None if why else answers.failed_parts(answer)
+    return why, failed[1] if failed else 0
 
 
 def _head(step: dict[str, Any]) -> dict[str, Any]:

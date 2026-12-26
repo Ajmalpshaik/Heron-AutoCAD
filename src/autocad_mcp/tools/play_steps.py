@@ -79,9 +79,6 @@ NOTE_EVERY = 2.0  # seconds between two "step 58 of 146" notes
 DEFAULT_SECONDS, LEAST_SECONDS, MOST_SECONDS = 45, 5, 600
 # What an answer says of its own step, for the next one and for going on after a stop.
 RAN, NOT_RUN, UNKNOWN = "ran", "did not run", "not known"
-# Fields by which a job tool says its work ended part-way, or part of it failed, though the call itself did not fail.
-_PART_WAY = ("lisp_error", "timed_out", "cancelled_command")
-_FAILED = ("failed", "failures", "errors")
 # The gate's own words, written into a step's answer: the modeller had erased objects brought back
 # (the note of gate._ask_erase, always there; its line may be the plug-in's own words instead), and a box
 # AutoCAD opened that the step did not ask for (gate.dialog_sentence). tests/test_step_names.py holds them.
@@ -369,7 +366,7 @@ def _judge(checked: Checked, said: Said) -> tuple[str, str | None]:
         state = NOT_RUN if said.word == answers.NOTHING_CHANGED else UNKNOWN
         return state, f"The modeller was asked about this step in AutoCAD and did not keep all of its work: {line}"
     if any(sign in said.text for sign in _BOX):
-        return UNKNOWN, f"AutoCAD opened a box this step did not ask for: {_short(_boxes(said))}"
+        return UNKNOWN, f"AutoCAD opened a box this step did not ask for: {answers.shortly(_boxes(said))}"
     if isinstance(said.data, dict) and checked.level in gate.WATCHED:  # a read's 'failures' are its findings
         found = _says_it_went_wrong(said, step.expect if isinstance(step.expect, dict) else {})
         if found:
@@ -391,7 +388,7 @@ def _gates_note(said: Said) -> str:
 def _first_line(said: Said) -> str:
     if said.text.startswith("Error:"):
         return said.text.partition("\n")[0][:500]
-    return said.line or _short(said.text)
+    return said.line or answers.shortly(said.text)
 
 
 def _boxes(said: Said) -> str:
@@ -403,27 +400,18 @@ def _boxes(said: Said) -> str:
 def _says_it_went_wrong(said: Said, expected: dict[str, Any]) -> tuple[str, str] | None:
     """A step whose own answer says it did not go right, unless the job expects exactly that field."""
     answer = said.data
-    for key in _PART_WAY:
-        if answer.get(key) and key not in expected:
-            return UNKNOWN, f"Its answer says {key}: {_short(answer[key])}."
-    if answer.get("completed") is False and "completed" not in expected:
-        return UNKNOWN, "Its answer says it is not completed."
-    pieces, finished = answer.get("chunks"), answer.get("chunks_finished")
-    if isinstance(pieces, int) and isinstance(finished, int) and finished < pieces:
-        return UNKNOWN, f"Only {finished} of the {pieces} pieces of its code finished."
+    ended_early = answers.not_finished(answer, expected)
+    if ended_early:
+        return UNKNOWN, ended_early
     if answer.get("confirmed") is False and "confirmed" not in expected:
         return NOT_RUN, "It only looked and changed nothing: its answer says it is not confirmed."
-    for key in _FAILED:
-        if answer.get(key) and key not in expected:
-            if said.word == answers.NOTHING_CHANGED:  # the gate's word when no part of it worked (D-175)
-                return NOT_RUN, f"Every part of it failed: its answer says {key}: {_short(answer[key])}."
-            return RAN, f"Part of it failed: its answer says {key}: {_short(answer[key])}."
+    failed = answers.failed_parts(answer, expected)
+    if failed:
+        what = f"its answer says {failed[0]}: {answers.shortly(answer[failed[0]])}."
+        if said.word == answers.NOTHING_CHANGED:  # the gate's word when no part of it worked (D-175)
+            return NOT_RUN, f"Every part of it failed: {what}"
+        return RAN, f"Part of it failed: {what}"
     return None
-
-
-def _short(value: Any) -> str:
-    text = value if isinstance(value, str) else json.dumps(value, default=str)
-    return text if len(text) <= 300 else f"{text[:300]}..."
 
 
 def _hand_on(step: Step, said: Said, job: Job) -> tuple[dict[str, Any], str | None]:
