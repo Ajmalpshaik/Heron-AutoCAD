@@ -299,6 +299,7 @@ def reset(looked_at: str | None = None, mark: Mark | None = None) -> None:
     the reason a later Discard gives (#254).
     """
     global _last_drawing, _checked_mark, _no_mark, _marked_in, _open_drawings
+    _marked_in = _open_drawings = None
     _last_drawing = looked_at
     _checked_mark = mark
     _no_mark = ""
@@ -420,8 +421,8 @@ def _marked_drawing(app: Any) -> tuple[Any, bool]:
     """(the open drawing Heron's UNDO mark is in, or None; whether it is in front).
 
     By its window, which stays the same through a Save As; then by its name,
-    for a window that was pulled out or docked. Two open copies of one file are
-    never guessed between. A drawing the mark could not name is the one in front.
+    for a window that was pulled out or docked. Should two drawings give one
+    number, the name decides; two open copies of one file are never guessed between. A drawing the mark could not name is the one in front.
     """
     global _open_drawings
     front = app.ActiveDocument
@@ -436,8 +437,10 @@ def _marked_drawing(app: Any) -> tuple[Any, bool]:
     except Exception as exc:  # noqa: BLE001 - AutoCAD will not list them: the one in front can still be the one
         raise_if_busy(exc)
         seen, _open_drawings = [(front, here or (0, ""))], None
+    named = [row for row in seen if name and row[1][1].casefold() == name.casefold()]
     hits = [row for row in seen if window and row[1][0] == window]
-    hits = hits or [row for row in seen if name and row[1][1].casefold() == name.casefold()]
+    if len(hits) != 1:
+        hits = [row for row in named if row in hits] or named
     if len(hits) != 1:
         return None, False
     return hits[0][0], hits[0][1] == here

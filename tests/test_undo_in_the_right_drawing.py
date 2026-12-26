@@ -64,8 +64,6 @@ def acad(monkeypatch):
 
     monkeypatch.setattr(gate, "run", run)
     monkeypatch.setattr(gate, "get_app", lambda: app)
-    for name in ("_marked_in", "_open_drawings"):
-        monkeypatch.setattr(gate, name, None)  # the real _mark sets them: put back for the tests after these
     return app
 
 
@@ -105,6 +103,17 @@ def test_a_drawing_whose_window_changed_is_found_by_its_name(acad):
     acad.open[0].HWND = 99
     go(gate._discard())
     assert acad.open[0].sent[-1] == "_.UNDO _Back "
+
+
+def test_should_two_drawings_give_one_window_number_the_name_decides(acad):
+    # That each open drawing gives a number of its own is not proven in every AutoCAD.
+    acad.open[1].HWND = acad.open[0].HWND
+    go(gate._mark())
+    go(gate._discard())
+    assert acad.open[0].live == {"B1", "KEEP"}
+    acad.ActiveDocument = acad.open[1]
+    with pytest.raises(AutocadError, match="no UNDO"):
+        go(gate._discard())
 
 
 def test_two_open_copies_of_one_file_are_not_guessed_between(acad):

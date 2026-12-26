@@ -782,4 +782,5 @@ NOT RUN.
   tell the server in which drawing it was.
 - **At most 200 erased objects are looked for after the undo**, the ones the plug-in names. The answer says how many.
 - **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then UNDO > Back.
-- **A count of `polyline2d` or `polyline3d` is slower in a drawing that has both**: it is made over COM, one by one.
+- **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines: a
+  list, and a count where both kinds are there, first asks each one for its class over COM.

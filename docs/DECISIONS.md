@@ -10,8 +10,8 @@
 **Decided:** 2026-12-26. From #369 and #363. **Status:** in force. Tested offline only; **nothing was run in
 AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CF). Extends D-63, D-136 and D-177. No plug-in change.
 
-1. **Heron remembers which drawing its UNDO mark is in**, by its window (the same through a Save As), then by its
-   name. UNDO Back is sent only when that drawing is in front; otherwise nothing is sent and the answer says how to
+1. **Heron remembers which drawing its UNDO mark is in**, by its window (expected to stay the same through a
+   Save As, not proven), then by its name. UNDO Back is sent only when that drawing is in front; otherwise nothing is sent and the answer says how to
    do it by hand. It would have gone back to a mark of another drawing, into the modeller's own work there. This
    holds for Undo the whole change, Discard and a dry run.
 2. **The look after it is in that drawing too**, in front or not. A look that failed is said as that, and no longer

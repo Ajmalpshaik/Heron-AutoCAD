@@ -117,3 +117,6 @@ def _bridge_off_by_default(monkeypatch, tmp_path):
         raise AutocadError("offline test: no AutoCAD")
 
     monkeypatch.setattr(gate, "_probe", no_autocad)
+    # The drawing a test's _mark() went into is never the next test's (#369).
+    for remembered in ("_marked_in", "_open_drawings"):
+        monkeypatch.setattr(gate, remembered, None)
