@@ -26,6 +26,7 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 | #405, #406, #410 | Flatten, break at blocks, make block, find and replace; find text looks everywhere (D-182, D-185) |
 | #412, #420 | A stopped chat ends its job; a long PDF is watched to its end; "undo that" is refused when Heron sees work of yours since; REFUSED only when it is so (D-184) |
 | #403 | The palette's **Run**, the update check and the zip's installer work in an installed Heron, from the next release (D-181) |
+| #422 | The release workflow's own setup check no longer stops a release whose checks all passed |
 
 **Open issues, and why they are open:**
 
@@ -34,6 +35,7 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 | #303, #310, #319, #321, #328, #338, #344, #346, #358, #369 | Done or explained in code; each waits for a live check in AutoCAD |
 | #360 | **The owner decides:** should saving over another drawing be refused unless you say overwrite? Recommended: yes |
 | #263, #216, #75, #70 | Later. #263 waits for live row T7, #216 for group AQ, #75 for Heron AI, #70 for the owner's layer list |
+| #421 | The list of smaller things found in these rounds and left for later |
 
 **Live rows that matter most** ([NEEDS-CHECKING](NEEDS-CHECKING.md); all by hand,
 [no script runs them](../tools/README.md#groups-to-run-by-hand)):
@@ -54,6 +56,9 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 7. BV3 and BV4 (leaders), BT5 and BT7 (viewports), CA7 to CA9 (delete by rule), BY1 (label arrows), then CB and CC.
 8. CG5 to CG8 (a job stays in its drawing), CL3, CL6 and CL7 (find text: undo, speed, class names), CI1, CI5 and CI7
    (flatten, break, formats), then the rest of CK. Group CH needs a real release.
+
+**Trial release run** (2026-12-26, GitHub's clean Windows, no AutoCAD, nothing published): the package builds, and all 61
+checks of install, install again, refusals and uninstall passed. Not tried: the update from an older version.
 
 **Next:** run CK23; then build the plug-in, install it with AutoCAD closed, and run the other rows; then the owner
 decides on a release ([how](../CONTRIBUTING.md#a-release)). Most rows need the new plug-in: v1.10.0 does not have these
