@@ -115,8 +115,8 @@ numbers already, so the whole tab is low.
 | Viewport Tools | UCS icon, ViewCube, Navigation bar on / off | **Admin only** (`set_variable`) | A plain on / off tool | COM (system variables) | low |
 | Model Viewports | Viewport configuration, Named, Join, Restore (tiled model viewports) | **Yes** (2026-11-21, NOT RUN live): `tiled_viewports` (1, 2, 3 or 4) | Join; restoring another named configuration | COM (Viewports collection, [D-111](DECISIONS.md)) | Built, NOT RUN ([#176](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/176), group AQ) |
 | Named Views | View Manager, New View | **Yes**: `save_view`, `list_views`, `zoom` | - | COM | - |
-| Visual Styles / 3D views | Visual style, view direction | **Yes**: `set_3d_view` | Read the current visual style back | COM | low ([#59](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/59)) |
-| Palettes | Tool Palettes, Properties, Sheet Set Manager, DesignCenter, QuickCalc | **Part**: `get_entity` (Properties), `import_from_drawing` (DesignCenter's job) | Palettes themselves are screen windows; sheet sets | Palettes: No. Sheet sets: COM library (unsure) | Sheet sets **medium** ([#66](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/66)) |
+| Visual Styles / 3D views | Visual style, view direction | **Yes**: `set_3d_view` | Nothing: the style is read back since [D-86](DECISIONS.md) | .NET | done ([#59](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/59)) |
+| Palettes | Tool Palettes, Properties, Sheet Set Manager, DesignCenter, QuickCalc | **Part**: `get_entity` (Properties), `import_from_drawing` (DesignCenter's job), `sheet_set` (a drawing list made into sheets, [D-90](DECISIONS.md); not AutoCAD's .dst file) | Palettes themselves are screen windows; AutoCAD's own sheet set file (.dst) | Palettes: No. Sheet sets: COM library (unsure) | low |
 | Interface | File tabs, Layout tabs, Tile, Toolbars, User Interface | **Part**: `list_drawings`, `switch_drawing`, `list_layouts` | - (screen layout) | No | - |
 
 ### Manage tab
@@ -126,7 +126,7 @@ numbers already, so the whole tab is low.
 | Action Recorder | Record, Play | **Yes** in spirit: `saved_command`, `sequence` | - | - | - |
 | Customization | User Interface (CUI), Tool Palettes, Edit Aliases | **No** | All | No (and should stay that way: Heron does not change the modeller's AutoCAD set-up) | - |
 | Applications | Load Application, Run Script, Visual LISP, VBA | **Admin only**: `run_lisp`, `send_command` | - (deliberately Admin) | Typed | - |
-| CAD Standards | Configure, Check, Layer Translator | **Part**: `check_standards` (rules file), `remap_layers` (layer translator's job), `checklist` | Check against a reference DWS / DWG | COM (read both drawings) | **medium** ([#69](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/69)) |
+| CAD Standards | Configure, Check, Layer Translator | **Yes**: `check_standards` (rules file, or a reference DWS / DWG, [D-92](DECISIONS.md)), `remap_layers` (layer translator's job), `checklist` | - | COM (read both drawings) | done, NOT RUN live ([#69](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/69)) |
 | Cleanup | Purge, Overkill, Audit | **Part**: `purge`, `audit` (both Admin), `tidy_entities`; `overkill` built 2026-11-21, NOT RUN live ([#112](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/112)) | Polyline segments overlapping are listed, not fixed | Typed, or own check over COM | **medium** |
 
 ### Output tab
@@ -135,8 +135,8 @@ numbers already, so the whole tab is low.
 |---|---|---|---|---|---|
 | Plot | Plot, Page Setup Manager, Plotter Manager, Preview | **Yes**: `export` (PDF), `page_setup`, `preview` | Make or edit a plotter (PC3) file | No (PC3 editing has no API, unsure) | low |
 | Export to DWF / PDF | Export PDF, Export DWF, Page Setup Override | **Yes** (DWF 2026-11-21, NOT RUN live): `export` (PDF, DWF, DXF, WMF, SAT, BMP, EPS, STL), `publish_pdf` | DWFx | COM (plot to the DWF6 ePlot plotter, [D-111](DECISIONS.md)) | DWF built, NOT RUN ([#179](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/179), group AQ); DWFx low |
-| Publish | Publish, Batch Plot, 3D Print, View Details | **Part**: `publish_pdf` (one drawing's sheets) | **Batch plot a folder** of drawings; 3D print | Folder: COM / .NET. 3D print: No | Folder **high** ([#67](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/67)); 3D print low |
-| (Application menu) | eTransmit: pack a drawing with its xrefs, fonts and plot styles to send out | **Part**: `xref_tree`; `etransmit` (zip or folder, report, missing list) built 2026-11-21, NOT RUN live ([#114](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/114)) | Paths inside the packed drawing are not rewritten | COM library for transmittal (unsure) | **medium** |
+| Publish | Publish, Batch Plot, 3D Print, View Details | **Yes**: `publish_pdf` (this drawing's sheets, a list of drawings or a folder, [D-91](DECISIONS.md)) | 3D print | 3D print: No | Folder done, NOT RUN live ([#67](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/67)); 3D print low |
+| (Application menu) | eTransmit: pack a drawing with its xrefs, fonts and plot styles to send out | **Part**: `xref_tree`; `etransmit` (zip or folder, report, missing list) built 2026-11-21, NOT RUN live ([#114](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/114)) | Nothing big: paths inside the packed drawing point at the files beside it since [D-150](DECISIONS.md) | .NET | done, NOT RUN live |
 
 ## 3D Modeling workspace
 
@@ -183,6 +183,8 @@ numbers already, so the whole tab is low.
 ---
 
 ## Top 10 gaps for an MEP draftsman
+
+**All ten are built now**, most of them NOT RUN live. The list stays as the order they were taken in.
 
 In order. Gaps that had no issue on 2026-11-21 were filed the same day as [#103](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/103) to [#119](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/119) (label `from-ribbon-audit`).
 

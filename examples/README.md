@@ -15,8 +15,7 @@ Two things to watch:
 - **Restart Claude Desktop completely** after editing — quit from the system
   tray icon, not just the window. The running process will not reload the file.
 
-The path in this file assumes the project lives at
-`D:\06_Development\09_Autocad MCP\Autocad MCP`. Change it if yours is elsewhere.
+The path in this file is an example. Change it to the folder where **your** copy of the project is.
 
 ## Things to ask Claude
 

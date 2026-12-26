@@ -17,7 +17,7 @@ want to build Heron from its source instead, read [SETUP.md](SETUP.md).
 |---|---|
 | **Windows 64-bit** | Heron talks to AutoCAD through Windows COM, so there is no Mac version. |
 | **Full AutoCAD 2020 to 2027** | **Not AutoCAD LT**: LT has no COM, so Heron cannot reach it. Open AutoCAD once before the first install, so it has registered itself. |
-| **Claude Code or the Claude Desktop app, signed in** | Heron adds one entry called `autocad` to each one it finds. It looks for the `claude` command and for `%APPDATA%\Claude`. The Claude desktop app may keep its settings elsewhere and run Claude Code inside itself; then the setup finds neither, and you add the entry by hand ([section 5](#5-connect-claude)). |
+| **Claude Code or the Claude Desktop app, signed in** | Heron adds one entry called `autocad` to each one it finds ([section 5](#5-connect-claude) says where it looks, and how to add it by hand). |
 | Some disk space | The install size is not measured yet: the setup holds the server as one program plus the plug-in. |
 
 Which plug-in build each AutoCAD uses (the bundle holds all four and AutoCAD picks its own):
@@ -229,7 +229,8 @@ as AutoCAD has not been run for this page.)
    If it names your drawing, its units and its layer count, the connection works. Then ask it to look
    (`List the layers`), and only when you are ready turn **Changes** on and ask it to draw.
 4. While Heron works, a card slides down at the top of AutoCAD: **Heron AI - Reading** or **Heron AI -
-   Changing**, then **Done** or **Needs attention**. Every change is **one undo step**: one Ctrl+Z takes it back.
+   Changing**, then **Done** or **Needs attention**. Every change is **one undo step**: one Ctrl+Z takes it back
+   (a sequence, or a job played from a file, is one step at a time).
 
 What to ask for, tool by tool: [TOOL-CATALOGUE](TOOL-CATALOGUE.md). What each button does:
 [06 - the plug-in](06-heron-plugin.md).
@@ -253,17 +254,44 @@ AutoCAD closed. A log of each setup run is in `%TEMP%` (`Setup Log <date>.txt`).
 
 ## 8. Update
 
-1. Download the newer setup (or zip) and check it ([section 2](#2-download)).
-2. Close AutoCAD and Claude, then run it. It replaces the plug-in folder as a whole, so no file of the
-   old version is left. It works over a zip install too, and the zip works over a setup install.
+**New to Heron?** Do [section 3](#3-install) instead: this page's setup always holds everything.
 
-**Is a newer one out?** Start menu > **Heron AI for AutoCAD** > **Check for a newer Heron** (or
-`CheckForUpdate.bat` from the zip). It shows the installed version and says whether a newer release
-exists. It never installs anything by itself.
+**From any older version** the steps are the same. You do not remove the old one first, and you do not
+install the versions in between.
 
-**Go back.** With the zip: close AutoCAD, double-click `Rollback.bat`. It shows both versions and asks
-before going back. With the setup: run the older setup from the releases page (the setup keeps no
-copy of the version it replaces).
+1. Download the newest setup and check it ([section 2](#2-download)).
+2. Close AutoCAD. Quit Claude completely (right-click its icon by the clock, **Quit**) and close Claude Code.
+   While one of them still uses Heron, the setup says so and changes nothing.
+3. Run the setup. It replaces the plug-in **and** the server together. They always belong together: never
+   update only one of them.
+4. Start AutoCAD and Claude again. Press **Heron**, then turn on the padlocks you need in **Settings** (they are off
+   at every start).
+5. Ask Claude: *"Check the AutoCAD connection."* It gives the plug-in's and the server's version. After the
+   release that follows v1.10.0 it also gives a line `versions`: **MATCH** means both came in one release.
+
+| What happens to | At an update |
+|---|---|
+| The old plug-in folder | Replaced as a whole. If the setup stops half-way, it puts the old one back |
+| Your drawings | Never touched |
+| Saved commands, check lists, your layer standards, logs, the audit | Kept |
+| The `autocad` entry in Claude | Kept as it is. If it starts another program (a developer's own copy), Claude goes on using that one: see [section 5](#5-connect-claude) |
+| A chat that was already open | Goes on with the old tools: start a new one |
+
+The setup works over a zip install, and the zip over a setup install. AutoCAD may ask once more whether to load
+the unsigned plug-in ([section 4](#4-the-warnings-you-will-see-the-files-are-unsigned)).
+
+**Is a newer one out?** Look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases): the
+newest is on top. Your own version is in **Settings > Apps** in Windows. The
+[CHANGELOG](../CHANGELOG.md) says what is new; its "Unreleased" part is not in any download yet.
+
+> **Do not trust "Check for a newer Heron" in 1.8.0 to 1.10.0** (Start menu, or `CheckForUpdate.bat` from the zip).
+> It says "No Heron release has been published on GitHub yet" even when a newer one is out. It installs and changes nothing.
+
+**Go back.** Close AutoCAD and Claude first.
+
+- Installed with the setup: run the older setup from the releases page. The setup keeps no copy of the
+  version it replaces.
+- Installed with the zip: double-click `Rollback.bat`. It shows both versions and asks before going back.
 
 ---
 
