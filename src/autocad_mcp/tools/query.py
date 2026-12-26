@@ -879,7 +879,10 @@ async def autocad_find_text(
             if not matches and not compact:  # one text too long on its own
                 matches.append(cut_to_fit(info))
 
+        silent = 0  # blocks that would not give their attributes
+
         def scan(type_filter: str, entities: Iterable[Any]) -> None:
+            nonlocal silent
             for entity in entities:
                 if type_filter == "block":
                     try:
@@ -888,6 +891,7 @@ async def autocad_find_text(
                         attributes = entity.GetAttributes()
                     except BaseException as exc:  # noqa: BLE001
                         raise_if_busy(exc)
+                        silent += 1
                         continue
                     for att in attributes:
                         value = str(att.TextString)
@@ -930,7 +934,9 @@ async def autocad_find_text(
                     scan(kind, iter_selection(sel))
                 finally:
                     discard_selection_set(doc, f"MCP_FIND_{kind}")
-        others = OtherPlaces(doc, layer, hits, keep)
+        others = OtherPlaces(doc, layer, hits, keep, plugin=found is not None)
+        if silent:
+            others.unread["block"] = silent
 
         end = offset + len(matches)
         answer: dict[str, Any] = {

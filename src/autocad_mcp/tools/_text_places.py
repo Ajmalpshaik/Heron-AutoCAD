@@ -1,8 +1,9 @@
 """The places autocad_find_text looks in beside text, mtext and attributes (#388, D-185).
 
 Multileaders, the typed words of a dimension, table cells, and text drawn inside
-a block. The plug-in's text read does not give these, so they are read over COM,
-up to MOST_READ reads in one answer. What was not looked at is always said.
+a block. The plug-in's text read does not give their words, only their handles, so
+the words are read over COM, up to MOST_READ reads in one answer. What was not
+looked at is always said.
 """
 
 from __future__ import annotations
@@ -12,9 +13,10 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 from ..acad.answer_size import cut_to_fit
-from ..acad.entities import describe, short_text, short_type
+from ..acad.entities import describe, resolve_handle, short_text, short_type
 from ..acad.selection import (
     discard_selection_set,
+    filter_pairs,
     iter_selection,
     select_filtered,
     wildcard_match,
@@ -22,6 +24,7 @@ from ..acad.selection import (
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.gate import stopped_by_modeller
 from ..core.variants import point_to_list
+from ._shared import faster_read
 from .text_tools import _BlockSearch, _named_blocks_with, _that_fit
 
 KINDS = ("mleader", "dimension", "table")
@@ -76,15 +79,44 @@ def _counted(counts: Counter[str]) -> str:
     return ", ".join(f"{n} {kind}{'' if n == 1 else 's'}" for kind, n in counts.items())
 
 
+def _handles(layer: str | None) -> list[list[str]] | None:
+    """The handles of each kind from the plug-in, or None: select them over COM.
+
+    entity_texts gives a handle for everything a filter picks, the words only
+    for texts. A selection over COM would cost the modeller an undo step.
+    """
+    read = faster_read("entity_texts", {"filters": [[[code, value] for code, value in filter_pairs(kind, layer)] for kind in KINDS]})
+    try:
+        groups = [[str(row[0]) for row in group] for group in (read or {})["groups"]]
+    except (KeyError, IndexError, TypeError):  # no plug-in, or an answer of another shape
+        return None
+    return groups if len(groups) == len(KINDS) else None
+
+
 class OtherPlaces:
     """Labels, dimensions and tables, looked through once; ``said`` then tells what was left out."""
 
-    def __init__(self, doc: Any, layer: str | None, hits: Hits, keep: Callable[[Callable[[], dict[str, Any]]], None]) -> None:
+    def __init__(
+        self, doc: Any, layer: str | None, hits: Hits, keep: Callable[[Callable[[], dict[str, Any]]], None], plugin: bool
+    ) -> None:
         self.read = self.looked = 0
         self.left: Counter[str] = Counter()  # not looked at: too many
         self.unread: Counter[str] = Counter()  # AutoCAD would not read them
         self.balloons = 0  # multileaders that hold a block in place of text
-        for kind in KINDS:
+        handles = _handles(layer) if plugin else None
+        for i, kind in enumerate(KINDS):
+            if handles is not None:
+                for n, handle in enumerate(handles[i]):
+                    if self.read >= MOST_READ:
+                        self.left[kind] += len(handles[i]) - n
+                        break
+                    try:
+                        entity = resolve_handle(doc, handle)
+                    except AutocadError:  # gone since the plug-in read it
+                        self.unread[kind] += 1
+                        continue
+                    self._look(entity, kind, hits, keep)
+                continue
             name = f"MCP_FIND_{kind}"
             sel = select_filtered(doc, kind, layer, name=name)
             try:

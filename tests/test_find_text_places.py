@@ -23,7 +23,7 @@ from test_find_and_list import (
 from test_find_and_list import cad as listing  # noqa: F401 - a fixture
 
 from autocad_mcp.core import errors
-from autocad_mcp.tools import _placed_blocks, query
+from autocad_mcp.tools import _placed_blocks, _text_places, query
 
 DXF.update(AcDbMLeader="MULTILEADER", AcDbTable="ACAD_TABLE", AcDbCircle="CIRCLE", AcDbSpline="SPLINE", AcDbEllipse="ELLIPSE",
            AcDbArc="ARC", AecDbDuct="AEC_WHAT_IT_IS_CALLED", AecDbSpace="AEC_SPACE")  # fmt: skip
@@ -107,7 +107,30 @@ def test_labels_dimension_overrides_and_table_cells_are_found_after_the_texts(ca
                                  "position": [10.0, 20.0, 0.0], "source": "mleader"}  # fmt: skip
     assert out["matches"][2]["position"] == [5.0, 6.0, 0.0]
     assert [m["cell"] for m in out["matches"][4:]] == ["1,0", "2,0"] and out["matches"][4]["position"] == [7.0, 8.0, 0.0]
+    assert cad.doc.com_selections == (0 if plugin else 6)  # a selection over COM costs the modeller an undo step
     assert out["searched"] == ["text", "mtext", "attribute", "mleader", "dimension", "table"] and "not_searched" not in out
+
+
+def test_a_plugin_that_will_not_give_the_labels_is_read_over_com(cad, monkeypatch):
+    cad.draw(PLACES)
+    monkeypatch.setattr(_text_places, "faster_read", lambda operation, args: {"groups": [[], []]})
+    assert find("ahu-01")["total_matching"] == 6 and cad.doc.com_selections == 3
+
+
+def test_a_block_that_will_not_give_its_attributes_is_said(cad):
+    cad.use(False)
+    odd = block("B1", "VALVE", attributes=[("TAG", "V-1")])
+    odd._p["GetAttributes"] = RuntimeError("no")
+    cad.draw([odd])
+    out = find("V-1")
+    assert out["total_matching"] == 0 and "1 block" in out["not_searched"][0]
+
+
+def test_a_label_that_went_meanwhile_is_said(cad, monkeypatch):
+    cad.draw(PLACES)
+    monkeypatch.setattr(_text_places, "faster_read", lambda operation, args: {"groups": [[["GONE", "0"]], [], []]})
+    out = find("ahu-01")
+    assert out["total_matching"] == 1 and "1 mleader" in out["not_searched"][0]
 
 
 def test_paging_goes_on_through_every_place(cad):
@@ -146,7 +169,7 @@ def test_a_busy_autocad_is_never_an_unread_label(cad):
 
 
 def test_a_very_big_drawing_says_what_was_left(cad, monkeypatch):
-    monkeypatch.setattr("autocad_mcp.tools._text_places.MOST_READ", 5)
+    monkeypatch.setattr(_text_places, "MOST_READ", 5)
     cad.draw([dimension(f"{i:X}", "NTS") for i in range(8)] + [table("S1", [["NTS"] * 3] * 3)])
     out = find("nts")
     assert out["total_matching"] == 5

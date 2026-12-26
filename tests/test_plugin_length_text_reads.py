@@ -227,8 +227,11 @@ class FakePlugin:
 class Doc:
     Blocks = type("Blocks", (), {"Count": 0})  # no block definitions to look into
 
-    def __init__(self):
-        self.com_selections = 0
+    def __init__(self, plugin):
+        self.com_selections, self.plugin = 0, plugin
+
+    def HandleToObject(self, handle):  # noqa: N802
+        return next(s.com for s in self.plugin.drawing if s.handle == handle)
 
     def GetVariable(self, name):  # noqa: N802 - COM's name
         assert name == "INSUNITS"
@@ -238,23 +241,20 @@ class Doc:
 @pytest.fixture
 def cad(monkeypatch):
     plugin = FakePlugin()
-    doc = Doc()
+    doc = Doc(plugin)
 
     async def run(fn):
         return fn()
 
     def select_filtered(doc_, entity_type=None, layer=None, block_name=None, color=None, name=None):
-        # Labels, dimensions and tables have no plug-in read: find_text looks through them over COM always (#388).
-        doc_.com_selections += name not in {"MCP_FIND_mleader", "MCP_FIND_dimension", "MCP_FIND_table"}
+        doc_.com_selections += 1
         pairs = filter_pairs(entity_type, layer, block_name, color)
         return [s.com for s in plugin.drawing if matches(s, pairs)]
 
-    monkeypatch.setattr(_text_places, "select_filtered", select_filtered)
-    monkeypatch.setattr(_text_places, "iter_selection", lambda sel: iter(list(sel)))
-    monkeypatch.setattr(_text_places, "discard_selection_set", lambda d, name=None: None)
     for module in (takeoff, query, text_tools):
         monkeypatch.setattr(module, "run", run)
         monkeypatch.setattr(module, "get_doc", lambda: doc)
+    for module in (takeoff, query, text_tools, _text_places):
         monkeypatch.setattr(module, "select_filtered", select_filtered)
         monkeypatch.setattr(module, "iter_selection", lambda sel: iter(list(sel)))
         monkeypatch.setattr(module, "discard_selection_set", lambda d, name=None: None)
@@ -540,10 +540,10 @@ class TestFindTextTheSameEitherWay:
         found = json.loads(answer(query.autocad_find_text(query="room")))["matches"]
         assert found[0]["text"] == "{\\fArial|b1;ROOM 12}\\PFFL 0.00" and found[0]["position"] == [300.0, 400.0, 0.0]
         valve = json.loads(answer(query.autocad_find_text(query="v-101")))["matches"]
-        # The block's own Name, the *U one of a changed dynamic block, as COM gives it.
+        # The block's real name, looked up by its handle (D-168), not the *U one of a changed dynamic block.
         assert valve == [{"handle": DRAWING[-4].handle, "type": "block", "layer": "M-EQUIP", "text": "V-101",
                           "position": [50.0, 60.0, 0.0], "source": "attribute", "attribute_tag": "TAG",
-                          "block_name": "*U7"}]
+                          "block_name": "VALVE"}]
 
 
 class TestWhatTheTextToolsSend:
@@ -555,7 +555,10 @@ class TestWhatTheTextToolsSend:
 
     def test_find_text_without_attributes_asks_for_no_blocks(self, cad):
         answer(query.autocad_find_text(query="x", include_attributes=False))
-        assert cad.calls[-1] == ("entity_texts", {"filters": [[[0, "TEXT"]], [[0, "MTEXT"]]]})
+        assert cad.calls[0] == ("entity_texts", {"filters": [[[0, "TEXT"]], [[0, "MTEXT"]]]})
+        # Labels, dimensions and tables are asked for apart, for their handles alone (#388).
+        assert [[pairs[0][1] for pairs in args["filters"]] for _, args in cad.calls[1:]] == [
+            ["MULTILEADER", "DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION", "ACAD_TABLE"]]
 
 
 TEXT_TOOLS = [
@@ -586,7 +589,8 @@ class TestTextsFallBackToCom:
     def test_an_older_plugin_is_not_asked(self, cad, monkeypatch, make):
         monkeypatch.setattr(_shared, "plugin_version", lambda: "1.7.0")
         answer(make())
-        assert cad.calls == [] and cad.doc.com_selections == 3
+        # find_text also looks at labels, dimensions and tables (#388)
+        assert cad.calls == [] and cad.doc.com_selections == (3 if make is TEXT_TOOLS[0] else 6)
 
     @pytest.mark.parametrize("flags", [(True, False), (False, True)], ids=["multiline", "constant"])
     @pytest.mark.parametrize("make", TEXT_TOOLS, ids=["count_text", "find_text"])
