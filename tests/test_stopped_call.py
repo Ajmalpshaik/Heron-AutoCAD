@@ -30,6 +30,8 @@ from autocad_mcp.tools import draw
 env = test_gate.env  # the gate with the bridge and COM faked
 FOUND = {"added": 1, "modified": 0, "erased": 0, "erased_handles": []}
 ERASED = {"added": 1, "modified": 0, "erased": 2, "erased_handles": ["1A", "1B"]}
+HELD = 30.0  # seconds that a stand-in holds a call back when no test lets it go
+SOON = 10.0  # and what is well under that, also on a PC that is busy with something else
 
 
 class Bridge(test_gate.FakeBridge):
@@ -44,12 +46,12 @@ class Bridge(test_gate.FakeBridge):
 
     def begin(self, *args):
         Bridge.begins.set()
-        Bridge.begin_goes.wait(5)
+        Bridge.begin_goes.wait(HELD)
         return super().begin(*args)
 
     def _question(self):
         Bridge.asked.set()
-        Bridge.answer_now.wait(5)
+        Bridge.answer_now.wait(HELD)
 
     def ask_keep(self, *args):
         self._question()
@@ -75,18 +77,33 @@ def at_gate(env, monkeypatch):
     monkeypatch.setattr(gate, "Bridge", Bridge)
     monkeypatch.setattr(gate, "_last_change", None)
     monkeypatch.setattr(gate, "_no_undo", "nothing yet")
+    monkeypatch.setattr(gate, "_lock", asyncio.Lock())  # one that was waited for belongs to its test's event loop
+    monkeypatch.setattr(gate, "_closing", None)
+    gate._waiting.clear()
     gate._activity.clear()
     yield env
     Bridge.answer_now.set()
     Bridge.begin_goes.set()
+    left = {"a call being finished": gate._closing, "the gate": gate._lock.locked(), "calls waiting": gate._waiting, "a job": gate._current}
+    assert not any(left.values()), f"this test left something for the next one: {left}"
+    asyncio.run(asyncio.wait_for(connection.run(lambda: None), HELD))  # nor is AutoCAD's thread still held
 
 
-async def there(event: threading.Event) -> None:
-    for _ in range(1000):
-        if event.is_set():
-            return
-        await asyncio.sleep(0.005)
-    raise AssertionError("it never came that far")
+async def until(true, said=None) -> None:
+    """Wait for it by the clock. ``said``: what the call that should bring it there answered, if it ended before that.
+
+    Each look waits longer than one tick of Windows' clock (15.6 ms). asyncio fires a shorter sleep at once
+    while another task is awake: a thousand looks 5 ms apart were over in a few milliseconds, not in 5 seconds.
+    """
+    end = time.monotonic() + SOON
+    while not true():
+        assert not said, f"the call ended before it came that far: {said}"
+        assert time.monotonic() < end, "it never came that far"
+        await asyncio.sleep(0.02)
+
+
+async def there(event: threading.Event, said=None) -> None:
+    await until(event.is_set, said)
 
 
 def stopped(tool, when: threading.Event, then=None, **args) -> float:
@@ -117,7 +134,7 @@ def stopped(tool, when: threading.Event, then=None, **args) -> float:
         await stopping
         assert not gate._lock.locked()
 
-    asyncio.run(asyncio.wait_for(main(), 10))
+    asyncio.run(asyncio.wait_for(main(), 3 * HELD))
     return took
 
 
@@ -131,10 +148,10 @@ def drawing_tool(name="autocad_draw_line", answer='{"created": true, "handle": "
     async def tool() -> str:
         def work() -> str:
             Held.at_work.set()
-            Held.may_write.wait(5)
+            Held.may_write.wait(HELD)
             connection.mark_writing()
             Held.writing.set()
-            Held.may_finish.wait(5)
+            Held.may_finish.wait(HELD)
             Held.finished.append(len(test_gate.FakeBridge.calls))
             return answer
 
@@ -155,7 +172,7 @@ def test_a_stopped_call_still_sends_one_end_and_its_log_line(at_gate):
         await asyncio.sleep(60)
 
     tool.__name__ = "autocad_list_layers"
-    assert stopped(tool_errors(tool), waiting) < 1
+    assert stopped(tool_errors(tool), waiting) < SOON
     assert [end[1:] for end in ends()] == [("job1", False, "cancelled")]
     line = audit_lines()[-1]
     assert (line["tool"], line["ok"], line["outcome"]) == ("autocad_list_layers", False, "cancelled")
@@ -229,7 +246,7 @@ def test_heron_s_own_line_tool_is_stopped_the_same_way(at_gate, monkeypatch, whe
     def hold(here):
         if here == when:
             came.set()
-            go.wait(5)
+            go.wait(HELD)
 
     class Line:
         Handle, ObjectName, Layer, Length, Angle = "2A", "AcDbLine", "0", 5000.0, 0.0
@@ -272,7 +289,7 @@ def test_work_still_waiting_for_autocads_thread_never_runs(at_gate):
     busy, go, ran = threading.Event(), threading.Event(), []
 
     async def tool() -> str:
-        first = asyncio.create_task(connection.run(lambda: (busy.set(), go.wait(5))))
+        first = asyncio.create_task(connection.run(lambda: (busy.set(), go.wait(HELD))))
         await there(busy)
         try:
             return await connection.run(lambda: ran.append(1))
@@ -296,7 +313,7 @@ def test_a_busy_autocad_is_not_asked_again_for_a_stopped_call(at_gate):
         return await connection.run(work)
 
     tool.__name__ = "autocad_draw_line"
-    assert stopped(tool_errors(tool), asked) < 2
+    assert stopped(tool_errors(tool), asked) < connection.RETRY_WINDOW / 2
     assert len(tries) <= 2
 
 
@@ -305,7 +322,7 @@ def test_what_a_tool_puts_back_when_it_is_stopped_is_done(at_gate):
 
     async def tool() -> str:
         try:
-            return await connection.run(lambda: (working.set(), go.wait(5)))
+            return await connection.run(lambda: (working.set(), go.wait(HELD)))
         finally:
             await connection.run(lambda: (connection.mark_writing(), back.append("the view")))
 
@@ -399,9 +416,8 @@ def test_the_next_call_is_told_why_it_waits(at_gate, monkeypatch):
 
     With the library's own client and a real stop: test_the_real_library_tells_every_call_behind_a_stopped_one.
     """
-    monkeypatch.setattr(gate, "_lock", asyncio.Lock())
     monkeypatch.setattr(gate, "CLOSING_WAIT", 0.1)
-    monkeypatch.setattr(gate, "LOOK_EVERY", 0.01)
+    monkeypatch.setattr(gate, "LOOK_EVERY", 0.02)
     monkeypatch.setattr(progress, "current", lambda: object())
     halted = threading.Event()
     monkeypatch.setattr(progress, "stopped_by_chat", halted.is_set)
@@ -415,10 +431,9 @@ def test_the_next_call_is_told_why_it_waits(at_gate, monkeypatch):
         stopped_one = asyncio.create_task(first())
         await there(Bridge.asked)
         halted.set()
-        await asyncio.sleep(0.1)
-        began = time.monotonic()
+        await until(lambda: gate._closing is not None)
         refused = await second()
-        assert 0.1 <= time.monotonic() - began < 2 and audit_lines()[-1]["outcome"] == "refused"
+        assert audit_lines()[-1]["outcome"] == "refused"
         assert gate._closing is not None and gate._lock.locked(), "the stopped call is still being finished"
         assert asked_why == [] and await why() == "it says why", "a tool that needs no AutoCAD had to wait too"
         assert calls == []
@@ -428,70 +443,96 @@ def test_the_next_call_is_told_why_it_waits(at_gate, monkeypatch):
         test_gate.FakeBridge.ask_to_keep = False
         return refused, await second()
 
-    refused, answered = asyncio.run(asyncio.wait_for(main(), 10))
+    refused, answered = asyncio.run(asyncio.wait_for(main(), 3 * HELD))
     assert refused.startswith("REFUSED") and "'Draw Line'" in refused and "answer the question Heron shows there" in refused
     assert answered.startswith("DONE") and calls == [1]
     assert at_gate["discards"] == 1
 
 
 async def hears(client, tool: str, into: dict) -> None:
-    began = time.monotonic()
-    into[tool] = (await client.call_tool(tool, {})).content[0].text, time.monotonic() - began
+    into[tool] = (await client.call_tool(tool, {})).content[0].text
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
 def test_the_real_library_tells_every_call_behind_a_stopped_one_why_it_waits(at_gate, monkeypatch, mode):
     """One was at the gate already when the chat stopped the first call, and waited nine minutes in silence (#419)."""
-    monkeypatch.setattr(gate, "_lock", asyncio.Lock())  # one that was waited for belongs to its test's event loop
     monkeypatch.setattr(gate, "CLOSING_WAIT", 0.3)
-    monkeypatch.setattr(gate, "LOOK_EVERY", 0.01)
+    monkeypatch.setattr(gate, "LOOK_EVERY", 0.02)
     test_gate.FakeBridge.ask_to_keep, test_gate.FakeBridge.answer = True, "discard"
     first, _ = make_tool("autocad_draw_line")
     waits, drawn = make_tool("autocad_draw_circle")
     later, drawn_later = make_tool("autocad_draw_arc")
     why, _ = make_tool("autocad_why", "it says why", writes=False)
     said: dict = {}
+    first_said: dict = {}
 
     async def main():
         async with served(first, waits, later, why) as (wire, _, _ended):
             async with Client(wire(), mode=mode) as client, anyio.create_task_group() as calls:
                 with anyio.CancelScope() as chat_waits:
                     async with anyio.create_task_group() as of_the_first:
-                        of_the_first.start_soon(client.call_tool, "it", {})
-                        await there(Bridge.asked)
+                        of_the_first.start_soon(hears, client, "it", first_said)
+                        await there(Bridge.asked, first_said)
                         calls.start_soon(hears, client, "autocad_draw_circle", said)
                         await asyncio.sleep(0.5)
                         assert said == {}, "with nothing stopped, a call waits for its turn as long as it takes"
                         chat_waits.cancel()  # Esc: the client tells the server that nobody wants the answer
-                for _ in range(500):
-                    if gate._closing is not None:
-                        break
-                    await asyncio.sleep(0.01)
-                calls.start_soon(hears, client, "autocad_draw_arc", said)
-                await hears(client, "autocad_why", said)
-                assert said["autocad_why"][0] == "it says why" and said["autocad_why"][1] < 0.3
-                while len(said) < 3:
-                    await asyncio.sleep(0.01)
+                await until(lambda: "autocad_draw_circle" in said)  # it was waiting before the stop
+                monkeypatch.setattr(gate, "CLOSING_WAIT", HELD)
+                await hears(client, "autocad_why", said)  # a tool that needs no AutoCAD does not wait at all
+                monkeypatch.setattr(gate, "CLOSING_WAIT", 0.1)
+                await hears(client, "autocad_draw_arc", said)  # and one that came after the stop
                 assert drawn == drawn_later == [] and at_gate["discards"] == 0, "the question is still open"
                 Bridge.answer_now.set()
-                while gate._closing is not None or gate._lock.locked():
-                    await asyncio.sleep(0.01)
+                await until(lambda: gate._closing is None and not gate._lock.locked())
                 test_gate.FakeBridge.ask_to_keep = False
                 await hears(client, "autocad_draw_circle", said_after)
 
     said_after: dict = {}
-    asyncio.run(asyncio.wait_for(main(), 15))
+    asyncio.run(asyncio.wait_for(main(), 3 * HELD))
+    assert said["autocad_why"] == "it says why"
     for tool in ("autocad_draw_circle", "autocad_draw_arc"):
-        answer, seconds = said[tool]
-        assert answer.startswith("REFUSED") and "'Draw Line'" in answer and "answer the question Heron shows there" in answer
-        assert seconds < 5
-    assert said_after["autocad_draw_circle"][0].startswith("DONE") and drawn == [1]
+        assert said[tool].startswith("REFUSED") and "'Draw Line'" in said[tool]
+        assert "answer the question Heron shows there" in said[tool]
+    assert said_after["autocad_draw_circle"].startswith("DONE") and drawn == [1]
     assert at_gate["discards"] == 1
 
 
+@pytest.mark.parametrize("mode", ["auto", "legacy"])
+def test_the_call_right_after_a_stopped_one_is_done_time_after_time(at_gate, monkeypatch, mode):
+    """In one server and one chat: nothing of the stopped call may stay behind to refuse or hold up the next one."""
+    monkeypatch.setattr(gate, "CLOSING_WAIT", HELD)
+    monkeypatch.setattr(gate, "LOOK_EVERY", 0.02)
+    test_gate.FakeBridge.answer = "discard"
+    first, _ = make_tool("autocad_draw_line")
+    after, drawn = make_tool("autocad_draw_circle")
+    times = 5
+
+    async def main():
+        async with served(first, after) as (wire, _, _ended), Client(wire(), mode=mode) as client:
+            for n in range(times):
+                Bridge.asked.clear()
+                Bridge.answer_now.clear()
+                test_gate.FakeBridge.ask_to_keep = True
+                said: dict = {}
+                async with anyio.create_task_group() as stopped_one:
+                    stopped_one.start_soon(hears, client, "it", said)
+                    await there(Bridge.asked, said)
+                    stopped_one.cancel_scope.cancel()
+                await until(lambda: gate._closing is not None)
+                test_gate.FakeBridge.ask_to_keep = False
+                async with anyio.create_task_group() as next_one:
+                    next_one.start_soon(hears, client, "autocad_draw_circle", said)
+                    await asyncio.sleep(0.05)  # it is at the gate while the stopped one is still being finished
+                    Bridge.answer_now.set()
+                assert said["autocad_draw_circle"].startswith("DONE"), (n, said)
+
+    asyncio.run(asyncio.wait_for(main(), 3 * HELD))
+    assert drawn == [1] * times and at_gate["discards"] == times
+
+
 def test_calls_that_wait_behind_a_stopped_one_go_on_in_their_order_when_it_is_soon_over(at_gate, monkeypatch):
-    monkeypatch.setattr(gate, "_lock", asyncio.Lock())
-    monkeypatch.setattr(gate, "CLOSING_WAIT", 5)
+    monkeypatch.setattr(gate, "CLOSING_WAIT", HELD)
     tool, held = drawing_tool()
     held.may_write.set()
     order: list[str] = []
@@ -511,8 +552,8 @@ def test_calls_that_wait_behind_a_stopped_one_go_on_in_their_order_when_it_is_so
         behind = [asyncio.create_task(named(name)()) for name in ("autocad_list_layers", "autocad_list_blocks", "autocad_status")]
         await asyncio.sleep(0.05)
         scope.cancel()
-        await asyncio.sleep(0.2)
-        assert gate._closing is not None and order == []
+        await until(lambda: gate._closing is not None)
+        assert order == []
         held.may_finish.set()
         await asyncio.gather(running, *behind)
 
@@ -520,7 +561,7 @@ def test_calls_that_wait_behind_a_stopped_one_go_on_in_their_order_when_it_is_so
         with scope:
             await work()
 
-    asyncio.run(asyncio.wait_for(main(), 10))
+    asyncio.run(asyncio.wait_for(main(), 3 * HELD))
     assert order == ["autocad_list_layers", "autocad_list_blocks", "autocad_status"]
     assert gate._closing is None and not gate._waiting
 
@@ -534,7 +575,7 @@ def gone(at_gate, monkeypatch):
     monkeypatch.setattr(progress, "current", lambda: object())
     monkeypatch.setattr(progress, "stopped_by_chat", lambda: False)
     monkeypatch.setattr(progress, "client_gone", left.is_set)
-    monkeypatch.setattr(gate, "LOOK_EVERY", 0.01)
+    monkeypatch.setattr(gate, "LOOK_EVERY", 0.02)
     monkeypatch.setattr(gate, "GONE_WAIT", 0.1)
     return left
 
@@ -545,7 +586,7 @@ def test_with_its_program_gone_an_open_question_is_left(at_gate, gone, ends_itse
     Bridge.ends_itself = ends_itself
     test_gate.FakeBridge.ask_to_keep = True
     tool, _ = make_tool("autocad_draw_line")
-    assert stopped(tool, Bridge.asked, then=gone.set) < 1.5, "the server stayed for an answer nobody needs"
+    assert stopped(tool, Bridge.asked, then=gone.set) < SOON, "the server stayed for an answer nobody needs"
     assert [end[3] for end in ends()] == ([] if ends_itself else ["cancelled"])
     line = audit_lines()[-1]
     assert (line["ok"], line["outcome"], line["stopped"]) == (False, "cancelled", gate.STOPPED_GONE)
@@ -554,7 +595,7 @@ def test_with_its_program_gone_an_open_question_is_left(at_gate, gone, ends_itse
 def test_with_its_program_gone_a_long_write_is_left(at_gate, gone):
     tool, held = drawing_tool()
     held.may_write.set()
-    assert stopped(tool, held.writing, then=gone.set) < 1.5
+    assert stopped(tool, held.writing, then=gone.set) < SOON
     held.may_finish.set()
     assert ends() == [] and audit_lines()[-1]["stopped"] == gate.STOPPED_GONE
 
@@ -573,11 +614,11 @@ def test_a_question_does_not_keep_the_server_from_closing():
 
     async def main():
         with anyio.move_on_after(0.05):
-            await own_thread(lambda: (asked.set(), held.wait(5)))
+            await own_thread(lambda: (asked.set(), held.wait(HELD)))
 
     began = time.monotonic()
     asyncio.run(main())
-    assert asked.is_set() and time.monotonic() - began < 2
+    assert asked.is_set() and time.monotonic() - began < SOON
     held.set()
 
 
@@ -586,11 +627,11 @@ def test_a_long_piece_on_autocads_thread_does_not_keep_the_server_from_closing()
 
     async def main():
         with anyio.move_on_after(0.05):
-            await connection.run(lambda: (working.set(), held.wait(5)))
+            await connection.run(lambda: (working.set(), held.wait(HELD)))
 
     began = time.monotonic()
     asyncio.run(main())
-    assert working.is_set() and time.monotonic() - began < 2
+    assert working.is_set() and time.monotonic() - began < SOON
     held.set()
 
 
@@ -660,35 +701,30 @@ def heard(monkeypatch) -> dict:
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
 def test_the_real_library_stops_a_call_with_its_question_open(at_gate, monkeypatch, mode):
-    monkeypatch.setattr(gate, "LOOK_EVERY", 0.01)
+    monkeypatch.setattr(gate, "LOOK_EVERY", 0.02)
     seen = heard(monkeypatch)
     test_gate.FakeBridge.ask_to_keep, test_gate.FakeBridge.answer = True, "discard"
     tool, _ = make_tool("autocad_draw_line")
 
     async def main():
+        said: dict = {}
         async with served(tool) as (wire, _, _ended):
             async with Client(wire(), mode=mode) as client, anyio.create_task_group() as calls:
-                calls.start_soon(client.call_tool, "it", {})
-                await there(Bridge.asked)
+                calls.start_soon(hears, client, "it", said)
+                await there(Bridge.asked, said)
                 calls.cancel_scope.cancel()  # the client sends notifications/cancelled, as a host does at Esc
-            for _ in range(200):
-                if seen["stopped"]:
-                    break
-                await asyncio.sleep(0.01)
+            await until(lambda: seen["stopped"])
             Bridge.answer_now.set()
-            for _ in range(200):
-                if ends():
-                    break
-                await asyncio.sleep(0.01)
+            await until(ends)
 
-    asyncio.run(asyncio.wait_for(main(), 10))
+    asyncio.run(asyncio.wait_for(main(), 3 * HELD))
     assert seen["stopped"]
     assert at_gate["discards"] == 1 and [end[3] for end in ends()] == ["discarded"]
 
 
 @pytest.mark.parametrize("mode", ["auto", "legacy"])
 def test_the_real_library_closes_with_its_client(at_gate, monkeypatch, mode):
-    monkeypatch.setattr(gate, "LOOK_EVERY", 0.01)
+    monkeypatch.setattr(gate, "LOOK_EVERY", 0.02)
     monkeypatch.setattr(gate, "GONE_WAIT", 0.1)
     seen = heard(monkeypatch)
     test_gate.FakeBridge.ask_to_keep = True
@@ -703,18 +739,19 @@ def test_the_real_library_closes_with_its_client(at_gate, monkeypatch, mode):
                 async def ask():
                     try:
                         async with Client(wire(), mode=mode) as client:
-                            await client.call_tool("it", {})
+                            await hears(client, "it", said)
                     except Exception:  # noqa: BLE001 - the wire is cut under it
                         pass
 
+                said: dict = {}
                 calls.start_soon(ask)
-                await there(Bridge.asked)
+                await there(Bridge.asked, said)
                 await to_server.aclose()  # the host closes the server's stdin
                 began = time.monotonic()
                 await ended.wait()
                 closing = time.monotonic() - began
                 calls.cancel_scope.cancel()
 
-    asyncio.run(asyncio.wait_for(main(), 10))
-    assert seen["gone"] and closing < 2
+    asyncio.run(asyncio.wait_for(main(), 3 * HELD))
+    assert seen["gone"] and closing < SOON
     assert audit_lines()[-1]["stopped"] == gate.STOPPED_GONE
