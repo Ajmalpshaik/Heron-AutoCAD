@@ -173,9 +173,12 @@ Not supported, in any version: LT has no COM Automation server, so nothing outsi
 
 ## 10. Live scripts need Heron connected
 
-*For developers.* With the plug-in installed, `tools/smoke_test.py` and `tests/test_live.py` go through the padlocks
-as Claude does. Press **Heron** and turn on **Changes** first (and **Publish** for PDF plots), or start the server
-with `--no-bridge`.
+*For developers.* The two do not go the same way:
+
+| Script | Before you start it |
+|---|---|
+| `tools/smoke_test.py` | It goes through the padlocks as Claude does. Press **Heron**, and turn on **Changes** and **Admin** (it sets a variable, sends commands and runs AutoLISP). Without the plug-in, set `HERON_AUTOCAD_BRIDGE=off` for that run |
+| `tests/test_live.py` | Heron is not needed, only AutoCAD with a drawing open. `tests/conftest.py` switches the plug-in's checks off for every test, so **no padlock stops these tests** |
 
 ## 11. COM is still open to other programs
 
