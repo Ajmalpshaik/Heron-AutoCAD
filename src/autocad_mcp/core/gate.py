@@ -7,6 +7,8 @@ Order for one call:
    looked at (with autocad_status, or by switching) is refused. The plug-in's
    document events say what happened since (#48): the drawing closed and
    opened again, or AutoCAD restarted, is refused too; a Save As is followed.
+   A read goes to the drawing in front, but a read step of a played job is held
+   to the job's drawing in the same way (``held_to``).
 3. Ask the plug-in to ``begin``: it checks connection, the chat's turn and
    the padlock this tool's level needs, raises the banner, and says whether
    it will ask Keep or Discard afterwards.
@@ -40,7 +42,9 @@ import json
 import math
 import time
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
@@ -296,6 +300,54 @@ async def _turn() -> _Call | None:
                 _waiting.discard(scope)
         if _closing is not None:
             return _closing
+
+
+# --- for the player of long jobs (tools/play_steps.py), which works beside the gate and sends each step through it -----
+
+
+async def let_waiting_calls_through() -> str:
+    """Return when no other call of this chat holds the gate or waits for it.
+
+    The gate takes calls in the order they came, so one that was waiting would run between the player's look at
+    the drawing and its step, and could check another drawing there. Not "" when one the chat stopped is still
+    being finished, perhaps with a question open in AutoCAD: the gate's own sentence, after its own ten seconds.
+    """
+    turn = _lock
+    while turn.locked() or getattr(turn, "_waiters", None):
+        earlier = await _turn()
+        if earlier is not None:
+            return _still_closing(earlier)
+        turn.release()
+        await asyncio.sleep(0)  # a waiter that was stopped leaves the queue only when it gets a turn on the loop
+    return ""
+
+
+# The names of the drawing a played job is in, while one of its steps is at the gate; () for every other call.
+_job_drawing: ContextVar[tuple[str, ...]] = ContextVar("heron_job_drawing", default=())
+
+
+@contextmanager
+def held_to(*names: str) -> Iterator[None]:
+    """The one call made inside this is held to the drawing of these names when it only reads or looks, too (#421).
+
+    A change always is. A read answers from the drawing in front, which a chat may want; a step of a job may not:
+    its handles go to a later step, and the same handles are other objects in the job's own drawing.
+    """
+    token = _job_drawing.set(tuple(name.casefold() for name in names))
+    try:
+        yield
+    finally:
+        _job_drawing.reset(token)
+
+
+def checked_mark() -> Mark | None:
+    """Where the plug-in's drawing log stood when Heron checked the drawing it now holds this chat to, or None (#48)."""
+    return _checked_mark
+
+
+def write_down(tool: str, drawing: str, ok: bool, outcome: str, started: float, message: str = "") -> None:
+    """The audit line of a tool that does not go through the gate itself. ``message``: as for ``_record``."""
+    _record(tool, risk_of(tool), drawing, ok, outcome, started, message)
 
 
 def quiet_sender() -> Callable[[list[str]], bool] | None:
@@ -894,6 +946,8 @@ async def _in_turn(
 ) -> Any:
     """``guarded``, once it is this call's turn."""
     global _last_drawing, _checked_mark, _current
+    held = _job_drawing.get()
+    _job_drawing.set(())  # for this call alone: what its work starts would take it along
     started = time.monotonic()
     drawing = ""
     refusal: str | None = None
@@ -929,7 +983,7 @@ async def _in_turn(
         raise
     call.hold()  # to the end, but for the tool's own work (D-184)
 
-    if refusal is None and probed and risk not in (Risk.READ, Risk.VIEW):
+    if refusal is None and probed and (risk not in (Risk.READ, Risk.VIEW) or (held and drawing.casefold() not in held)):
         seen = Verdict()
         if _last_drawing is not None:
             seen = await _since_checked(pid, drawing)
@@ -1814,9 +1868,12 @@ def _said_nothing_changed(result: Any) -> bool:
 
 
 def _one_step(text: str) -> bool:
-    """A sequence or saved command that says it ran exactly one step: then one UNDO step back is all of it (D-180)."""
+    """A sequence or saved command that says it ran exactly one step: then one UNDO step back is all of it (D-180).
+
+    Not with a step beside it that only looked: that one may have left an empty undo step (a selection).
+    """
     payload = _payload(text)
-    return isinstance(payload, dict) and payload.get("ran") == 1 and not payload.get("failed")
+    return isinstance(payload, dict) and payload.get("ran") == 1 and not payload.get("failed") and not payload.get("only_looked")
 
 
 def _came_after(tool: str, risk: Risk, entry: dict[str, Any]) -> str:

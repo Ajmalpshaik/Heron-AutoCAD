@@ -114,8 +114,8 @@ O5 = {
 O6 = {
     "autocad_draw_circle": {"created": True, "handle": "C1"},
     "lc.by_hand_line": "L9",
-    "autocad_undo_last": refused("The drawing changed after Heron's last change (your own work, or another program), "
-                                 "so undoing it could take your work with it. Nothing was changed."),
+    "autocad_undo_last": refused("Heron's last change is not the newest one: the drawing changed after it (your own work, or "
+                                 "another program), so undoing it could take your work with it. Nothing was changed."),
     "lc.exists": True,
 }
 
