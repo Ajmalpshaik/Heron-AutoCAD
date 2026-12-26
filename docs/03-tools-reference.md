@@ -175,11 +175,11 @@ it was typed is called off (it can then never draw) and sent once more; the answ
 
 | Tool | Purpose |
 |---|---|
-| `autocad_list_entities` | Filter by type, layer, block or colour; paginated; summary mode (counted by the plug-in in one go, COM for an older one, [D-114](DECISIONS.md)) |
-| `autocad_get_entity` | All properties and bounding box of one entity |
+| `autocad_list_entities` | Filter by type, layer, colour or block (by its real name, a dynamic block's changed copies included); paginated, `compact` for one line each, never longer than the chat can read ([D-168](DECISIONS.md)); summary mode (counted by the plug-in in one go, COM for an older one, [D-114](DECISIONS.md)) |
+| `autocad_get_entity` | All properties and bounding box of one entity; a leader's points and the text attached to it ([D-168](DECISIONS.md)) |
 | `autocad_get_selection` | What you have selected in AutoCAD right now |
-| `autocad_find_text` | Search text, mtext and block attributes (read by the plug-in in one go, COM for an older one, [D-134](DECISIONS.md)) |
-| `autocad_get_extents` | Bounding box of the drawing or one layer (a layer measured by the plug-in in one go, COM for an older one, [D-114](DECISIONS.md)) |
+| `autocad_find_text` | Search text, mtext and block attributes: any part, a wildcard or a regular expression, on one layer or all, `compact` for one line each ([D-168](DECISIONS.md)); read by the plug-in in one go, COM for an older one ([D-134](DECISIONS.md)) |
+| `autocad_get_extents` | Bounding box of the drawing or one layer, measured from the objects by the plug-in in one go ([D-114](DECISIONS.md), [D-168](DECISIONS.md)); an older one: a layer over COM, the drawing from AutoCAD's stored extents, with a note |
 | `autocad_measure` | Point-to-point distance, or total length / area of entities or a layer (a layer read by the plug-in in one go, COM for an older one, [D-134](DECISIONS.md)) |
 | `autocad_drawing_report` | A received drawing in one read: units, layers (off / frozen / locked), blocks, xrefs, text and dimension styles, linetypes, sheets with their paper, model-space counts by type (up to 50,000; counted by the plug-in in one go, COM for an older one, #193) |
 

@@ -38,6 +38,8 @@ There are three kinds of gain:
 |---|---|---|---|
 | `autocad_list_entities(summary_only=true)` | `count_entities` | about three round trips per object in the drawing | plug-in 1.8.0, D-114 |
 | `autocad_get_extents(layer=...)` | `entity_extents` | about two round trips per object on the layer | plug-in 1.8.0, D-114 |
+| `autocad_get_extents` for the whole drawing | `entity_extents` with the space filter | not speed: EXTMIN/EXTMAX stay too big after an erase (#308) | plug-in 1.9.0, D-168 |
+| `autocad_list_entities(block_name=...)` | `block_attributes` (the handle, both names and the layer of every block) | two to three round trips per block | plug-in 1.9.0, D-168 |
 | `autocad_drawing_report` (the model space count) | `count_entities` with `space: model` and the same 50,000 cut-off | two round trips per model space object | plug-in 1.8.0, [#193](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/193) |
 | `autocad_count_blocks` | `block_references` (with `nested` for `include_nested`); each dynamic property value sent with its type | about 5 per block reference + 3 per dynamic property; with `include_nested`, 2-4 per item of every definition | plug-in 1.9.0, [#192](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/192), [D-127](DECISIONS.md) |
 | `autocad_list_blocks` | `block_definitions` (with `counts` for `include_counts`) | 2-3 per block reference, about 7 per definition, 2-3 per item inside every definition | plug-in 1.9.0, [#194](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/194), [D-127](DECISIONS.md) |
@@ -85,7 +87,6 @@ camera views. Multileader, table and plot style creation is tracked as its own i
 
 | Tool | Why not |
 |---|---|
-| `autocad_get_extents` for the whole drawing | Already three COM calls (EXTMIN, EXTMAX after a regen) |
 | `autocad_list_entities` per-object listing | Paged at 500; the per-type detail (`describe`) is large and would have to match field for field |
 | `autocad_batch_draw` | Already one AutoLISP round trip for the whole batch ([02](02-architecture.md)) |
 | Single-object draw and modify tools | One object, a few trips: nothing to save |
