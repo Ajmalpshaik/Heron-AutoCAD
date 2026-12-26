@@ -6486,7 +6486,7 @@ System variables carry drawing settings no other tool exposes — dimension scal
 
 ### `autocad_play_steps`
 
-**What it does.** Play a long prepared job from a file: hundreds of steps, each a real Heron call, checked before the first.
+**What it does.** Play a prepared job from a file: hundreds of steps, each a real Heron call, checked before the first.
 Every step is checked first with nothing sent: unknown tools, unknown, missing or wrong parameters, AutoLISP that does not close its brackets. Then each step runs as a call of its own, with the padlock its own tool needs (Changes, Publish, Admin), as if the chat had called it. It stops at the first error, refusal, unknown outcome, or answer that is not what the step's 'expect' says, and tells which steps ran.
 
 **The problem it solves.**

@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from ..acad import play_record, steps_file
 from ..acad.answer_size import ENVELOPE, MOST_CHARS, Room, size_in_answer
@@ -47,7 +47,7 @@ from ..acad.steps_file import Job, Step, StepsFileError
 from ..core import answers, diagnose, gate, progress, sessions
 from ..core.bridge import bridge_enabled
 from ..core.errors import AutocadError
-from ..core.quiet import quiet
+from ..core.quiet import quiet, trouble_in
 from ..core.registry import calls_other_tools, dumps, mcp, tool_meta
 from ..core.risk import Risk, risk_of
 from . import sequence
@@ -77,11 +77,15 @@ MOST_OF_ONE = 8_000  # characters one step's answer or warning may take when the
 FOR_LINES = 10_000  # characters kept for the list of steps in a short answer
 NOTE_EVERY = 2.0  # seconds between two "step 58 of 146" notes
 DEFAULT_SECONDS, LEAST_SECONDS, MOST_SECONDS = 45, 5, 600
-# Fields by which a job tool says its own work went wrong, though the call itself did not fail.
-_WENT_WRONG = ("lisp_error", "timed_out", "cancelled_command", "failed", "failures", "errors")
-_MUST_BE_TRUE = ("completed", "confirmed")
-# How the gate's own line says the modeller took a step's work back (gate._ask_erase, _keep_or_discard).
-_TAKEN_BACK = ("brought back", "erased object(s) back", "chose Discard")
+# What an answer says of its own step, for the next one and for going on after a stop.
+RAN, NOT_RUN, UNKNOWN = "ran", "did not run", "not known"
+# Fields by which a job tool says its work ended part-way, or part of it failed, though the call itself did not fail.
+_PART_WAY = ("lisp_error", "timed_out", "cancelled_command")
+_FAILED = ("failed", "failures", "errors")
+# The gate's own words, written into a step's answer: the modeller had erased objects brought back
+# (gate._ask_erase), and a box AutoCAD opened that the step did not ask for (gate.dialog_sentence).
+_BROUGHT_BACK = ("brought back", "erased object(s) back")
+_BOX = ("nothing was kept from that step", "then read the drawing back before trying again")
 _playing = asyncio.Lock()
 
 
@@ -138,14 +142,16 @@ class Part:
 
 def check(job: Job) -> list[Checked]:
     """Every step checked against its tool. Raises AutocadError with everything that is wrong."""
-    problems, checked = list(job.problems), []
-    if not problems:  # a badly made step has no tool or arguments to look at
-        for step in job.steps:
-            try:
-                checked.append(_checked(step, job))
-            except AutocadError as exc:
-                problems.append(str(exc).replace(" Nothing was run.", "").replace(" Nothing was sent.", ""))
-    if problems:
+    wrong, checked = dict(job.wrong), []
+    for step in job.steps:
+        if step.number in wrong:
+            continue  # badly made: no tool or arguments to look at
+        try:
+            checked.append(_checked(step, job))
+        except AutocadError as exc:
+            wrong[step.number] = str(exc).replace(" Nothing was run.", "").replace(" Nothing was sent.", "")
+    if wrong:
+        problems = [wrong[number] for number in sorted(wrong)]
         more = len(problems) - MOST_PROBLEMS
         raise AutocadError(
             f"{len(problems)} of the {len(job.steps)} steps of '{job.name}' cannot run as written, so none was sent "
@@ -235,6 +241,20 @@ def _where_to_start(job: Job, start_at: str | int | None, record: Record, drawin
     return first
 
 
+def _left_behind(job: Job, record: Record, drawing: str) -> str | None:
+    """What starting here loses: how far this job had got in another drawing, when it was not finished there."""
+    if not record.begun or _same_drawing(record.drawing or "", drawing):
+        return None
+    following = record.cut_off or (record.last + 1 if record.ran else record.last)
+    if following > len(job.steps):
+        return None
+    there = ntpath.basename(record.drawing or "") or "another drawing"
+    return (
+        f"This job was not finished in {there} ({record.at}): step {following} is where it had got to. Heron keeps only the "
+        f"newest, so to go on there later, write that drawing's name as 'drawing' in the job and use start_at={following}."
+    )
+
+
 def _already(job: Job, record: Record) -> str:
     """Why a job that already ran here is not simply played again."""
     said = f"This job was already played in this drawing ({record.at}): "
@@ -309,11 +329,13 @@ class _StepContext:
         await self._context.report_progress(progress=round(time.monotonic() - self._started, 1), total=None, message=said)
 
 
-async def _send(tool: str, args: dict[str, Any], context: Any) -> Said:
+async def _send(checked: Checked, args: dict[str, Any], context: Any) -> Said:
     """One step, by the door a chat's own call comes in by. An error is an answer; a cancel goes through."""
     try:
-        result = await mcp.call_tool(tool, args, context)
-    except Exception as exc:  # noqa: BLE001 - the SDK's own refusal, or a tool that crashed
+        result = await mcp.call_tool(checked.tool, args, context)
+    except Exception as exc:  # noqa: BLE001 - the SDK's own refusal, or Heron itself failing round the tool
+        if checked.level in gate.WATCHED and not isinstance(exc.__cause__, ValidationError):
+            return Said(f"Error: Outcome unknown: Heron itself failed while this step ran. {exc}", None, None)
         return Said(f"Error: {exc}", None, None)
     content = getattr(result, "content", result)
     blocks = content if isinstance(content, (list, tuple)) else [content]
@@ -326,36 +348,65 @@ async def _send(tool: str, args: dict[str, Any], context: Any) -> Said:
     return Said(text, line, data, pictures=len(blocks) - len(texts))
 
 
-def _taken_back(said: Said) -> bool:
-    """True when the modeller was asked about this step and did not keep its work."""
-    return said.text.startswith((gate.DISCARDED, gate.WHOLE_UNDONE.partition("{")[0])) or any(
-        sign in (said.line or "") for sign in _TAKEN_BACK
-    )
+def _judge(checked: Checked, said: Said) -> tuple[str, str | None]:
+    """(whether the step did its work: RAN, NOT_RUN or UNKNOWN; why the job stops there, or None to go on).
 
-
-def _wrong(checked: Checked, said: Said) -> str | None:
-    """Why a job stops after this answer, in words, or None to go on."""
-    step = checked.step
-    if said.word in (answers.REFUSED, answers.OUTCOME_UNKNOWN) or said.text.startswith("Error:"):
-        error = said.text.partition("\n")[0][:500] if said.text.startswith("Error:") else ""
-        return error or said.line
-    if _taken_back(said):
-        return f"The modeller was asked about this step in AutoCAD and did not keep its work: {said.line or said.text}"
-    expected = step.expect if isinstance(step.expect, dict) else {}
+    NOT_RUN is said only on proof that nothing of the step is in the drawing:
+    it is what lets a chat send the step again.
+    """
+    step, line = checked.step, said.line or ""
+    if said.word == answers.OUTCOME_UNKNOWN:
+        return UNKNOWN, _first_line(said)
+    if said.word == answers.REFUSED:
+        return NOT_RUN, _first_line(said)
+    if said.text.startswith("Error:"):  # DONE: a Discard that was not possible
+        return (RAN if said.word == answers.DONE else NOT_RUN), _first_line(said)
+    if said.text.startswith((gate.DISCARDED, gate.WHOLE_UNDONE.partition("{")[0])):
+        return NOT_RUN, f"The modeller was asked about this step in AutoCAD and did not keep its work: {line or said.text}"
+    if any(sign in line for sign in _BROUGHT_BACK):
+        # Only what was erased comes back; what the step added or moved stays.
+        state = NOT_RUN if said.word == answers.NOTHING_CHANGED else UNKNOWN
+        return state, f"The modeller was asked about this step in AutoCAD and did not keep all of its work: {line}"
+    if any(sign in said.text for sign in _BOX):
+        return UNKNOWN, f"AutoCAD opened a box this step did not ask for: {_short(_boxes(said))}"
     if isinstance(said.data, dict) and checked.level in gate.WATCHED:  # a read's 'failures' are its findings
-        for key in _WENT_WRONG:
-            if said.data.get(key) and key not in expected:
-                return f"The step ran, and its answer says {key}: {_short(said.data[key])}."
-        for key in _MUST_BE_TRUE:
-            if said.data.get(key) is False and key not in expected:
-                return f"The step ran, and its answer says it is not {key}."
-        pieces, finished = said.data.get("chunks"), said.data.get("chunks_finished")
-        if isinstance(pieces, int) and isinstance(finished, int) and finished < pieces:
-            return f"Only {finished} of the {pieces} pieces of its code finished."
+        found = _says_it_went_wrong(said.data, step.expect if isinstance(step.expect, dict) else {})
+        if found:
+            return found
     if step.expect:
         different = steps_file.compare(said.data, "\n".join(filter(None, (said.line, said.text))), step.expect)
         if different:
-            return "The answer is not what the job expects: " + "; ".join(different) + "."
+            return RAN, "The answer is not what the job expects: " + "; ".join(different) + "."
+    return RAN, None
+
+
+def _first_line(said: Said) -> str:
+    if said.text.startswith("Error:"):
+        return said.text.partition("\n")[0][:500]
+    return said.line or _short(said.text)
+
+
+def _boxes(said: Said) -> str:
+    if isinstance(said.data, dict):
+        return " ".join(map(str, said.data.get("heron_dialogs") or ()))
+    return said.text.partition("heron_dialog: ")[2]
+
+
+def _says_it_went_wrong(answer: dict[str, Any], expected: dict[str, Any]) -> tuple[str, str] | None:
+    """A step whose own answer says it did not go right, unless the job expects exactly that field."""
+    for key in _PART_WAY:
+        if answer.get(key) and key not in expected:
+            return UNKNOWN, f"Its answer says {key}: {_short(answer[key])}."
+    if answer.get("completed") is False and "completed" not in expected:
+        return UNKNOWN, "Its answer says it is not completed."
+    pieces, finished = answer.get("chunks"), answer.get("chunks_finished")
+    if isinstance(pieces, int) and isinstance(finished, int) and finished < pieces:
+        return UNKNOWN, f"Only {finished} of the {pieces} pieces of its code finished."
+    if answer.get("confirmed") is False and "confirmed" not in expected:
+        return NOT_RUN, "It only looked and changed nothing: its answer says it is not confirmed."
+    for key in _FAILED:
+        if answer.get(key) and key not in expected:
+            return RAN, f"Part of it failed: its answer says {key}: {_short(answer[key])}."
     return None
 
 
@@ -379,11 +430,11 @@ def _hand_on(step: Step, said: Said, job: Job) -> tuple[dict[str, Any], str | No
     return kept, None
 
 
-def _in_trouble(said: Said) -> dict[str, Any]:
-    """What an answer warns of, whole: the job goes on, and the chat must still hear it."""
+def _to_pass_on(said: Said) -> dict[str, Any]:
+    """What the chat must hear of a step though the job goes on: warnings, what was skipped, the gate's own notes."""
     if not isinstance(said.data, dict):
         return {}
-    return {key: value for key, value in said.data.items() if value and ("warn" in key.lower() or key == "heron_dialogs")}
+    return trouble_in(said.data) | {key: said.data[key] for key in ("heron_dialogs", "heron_note") if said.data.get(key)}
 
 
 async def _play(job: Job, steps: list[Checked], first: int, record: Record, seconds: int, full: bool) -> Part:
@@ -409,7 +460,7 @@ async def _play(job: Job, steps: list[Checked], first: int, record: Record, seco
         args = steps_file.fill(step.args, job, lambda source, path: record.kept[(source.name or "").lower()][path])
         record.began(step.number, step.name)
         sent = time.monotonic()
-        said = await _send(checked.tool, args, context)
+        said = await _send(checked, args, context)
         part.inside += time.monotonic() - sent
         _take(part, checked, said, record, full, room)
         if part.stopped:
@@ -427,12 +478,10 @@ async def _note(context: _StepContext) -> None:
 def _take(part: Part, checked: Checked, said: Said, record: Record, full: bool, room: Room) -> None:
     """Write one answer down, in the record and in the part."""
     step, job = checked.step, part.job
-    why = _wrong(checked, said)
+    state, why = _judge(checked, said)
     kept, missing = ({}, None) if why else _hand_on(step, said, job)
     why = why or missing
-    unknown = said.word == answers.OUTCOME_UNKNOWN or (isinstance(said.data, dict) and said.data.get("timed_out") is True)
-    failed = said.word == answers.REFUSED or (said.text.startswith("Error:") and said.word != answers.DONE)
-    ran = not (unknown or failed or _taken_back(said))
+    ran, unknown = state == RAN, state == UNKNOWN
     record.ended(
         step.number, step.name, ok=why is None, ran=ran, unknown=unknown, word=said.word,
         drawing=gate.companion_state()["drawing"], kept=kept,
@@ -446,15 +495,15 @@ def _take(part: Part, checked: Checked, said: Said, record: Record, full: bool, 
     if step.name or step.label:
         row["name"] = step.name or step.label
     row |= {"tool": checked.tool, "said": said.line or said.word}
-    if full:
+    if full and why is None:  # the answer a job stopped at stands in stopped_at
         row["answer"] = said.data if isinstance(said.data, (dict, list)) else said.text
         if said.pictures:
             row["pictures_left_out"] = said.pictures
         if not room.take(row):
             row["answer"] = _cut(row["answer"])
             room.left = 0
-    trouble = _in_trouble(said)
-    if trouble and not full:
+    trouble = {} if full or why else _to_pass_on(said)
+    if trouble:
         warning = {"step": step.number, **trouble}
         if not room.take(warning):
             warning, room.left = {"step": step.number, "warning": _cut(trouble)}, 0
@@ -571,7 +620,7 @@ def _path(text: str) -> Path:
     return path
 
 
-@mcp.tool(name=SELF, **tool_meta("Play A Long Prepared Job", destructive=True))
+@mcp.tool(name=SELF, **tool_meta("Play A Prepared Job From A File", destructive=True))
 @calls_other_tools
 async def autocad_play_steps(
     path: Annotated[
@@ -614,7 +663,7 @@ async def autocad_play_steps(
         bool, Field(description="True: each step's whole answer too. The default is its one plain line, and every warning.")
     ] = False,
 ) -> str:
-    """Play a long prepared job from a file: hundreds of steps, each a real Heron call, checked before the first.
+    """Play a prepared job from a file: hundreds of steps, each a real Heron call, checked before the first.
 
     Every step is checked first with nothing sent: unknown tools, unknown,
     missing or wrong parameters, AutoLISP that does not close its brackets.
@@ -623,7 +672,7 @@ async def autocad_play_steps(
     the first error, refusal, unknown outcome, or answer that is not what the
     step's 'expect' says, and tells which steps ran.
 
-    A long job is played in parts: when the answer says "paused", call again
+    The job is played in parts: when the answer says "paused", call again
     with the start_at it gives, until it says "finished". Call autocad_status on
     the drawing first. There is no single undo for a job, so have the modeller
     save the drawing before it.
@@ -678,6 +727,9 @@ async def autocad_play_steps(
             await _refuse_if_padlock_off(steps[first - 1 :], notes)
             if first > 1 and record.fingerprint not in (None, job.fingerprint):
                 notes.append("The steps file has changed since the last part was played.")
+            left = _left_behind(job, record, drawing) if first == 1 else None
+            if left:
+                notes.append(left)
             again = sorted(number for number in record.played if number >= first)
             if again and first > 1:
                 notes.append(f"Steps {again[0]} to {again[-1]} had run before in this drawing, and this part sends them again.")

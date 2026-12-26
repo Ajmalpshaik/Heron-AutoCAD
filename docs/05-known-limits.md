@@ -753,3 +753,17 @@ NOT RUN.
 - **A material on a layer reaches a part inside a block only if that part is ByLayer.** `contents` shows which are.
 - **Erasing by `text` is for text and mtext.** Attributes, multileader and table text go by handle.
 - **A rule is counted over COM**: thousands of objects take a while, twice (once to count, once to erase).
+
+## 39. A long job played from a file has its own limits
+
+`autocad_play_steps` ([D-176](DECISIONS.md)). Tested offline only ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CC).
+
+- **A job is not one unit.** Each step stays once it has run; there is no single undo. Between two steps the chat's own
+  other calls, and the modeller, can still change the drawing.
+- **One step can still be too long.** A part ends between two steps, never inside one. A step that takes longer than the
+  chat waits for a call ends without an answer, and the job then says it is not known.
+- **Handles kept from an earlier part are not looked at again.** If the drawing was closed without saving, or undone,
+  since that part, those handles are gone or belong to something else: play the job from step 1.
+- **One record for a job.** Playing it in a second drawing forgets how far it had got in the first; the answer says so.
+- **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
+- **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.

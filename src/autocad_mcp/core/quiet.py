@@ -133,11 +133,14 @@ def say_once(answer: Any, step: int, said: dict[tuple[str, str], int], args: dic
     return kept
 
 
+def trouble_in(answer: dict[str, Any]) -> dict[str, Any]:
+    """The fields of an answer that warn, or say what did not go right, whole; {} when there are none."""
+    return {key: value for key, value in answer.items() if value and (_is_warning(key) or _is_trouble(key))}
+
+
 def _had_trouble(answer: dict[str, Any]) -> bool:
     """True when a step says of itself that something did not go right."""
-    if answer.get("ok") is False or answer.get("timed_out"):
-        return True
-    return any(value and (_is_warning(key) or _is_trouble(key)) for key, value in answer.items())
+    return answer.get("ok") is False or bool(answer.get("timed_out")) or bool(trouble_in(answer))
 
 
 def _unnamed(sentence: str, own: dict[str, Any]) -> str:

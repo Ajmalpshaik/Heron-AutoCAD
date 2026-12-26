@@ -73,9 +73,13 @@ class Job:
     drawing: str | None
     steps: list[Step]
     fingerprint: str
-    problems: list[str] = field(default_factory=list)  # every badly made step, in words
+    wrong: dict[int, str] = field(default_factory=dict)  # by step number: every badly made step, in words
     wanted: dict[int, set[str]] = field(default_factory=dict)  # by step number: the answer fields later steps use
     by_name: dict[str, Step] = field(default_factory=dict)
+
+    @property
+    def problems(self) -> list[str]:
+        return [self.wrong[number] for number in sorted(self.wrong)]
 
     def number_of(self, start: str | int) -> int:
         """The number of the step ``start`` names, by its number or its name."""
@@ -98,7 +102,7 @@ class Job:
 
 
 def read(path: Path) -> Job:
-    """The job at ``path``. Raises StepsFileError when it is no job; its badly made steps are in ``problems``."""
+    """The job at ``path``. Raises StepsFileError when it is no job; its badly made steps are in ``wrong``."""
     files = _files(path)
     digest = hashlib.sha256()
     found: list[tuple[str, Any]] = []
@@ -131,10 +135,11 @@ def read(path: Path) -> Job:
     for step, (_, given) in zip(job.steps, found, strict=True):
         wrong = _take(step, given, job)
         if wrong:
-            job.problems.append(f"{step.where} {wrong}")
+            job.wrong[step.number] = f"{step.where} {wrong}"
     for step in job.steps:
-        for wrong in _link(step, job):
-            job.problems.append(f"{step.where} {wrong}")
+        linked = _link(step, job)
+        if linked:
+            job.wrong[step.number] = f"{step.where} {' It '.join(linked)}"
     return job
 
 

@@ -17,6 +17,7 @@ from test_gate import FakeBridge
 from test_gate import env as gate_env  # noqa: F401 - the gate's own fixture, used by name below
 
 from autocad_mcp.acad import play_record
+from autocad_mcp.acad.answer_size import MOST_CHARS
 from autocad_mcp.core import answers, audit, connection, gate, progress
 from autocad_mcp.core.errors import AutocadError, OutcomeUnknown
 from autocad_mcp.core.registry import mcp, tool_errors
@@ -182,6 +183,11 @@ class TestCheckedBeforeAnythingIsSent:
         _, out = play(acad.job(CIRCLE, *[{"tool": "autocad_none", "args": {}}] * 14))
         assert "14 of the 15 steps" in out and out.count("\n- Step") == 10 and "and 4 more" in out
 
+    def test_a_badly_made_step_does_not_hide_the_other_mistakes(self, acad):
+        _, out = play(acad.job({"tool": "autocad_none", "args": {}}, {**CIRCLE, "tol": 1}, CIRCLE, {"tool": "autocad_no", "args": {}}))
+        assert "3 of the 4 steps" in out
+        assert [int(n) for n in re.findall(r"- Step (\d+)", out)] == [1, 2, 4]
+
     @pytest.mark.parametrize("tool", sorted(play_steps.NOT_PLAYED))
     def test_what_a_job_cannot_hold(self, acad, tool):
         _, out = play(acad.job(CIRCLE, {"tool": tool, "args": {}}))
@@ -238,19 +244,22 @@ class TestStopping:
         line, out = play(path)  # nothing goes on by itself
         assert line.startswith("REFUSED") and "outcome is not known" in out and len(acad.ran) == 2
 
-    @pytest.mark.parametrize("answer", [
-        {"result": None, "lisp_error": "bad argument type", "timed_out": False},
-        {"result": None, "timed_out": True},
-        {"result": "1", "cancelled_command": "LINE"},
-        {"chunks": 3, "chunks_finished": 1},
-        {"sent": "x", "completed": False},
-        {"moved": 2, "failed": [{"handle": "1F", "reason": "locked"}]},
-        {"confirmed": False, "would_delete": 9},
+    @pytest.mark.parametrize("bridge", ["on", "off"])
+    @pytest.mark.parametrize(("answer", "did"), [
+        ({"result": None, "lisp_error": "bad argument type", "timed_out": False}, None),
+        ({"result": None, "timed_out": True}, None),
+        ({"result": "1", "cancelled_command": "LINE"}, None),
+        ({"chunks": 3, "chunks_finished": 1}, None),
+        ({"sent": "x", "completed": False}, None),
+        ({"moved": 2, "failed": [{"handle": "1F", "reason": "locked"}]}, True),
+        ({"confirmed": False, "would_delete": 9}, False),
     ])  # fmt: skip
-    def test_an_answer_that_says_its_own_work_went_wrong(self, acad, answer):
+    def test_an_answer_that_says_its_own_work_went_wrong(self, acad, monkeypatch, answer, did, bridge):
+        monkeypatch.setenv("HERON_AUTOCAD_BRIDGE", bridge)
         acad.answer = {1: answer}
         _, out = play(acad.job(LISP, CIRCLE))
         assert out["status"] == "stopped" and len(acad.ran) == 1
+        assert out["stopped_at"]["did_its_work"] is did
 
     def test_a_job_that_expects_exactly_that_goes_on(self, acad):
         acad.answer = {1: {"confirmed": False, "would_delete": 9}}
@@ -276,12 +285,53 @@ class TestStopping:
         assert len(acad.ran) == 1 and "did not keep" in out["stopped_at"]["why"]
         assert out["stopped_at"]["did_its_work"] is False and out["ran"] is None and line.startswith("NOTHING CHANGED")
 
-    @pytest.mark.parametrize("restored", [2, 1, 0])
-    def test_objects_the_modeller_had_brought_back_stop_it(self, acad, restored):
-        FakeBridge.counted = {"added": 0, "modified": 0, "erased": 2, "objects": []}
+    @pytest.mark.parametrize(("restored", "added", "did", "word"), [
+        (2, 0, False, "NOTHING CHANGED"),  # all of it is back: the step left nothing
+        (2, 1, None, "OUTCOME UNKNOWN"),  # what it added is still there
+        (1, 0, None, "OUTCOME UNKNOWN"),
+        (0, 0, None, "OUTCOME UNKNOWN"),
+    ])  # fmt: skip
+    def test_objects_the_modeller_had_brought_back_stop_it(self, acad, restored, added, did, word):
+        FakeBridge.counted = {"added": added, "modified": 0, "erased": 2, "objects": []}
         FakeBridge.erase_answer = {"answer": "restored", "restored": restored}
+        line, out = play(acad.job(CIRCLE, CIRCLE))
+        assert len(acad.ran) == 1 and "did not keep" in out["stopped_at"]["why"]
+        assert out["stopped_at"]["did_its_work"] is did and line.startswith(word)
+        assert ("Look at the drawing first" in out["go_on"]) is (did is None)
+
+    def test_a_replaced_shape_the_modeller_undid_whole(self, acad, monkeypatch):
+        monkeypatch.setattr(gate, "REPLACES", {"autocad_draw_circle"})
+        FakeBridge.counted = {"added": 1, "modified": 0, "erased": 2, "objects": []}
+        FakeBridge.erase_answer = {"answer": "undo_whole"}
+        line, out = play(acad.job(CIRCLE, CIRCLE))
+        assert len(acad.ran) == 1 and out["stopped_at"]["did_its_work"] is False and line.startswith("NOTHING CHANGED")
+
+    def test_a_crash_after_the_work_is_not_taken_for_nothing_done(self, acad, monkeypatch):
+        """The gate itself failing once the tool has written: sending the step again would do it twice."""
+
+        def broken(self, job):
+            raise RuntimeError("the pipe broke")
+
+        monkeypatch.setattr(FakeBridge, "changes", broken)
+        line, out = play(acad.job(CIRCLE, CIRCLE))
+        assert len(acad.ran) == 1 and out["stopped_at"]["did_its_work"] is None and line.startswith("OUTCOME UNKNOWN")
+
+    @pytest.mark.parametrize(("box", "goes_on"), [
+        ({"title": "Fonts", "pressed": "Esc", "closed": True}, False),  # "nothing was kept from that step"
+        ({"title": "Alert", "pressed": "OK", "asked": True}, True),
+        ({"title": "Alert", "pressed": "Esc", "closed": False}, False),
+        ({"title": "Alert", "pressed": "none"}, False),
+    ])  # fmt: skip
+    def test_a_box_the_job_did_not_ask_for_stops_it(self, acad, box, goes_on):
+        self.box(acad, box, goes_on)
+
+    def box(self, acad, box, goes_on):
+        FakeBridge.boxes = [box]
         _, out = play(acad.job(CIRCLE, CIRCLE))
-        assert len(acad.ran) == 1 and out["status"] == "stopped"
+        assert (out["status"] == "finished") is goes_on and len(acad.ran) == (2 if goes_on else 1)
+        assert "Alert" in json.dumps(out) or "Fonts" in json.dumps(out)
+        if not goes_on:
+            assert out["stopped_at"]["did_its_work"] is None
 
     def test_heronstop_stops_it(self, acad):
         class Stop(dict):
@@ -303,6 +353,11 @@ class TestStopping:
         acad.answer = {1: {"radius": 5, "size_warning": "w" * 500}}
         _, out = play(acad.job(CIRCLE, CIRCLE))
         assert out["status"] == "finished" and out["warnings"] == [{"step": 1, "size_warning": "w" * 500}]
+
+    def test_what_was_skipped_or_not_found_is_passed_on_too(self, acad):
+        acad.answer = {1: {"moved": 1, "skipped": [{"handle": "1F", "why": "locked"}], "not_found": ["2F"], "missing": 0}}
+        _, out = play(acad.job(CIRCLE))
+        assert out["warnings"] == [{"step": 1, "skipped": [{"handle": "1F", "why": "locked"}], "not_found": ["2F"]}]
 
 
 class TestPartsAndGoingOn:
@@ -345,7 +400,16 @@ class TestPartsAndGoingOn:
         play(path)
         acad.env["drawing"] = r"C:\b.dwg"
         gate.reset(looked_at=r"C:\b.dwg")
-        assert play(path)[1]["status"] == "finished"
+        out = play(path)[1]
+        assert out["status"] == "finished" and "notes" not in out  # it was finished there: nothing is lost
+
+    def test_a_half_played_job_begun_in_another_drawing_says_where_it_had_got_to(self, acad):
+        acad.answer = {2: AutocadError("No.")}
+        path = acad.job(CIRCLE, CIRCLE)
+        play(path)
+        acad.env["drawing"] = r"C:\b.dwg"
+        gate.reset(looked_at=r"C:\b.dwg")
+        assert any("a.dwg" in note and "start_at=2" in note for note in play(path)[1]["notes"])
 
     def test_it_never_goes_on_in_another_drawing(self, acad):
         acad.answer = {2: AutocadError("No.")}
@@ -388,6 +452,36 @@ class TestPartsAndGoingOn:
         assert acad.ran == []
 
 
+class TestWithEverythingTheGateAdds:
+    """The real plug-in counts every job, and the gate writes counts, notes and boxes into the answer."""
+
+    @pytest.fixture(autouse=True)
+    def full(self, acad, monkeypatch):
+        monkeypatch.setitem(acad.env, "drawing", acad.env["drawing"])
+        FakeBridge.counted = {"added": 1, "modified": 0, "erased": 1, "objects": [
+            {"what": "added", "type": "AcDbCircle", "count": 1}, {"what": "erased", "type": "AcDbLine", "count": 1}]}  # fmt: skip
+        FakeBridge.erase_answer = {"answer": "keep_erased"}
+        FakeBridge.boxes = [{"title": "Fonts", "pressed": "OK", "asked": True}]
+
+    @pytest.mark.parametrize("keep", [None, "keep", "keep_rest", "no answer"])
+    def test_handles_and_expected_values_are_still_found(self, acad, keep):
+        FakeBridge.ask_to_keep, FakeBridge.answer = keep is not None, keep
+        post = {**CIRCLE, "name": "post", "expect": {"radius": 5, "heron_changes.added": 1}}
+        move = {"tool": "autocad_move_entities", "args": {"handles": ["{{post.handle}}"], "displacement": [1, 0]},
+                "expect": {"moved": 1}}  # fmt: skip
+        _, out = play(acad.job(post, move))
+        assert out["status"] == "finished", out.get("stopped_at")
+        assert acad.ran[1] == ("move_entities", {"handles": ["A1"]})
+        assert [w["step"] for w in out["warnings"]] == [1, 2] and "Fonts" in json.dumps(out["warnings"])
+
+    @pytest.mark.parametrize("keep", [None, "keep", "no answer"])
+    @pytest.mark.parametrize("answer", [{"failed": ["1F"]}, {"lisp_error": "bad"}, {"confirmed": False}])
+    def test_and_what_went_wrong_still_stops_it(self, acad, keep, answer):
+        FakeBridge.ask_to_keep, FakeBridge.answer = keep is not None, keep
+        acad.answer = {1: answer}
+        assert play(acad.job(CIRCLE, CIRCLE))[1]["status"] == "stopped" and len(acad.ran) == 1
+
+
 class TestHandingHandlesOn:
     POST = {**CIRCLE, "name": "post"}
     MOVE = {"tool": "autocad_move_entities", "args": {"handles": ["{{post.handle}}"], "displacement": [1, 0]}}
@@ -428,22 +522,45 @@ class TestHandingHandlesOn:
 
 
 class TestWhatTheChatIsTold:
+    @pytest.fixture(autouse=True)
+    def whole_text(self, monkeypatch):
+        """self.text: the last answer exactly as it goes to the chat."""
+        real = play_steps._reply
+
+        def reply(*args):
+            text, ok = real(*args)
+            self.text = text
+            return text, ok
+
+        monkeypatch.setattr(play_steps, "_reply", reply)
+
     def test_the_answer_stays_readable_for_a_thousand_steps(self, acad):
         acad.answer = {n: {"radius": 5, "warning": "look here " * 5} for n in range(1, 100)}
         line, out = play(acad.job(*[{**CIRCLE, "label": "a long label for a step " * 3}] * 1000), max_seconds=600)
         assert out["ran"]["first"] == 1 and "not listed" in out["steps_left_out"]
-        assert len(json.dumps(out, indent=2)) < 41_000
+        assert len(self.text) <= MOST_CHARS
 
     def test_whole_answers_end_the_part_when_it_is_full(self, acad):
         acad.answer = {n: {"radius": 5, "points": ["x" * 90] * 100} for n in range(1, 50)}
         path = acad.job(*[CIRCLE] * 20)
         _, out = play(path, full_answers=True)
-        assert out["status"] == "paused" and "full" in out["go_on"] and len(json.dumps(out, indent=2)) < 41_000
+        assert out["status"] == "paused" and "full" in out["go_on"] and len(self.text) <= MOST_CHARS
         assert out["steps"][0]["answer"]["radius"] == 5
+
+    @pytest.mark.parametrize("full", [True, False])
+    @pytest.mark.parametrize("ordinary", [0, 2, 20])
+    def test_no_mix_of_big_answers_warnings_and_a_stop_is_too_long_to_read(self, acad, ordinary, full):
+        big = {"radius": 5, "points": [[n, n] for n in range(400)], "warning": "w" * 6_000}
+        acad.answer = {n: big for n in range(1, ordinary + 1)} | {
+            ordinary + 1: {**big, "failed": [{"handle": "1F", "why": "x" * 3_000}] * 9}
+        }
+        play(acad.job(*[{**CIRCLE, "label": "l" * 80}] * (ordinary + 2)), full_answers=full)
+        assert len(self.text) <= MOST_CHARS
 
     def test_the_answer_it_stopped_at_is_cut_when_it_is_huge(self, acad):
         acad.answer = {1: "Error: " + "x" * 90_000}
-        assert len(json.dumps(play(acad.job(CIRCLE))[1])) < 20_000
+        play(acad.job(CIRCLE))
+        assert len(self.text) < 20_000
 
     def test_the_log_has_a_line_for_each_step_and_one_for_the_job(self, acad, monkeypatch):
         lines = []

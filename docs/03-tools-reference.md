@@ -367,9 +367,10 @@ repeats is given once, `said_in_step` naming the step that gave it ([D-77](DECIS
 - **Each step is a call of its own** through Heron's gate: its own padlock, its own line in the log,
   its own undo steps. A step can do nothing the chat could not do itself.
 - **It stops** at the first error, refusal, unknown outcome or answer that is not what `expect` says
-  (`{"field": value}`, `{"rows.0.name": value}` or a text the answer must hold), also when the answer
-  itself says `failed`, `lisp_error` or `confirmed: false`; name such a field in `expect` when the job
-  wants it.
+  (`{"field": value}`, `{"rows.0.name": value}` or a text the answer must hold); when the answer
+  itself says `failed`, `lisp_error` or `confirmed: false` (name such a field in `expect` when the job
+  wants it); when the modeller does not keep a step's work; and when AutoCAD opens a box the step did
+  not ask for.
 - **Played in parts.** A part ends after `max_seconds` (45). While the answer says `paused`, call
   again with the `start_at` it gives, a step's number or name. How far a job got is kept on this PC,
   so a cancelled call can go on too, and a job is never played twice in a drawing by mistake.

@@ -24,11 +24,15 @@ AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CC).
    written down before it is sent and after it answered (`%LOCALAPPDATA%\Heron\autocad\played`: numbers, names,
    handles, never an answer). A step that never answered is "not known" and is never sent again by itself; a job
    that ran in a drawing runs again there only with `start_at`.
-6. **No single undo.** One mark over hundreds of calls, some of them commands and saves, could not be kept honestly.
+6. **It stops when in doubt.** Error, refusal, unknown outcome, an answer other than `expect`, an answer that says its
+   own work failed, work the modeller did not keep, and any AutoCAD box the step did not ask for. "Did not run" is
+   said only on proof; anything else is "not known: look at the drawing first". A job is not one unit: a step that
+   ran stays.
+7. **No single undo.** One mark over hundreds of calls, some of them commands and saves, could not be kept honestly.
    The answer says so, and to save first.
-7. **`autocad_sequence` keeps its 60 steps and its Changes-only rule.** One thing is put right: a step now runs with
+8. **`autocad_sequence` keeps its 60 steps and its Changes-only rule.** One thing is put right: a step now runs with
    the values it was checked with (`"false"` was checked as no and ran as yes).
-8. **Quiet (#332).** Only `next`, `note` and `tip` are help. In a quiet sequence one that repeats is given once, a
+9. **Quiet (#332).** Only `next`, `note` and `tip` are help. In a quiet sequence one that repeats is given once, a
    step's own name inside it not counting as a difference. Every other field stays in every step, and so does a
    `note` that says how the step ended or that stands beside a failure. Lists of warnings stay whole; what failed,
    was refused, skipped or missing is named, no longer only counted.
