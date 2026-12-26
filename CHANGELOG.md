@@ -101,6 +101,8 @@ job it cannot do says so.
 - **Quiet answers are quieter:** the same tip is said once, while warnings and failures are kept (#332).
 - **`autocad_gaps` gives a real reason** where it used to say "other" (#307), and counts AutoLISP errors and
   time-outs as failures (#359).
+- **The documents are easier to read:** steps first, seven short [guides](docs/README.md), and a [help page](docs/TROUBLESHOOTING.md) with
+  a table of messages.
 
 ### Fixed
 
