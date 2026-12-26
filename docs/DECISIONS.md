@@ -5,6 +5,36 @@
 
 ---
 
+## D-176 - A long prepared job is played by one tool, each step a real call; quiet says help once
+
+**Decided:** 2026-12-26. From #313 and #332. **Status:** in force. Tested offline only; **nothing was run in
+AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CC).
+
+1. **A tool, not a script.** The release is one program with no Python and no `tools/` folder, so a script would
+   exist only for someone with the source. `autocad_play_steps` works for every user, in every chat.
+2. **It does not hold the gate; its steps do.** The gate takes one call at a time, so a player inside it would wait
+   for itself. It sends each step by the door a chat's call comes in by (`mcp.call_tool`): the step has its own
+   padlock, units check, hold, Keep or Discard, and line in the log. AutoLISP needs Admin as ever. It is the only
+   such tool (`calls_other_tools`), it may never touch AutoCAD itself, and tests hold it to both.
+3. **Everything is checked first, offline**, with the checks a sequence makes, and AutoLISP's brackets too.
+4. **The file is data.** Caps: 10 MB, 5,000 steps. Nothing in it is evaluated and an unknown field is refused. A
+   step may take only handles and numbers from an earlier answer, so a text in a drawing can never become AutoLISP.
+   `autocad_status` cannot be a step: the chat must look at the units itself.
+5. **Parts.** Chats give a call about a minute, so a part ends after 45 seconds between two steps. Each step is
+   written down before it is sent and after it answered (`%LOCALAPPDATA%\Heron\autocad\played`: numbers, names,
+   handles, never an answer). A step that never answered is "not known" and is never sent again by itself; a job
+   that ran in a drawing runs again there only with `start_at`.
+6. **No single undo.** One mark over hundreds of calls, some of them commands and saves, could not be kept honestly.
+   The answer says so, and to save first.
+7. **`autocad_sequence` keeps its 60 steps and its Changes-only rule.** One thing is put right: a step now runs with
+   the values it was checked with (`"false"` was checked as no and ran as yes).
+8. **Quiet (#332).** Only `next`, `note` and `tip` are help. In a quiet sequence one that repeats is given once, a
+   step's own name inside it not counting as a difference. Every other field stays in every step, and so does a
+   `note` that says how the step ended or that stands beside a failure. Lists of warnings stay whole; what failed,
+   was refused, skipped or missing is named, no longer only counted.
+
+---
+
 ## D-174 - Erasing by a rule: counted first, and only at the count that was agreed
 
 **Decided:** 2026-12-26. From #305. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**

@@ -1691,3 +1691,20 @@ original; `autocad_status` first.
 | CA8 | CA7's first call, draw one more matching text by hand, then the second call | Refused with the new count, nothing erased | NOT RUN |
 | CA9 | block_name=a dynamic block with stretched copies, beside another dynamic block; the same with dry_run=true | Only that block's copies, all of them; after the dry run nothing has changed | NOT RUN |
 | CA10 | On a sheet, then double-clicked into a viewport: the same rule without `space` | `space` is the sheet, then model space | NOT RUN |
+
+## Group CC - A long prepared job played from a file (D-176) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-176](DECISIONS.md), #313, #332). Tested offline only. **Nothing here has run in AutoCAD.**
+Only the server changed: restart it. A new, saved drawing; `autocad_status` first. The job: 100 circles, then a
+move of the first one by `{{name.handle}}`, then one harmless AutoLISP step.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CC1 | AutoCAD closed: `autocad_play_steps` dry_run=true on the job; again with one parameter misspelled | First: all steps checked, padlocks counted. Then: that step named, with the right spelling | NOT RUN |
+| CC2 | Changes and Admin on; play the job; go on with `start_at` while it says paused | "still working" notes name the step; every circle is there once; the first one moved; status finished | NOT RUN |
+| CC3 | The job in a new drawing with Admin off | It says Admin is off before the first step, and nothing is drawn | NOT RUN |
+| CC4 | Press HERONSTOP while a part runs | It stops at the next step and says which steps ran; `start_at` goes on after the modeller says so | NOT RUN |
+| CC5 | Cancel the call in the chat while a part runs, then play the same job again | Refused: it says which step was sent and not answered; nothing is drawn twice | NOT RUN |
+| CC6 | Open another drawing while a part runs | The job stops; nothing is drawn in the other drawing | NOT RUN |
+| CC7 | Play a finished job again without `start_at` | Refused, and it says when it was played | NOT RUN |
+| CC8 | A quiet `autocad_sequence` of 5 `autocad_create_material` steps | "Apply it with ..." stands in the first step only; the others say `said_in_step` | NOT RUN |

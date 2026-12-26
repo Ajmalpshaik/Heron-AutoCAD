@@ -2,9 +2,9 @@
 
 <!-- Made by tools/make_tool_catalogue.py from the live tool list. Do not edit by hand: run `python tools/make_tool_catalogue.py` instead. tests/test_tool_catalogue.py fails when this file is stale. -->
 
-Every one of Heron's **201** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
+Every one of Heron's **202** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **157** NOT RUN, **0** FAIL, **21** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **158** NOT RUN, **0** FAIL, **21** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -16,7 +16,7 @@ Every one of Heron's **201** tools, in plain words, grouped by the job it does. 
 |---|---|---|
 | Read (44 tools) | none: reads the drawing | looking, listing, measuring, checking |
 | View (9 tools) | none: changes only the screen | zoom, switch or open a drawing, 3D view direction |
-| Change (134 tools) | Changes | drawing, editing, text, blocks, layers, sheets, 3D |
+| Change (135 tools) | Changes | drawing, editing, text, blocks, layers, sheets, 3D |
 | Publish (9 tools) | Changes + Publish | saving, exporting, plotting, reports written to files |
 | Admin (5 tools) | Changes + Admin | commands, AutoLISP, system variables, purge, audit |
 
@@ -39,7 +39,7 @@ Every one of Heron's **201** tools, in plain words, grouped by the job it does. 
 | [3D, lights and rendering set-up](#3d-lights-and-rendering-set-up) | 36 | Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, cameras. Never the render itself. |
 | [Checks and reports](#checks-and-reports) | 8 | Check lists, standards checks, drawing reports, audit and purge. |
 | [Files and drawings](#files-and-drawings) | 8 | Open, create, save, export, switch drawing, read a file without AutoCAD. |
-| [Heron itself, looking, commands and settings](#heron-itself-looking-commands-and-settings) | 20 | The connection, what Heron did, undo, saved commands, looking at the drawing, and the Admin tools (commands, AutoLISP, system variables). |
+| [Heron itself, looking, commands and settings](#heron-itself-looking-commands-and-settings) | 21 | The connection, what Heron did, undo, saved commands, looking at the drawing, and the Admin tools (commands, AutoLISP, system variables). |
 
 ## Every tool at a glance
 
@@ -187,6 +187,7 @@ Every one of Heron's **201** tools, in plain words, grouped by the job it does. 
 | [`autocad_place_along`](#autocad_place_along) | Blocks, attributes and references | Changes | NO ROW |
 | [`autocad_place_from_csv`](#autocad_place_from_csv) | Blocks, attributes and references | Changes | NO ROW |
 | [`autocad_place_title_block`](#autocad_place_title_block) | Sheets and printing | Changes | PASS |
+| [`autocad_play_steps`](#autocad_play_steps) | Heron itself, looking, commands and settings | Changes | NOT RUN |
 | [`autocad_polyline_info`](#autocad_polyline_info) | Editing and reading objects | none: reads the drawing | NOT RUN |
 | [`autocad_press_pull_faces`](#autocad_press_pull_faces) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_preview`](#autocad_preview) | Heron itself, looking, commands and settings | none: reads the drawing | PARTLY |
@@ -4943,7 +4944,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - texture_size without a texture or bump image, or texture_height without texture_size, is refused.
 - The plug-in does part of the work (`create_material`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows K8, K9, K10, K11, K12, K16, K15).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows K8, K9, K10, K11, K12, K16, K15, CC8).
 
 ### `autocad_draw_3d_path`
 
@@ -6483,6 +6484,42 @@ System variables carry drawing settings no other tool exposes — dimension scal
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, Q4, BL3).
 
+### `autocad_play_steps`
+
+**What it does.** Play a long prepared job from a file: hundreds of steps, each a real Heron call, checked before the first.
+Every step is checked first with nothing sent: unknown tools, unknown, missing or wrong parameters, AutoLISP that does not close its brackets. Then each step runs as a call of its own, with the padlock its own tool needs (Changes, Publish, Admin), as if the chat had called it. It stops at the first error, refusal, unknown outcome, or answer that is not what the step's 'expect' says, and tells which steps ran.
+
+**The problem it solves.**
+- "play the prepared job in this folder" / "run my 146 steps from the file".
+- "check this steps file before we draw it" - dry_run=true, AutoCAD may be closed.
+- A job stopped half-way and must go on from step 58 - start_at=58.
+- *Not for:* the steps are few and only draw or change (autocad_sequence: one call, no file), or it is one big batch of geometry (autocad_batch_draw).
+
+**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+
+**How to use it.**
+1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+3. Ask Claude, for example: *"play the prepared job in this folder"*
+4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+
+**What it needs from you.**
+- Needs `path`: Full path of the job: a .json file, or a folder whose own .json files are played in number order (2-doors before 10-walls).
+- Optional: `start_at`, `max_seconds`, `full_answers`.
+
+**The result to expect.**
+- One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
+- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
+- Technical shape of the answer: `JSON: { "status": "finished" | "paused" | "stopped" | "checked", "steps_in_job": int, "ran": {"first", "last", "count"} | null, "next_step": int, "go_on": "what to call next", "stopped_at": {"step", "name", "tool", "why", "did_its_work" ...`
+
+**Limits and versions.**
+- Steps that cannot run as written: all named together, none sent.
+- A job already played in this drawing is not played again unless start_at says so.
+- A step whose outcome is not known is never sent again by itself: look at the drawing first.
+- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CC1).
+
 ### `autocad_preview`
 
 **What it does.** See the drawing: plot it to a PNG and return the picture.
@@ -6717,7 +6754,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A step that fails while running is reported with its own error text; the steps after it are marked skipped unless stop_on_error=false.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8).
 
 ### `autocad_set_variable`
 

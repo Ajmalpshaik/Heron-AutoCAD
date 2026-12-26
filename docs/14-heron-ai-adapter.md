@@ -54,7 +54,7 @@ Each tool's entry:
 | `plugin.operations` | The plug-in's own operations the tool asks for, each checked against `PluginOperations.cs` | The tool's own code |
 | `plugin.version_needed` | For `operations`: the plug-in built from the same code. Empty for the others: any connected plug-in | `autocad/Directory.Build.props` |
 | `plugin.faster_from` | For a read the plug-in does faster: from which plug-in on | The newest release among the tool's reads in `core/bridge.py`: `READS_SINCE` (1.8.0), or `READS_1_9_SINCE` (1.9.0) for a read in `READS_1_9` or a space filter pair `[410, ...]` ([D-155](DECISIONS.md)); left out for a read in `NEWER_READS`, whose release is not named yet ([D-127](DECISIONS.md), [D-134](DECISIONS.md), [D-138](DECISIONS.md), [D-145](DECISIONS.md), [D-147](DECISIONS.md)) |
-| `plugin.runs_other_tools` | True for `autocad_sequence` and `autocad_saved_command`: what their steps need, they need | The tool's own code |
+| `plugin.runs_other_tools` | True for `autocad_sequence`, `autocad_saved_command` and `autocad_play_steps`: what their steps need, they need | The tool's own code |
 | `proof.state` | **PASS** (every row naming it passed), **PARTLY** (some did, the rest are not run), **NOT RUN**, **FAIL** (a row failed and was not run again), **NO ROW** (no row names it) | [NEEDS-CHECKING](NEEDS-CHECKING.md) |
 | `proof.rows`, `proof.passed_in` | Each row and its state; the AutoCAD versions it passed in | [NEEDS-CHECKING](NEEDS-CHECKING.md) |
 
@@ -70,7 +70,7 @@ plug-in operation with its level, the resources, and how many tools are in each 
 - **Which plug-in release first had each operation is not recorded.** `version_needed` is the
   plug-in built from the same code, which surely has them. An older plug-in refuses an operation it
   does not have, and nothing is sent.
-- **A tool that runs other tools** (`autocad_sequence`, `autocad_saved_command`) is listed as
+- **A tool that runs other tools** (`autocad_sequence`, `autocad_saved_command`, `autocad_play_steps`) is listed as
   `gate`; the tools in its steps say what they need.
 
 On 2026-11-22 it listed 199 tools: 5 PASS, 14 PARTLY, 1 FAIL, 150 NOT RUN, 29 NO ROW. Run it for

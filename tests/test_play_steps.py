@@ -493,3 +493,12 @@ class TestWhatTheChatIsTold:
         assert line.startswith("REFUSED") and "Admin is off" in out and "step 3" in out and acad.ran == []
         locks.update(admin=True, ask_to_keep=True)
         assert any("Ask to Keep is on" in note for note in play(acad.job(CIRCLE, LISP))[1]["notes"])
+
+
+def test_the_example_in_the_reference_is_one_that_works(acad):
+    """docs/03: a modeller copies it, so it must pass the check as it stands."""
+    text = (Path(__file__).resolve().parents[1] / "docs" / "03-tools-reference.md").read_text(encoding="utf-8")
+    [example] = [block for block in re.findall(r"```json\n(.*?)```", text, re.S) if '"steps"' in block]
+    job = json.loads(example)
+    _, out = play(acad.job(*job["steps"], name="docs.json"))
+    assert out["status"] == "finished" and acad.ran[1] == ("move_entities", {"handles": ["A1"]})
