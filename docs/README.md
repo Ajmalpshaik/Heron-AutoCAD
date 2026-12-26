@@ -69,7 +69,7 @@ A guide tells the short way. These pages tell all of it. There is no 04.
 | 08 | [Lee Mac study](08-lee-mac-study.md) | His licence, and which ideas became Heron tools |
 | 11 | [ADN-DevTech repositories study](11-adn-repos-study.md) | Autodesk's own samples: what was built from them, what was left out |
 | 12 | [AutoCAD ribbon coverage](12-autocad-ribbon-coverage.md) | Every ribbon panel: what Heron covers, and what is missing |
-| 13 | [Moving tools into the plug-in](13-moving-tools-into-the-plug-in.md) | Which tools gain most from it, and what each risks |
+| 13 | [Moving tools into the plug-in](13-moving-tools-into-the-plug-in.md) | Which tools the plug-in took over from COM, and why |
 | 14 | [Heron AI's AutoCAD side](14-heron-ai-adapter.md) | How Heron AI for Revit could call this server |
 
 ## Lists that are kept up to date
@@ -78,8 +78,8 @@ A guide tells the short way. These pages tell all of it. There is no 04.
 |---|---|
 | [NEEDS-CHECKING](NEEDS-CHECKING.md) | Every check in a real AutoCAD: PASS, FAIL, NOT RUN or NO MACHINE |
 | [DECISIONS](DECISIONS.md) | Every real choice with its reason, by subject. Old ones are never changed |
-| [HANDOVER](HANDOVER.md) | Where the work stopped, and what is next |
-| [ROADMAP](ROADMAP.md) | Known gaps and ideas, not started |
+| [HANDOVER](HANDOVER.md) | Where the work stands today, and what is next |
+| [ROADMAP](ROADMAP.md) | What is still open, by what it waits for |
 | [TOOL-CATALOGUE](TOOL-CATALOGUE.md) | Every tool in one line, with a page for each group in `docs/tools/`. A script makes it: do not edit it by hand |
 | [CHANGELOG](../CHANGELOG.md) | What changed, newest first |
 
