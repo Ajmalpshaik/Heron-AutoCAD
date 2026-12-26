@@ -296,7 +296,8 @@ def in_plugin(
     sent. A change counts as a write before it is asked for, so a busy signal
     after it is never retried into a second run (D-15) and Keep or Discard
     asks about it. ``timeout`` is how long to wait for the answer, when it
-    should be shorter than the bridge's usual 300 s (the boundary trace, D-84).
+    should be other than the bridge's usual 300 s: shorter for the boundary
+    trace (D-84), longer for a PDF of many sheets (D-184).
     """
     runner = plugin_runner()
     if runner is None:

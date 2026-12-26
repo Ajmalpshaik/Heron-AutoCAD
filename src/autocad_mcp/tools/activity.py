@@ -15,7 +15,8 @@ from typing import Annotated, Any
 from pydantic import Field
 
 from ..core import gate, sessions
-from ..core.connection import get_doc, mark_writing, run
+from ..core.connection import get_doc, mark_writing, require_idle, run
+from ..core.drawing_events import short
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 
@@ -49,17 +50,12 @@ async def autocad_activity(
           AutoCAD's UNDO list, which includes their own work.
     """
     last = gate.last_change()
-    changed = last.get("changed_since") if last else None
-    undo = {"possible": last is not None and not changed}
-    if changed:
+    why = gate.why_not_safe(last) if last else None
+    undo = {"possible": last is not None and not why}
+    if last:
         undo["what"] = f"{last['what']} ({last['at']}, {last['drawing']})"
-        undo["why"] = (
-            "The drawing changed after it, so one undo step back could be the modeller's own work."
-            if changed == "yes"
-            else "Heron cannot tell whether the drawing changed after it."
-        )
-    elif last:
-        undo["what"] = f"{last['what']} ({last['at']}, {last['drawing']})"
+        if why:
+            undo["why"] = why
     else:
         undo["why"] = f"Heron has no change of its own to undo in this chat: {gate.why_no_undo()}."
     return dumps({"jobs": _short(gate.activity(limit)), "undo_last": undo})
@@ -74,17 +70,29 @@ def _short(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return shown
 
 
+def _refuse_when_not_safe(last: dict[str, Any]) -> None:
+    why = gate.why_not_safe(last)
+    if why:
+        raise AutocadError(f"{why} Look at the drawing, and use Ctrl+Z yourself if you want it gone. Nothing was changed.")
+
+
 @mcp.tool(name="autocad_undo_last", **tool_meta("Undo Heron's Last Change", destructive=True))
 @tool_errors
 async def autocad_undo_last() -> str:
     """Undo Heron's own last change in this chat, only if nothing else changed the drawing since.
 
     The guard is the point: Ctrl+Z undoes whatever came last, which may be the
-    modeller's own work. This undoes Heron's last change only when the plug-in
-    saw no change in the drawing since it (the modeller's, or another
-    program's) and Heron itself did nothing since but look. Otherwise it is
-    refused and says why, and the modeller uses Ctrl+Z themselves. One level
-    only: after it, there is nothing more to undo this way.
+    modeller's own work. This undoes Heron's last change only when nothing else
+    happened in the drawing since it (the modeller's work, another program's)
+    and Heron itself did nothing since but look. Otherwise it is refused and
+    says why, and the modeller uses Ctrl+Z themselves. One level only: after
+    it, there is nothing more to undo this way.
+
+    A plug-in of 1.10.0 or older sees only drawn objects. Heron then compares
+    the layers, styles and layouts there are and the current settings by
+    itself, but a layer the modeller renamed, froze or recoloured, or a page
+    setup, stays unseen: ask first whether they did such work since, and if so
+    leave it to their own Ctrl+Z.
 
     Returns:
         str: JSON: {"undone": str, "drawing": str, "removed": [handles]}
@@ -102,8 +110,9 @@ async def autocad_undo_last() -> str:
           nothing: Heron cannot tell), when the drawing or the AutoCAD is
           another one, when anything changed since or Heron cannot tell (it
           stays refused however often it is asked), when it was a sequence of
-          several steps with Ask to Keep off, when Heron zoomed or ran a
-          command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
+          several steps with Ask to Keep off, when Heron or the modeller zoomed
+          since (with Ask to Keep off), when the drawing was closed since,
+          while AutoCAD is in a command, or with a plug-in older than 1.5.0.
     """
     last = gate.last_change()
     if last is None:
@@ -118,37 +127,45 @@ async def autocad_undo_last() -> str:
             f"{here}. Press Ctrl+Z in that AutoCAD if you want it gone. Nothing was changed."
         )
 
-    def look() -> str:
+    def look() -> tuple[Any, str]:
         doc = get_doc()
-        return str(doc.FullName) or str(doc.Name)
+        return gate._which(doc), str(doc.FullName) or str(doc.Name)
 
-    drawing = await run(look)
+    front, drawing = await run(look)
     if drawing != last["drawing"]:
         raise AutocadError(
             f"Heron's last change was in {last['drawing']}, and the active drawing is {drawing}. "
             "Switch back to it first. Nothing was changed."
         )
-    since = await asyncio.to_thread(gate.changed_by_modeller_since)
-    if since is None:
+    if await asyncio.to_thread(gate.closed_since_last_change):
         raise AutocadError(
-            "Heron cannot tell whether the drawing changed since its last change (the plug-in in AutoCAD did not say, "
-            "or is older than 1.5.0). Look at the drawing, and use Ctrl+Z yourself if you are sure. Nothing was changed."
+            f"{short(drawing)} was closed and opened again since Heron's last change in it, so AutoCAD can no longer undo "
+            "that change. Nothing was changed."
         )
-    if since:
-        raise AutocadError(
-            "The drawing changed after Heron's last change (your own work, or another program), so "
-            "undoing it could take your work with it. Use Ctrl+Z yourself if you want it gone. "
-            "Nothing was changed."
-        )
-    if not last["marked"] and last["views_since"]:
-        raise AutocadError(
-            "Heron zoomed or showed objects since its last change (the Keep or Discard question zooms "
-            "too), and Heron put no UNDO mark down before it, so one step back would undo the zoom "
-            "instead. Use Ctrl+Z until it is gone. Nothing was changed."
-        )
+    if last.get("changed_since") is None:
+        since = await asyncio.to_thread(gate.changed_by_modeller_since)
+        if since is not False:
+            last["changed_since"] = "yes" if since else "not known"
+    _refuse_when_not_safe(last)
 
     def undo() -> dict[str, Any]:
         doc = get_doc()
+        if gate._which(doc) != front:
+            raise AutocadError(
+                f"{short(str(doc.FullName) or str(doc.Name))} came to the front meanwhile, and Heron's last change was in "
+                f"{short(drawing)}. Switch back to it first. Nothing was changed."
+            )
+        gate.check_before_undo(doc)
+        _refuse_when_not_safe(gate.last_change())
+        try:
+            require_idle(doc)  # the very last look: in a command, "_.UNDO" would be typed into its prompt
+        except AutocadError as exc:
+            # Not "then retry": a newer plug-in counts the command as his own work, also after Esc.
+            raise AutocadError(
+                "AutoCAD is in the middle of a command, so Heron sent no UNDO: it would have gone into that command. Press "
+                "Esc in AutoCAD, then use Ctrl+Z yourself: that command may have changed something since Heron's last "
+                "change. Nothing was changed."
+            ) from exc
         mark_writing()
         doc.SendCommand("_.UNDO _Back " if last["marked"] else "_.UNDO 1 ")
         left = []

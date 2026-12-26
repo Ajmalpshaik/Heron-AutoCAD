@@ -508,9 +508,296 @@ public class ChangedBeforeTests
         _changes.End("b1");
         _changes.Begin("a2", Risk.Change, "chat-a");
         Assert.True(_changes.ChangedBefore("a2"));
+        _changes.Appended("A2"); // it did something: from here on, this is that chat's last change
         _changes.End("a2");
         _changes.Begin("a3", Risk.Change, "chat-a");
         Assert.False(_changes.ChangedBefore("a3"));
+    }
+
+    // One job of chat-a in one drawing, that adds a line unless told otherwise.
+    private void Job(string job, string conversation = "chat-a", string drawing = "d1", bool draws = true, string tool = "autocad_draw_line", JobEnd? end = null)
+    {
+        _changes.Begin(job, Risk.Change, conversation, drawing, tool);
+        if (draws) _changes.Appended("H" + job, drawing);
+        _changes.End(job, end);
+    }
+
+    private bool? BeforeUndo(string job = "u", string drawing = "d1", bool? wrote = false)
+    {
+        _changes.Begin(job, Risk.Change, "chat-a", drawing, ActivityLog.UndoTool);
+        var before = _changes.ChangedBefore(job);
+        _changes.End(job, new JobEnd { Job = job, Outcome = "refused", Wrote = wrote });
+        return before;
+    }
+
+    [Fact]
+    public void One_change_and_nothing_else_may_be_undone()
+    {
+        Job("j1");
+        Assert.False(BeforeUndo());
+        Assert.False(BeforeUndo("u2"));
+    }
+
+    [Theory]
+    [InlineData(null)] // server 1.11 and 1.12 say nothing of it (#416)
+    [InlineData(false)]
+    public void A_refused_undo_leaves_the_doubt_for_the_next_one(bool? wrote)
+    {
+        Job("j1");
+        _changes.Outside("d1");
+        Assert.True(BeforeUndo("u1", wrote: wrote));
+        Assert.True(BeforeUndo("u2", wrote: wrote));
+        Assert.True(BeforeUndo("u3", wrote: wrote));
+        // Its next change is again its last one.
+        Job("j2");
+        Assert.False(BeforeUndo("u4", wrote: wrote));
+    }
+
+    [Fact]
+    public void A_job_that_did_nothing_leaves_the_doubt_too()
+    {
+        Job("j1");
+        _changes.Outside("d1");
+        Job("j2", draws: false);
+        Assert.True(BeforeUndo());
+    }
+
+    [Fact]
+    public void A_lost_end_leaves_the_doubt_when_nothing_was_counted()
+    {
+        Job("j1");
+        _changes.Outside("d1");
+        _changes.Begin("j2", Risk.Change, "chat-a", "d1"); // no end
+        Assert.True(BeforeUndo("u1"));
+        _changes.Begin("j3", Risk.Change, "chat-a", "d1");
+        _changes.Appended("X", "d1");
+        Assert.False(BeforeUndo("u2"));
+    }
+
+    [Theory]
+    [InlineData("done", true, false)] // a file or a page setup, which nothing counts
+    [InlineData("failed", true, false)]
+    [InlineData("failed", false, true)]
+    [InlineData("dry_run", true, true)] // taken back again
+    [InlineData("discarded", true, true)]
+    public void The_servers_own_word_decides_whether_the_job_did_something(string outcome, bool wrote, bool doubt)
+    {
+        Job("j1");
+        _changes.Outside("d1");
+        Job("j2", draws: false, end: new JobEnd { Job = "j2", Outcome = outcome, Wrote = wrote });
+        Assert.Equal(doubt, BeforeUndo());
+    }
+
+    [Fact]
+    public void A_mark_from_an_older_server_is_enough_because_undo_goes_back_to_it()
+    {
+        Job("j1");
+        _changes.Outside("d1");
+        Job("j2", draws: false, end: new JobEnd { Job = "j2", Outcome = "done", Marked = true });
+        Assert.False(BeforeUndo());
+    }
+
+    [Fact]
+    public void What_was_counted_while_a_job_wrote_nothing_is_somebody_elses_work()
+    {
+        Job("j1");
+        Job("j2", end: new JobEnd { Job = "j2", Outcome = "refused", Wrote = false });
+        Assert.True(BeforeUndo());
+    }
+
+    [Fact]
+    public void A_layer_a_style_or_a_setting_is_the_modellers_work_too()
+    {
+        // #397: only drawing objects were looked at, and "undo that" took his new layer.
+        Job("j1");
+        _changes.RecordChanged("d1");
+        Assert.True(_changes.ChangedSince("j1"));
+        Assert.True(BeforeUndo());
+    }
+
+    [Fact]
+    public void Herons_own_layer_is_its_own_work()
+    {
+        Job("j1");
+        _changes.Outside("d1");
+        _changes.Begin("j2", Risk.Change, "chat-a", "d1");
+        _changes.RecordChanged("d1"); // create_layer: nothing the count names
+        _changes.End("j2");
+        Assert.False(BeforeUndo("u1"));
+        _changes.Begin("v1", Risk.View, "chat-a", "d1"); // a view tool types commands and sets settings
+        _changes.RecordChanged("d1");
+        _changes.End("v1");
+        Assert.False(BeforeUndo("u2"));
+        _changes.RecordChanged("d1");
+        Assert.True(BeforeUndo("u3"));
+    }
+
+    [Theory]
+    [InlineData("LAYFRZ")]
+    [InlineData("UCS")]
+    [InlineData("PAGESETUP")]
+    [InlineData("DRAWORDER")]
+    [InlineData("AutoLISP")]
+    public void What_the_modeller_does_while_Heron_only_reads_is_his(string command)
+    {
+        // No read tool types a command or makes a layer (test_writes_are_told.py): taken for Heron's, it went with the undo.
+        Job("j1");
+        _changes.Begin("r1", Risk.Read, "chat-a", "d1");
+        Assert.False(_changes.IsHerons(command));
+        _changes.CommandOver(command, _changes.IsHerons(command), "d1");
+        _changes.End("r1");
+        Assert.True(_changes.ChangedSince("j1"));
+        Assert.True(BeforeUndo());
+    }
+
+    [Fact]
+    public void A_layer_or_a_setting_with_no_command_during_a_read_is_his_too()
+    {
+        Job("j1");
+        _changes.Begin("r1", Risk.Read, "chat-a", "d1");
+        _changes.RecordChanged("d1");
+        _changes.End("r1");
+        Assert.True(BeforeUndo());
+    }
+
+    [Theory]
+    [InlineData("LAYOUT_CONTROL")]
+    [InlineData("REGEN")]
+    [InlineData("PLOT")]
+    public void What_a_preview_makes_AutoCAD_run_is_not_the_modellers(string command)
+    {
+        Job("j1");
+        _changes.Begin("p1", Risk.Read, "chat-a", "d1");
+        Assert.True(_changes.IsHerons(command));
+        _changes.CommandOver(command, true, "d1");
+        _changes.End("p1");
+        Assert.False(_changes.LookedSince("j1"));
+        Assert.False(BeforeUndo());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void His_line_in_a_drawing_just_opened_is_seen_whichever_event_AutoCAD_raised_first(bool frontFirst)
+    {
+        // The front drawing kept a number from before it was opened, and his line was counted under the new one.
+        var open = new OpenDrawings();
+        open.Opened(1);
+        open.ComesToFront(1);
+        if (frontFirst) open.ComesToFront(2);
+        open.Opened(2);
+        if (!frontFirst) open.ComesToFront(2);
+        Job("j1", drawing: open.Front);
+        _changes.Outside(open.At(2));
+        Assert.True(_changes.ChangedSince("j1"));
+        Assert.True(BeforeUndo("u1", open.Front));
+        open.Closed(1, "a.dwg");
+        Assert.Equal(open.At(2), open.Front);
+        open.Closed(2, "b.dwg");
+        Assert.Equal("", open.Front);
+        open.ComesToFront(null);
+        Assert.Equal("", open.Front);
+    }
+
+    [Fact]
+    public void A_command_that_ends_as_its_drawing_closes_is_no_work_in_the_others()
+    {
+        Job("j1");
+        _changes.CommandOver("CLOSE", false, OpenDrawings.Closing);
+        Assert.False(_changes.ChangedSince("j1"));
+        Assert.False(BeforeUndo());
+        _changes.CommandOver("CLOSE", false); // it cannot be told at all: it counts for all
+        Assert.True(BeforeUndo("u2"));
+    }
+
+    [Theory]
+    [InlineData("UCS")]
+    [InlineData("LINE")]
+    [InlineData("_PAGESETUP")]
+    [InlineData("LAYMCUR")]
+    [InlineData("U")]
+    [InlineData("REDO")]
+    [InlineData("AutoLISP")]
+    [InlineData("SOMEOFFICETOOL")]
+    public void The_modellers_own_command_is_his_work_even_when_nothing_else_shows_it(string command)
+    {
+        Job("j1");
+        _changes.CommandOver(command, false, "d1");
+        Assert.True(BeforeUndo());
+    }
+
+    [Theory]
+    [InlineData("ZOOM")]
+    [InlineData("'_PAN")]
+    [InlineData("REGEN")]
+    [InlineData("LIST")]
+    [InlineData("QSAVE")]
+    [InlineData("HERONUNLOCK")]
+    public void A_command_that_only_looks_is_told_apart(string command)
+    {
+        // Undo goes back to Heron's mark and his zoom may go with it. With no mark, one step back is his zoom.
+        Job("j1");
+        _changes.CommandOver(command, false, "d1");
+        Assert.True(_changes.LookedSince("j1"));
+        Assert.False(_changes.ChangedSince("j1"));
+        _changes.Begin("u1", Risk.Change, "chat-a", "d1", ActivityLog.UndoTool);
+        Assert.False(_changes.ChangedBefore("u1"));
+        Assert.True(_changes.LookedBefore("u1"));
+        _changes.End("u1", new JobEnd { Job = "u1", Outcome = "refused", Wrote = false });
+        _changes.Begin("u2", Risk.Change, "chat-a", "d1", ActivityLog.UndoTool);
+        Assert.True(_changes.LookedBefore("u2")); // refused once is not undone
+    }
+
+    [Fact]
+    public void Herons_own_commands_are_not_the_modellers()
+    {
+        Job("j1");
+        _changes.Begin("j2", Risk.Admin, "chat-a", "d1");
+        Assert.True(_changes.IsHerons("UCS"));
+        _changes.CommandOver("UCS", true, "d1");
+        _changes.End("j2");
+        _changes.CommandOver("AutoLISP", true, "d1"); // it ended after its job did
+        Assert.False(BeforeUndo());
+        _changes.Begin("v1", Risk.View, "chat-a", "d1");
+        Assert.True(_changes.IsHerons("-VIEW"));
+        _changes.CommandOver("-VIEW", true, "d1");
+        _changes.End("v1");
+        Assert.False(_changes.IsHerons("-VIEW"));
+        Assert.False(_changes.IsHerons("ZOOM"));
+        Assert.False(BeforeUndo("u2"));
+    }
+
+    [Fact]
+    public void A_command_of_the_modeller_that_ends_during_Herons_job_is_still_his()
+    {
+        _changes.Begin("j1", Risk.Change, "chat-a", "d1");
+        _changes.CommandOver("UCS", false, "d1");
+        _changes.Appended("A", "d1");
+        _changes.End("j1");
+        Assert.True(BeforeUndo());
+    }
+
+    [Fact]
+    public void Another_drawing_is_another_undo_list()
+    {
+        Job("j1");
+        _changes.Outside("d2"); // he worked in the other one
+        Assert.False(BeforeUndo("u1"));
+        Assert.True(BeforeUndo("u2", "d2")); // this chat did nothing there yet
+        _changes.Outside(""); // which drawing cannot be told: it counts for all
+        Assert.True(BeforeUndo("u3"));
+    }
+
+    [Fact]
+    public void A_drawing_closed_and_opened_again_has_nothing_to_undo()
+    {
+        // #418: OpenDrawings never gives a number twice, and AutoCAD's undo list is a new one.
+        Job("j1");
+        _changes.Outside("d1"); // what the add-in says when it closes
+        Assert.True(_changes.ChangedSince("j1"));
+        Assert.True(BeforeUndo("u1", "d2"));
+        Job("j2", drawing: "d2");
+        Assert.False(BeforeUndo("u2", "d2"));
     }
 
     [Fact]
@@ -553,6 +840,15 @@ public class ChangedBeforeTests
         var reply = Send(new { op = "since_last", token = "tok", conversation = "c", job = "j2" });
         Assert.True(reply.GetProperty("known").GetBoolean());
         Assert.False(reply.GetProperty("changedSince").GetBoolean());
+        Assert.False(reply.TryGetProperty("lookedSince", out _)); // not known is not said
+        host.Looked = true;
+        Assert.True(Send(new { op = "since_last", token = "tok", conversation = "c", job = "j2" }).GetProperty("lookedSince").GetBoolean());
         Assert.False(Send(new { op = "since_last", token = "tok", conversation = "other", job = "j2" }).GetProperty("ok").GetBoolean());
+        Send(new { op = "end", token = "tok", conversation = "c", job = "j2", ok = true, outcome = "done", wrote = false });
+        Assert.False(host.Ended.Last().Wrote);
+        Send(new { op = "end", token = "tok", conversation = "c", job = "j3", ok = true, outcome = "done", wrote = true });
+        Assert.True(host.Ended.Last().Wrote);
+        Send(new { op = "end", token = "tok", conversation = "c", job = "j4", ok = true, outcome = "done" });
+        Assert.Null(host.Ended.Last().Wrote);
     }
 }

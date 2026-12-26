@@ -148,6 +148,16 @@ class Ticket:
                 self._writing = True
             return self._writing
 
+    @property
+    def writing(self) -> bool:
+        with self._lock:
+            return self._writing
+
+    def not_begun(self) -> None:
+        """The write asked for was turned away whole: a stop that came meanwhile holds for the next try."""
+        with self._lock:
+            self._writing = False
+
 
 class Work:
     """The pieces of one job that are with the COM worker (D-184). Used on the event loop only."""
@@ -310,6 +320,28 @@ def count_write() -> None:
     """Record that something was written, for the gate (``write_count``)."""
     global _writes
     _writes += 1
+
+
+@contextmanager
+def one_write() -> Iterator[None]:
+    """One write that is no change to a drawing's objects: a save, a file, a style, another drawing (#417, D-184).
+
+    A stopped call does not begin it. It counts once it is done, so the gate knows that it is there; a failed one
+    counts only when nobody can say how it ended. A busy AutoCAD may be asked again, unlike after ``mark_writing``:
+    until it takes the request nothing is begun, so a call stopped between two tries writes nothing.
+    """
+    ticket = getattr(_attempt, "ticket", None)
+    begun = ticket is not None and ticket.writing
+    about_to_write()
+    try:
+        yield
+    except BaseException as exc:
+        if isinstance(exc, AutocadError) and str(exc).startswith("Outcome unknown"):
+            count_write()
+        elif ticket is not None and not begun and is_retryable(exc):
+            ticket.not_begun()
+        raise
+    count_write()
 
 
 def _worked_in() -> int | None:

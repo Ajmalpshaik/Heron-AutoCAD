@@ -619,7 +619,7 @@ class PdfPlugin:
         self.calls: list[tuple[str, dict]] = []
         self.old = False
 
-    def __call__(self, operation, args):
+    def __call__(self, operation, args, timeout=None):
         self.calls.append((operation, args))
         if operation == "active_sheet":
             if self.old:
@@ -713,7 +713,7 @@ class TestPublishSeveralDrawings:
         plugin, folder, _, tmp_path = pdf
         answer_of = plugin.__call__
 
-        def no_pages(operation, args):
+        def no_pages(operation, args, timeout=None):
             answer = answer_of(operation, args)
             answer.pop("pages", None)
             return answer

@@ -21,6 +21,14 @@ namespace Heron.AutoCAD.Bridge
         /// <summary>How every "in use" refusal starts: the server and the audit go by these words.</summary>
         public const string InUseStart = "This AutoCAD is in use by another chat.";
 
+        /// <summary>
+        /// begin, while an operation of an earlier job is still in AutoCAD: the server stopped waiting for it, or
+        /// Heron was disconnected meanwhile (S21b, D-184).
+        /// </summary>
+        public static string StillAtIt(string summary) =>
+            "AutoCAD is still busy with '" + (string.IsNullOrWhiteSpace(summary) ? "an earlier job" : summary.Trim())
+                + "', which Heron asked for earlier. Wait until AutoCAD is done with it, then try again. " + NothingSent;
+
         private const string FreeIt = "press Free this AutoCAD on the Heron tab in AutoCAD (or type HERONFREE).";
 
         /// <summary>

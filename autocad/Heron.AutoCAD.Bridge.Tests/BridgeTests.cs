@@ -212,6 +212,8 @@ public class FakeHost : IJobHost
         Ended.Add(end);
         OnEnd?.Invoke(end);
     }
+    public Action<string>? OnGoesOn { get; set; }
+    public void GoesOn(string job) => OnGoesOn?.Invoke(job);
     /// <summary>What the host says about its zoom; null says nothing, as an older host.</summary>
     public bool? KeepZoomed { get; set; }
     /// <summary>Runs while the Keep, Discard or erase question is open.</summary>
@@ -248,6 +250,8 @@ public class FakeHost : IJobHost
 
     public bool? Before { get; set; }
     public bool? ChangedBefore(string job) => Before;
+    public bool? Looked { get; set; }
+    public bool? LookedBefore(string job) => Looked;
 
     public List<DialogNote> Boxes { get; } = new();
     public IReadOnlyList<DialogNote> Dialogs(string job) => Boxes;
@@ -904,12 +908,14 @@ public class ReadLeavesNoUndoStepTests
         public PausingHost(UndoPause pause) => _pause = pause;
         public void Begin(JobInfo job) => _pause.Begin(job);
         public void End(JobEnd end) => _pause.End(end.Job);
+        public void GoesOn(string job) { }
         public string AskKeep(KeepRequest request) => "keep";
         public QuietAnswer SendQuiet(string[] lines, string drawing) => QuietAnswer.Typed;
         public RunResult Run(RunRequest request) => RunResult.Done(null);
         public ChangeReport? Changes(string job) => null;
         public EraseAnswer AskErase(EraseRequest request) => new();
         public bool? ChangedBefore(string job) => null;
+        public bool? LookedBefore(string job) => null;
         public IReadOnlyList<DialogNote> Dialogs(string job) => new List<DialogNote>();
         public bool ExpectDialog(string job, string title, string button) => false;
     }

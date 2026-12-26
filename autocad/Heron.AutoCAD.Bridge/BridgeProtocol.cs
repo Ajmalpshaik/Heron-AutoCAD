@@ -50,9 +50,16 @@ namespace Heron.AutoCAD.Bridge
         /// </summary>
         public static readonly TimeSpan LeftQuiet = TimeSpan.FromSeconds(3);
 
+        /// <summary>
+        /// Two looks further apart than this say nothing of the time between them: the PC slept, or nobody
+        /// looked. More than the ten seconds between two looks of the server.
+        /// </summary>
+        private static readonly TimeSpan MostBetweenLooks = TimeSpan.FromSeconds(15);
+
         private bool _closed;             // under _running, as is all below
-        private DateTime? _quietSince;
-        private DateTime? _stillSince;    // no command and nothing drawn since, for EndLostJobs
+        private DateTime? _quietSince;    // after Close
+        private DateTime? _stillSince;    // a job is over the limit, no command and nothing drawn since
+        private DateTime _lookedAt;
         private long _countedThen;
         // Jobs ended here without their end: when that comes after all, it is not told again.
         private readonly Queue<string> _endedHere = new Queue<string>();
@@ -88,6 +95,19 @@ namespace Heron.AutoCAD.Bridge
         /// sentence for the chat, or null. Asked at begin only, on the pipe thread.
         /// </summary>
         public Func<string?>? BlockedBy { get; set; }
+
+        /// <summary>
+        /// What an operation of the plug-in is still doing in AutoCAD for a job, in the words of a refusal, or
+        /// null. The add-in knows one job at a time, so no other may begin meanwhile (S21b, D-184).
+        /// </summary>
+        public string? StillAtIt
+        {
+            get
+            {
+                lock (_running)
+                    return _running.Values.Where(job => job.Runs > 0).Select(job => Texts.StillAtIt(job.Summary)).FirstOrDefault();
+            }
+        }
 
         /// <summary>
         /// The command the active drawing is in, from the add-in's command
@@ -240,6 +260,8 @@ namespace Heron.AutoCAD.Bridge
             var blocked = BlockedBy?.Invoke();
             if (blocked != null) return Refuse("Busy", blocked);
             if (!_hold.TryTake(conversation, _clock(), from)) return RefuseInUse(conversation);
+            var atIt = StillAtIt;
+            if (atIt != null) return Refuse("Busy", atIt);
             EndLostJobs(from, conversation);
             var config = _config();
             var refusal = Permissions.Refusal(risk, config);
@@ -306,9 +328,10 @@ namespace Heron.AutoCAD.Bridge
         ///
         /// Only once AutoCAD is in no command and no AutoLISP: what a chat typed before it was killed
         /// runs on without it, and the watch must stay on it until then. A job ended by time alone also
-        /// waits for <see cref="LeftQuiet"/> in which nothing was drawn either: it may be working still,
-        /// in pieces, or over COM. Each job is looked at by itself: one that goes on holds back no other.
-        /// The server asks every few seconds; begin asks too. Any thread but AutoCAD's own.
+        /// waits for <see cref="LeftQuiet"/>, counted from when it was over the limit, in which nothing was
+        /// drawn either: it may be working still, in pieces, or over COM. Each job is looked at by itself:
+        /// one that goes on holds back no other. The server asks every few seconds; begin asks too. Any
+        /// thread but AutoCAD's own.
         /// </summary>
         /// <param name="beginner">
         /// The process beginning a job now, if any. A server runs one job at a
@@ -319,8 +342,11 @@ namespace Heron.AutoCAD.Bridge
         {
             var now = _clock();
             KeyValuePair<string, RunningJob>[] lost;
+            AtWork(now);
             lock (_running)
             {
+                var looked = _lookedAt;
+                _lookedAt = now;
                 if (_running.Count == 0)
                 {
                     _stillSince = null;
@@ -336,16 +362,55 @@ namespace Heron.AutoCAD.Bridge
                     return 0;
                 }
                 var counted = Counted?.Invoke() ?? 0;
-                if (_stillSince == null || counted != _countedThen) _stillSince = now;
+                if (!_running.Values.Any(job => TooLong(job, now))) _stillSince = null;
+                else if (_stillSince == null || counted != _countedThen || now - looked > MostBetweenLooks) _stillSince = now;
                 _countedThen = counted;
-                var still = now - _stillSince.Value >= LeftQuiet;
+                var still = _stillSince.HasValue && now - _stillSince.Value >= LeftQuiet;
                 lost = _running.Where(pair => pair.Value.Begun && (pair.Value.Unheard || pair.Value.Followed
                     || (pair.Value.From != null && _hold.IsGone(pair.Value.From))
                     || (still && TooLong(pair.Value, now)))).ToArray();
-                foreach (var pair in lost) _running.Remove(pair.Key);
+                foreach (var pair in lost) TakeOut(pair.Key);
             }
             EndOnHost(lost, "its end never came");
             return lost.Length;
+        }
+
+        /// <summary>
+        /// A job whose own operation goes on in AutoCAD is at work, whatever its chat says: an older server
+        /// says nothing while it waits, and the dialog watch must not give the job up meanwhile.
+        /// </summary>
+        private void AtWork(DateTime now)
+        {
+            string[] atWork;
+            lock (_running)
+            {
+                atWork = _running.Where(pair => pair.Value.Runs > 0).Select(pair => pair.Key).ToArray();
+                foreach (var job in atWork) _running[job].Seen = now;
+            }
+            foreach (var job in atWork) GoesOn(job);
+        }
+
+        private void GoesOn(string job)
+        {
+            try
+            {
+                _host.GoesOn(job);
+            }
+            catch (Exception)
+            {
+                // As in End: the banner and the logs are no gate.
+            }
+        }
+
+        /// <summary>
+        /// This job runs no more, and its end, should it still come, is not told again. Both in one lock: an
+        /// end that came between them was told twice. Under the lock of the running jobs.
+        /// </summary>
+        private void TakeOut(string job)
+        {
+            _running.Remove(job);
+            _endedHere.Enqueue(job);
+            if (_endedHere.Count > MostEndedHere) _endedHere.Dequeue();
         }
 
         private static bool TooLong(RunningJob job, DateTime now) => now - job.Seen >= HeronHold.MostJob;
@@ -394,19 +459,22 @@ namespace Heron.AutoCAD.Bridge
         public bool EndLeftJobs()
         {
             KeyValuePair<string, RunningJob>[] left;
+            var now = _clock();
+            AtWork(now);
             lock (_running)
             {
+                var looked = _lookedAt;
+                _lookedAt = now;
                 if (_running.Count == 0) return true;
                 if (!Idle)
                 {
                     _quietSince = null;
                     return false;
                 }
-                var now = _clock();
-                if (_quietSince == null) _quietSince = now;
+                if (_quietSince == null || now - looked > MostBetweenLooks) _quietSince = now;
                 if (now - _quietSince.Value < LeftQuiet) return false;
                 left = _running.ToArray();
-                _running.Clear();
+                foreach (var pair in left) TakeOut(pair.Key);
             }
             EndOnHost(left, "disconnected");
             return true;
@@ -440,37 +508,41 @@ namespace Heron.AutoCAD.Bridge
         {
             foreach (var job in jobs)
             {
-                lock (_running)
+                _hold.JobLost(job.Value.Conversation, job.Key); // no job of its chat keeps the hold any more
+                TellEnd(new JobEnd
                 {
-                    _endedHere.Enqueue(job.Key);
-                    if (_endedHere.Count > MostEndedHere) _endedHere.Dequeue();
-                }
-                _hold.JobEnded(job.Value.Conversation, job.Key, _clock()); // no job of its chat keeps the hold any more
-                try
-                {
-                    _host.End(new JobEnd
-                    {
-                        Job = job.Key,
-                        Ok = false,
-                        Lost = true,
-                        Outcome = job.Value.TakeBack ? Texts.NotTakenBack : outcome,
-                        Summary = job.Value.Summary,
-                        Ms = (int)Math.Min(int.MaxValue, Math.Max(0, (_clock() - job.Value.Began).TotalMilliseconds)),
-                    });
-                }
-                catch (Exception)
-                {
-                    // As in End: the banner and the logs are no gate.
-                }
+                    Job = job.Key,
+                    Ok = false,
+                    Lost = true,
+                    Outcome = job.Value.TakeBack ? Texts.NotTakenBack : outcome,
+                    Summary = job.Value.Summary,
+                    Ms = (int)Math.Min(int.MaxValue, Math.Max(0, (_clock() - job.Value.Began).TotalMilliseconds)),
+                });
+            }
+        }
+
+        private void TellEnd(JobEnd end)
+        {
+            try
+            {
+                _host.End(end);
+            }
+            catch (Exception)
+            {
+                // The banner and the logs are no gate.
             }
         }
 
         private string RefuseInUse(string conversation) =>
             Refuse("InUse", Texts.InUse(_hold.Look(conversation, _clock())));
 
+        /// <summary>
+        /// The server says that a job is over. While the job's own operation still goes on in AutoCAD, it is
+        /// not: the server stopped waiting. The end is kept then, and told when the operation comes back
+        /// (<see cref="RunOver"/>), so the save guard, the count and the dialog watch stay on until then.
+        /// </summary>
         private string End(JsonElement root, string conversation)
         {
-            _hold.JobEnded(conversation, Str(root, "job"), _clock());
             var end = new JobEnd
             {
                 Job = Str(root, "job"),
@@ -480,17 +552,22 @@ namespace Heron.AutoCAD.Bridge
                 Ms = root.TryGetProperty("ms", out var ms) && ms.ValueKind == JsonValueKind.Number ? ms.GetInt32() : 0,
                 // Only a plain true: an older server sends nothing, and gets no UNDO Back (#206).
                 Marked = root.TryGetProperty("marked", out var marked) && marked.ValueKind == JsonValueKind.True,
+                Wrote = root.TryGetProperty("wrote", out var wrote) && (wrote.ValueKind == JsonValueKind.True || wrote.ValueKind == JsonValueKind.False)
+                    ? wrote.GetBoolean() : (bool?)null,
             };
-            // Its chat was slow, not gone: the job was ended here already, and is not ended twice (D-184).
+            bool told;
             lock (_running)
-                if (!_running.Remove(end.Job) && _endedHere.Contains(end.Job)) return Ok(null);
-            try
             {
-                _host.End(end);
+                if (_running.TryGetValue(end.Job, out var running) && running.Runs > 0)
+                {
+                    if (running.Kept == null) running.Kept = end; // sent twice: the first one counts
+                    return Ok(null);
+                }
+                // Its chat was slow, not gone: the job was ended here already, and is not ended twice (D-184).
+                told = !_running.Remove(end.Job) && _endedHere.Contains(end.Job);
             }
-            catch (Exception)
-            {
-            }
+            _hold.JobEnded(conversation, end.Job, _clock());
+            if (!told) TellEnd(end);
             return Ok(null);
         }
 
@@ -513,7 +590,7 @@ namespace Heron.AutoCAD.Bridge
                 foreach (var item in list.EnumerateArray())
                     if (item.ValueKind == JsonValueKind.String) handles.Add(item.GetString() ?? "");
 
-            string answer;
+            var answer = "discard";
             var request = new KeepRequest { Job = Str(root, "job"), Summary = Str(root, "summary"), Handles = handles.ToArray() };
             // Discard goes back to the job's UNDO mark, so no other chat may work here while the question
             // is open, however long the modeller is away (D-165).
@@ -528,10 +605,11 @@ namespace Heron.AutoCAD.Bridge
             }
             finally
             {
+                if (answer != "keep" && answer != "keep_rest") answer = "discard";
+                // Before the hold is let go: from then on the job of a chat that has gone can be ended.
+                Answered(root, conversation, answer == "discard");
                 if (pinned) _hold.Unpin(_clock());
             }
-            if (answer != "keep" && answer != "keep_rest") answer = "discard";
-            Answered(root, conversation, answer == "discard");
             if (answer == "keep_rest")
                 lock (_grantGate)
                 {
@@ -643,12 +721,22 @@ namespace Heron.AutoCAD.Bridge
             var args = root.TryGetProperty("args", out var given) && given.ValueKind == JsonValueKind.Object ? given.GetRawText() : "{}";
             if (!_hold.TryPin(conversation, _clock(), from)) return RefuseInUse(conversation);
             RunResult result;
+            var job = Str(root, "job");
+            var began = false;
             try
             {
-                result = _host.Run(new RunRequest { Job = Str(root, "job"), Operation = operation, Drawing = running.Drawing, Args = args });
+                lock (_running)
+                {
+                    // Ended while this was on its way: nothing is begun for it any more.
+                    if (running.Kept != null || !_running.TryGetValue(job, out var still) || still != running) return Refuse("Job", Texts.NoRunJob);
+                    running.Runs++;
+                    began = true;
+                }
+                result = _host.Run(new RunRequest { Job = job, Operation = operation, Drawing = running.Drawing, Args = args });
             }
             finally
             {
+                if (began) RunOver(job, running, conversation);
                 _hold.Unpin(_clock());
             }
             if (result == null || !result.Ok)
@@ -671,6 +759,32 @@ namespace Heron.AutoCAD.Bridge
                     w.WritePropertyName("result");
                     parsed.RootElement.WriteTo(w);
                 });
+            }
+        }
+
+        /// <summary>
+        /// An operation of this job came back, whatever way. When the job's end came meanwhile, it is told now;
+        /// until it is told the job counts as going on, so that none begins in between.
+        /// </summary>
+        private void RunOver(string job, RunningJob running, string conversation)
+        {
+            JobEnd? kept;
+            lock (_running)
+            {
+                running.Seen = _clock(); // AutoCAD was at work for it until now
+                kept = running.Runs == 1 ? running.Kept : null;
+                if (kept == null)
+                {
+                    running.Runs--;
+                    return;
+                }
+            }
+            _hold.JobEnded(conversation, job, _clock());
+            TellEnd(kept);
+            lock (_running)
+            {
+                running.Runs--;
+                TakeOut(job);
             }
         }
 
@@ -750,7 +864,8 @@ namespace Heron.AutoCAD.Bridge
             }
             // Only a plain true: an older server sends nothing, and gets the usual question (D-136).
             var whole = root.TryGetProperty("whole", out var wholeFlag) && wholeFlag.ValueKind == JsonValueKind.True;
-            EraseAnswer answer;
+            EraseAnswer? answer = null;
+            var said = whole ? EraseWords.UndoWhole : "restored";
             var pinned = _hold.TryPin(conversation, _clock(), from); // as in AskKeep
             try
             {
@@ -767,11 +882,11 @@ namespace Heron.AutoCAD.Bridge
             }
             finally
             {
+                // Anything but a clear keep: the objects come back, or (whole) the server undoes the whole job.
+                if (answer?.Answer == "keep_erased") said = "keep_erased";
+                Answered(root, conversation, said == EraseWords.UndoWhole);
                 if (pinned) _hold.Unpin(_clock());
             }
-            // Anything but a clear keep: the objects come back, or (whole) the server undoes the whole job.
-            var said = answer?.Answer == "keep_erased" ? "keep_erased" : whole ? EraseWords.UndoWhole : "restored";
-            Answered(root, conversation, said == EraseWords.UndoWhole);
             return Ok(w =>
             {
                 w.WriteString("answer", said);
@@ -788,10 +903,13 @@ namespace Heron.AutoCAD.Bridge
             var running = Running(root, conversation);
             if (running == null) return Refuse("Job", Texts.NoRunJob);
             var before = _host.ChangedBefore(Str(root, "job"));
+            var looked = _host.LookedBefore(Str(root, "job"));
             return Ok(w =>
             {
                 w.WriteBoolean("known", before.HasValue);
                 w.WriteBoolean("changedSince", before ?? true);
+                // Optional: an older server does not read it, and one step back may then be his zoom (#397).
+                if (looked.HasValue) w.WriteBoolean("lookedSince", looked.Value);
             });
         }
 
@@ -846,7 +964,10 @@ namespace Heron.AutoCAD.Bridge
             return taken ? Ok(null) : Refuse("Expect", Texts.ExpectNotTaken);
         }
 
-        /// <summary>This chat's running job named in the request, or null. Named: so its chat is at it.</summary>
+        /// <summary>
+        /// This chat's running job named in the request, or null: also when its end has come and only its own
+        /// operation still goes on. Named: so its chat is at it.
+        /// </summary>
         private RunningJob? Running(JsonElement root, string conversation)
         {
             var job = Str(root, "job");
@@ -855,11 +976,12 @@ namespace Heron.AutoCAD.Bridge
             lock (_running)
             {
                 _running.TryGetValue(job, out running);
-                if (running == null || running.Conversation != conversation) return null;
+                if (running == null || running.Conversation != conversation || running.Kept != null) return null;
                 running.Unheard = false; // a chat that names the job heard its begin
                 running.Seen = now;
             }
             _hold.JobSeen(conversation, job, now);
+            GoesOn(job);
             return running;
         }
 
@@ -904,6 +1026,10 @@ namespace Heron.AutoCAD.Bridge
             public volatile bool Unheard;
             /// <summary>Its chat began another job since. Under the lock of the running jobs.</summary>
             public bool Followed { get; set; }
+            /// <summary>How many of its own operations are in AutoCAD now. Under the lock of the running jobs.</summary>
+            public int Runs { get; set; }
+            /// <summary>Its end, which came while one of them went on. Under the lock of the running jobs.</summary>
+            public JobEnd? Kept { get; set; }
             /// <summary>The modeller chose Discard or Undo the whole change.</summary>
             public volatile bool TakeBack;
         }

@@ -794,6 +794,63 @@ public class PublishPlanTests
 public class CommandTrackerTests
 {
     [Fact]
+    public void Whose_a_command_is_is_kept_from_its_start()
+    {
+        var tracker = new CommandTracker();
+        tracker.Started("AutoLISP", true);
+        tracker.Started("'_ZOOM");
+        Assert.False(tracker.Ended("ZOOM"));
+        Assert.True(tracker.Ended("AutoLISP"));
+        Assert.False(tracker.Ended("LINE")); // nobody saw it start
+        tracker.Started("A", true);
+        tracker.Started("B");
+        Assert.True(tracker.Ended("A")); // and B with it
+        Assert.Null(tracker.Current);
+        tracker.Started("C", true);
+        Assert.True(tracker.Ended("")); // a name AutoCAD did not say: the innermost
+    }
+
+    [Fact]
+    public void Only_looking_is_when_all_that_runs_only_looks()
+    {
+        var tracker = new CommandTracker();
+        Assert.False(tracker.OnlyLooks);
+        tracker.Started("'_ZOOM");
+        Assert.True(tracker.OnlyLooks);
+        tracker.Clear();
+        tracker.Started("LINE");
+        tracker.Started("ZOOM");
+        Assert.False(tracker.OnlyLooks);
+    }
+
+    [Fact]
+    public void An_end_that_AutoCAD_never_told_is_made_up_for_when_it_waits_in_no_command()
+    {
+        var tracker = new CommandTracker();
+        Assert.Empty(tracker.NoneRuns());
+        tracker.Started("LINE");
+        tracker.Started("'_ZOOM", true);
+        var over = tracker.NoneRuns();
+        Assert.Equal(new[] { "ZOOM", "LINE" }, over.Select(command => command.Key)); // as they would have ended
+        Assert.Equal(new[] { true, false }, over.Select(command => command.Value));
+        Assert.Null(tracker.Current);
+        Assert.Empty(tracker.NoneRuns());
+    }
+
+    [Fact]
+    public void An_AutoLISP_routine_that_waits_for_a_point_is_not_over()
+    {
+        // CMDACTIVE does not say that a routine waits for a point.
+        var tracker = new CommandTracker();
+        tracker.Started("AutoLISP", true);
+        tracker.Started("LINE", true);
+        Assert.Empty(tracker.NoneRuns());
+        Assert.Equal("LINE", tracker.Current);
+        Assert.True(tracker.Ended("AutoLISP"));
+        Assert.Null(tracker.Current);
+    }
+
+    [Fact]
     public void Nothing_running_is_null()
     {
         Assert.Null(new CommandTracker().Current);

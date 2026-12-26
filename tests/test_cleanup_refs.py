@@ -6,13 +6,14 @@ import asyncio
 import json
 import math
 import os
+import shutil
 import zipfile
 from pathlib import Path
 
 import pytest
 
 from autocad_mcp.acad import clip, transmittal
-from autocad_mcp.core import gate
+from autocad_mcp.core import answers, connection, gate
 from autocad_mcp.core.bridge import BridgeRefused
 from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.core.risk import Risk, risk_of
@@ -752,6 +753,74 @@ class TestETransmitTool:
         out = call(cleanup.autocad_etransmit(as_zip=False))
         report = (tmp_path / out["pack"].split("/")[-1].split("\\")[-1] / "transmittal report.txt").read_text()
         assert "Missing (2)" in report and "PlotStyles" in report
+
+    @pytest.mark.parametrize("fails_at", [1, 3, 5], ids=["the first file", "the third file", "the report"])
+    def test_a_folder_pack_that_fails_half_way_says_what_is_left(self, monkeypatch, tmp_path, fails_at):
+        """It said "nothing was changed" beside half a folder, and that may be sent to somebody."""
+        doc, deps = self.project(tmp_path)
+        monkeypatch.setattr(cleanup, "run", _now)
+        monkeypatch.setattr(cleanup, "get_doc", lambda: doc)
+        with_plugin(monkeypatch, Plugin(deps))
+        copy, copies, target = shutil.copy2, [], tmp_path / "Issue 1"
+
+        def full(source, to, *args, **kwargs):
+            if target in Path(to).parents:
+                copies.append(to)
+                if len(copies) == fails_at:
+                    raise OSError(28, "No space left on device")
+            return copy(source, to, *args, **kwargs)
+
+        monkeypatch.setattr(transmittal.shutil, "copy2", full)
+        if fails_at == 5:
+            monkeypatch.setattr(transmittal.Path, "write_text", lambda *_, **__: (_ for _ in ()).throw(OSError(28, "No space left on device")))
+        before = connection.write_count()
+        said = refused(cleanup.autocad_etransmit(as_zip=False, name="Issue 1"))
+        done = min(fails_at - 1, 4)
+        assert connection.write_count() == before + 1 and len([p for p in target.rglob("*") if p.is_file()]) == done
+        assert f"{done} of the 4 files" in said and str(target) in said and "do not send it" in said and "No space left" in said
+        first = answers.line(answers.Facts("Error: " + said, ok=False, outcome="failed", wrote=True, writes_files=True))
+        assert first.startswith("OUTCOME UNKNOWN") and "a file may have been written" in first
+
+    def test_a_folder_that_appeared_meanwhile_is_left_alone(self, monkeypatch, tmp_path):
+        """Somebody made it between the free name and the first copy: nothing of it is Heron's."""
+        doc, deps = self.project(tmp_path)
+        monkeypatch.setattr(cleanup, "run", _now)
+        monkeypatch.setattr(cleanup, "get_doc", lambda: doc)
+        with_plugin(monkeypatch, Plugin(deps))
+        report = transmittal.report_text
+
+        def then_it_is_there(*args):
+            (tmp_path / "Issue 1").mkdir()
+            (tmp_path / "Issue 1" / "his.txt").write_text("his")
+            return report(*args)
+
+        monkeypatch.setattr(transmittal, "report_text", then_it_is_there)
+        before = connection.write_count()
+        said = refused(cleanup.autocad_etransmit(as_zip=False, name="Issue 1"))
+        assert "already there" in said and answers.NO_NEW_FILE in said and connection.write_count() == before
+        assert [p.name for p in (tmp_path / "Issue 1").iterdir()] == ["his.txt"]
+
+    @pytest.mark.parametrize("goes", [True, False], ids=["it goes again", "it cannot be taken away"])
+    def test_a_zip_that_fails_half_way_goes_again_or_is_named(self, monkeypatch, tmp_path, goes):
+        doc, deps = self.project(tmp_path)
+        monkeypatch.setattr(cleanup, "run", _now)
+        monkeypatch.setattr(cleanup, "get_doc", lambda: doc)
+        with_plugin(monkeypatch, Plugin(deps))
+
+        def full(self, *_):
+            raise OSError(28, "No space left on device")
+
+        def locked(self, missing_ok=False):
+            raise PermissionError(13, "The file is in use")
+
+        monkeypatch.setattr(transmittal.zipfile.ZipFile, "writestr", full)
+        if not goes:
+            monkeypatch.setattr(transmittal.Path, "unlink", locked)
+        before = connection.write_count()
+        said = refused(cleanup.autocad_etransmit(name="Issue 1"))
+        assert "No space left" in said and (tmp_path / "Issue 1.zip").exists() is not goes
+        assert connection.write_count() == before + (0 if goes else 1)
+        assert (answers.NO_NEW_FILE in said) is goes and ("do not send it" in said) is not goes
 
     def test_an_unsaved_drawing_is_refused(self, monkeypatch, tmp_path):
         doc, deps = self.project(tmp_path)

@@ -18,7 +18,6 @@ permissions: a read-only office folder refuses, saying so. Heron adds no roles.
 
 from __future__ import annotations
 
-import asyncio
 import getpass
 import json
 import os
@@ -29,7 +28,7 @@ from pydantic import Field
 
 from ..acad import checklist
 from ..core import unused
-from ..core.connection import get_doc, run
+from ..core.connection import get_doc, one_write, run
 from ..core.errors import AutocadError
 from ..core.project_notes import project_of
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
@@ -80,7 +79,8 @@ def write_over(path: Path, content: dict[str, Any], before: tuple[int, int] | No
                 f"{path} changed while Heron was writing (a teammate saved it at the same time?). It was left as "
                 "it is and nothing was written. Look at it, then try again."
             )
-        os.replace(temp, path)
+        with one_write():
+            os.replace(temp, path)
     except PermissionError:
         raise AutocadError(
             f"{path} could not be written: the folder is read-only for you, or the file is open in another "
@@ -309,7 +309,7 @@ async def autocad_share_checklist(
     """
     if share == "office_list":
         asked = unused.watch(checks)
-        shared = await asyncio.to_thread(share_office_list, name, asked, replace)
+        shared = await run(lambda: share_office_list(name, asked, replace))
         return dumps(unused.say(shared, unused.find("checks", asked, first=1)))
     drawing = await run(lambda: store._drawing_of(get_doc()))
-    return dumps(await asyncio.to_thread(share_project_changes, drawing, name, changes, replace))
+    return dumps(await run(lambda: share_project_changes(drawing, name, changes, replace)))

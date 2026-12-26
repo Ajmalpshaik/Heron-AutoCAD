@@ -54,8 +54,11 @@ BY_HAND = (
     "is gone, and stop there."
 )
 NO_MARK = "Heron put no UNDO mark down before this job (it does with Ask to Keep on, or a dry run). " + BY_HAND
-# Admin and Publish jobs never get a mark, Ask to Keep on or off.
-NO_MARK_RAW = "Heron puts no UNDO mark down before a command, AutoLISP or a save. " + BY_HAND
+# An Admin job never gets a mark, Ask to Keep on or off. Nor does one that writes a file, but that one is
+# told nothing about undo: no undo takes a file away, and what it would take is the modeller's own work.
+NO_MARK_RAW = "Heron puts no UNDO mark down before a command, AutoLISP or a setting. " + BY_HAND
+# A tool that writes a file ends its error with this once it has looked: no new file, and an earlier one as it was.
+NO_NEW_FILE = "No new file was written."
 COUNT_IS_ALL = (
     "the count is everything that changed while the job ran, AutoCAD's own updates and "
     "the modeller's work in that time included"
@@ -142,6 +145,19 @@ def _left_as_it_was(text: str) -> bool:
     """
     said = text.lower()
     return "nothing was changed" in said or "nothing was sent to autocad" in said
+
+
+def _file_job_failed(facts: Facts, unknown: bool) -> tuple[str, str]:
+    """A save, a PDF or another file job that failed after it began to write (#417, D-184)."""
+    if NO_NEW_FILE in facts.text:
+        return REFUSED, "no new file was written, see the error below."
+    if not unknown:
+        how = "the job failed after it began to write"
+    elif _says_busy(facts):
+        how = f"AutoCAD went busy part-way{_in(facts)}"
+    else:
+        how = "AutoCAD did not say how the job ended"
+    return OUTCOME_UNKNOWN, f"{how}, so a file may have been written: see the error below, and look at the file before it is used."
 
 
 def _lisp_error(text: str) -> bool:
@@ -432,6 +448,8 @@ def line(facts: Facts) -> str:
         word, why = REFUSED, "nothing was sent to AutoCAD."
     elif facts.outcome == "discarded":
         word, why = NOTHING_CHANGED, "the modeller chose Discard, so the drawing is back as it was."
+    elif facts.writes_files and (said or (facts.wrote and not facts.ok)):
+        word, why = _file_job_failed(facts, said)
     elif said:
         word = OUTCOME_UNKNOWN
         if _says_busy(facts):
@@ -443,7 +461,7 @@ def line(facts: Facts) -> str:
             if total:
                 why = f"the job did not finish, and {counts(facts.counted)} so far."
     elif not facts.ok:
-        if total:
+        if total and not facts.writes_files:
             word, why = OUTCOME_UNKNOWN, f"the job failed part-way{_in(facts)}, after {counts(facts.counted)}."
         elif total is None and facts.wrote:
             word = OUTCOME_UNKNOWN
@@ -513,6 +531,9 @@ def line(facts: Facts) -> str:
             why = "a dry run: the drawing is as it was; the answer says what the job would do."
         else:
             why = "the job ran and changed nothing in the drawing."
+    elif facts.writes_files and not facts.wrote and _previewed(facts.text):
+        # Every tool that writes a file tells the gate since #417, so "nothing was written" is known.
+        word, why = NOTHING_CHANGED, "a dry run: nothing was written; the answer says what the job would do."
     elif total == 0:
         listed = _listed(facts.text)
         if listed:
@@ -534,7 +555,9 @@ def line(facts: Facts) -> str:
         why = f"the file is written, but check it before it is used, see 'warning' below; {why}"
     if facts.note and not facts.word:
         why = f"{why} {facts.note}"
-    if word == OUTCOME_UNKNOWN and not facts.word:
+    if facts.writes_files and total and not facts.ok and not facts.word:
+        why = f"{why} {counts(facts.counted)} meanwhile. {ASKS_NO_EDIT}"
+    if word == OUTCOME_UNKNOWN and not facts.word and not facts.writes_files:
         no_mark = NO_MARK if facts.can_count else NO_MARK_RAW
         why = f"{why} {MARK_HELD if facts.marked else no_mark}"
     return f"{word} - {why}".strip()
