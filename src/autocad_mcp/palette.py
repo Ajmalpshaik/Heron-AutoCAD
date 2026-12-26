@@ -93,17 +93,20 @@ def _said(name: str, text: str) -> dict[str, Any]:
     if failed:
         row = next((r for r in steps if r.get("ok") is False), {})
         result = row.get("result")
-        why = _error_text(result) if isinstance(result, str) else json.dumps(result)[:300]
+        why = _error_text(result) if isinstance(result, str) else row.get("why") or json.dumps(result)[:300]
         message = f"'{name}' stopped at step {row.get('index', '?')} ({row.get('label') or row.get('tool')}): {why}"
         if report.get("hint"):
             message += f" {report['hint']}"
         return _no(message)
     message = f"Done: '{name}', {ran} of {len(steps)} step(s)."
-    if report.get("hint") and ran < len(steps):
+    whole = ran == len(steps) and not report.get("failed_in_part")
+    if report.get("hint") and not whole:
         message += f" {report['hint']}"
+    if report.get("warning"):  # what the steps did not use (D-180)
+        message += f" {report['warning']}"
     if note:
         message += f" {note}"
-    return {"ok": ran == len(steps), "message": message}
+    return {"ok": whole, "message": message}
 
 
 async def run_saved(request: dict[str, Any], acad_pid: int | None) -> dict[str, Any]:
