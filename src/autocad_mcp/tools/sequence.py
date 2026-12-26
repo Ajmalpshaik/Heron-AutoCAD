@@ -81,24 +81,21 @@ def _tool_names() -> list[str]:
 
 
 def _beside_args(step: dict[str, Any], tool: Any) -> str | None:
-    """A parameter written beside a step's 'args', where it would be lost; None when nothing is (D-161).
+    """A key beside a step's 'args' that would lose what was asked; None when there is none (D-161).
 
-    The step's own notes (a comment, a number) are let through: only a name the
-    tool has, said nowhere else, or an object of arguments under another name.
+    Only what no step that worked could hold: both spellings of 'args', the
+    arguments under another name in a step with no 'args', and a dry run the
+    tool has. Any other key is taken as the step's own note, as before.
     """
-    args = step.get("args") or {}
-    if args and step.get("arguments"):
+    if step.get("args") and step.get("arguments"):
         return "arguments"
-    has = tool.parameters.get("properties") or {}
-    by_plain = {inputs.plain(name): name for name in has}
+    bare = not step.get("args") and not step.get("arguments")
     for key, value in step.items():
-        if key in STEP_KEYS:
+        if key in STEP_KEYS or not value:
             continue
-        if isinstance(value, dict) and value:
+        if bare and isinstance(value, dict):
             return key
-        name = by_plain.get(inputs.plain(key))
-        given = args if isinstance(args, dict) and args else step.get("arguments") or {}
-        if name and name not in given and value != has[name].get("default"):
+        if inputs.plain(key) == "dryrun" and "dry_run" in inputs.takes(tool):
             return key
     return None
 

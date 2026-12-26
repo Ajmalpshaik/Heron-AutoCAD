@@ -23,9 +23,11 @@ with `dryrun=true` would have erased for real.
    which some hosts send because they cannot send none. The published schemas are unchanged.
 3. **Steps are checked too**, before the first one runs, so saved commands and the palette are covered.
    Before, a step's unknown parameter failed only when its turn came, with the steps before it already
-   drawn. A tool's parameter, or an object of arguments, written beside a step's `args` is refused as
-   well: it was dropped, so `dry_run` there ran the step for real. Other words beside `args` (a comment,
-   a number) are still allowed.
+   drawn. Three things beside a step's `args` are refused as well, since they were dropped: a `dry_run`
+   the tool has (the step ran for real), `args` and `arguments` together, and the arguments under
+   another name in a step with no `args`. Any other key there is still taken as a note, a tool's own
+   parameter included: a saved command that runs today may hold one, so refusing it is its own decision.
+   Steps are read inside the sequence's own job, so there Heron says "Nothing was run".
 4. **Not done:** unknown names *inside* the objects of a list. Most tools refuse them already; a batch's
    operations, a custom pattern's families, table cells, spline edits, text and dimension styles and a
    check list's checks still drop them. Refusing there could stop batches that people run today, so it

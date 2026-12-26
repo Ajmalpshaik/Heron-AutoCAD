@@ -196,24 +196,26 @@ def test_a_sequence_with_one_bad_step_runs_none_of_them(env, monkeypatch):
 @pytest.mark.parametrize(
     "stray",
     [
-        {"dry_run": True},  # beside 'args', where it was dropped and the step ran for real
-        {"dryRun": True},
-        {"params": {"dry_run": True}},  # the arguments under another name
-        {"arguments": {"dry_run": True}},  # both spellings: the second was dropped
+        {"args": DELETE, "dry_run": True},  # it was dropped there, and the step ran for real
+        {"args": DELETE, "dryRun": True},
+        {"args": DELETE, "arguments": {"dry_run": True}},  # both spellings: the second was dropped
+        {"params": DELETE},  # the arguments under another name, in a step with none
     ],
 )
-def test_a_parameter_beside_the_steps_args_is_refused(stray):
+def test_what_a_step_would_lose_beside_its_args_is_refused(stray):
     with pytest.raises(AutocadError) as exc:
-        plan_steps([{"tool": "autocad_delete_entities", "args": DELETE, **stray}])
+        plan_steps([{"tool": "autocad_delete_entities", **stray}])
     said = str(exc.value)
-    assert "Step 1" in said and f"'{next(iter(stray))}'" in said and "'args'" in said and "Nothing was run." in said
+    assert "Step 1" in said and f"'{list(stray)[-1]}'" in said and "'args'" in said and "Nothing was run." in said
 
 
 def test_a_steps_own_notes_are_still_allowed():
-    planned = plan_steps([{**LINE, "label": "wall", "comment": "north side", "index": 1, "layer": None}])
+    """A saved command that ran before still runs, a note named like a parameter included."""
+    notes = {"label": "wall", "comment": "north side", "index": 1, "layer": "walls", "from": {"sheet": "E-101"}}
+    planned = plan_steps([{**LINE, **notes, "dry_run": False}])
     assert planned[0]["label"] == "wall" and planned[0]["args"] == LINE["args"]
-    # Said twice, once where it counts: nothing is lost, so an old saved command still runs.
-    plan_steps([{"tool": "autocad_draw_line", "args": {**LINE["args"], "layer": "A"}, "layer": "A"}])
+    # The layer list has no dry run to lose.
+    plan_steps([{"tool": "autocad_list_layers", "args": {}, "dry_run": True}])
 
 
 def test_a_saved_command_with_an_unknown_parameter_is_neither_saved_nor_run(env):
