@@ -133,7 +133,7 @@ done looks like here.
 
 - [ ] `docs/TOOL-CATALOGUE.md` is about 490 KB and its test stops it at 500 KB (GitHub stops showing a Markdown file
   at 512 KB): split it by group before the next new tools.
-- [ ] `tools/live_check.py` has no rows for groups BM and BO to CE: [run by hand](../tools/README.md#groups-to-run-by-hand).
+- [ ] `tools/live_check.py` has no rows for groups BM and BO to CF: [run by hand](../tools/README.md#groups-to-run-by-hand).
 - [ ] [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360): ask before saving over another drawing. Waits for the owner.
 
 ## Asked for on 2026-10-28, not buildable over COM

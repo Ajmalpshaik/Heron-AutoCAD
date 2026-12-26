@@ -6,7 +6,7 @@ Newest first. Dates are when the change was made.
 
 In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
 release is out and installed. **Tested offline only. Nothing below was run in AutoCAD**
-([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CE are NOT RUN).
+([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CF are NOT RUN).
 
 **[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
 server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
@@ -86,6 +86,7 @@ job it cannot do says so.
 - A layer's extents are those of model space, as the whole drawing's are.
 - Find and replace says when matching text sits inside blocks and was not changed (#341). One text that
   AutoCAD refuses no longer loses the others.
+- `entity_type` `polyline2d` and `polyline3d` are two different types; both used to find the same objects (#363).
 
 **Pictures, lights and materials**
 - A window preview taken while the screen shows a 3D view frames the right place (#299).
@@ -101,6 +102,8 @@ job it cannot do says so.
 **Undo, erasing and saving**
 - "Bring them back" puts each object back in the drawing it was erased from, and says what could not come back
   (#358) **[plug-in]**.
+- With two drawings open, "Undo the whole change", Discard and a dry run go back only in the drawing Heron changed.
+  When another one is in front, nothing is undone and the answer says how to do it by hand (#369).
 - Disconnecting in the middle of a job no longer leaves your own Ctrl+S blocked (#358) **[plug-in]**.
 - After an unknown outcome there is one undo instruction, not two that disagree (#337), and a refused undo says which
   job came after (#327).

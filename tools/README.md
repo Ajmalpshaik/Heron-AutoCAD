@@ -79,7 +79,7 @@ runs named rows; `--write` puts the results, with their evidence, into `docs/NEE
 
 | Groups | What `live_check.py` does |
 |---|---|
-| A, G, H, I, J, K, L, S, **BM, BO, BP, BQ, BR, BS, BT, BU, BV, BW, BX, BY, CA, CB, CC, CD, CE** | Nothing: it has no rows for them. Run them by hand and write the result in the row. Everything from BO on is the work made after 1.10.0: start there, BP4 first |
+| A, G, H, I, J, K, L, S, **BM, BO, BP, BQ, BR, BS, BT, BU, BV, BW, BX, BY, CA, CB, CC, CD, CE, CF** | Nothing: it has no rows for them. Run them by hand and write the result in the row. Everything from BO on is the work made after 1.10.0: start there, BP4 first |
 | N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
 | The other groups | It measures what it can; `--list` names the rows it leaves to you |
 | B, C, BN | They need a PC with AutoCAD 2021 to 2024, 2025 or 2026, or 2020 |
