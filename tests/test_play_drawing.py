@@ -1,0 +1,186 @@
+"""A job stays in the drawing it began in, whatever another call of the same chat does between its steps (D-180)."""
+
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from test_gate import FakeBridge
+from test_gate import env as gate_env  # noqa: F401 - the gate's own fixture, used by name in acad
+from test_play_steps import CIRCLE, LAYERS, LISP, SAVE, acad, play  # noqa: F401 - the player's own fixture
+
+from autocad_mcp.acad import play_record
+from autocad_mcp.core import gate
+from autocad_mcp.core.drawing_events import Mark
+from autocad_mcp.tools import play_steps
+
+A, B, C = r"C:\a.dwg", r"C:\issue\b.dwg", r"C:\c.dwg"
+
+
+class Chat:
+    """The same chat's other calls, through the real gate: they wait for their turn like any call."""
+
+    def __init__(self, acad):  # noqa: F811
+        self.acad, self.calls, self.does = acad, [], {}
+        acad.at = self.at
+
+    def at(self, step, *calls):
+        """These calls come in while that step runs."""
+        self.does[step] = calls
+
+    def now(self, *calls):
+        self.calls += [asyncio.create_task(call()) for call in calls]
+
+    def switch_to(self, drawing):
+        async def work():
+            self.acad.env["drawing"] = drawing
+            await asyncio.sleep(0)
+            return "{}"
+
+        return lambda: gate.guarded("autocad_switch_drawing", work)
+
+    @staticmethod
+    async def status():
+        async def work():
+            return "{}"
+
+        return await gate.guarded("autocad_status", work)
+
+
+@pytest.fixture
+def chat(acad, monkeypatch):  # noqa: F811
+    """What each step landed in, and a hook for what comes in while it runs."""
+    monkeypatch.setattr(gate, "_lock", asyncio.Lock())  # a lock that was waited for belongs to that test's event loop
+    chat = Chat(acad)
+    acad.landed = []
+
+    class Ran(list):
+        def append(self, call):
+            super().append(call)
+            acad.landed.append(acad.env["drawing"])
+            chat.now(*chat.does.get(len(self), ()))
+
+    acad.ran = Ran()
+    yield chat
+    went_wrong = [call.exception() for call in chat.calls if not call.cancelled() and call.exception()]
+    assert not went_wrong, went_wrong
+
+
+@pytest.fixture
+def plugin(monkeypatch):
+    """A plug-in that keeps AutoCAD's document events (#48), and the mark of a check made before the job."""
+    log = {"epoch": "e1", "seq": 4, "active": A, "lost": False, "events": []}
+
+    def happened(kind, drawing, was=""):
+        log["seq"] += 1
+        log["events"].append({"seq": log["seq"], "kind": kind, "drawing": drawing, "was": was, "at": "10:00"})
+        log["active"] = drawing
+
+    monkeypatch.setattr(FakeBridge, "drawing_events", lambda self, since: {**log, "events": [e for e in log["events"] if e["seq"] > since]}, raising=False)
+    monkeypatch.setattr(FakeBridge, "drawing_mark", lambda self: (log["epoch"], log["seq"]), raising=False)
+    return happened
+
+
+def start_in(drawing):
+    gate.reset(looked_at=drawing, mark=Mark(1234, "e1", 4))
+
+
+class TestAnotherCallChecksAnotherDrawing:
+    def test_calls_that_waited_for_their_turn_go_first_and_the_next_step_is_not_sent(self, acad, chat):  # noqa: F811
+        chat.at(1, chat.switch_to(C), chat.status)
+        path = acad.job(CIRCLE, CIRCLE, CIRCLE)
+        line, out = play(path)
+        assert acad.landed == [A]
+        stop = out["stopped_at"]
+        assert (stop["step"], stop["did_its_work"]) == (2, False) and "a.dwg" in stop["why"] and "c.dwg" in stop["why"]
+        assert line == "DONE - only step 1 of 3: the job STOPPED at step 2." and "start_at=2" in out["go_on"]
+        record = play_record.load(Path(path))
+        assert (record.last, record.cut_off, record.drawing) == (1, None, A)
+
+    def test_it_goes_on_once_the_right_drawing_is_checked_again(self, acad, chat):  # noqa: F811
+        chat.at(1, chat.switch_to(C), chat.status)
+        path = acad.job(CIRCLE, CIRCLE, CIRCLE)
+        play(path)
+        acad.env["drawing"] = A
+        gate.reset(looked_at=A)
+        assert play(path, start_at=2)[1]["status"] == "finished" and acad.landed == [A, A, A]
+
+    def test_a_call_that_comes_in_at_the_last_moment_waits_for_the_step(self, acad, chat, monkeypatch):  # noqa: F811
+        began = play_record.Record.began
+
+        def at_the_last_moment(self, number, name):
+            if number == 2:  # the player has looked at the drawing; the step is not at the gate yet
+                chat.now(chat.switch_to(C), chat.status)
+            began(self, number, name)
+
+        monkeypatch.setattr(play_record.Record, "began", at_the_last_moment)
+        out = play(acad.job(CIRCLE, CIRCLE, CIRCLE))[1]
+        assert acad.landed == [A, A] and out["stopped_at"]["step"] == 3
+
+    def test_a_check_that_comes_in_while_another_call_runs_is_seen_too(self, acad, chat):  # noqa: F811
+        async def switch_then_status():
+            chat.now(chat.status)  # it queues behind the player, which waits for this call
+            return await chat.switch_to(C)()
+
+        chat.at(1, switch_then_status)
+        assert play(acad.job(CIRCLE, CIRCLE))[1]["stopped_at"]["step"] == 2 and acad.landed == [A]
+
+    def test_a_read_step_is_not_sent_either(self, acad, chat):  # noqa: F811
+        chat.at(1, chat.switch_to(C), chat.status)
+        assert play(acad.job(CIRCLE, LAYERS))[1]["status"] == "stopped" and acad.landed == [A]
+
+    def test_the_same_drawing_checked_again_stops_nothing(self, acad, chat):  # noqa: F811
+        chat.at(1, chat.status, chat.status)
+        assert play(acad.job(CIRCLE, CIRCLE))[1]["status"] == "finished"
+
+    def test_with_the_plugins_events_another_drawing_is_still_another(self, acad, chat, plugin):  # noqa: F811
+        start_in(A)
+
+        async def comes_to_the_front():
+            plugin("activated", C)
+            return await chat.switch_to(C)()
+
+        chat.at(1, comes_to_the_front, chat.status)
+        assert play(acad.job(CIRCLE, CIRCLE))[1]["stopped_at"]["step"] == 2 and acad.landed == [A]
+
+
+class TestASaveAsIsTheSameDrawing:
+    def saved_as(self, acad, plugin, new):  # noqa: F811
+        async def work():
+            plugin("saved", new, was=acad.env["drawing"])
+            acad.env["drawing"] = new
+
+        return work
+
+    def test_by_a_step_of_the_job(self, acad, chat, plugin):  # noqa: F811
+        start_in(A)
+
+        class Ran(type(acad.ran)):
+            def append(self, call):
+                super().append(call)
+                if call[0] == "save_drawing":
+                    plugin("saved", B, was=A)
+                    acad.env["drawing"] = B
+
+        acad.ran = Ran()
+        path = acad.job(CIRCLE, {**SAVE, "args": {"path": B}}, CIRCLE, LISP, CIRCLE)
+        assert play(path)[1]["status"] == "finished" and acad.landed == [A, A, B, B, B]
+        assert play_record.load(Path(path)).drawing == B
+        assert "already played in this drawing" in play(path)[1]
+
+    def test_by_the_modeller_while_the_job_plays(self, acad, chat, plugin):  # noqa: F811
+        start_in(A)
+        chat.at(1, self.saved_as(acad, plugin, B))
+        path = acad.job(CIRCLE, CIRCLE, CIRCLE, CIRCLE)
+        assert play(path)[1]["status"] == "finished" and acad.landed == [A, B, B, B]
+        assert play_record.load(Path(path)).drawing == B  # the last step included
+
+    def test_a_part_that_ends_right_after_it_says_to_look_at_the_drawing_again(self, acad, chat, monkeypatch):  # noqa: F811
+        # The gate follows the new name at the next change, so until then this chat still has the old one.
+        ticks = iter(range(0, 100_000, 100))
+        monkeypatch.setattr(play_steps, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+        out = play(acad.job({**SAVE, "args": {"path": B}}, CIRCLE, CIRCLE), max_seconds=5)[1]
+        assert out["status"] == "paused" and out["next_step"] == 2
+        assert any("b.dwg" in note and "autocad_status" in note for note in out["notes"])

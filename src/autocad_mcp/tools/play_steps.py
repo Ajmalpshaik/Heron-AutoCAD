@@ -17,6 +17,9 @@ means, where to stop and how to go on.
   a switch on or reach a tool the chat could not call itself.
 - **It stops** at the first error, refusal, unknown outcome or answer that is
   not what the job expects, and says which steps ran.
+- **It stays in the drawing it began in.** The gate is free between two steps,
+  so another call of the same chat can make Heron check another drawing; the
+  next step is then not sent. A Save As is the same drawing (D-180).
 - **It is played in parts.** A chat gives a call only so long, so a part ends
   after ``max_seconds`` and the answer says where to go on. What was played is
   written down as it goes (``acad/play_record.py``), so a cancelled call or a
@@ -44,7 +47,7 @@ from ..acad import play_record, steps_file
 from ..acad.answer_size import ENVELOPE, MOST_CHARS, Room, size_in_answer
 from ..acad.play_record import Record
 from ..acad.steps_file import Job, Step, StepsFileError
-from ..core import answers, diagnose, gate, progress, sessions
+from ..core import answers, diagnose, drawing_events, gate, progress, sessions
 from ..core.bridge import bridge_enabled
 from ..core.errors import AutocadError
 from ..core.quiet import quiet, trouble_in
@@ -61,6 +64,7 @@ from .advanced import (
 from .explain import padlocks_now
 
 SELF = sequence.PLAYER
+SAVE = "autocad_save_drawing"
 # What a job cannot hold, and why. A chat may call each of these by itself.
 NOT_PLAYED = {
     **sequence.NOT_A_STEP,
@@ -116,11 +120,46 @@ class Said:
 
 
 @dataclass
+class Place:
+    """The drawing a part is played in: as the gate knows it, and as it is called now (a Save As)."""
+
+    checked: str
+    name: str
+    mark: drawing_events.Mark | None = None  # where the plug-in's drawing log stood when ``checked`` was last right
+
+    async def still_here(self) -> bool:
+        """Whether the drawing Heron last checked is this one. Asked just before a step is sent (D-180).
+
+        The gate holds each step to the drawing the chat checked last, and between two steps another call of
+        the same chat can check another one. Nothing is awaited after a yes, so the step is the next at the gate.
+        """
+        while True:
+            await _let_waiting_calls_through()
+            if _checked_now() == self.checked:
+                self.mark = gate._checked_mark
+                return True
+            if not await self.follow():
+                return False
+
+    async def follow(self) -> bool:
+        """Take over the new name of this same drawing after a Save As. False: Heron has checked another drawing."""
+        now = _checked_now()
+        if now.casefold() not in (self.checked.casefold(), self.name.casefold()):
+            ask = getattr(gate.Bridge(self.mark.pid), "drawing_events", None) if self.mark and bridge_enabled() else None
+            history = await asyncio.to_thread(ask, self.mark.seq) if ask else None
+            if drawing_events.judge(self.checked, now, self.mark, self.mark and self.mark.pid, history).follow is None:
+                return False
+        self.checked = self.name = now
+        return True
+
+
+@dataclass
 class Part:
     """What one call played."""
 
     job: Job
     first: int
+    place: Place
     rows: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[dict[str, Any]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -197,8 +236,13 @@ def _padlocks(steps: Iterable[Checked]) -> dict[str, int]:
 # --- before the first step of a part ---------------------------------------------------
 
 
+def _checked_now() -> str:
+    """The drawing Heron last checked in this chat, "" for none."""
+    return gate.companion_state()["drawing"] or ""
+
+
 def _drawing_checked() -> str:
-    drawing = gate.companion_state()["drawing"]
+    drawing = _checked_now()
     if not drawing:
         raise AutocadError(
             "Heron has not checked a drawing in this chat yet. Call autocad_status first: it gives the drawing's "
@@ -227,6 +271,8 @@ def _where_to_start(job: Job, start_at: str | int | None, record: Record, drawin
     if start_at is None:
         if here:
             raise AutocadError(_already(job, record))
+        if record.begun and not job.drawing:
+            raise AutocadError(_under_another_name(job, record, drawing))
         return 1
     first = job.number_of(start_at)
     if first > 1 and record.begun and not here and not job.drawing:
@@ -250,6 +296,28 @@ def _left_behind(job: Job, record: Record, drawing: str) -> str | None:
     return (
         f"This job was not finished in {there} ({record.at}): step {following} is where it had got to. Heron keeps only the "
         f"newest, so to go on there later, write that drawing's name as 'drawing' in the job and use start_at={following}."
+    )
+
+
+def _under_another_name(job: Job, record: Record, drawing: str) -> str:
+    """The choices when this job ran in a drawing of another name: after a Save As that drawing is this one."""
+    here, there = ntpath.basename(drawing), ntpath.basename(record.drawing or "") or "another drawing"
+    following = record.last + 1 if record.ran else record.last
+    said = f"This job was played in {there} ({record.at}): "
+    go_on = f'write "drawing": "{here}" in the job and go on with start_at='
+    if record.cut_off or record.unknown:
+        number = record.cut_off or record.last
+        said += f"step {number} was sent and its outcome is not known. "
+        same = f"look first whether step {number} did its work; then {go_on}{number + 1}, or {number} to send it again"
+    elif following > len(job.steps):
+        said += f"all {len(job.steps)} steps. "
+        same = "its work is in it already and nothing is left to play"
+    else:
+        said += f"it got to step {record.last}. "
+        same = f"{go_on}{following}"
+    return (
+        f"{said}The drawing Heron last checked is {here}. If that is the same drawing under a new name, {same}. If it "
+        "is another drawing, start_at=1 plays the whole job there. Ask the modeller when you do not know. No step was sent."
     )
 
 
@@ -436,8 +504,21 @@ def _to_pass_on(said: Said) -> dict[str, Any]:
     return trouble_in(said.data) | {key: said.data[key] for key in ("heron_dialogs", "heron_note") if said.data.get(key)}
 
 
+async def _let_waiting_calls_through() -> None:
+    """Return when no other call of this chat holds the gate or waits for it.
+
+    The gate takes calls in the order they came, so one that was waiting would run between the player's look at
+    the drawing and its step, and could check another drawing there.
+    """
+    turn = gate._lock
+    while turn.locked() or getattr(turn, "_waiters", None):
+        async with turn:
+            pass
+
+
 async def _play(job: Job, steps: list[Checked], first: int, record: Record, seconds: int, full: bool) -> Part:
-    part = Part(job, first, last=first - 1)
+    place = Place(record.drawing or "", record.drawing or "", gate._checked_mark)
+    part = Part(job, first, place, last=first - 1)
     room = Room(MOST_CHARS - ENVELOPE - MOST_OF_ONE - (0 if full else FOR_LINES))
     started = time.monotonic()
     given = progress.current()
@@ -457,10 +538,15 @@ async def _play(job: Job, steps: list[Checked], first: int, record: Record, seco
                 noted = time.monotonic()
                 await _note(context)
         args = steps_file.fill(step.args, job, lambda source, path: record.kept[(source.name or "").lower()][path])
+        if not await place.still_here():
+            _stop_before(part, checked)
+            break
         record.began(step.number, step.name)
         sent = time.monotonic()
         said = await _send(checked, args, context)
         part.inside += time.monotonic() - sent
+        if _checked_now() != place.checked:
+            await place.follow()  # the gate followed a Save As in this step; another drawing stops the next one
         _take(part, checked, said, record, full, room)
         if part.stopped:
             break
@@ -474,6 +560,18 @@ async def _note(context: _StepContext) -> None:
         return
 
 
+def _stop_before(part: Part, checked: Checked) -> None:
+    """Another call of this chat made Heron check another drawing: this step is not sent."""
+    step, began, now = checked.step, ntpath.basename(part.place.name), ntpath.basename(_checked_now()) or "no drawing"
+    part.refused = True
+    part.message = (
+        f"The job is played in {began}, and another call of this chat has checked {now} since. Step {step.number} was "
+        f"not sent, so nothing of the job is in {now}. Make {began} active again and call autocad_status on it."
+    )
+    part.stopped = {"step": step.number, "name": step.name, "label": step.label, "tool": checked.tool,
+                    "why": part.message, "did_its_work": False, "answer": None}  # fmt: skip
+
+
 def _take(part: Part, checked: Checked, said: Said, record: Record, full: bool, room: Room) -> None:
     """Write one answer down, in the record and in the part."""
     step, job = checked.step, part.job
@@ -481,9 +579,11 @@ def _take(part: Part, checked: Checked, said: Said, record: Record, full: bool, 
     kept, missing = ({}, None) if why else _hand_on(step, said, job)
     why = why or missing
     ran, unknown = state == RAN, state == UNKNOWN
+    if ran and checked.tool == SAVE and isinstance(said.data, dict) and said.data.get("path"):
+        part.place.name = str(said.data["path"])  # the gate follows a Save As only at the next change
     record.ended(
         step.number, step.name, ok=why is None, ran=ran, unknown=unknown, word=said.word,
-        drawing=gate.companion_state()["drawing"], kept=kept,
+        drawing=part.place.name, kept=kept,
     )  # fmt: skip
     if ran:
         part.last = step.number
@@ -575,6 +675,9 @@ def _reply(part: Part, record: Record, full: bool) -> tuple[str, bool]:
         out["undo"] = f"{part.changed} of these steps changed the drawing. {UNDO}"
     if part.warnings:
         out["warnings"] = part.warnings
+    if out["status"] != "finished" and part.place.name.casefold() != part.place.checked.casefold():
+        new = ntpath.basename(part.place.name)
+        part.notes.append(f"The job saved this drawing under a new name, {new}: call autocad_status before the next part.")
     if not record.writes:
         part.notes.append("Heron could not write down how far this job got, so remember it here: no later part will know.")
     if part.notes:
@@ -700,7 +803,7 @@ async def autocad_play_steps(
 
     Error Handling:
         - Steps that cannot run as written: all named together, none sent.
-        - A job already played in this drawing is not played again unless start_at says so.
+        - A job already played in this drawing, or in one of another name, is not played again unless start_at says so.
         - A step whose outcome is not known is never sent again by itself: look at the drawing first.
         - A padlock that is off is said before the first step, when the plug-in can tell.
     """
