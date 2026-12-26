@@ -15,7 +15,7 @@ Tab **Heron**, panel **AI Bridge**: two buttons, the same layout and icons as He
 | **Heron** (arrow) -> Heron palette | Opens or closes the docked Heron palette: Activity and Saved commands ([section 10](#10-the-heron-palette-plug-in-160-d-68)) | `HERONPALETTE` |
 | **Heron** (arrow) -> Stop Heron now | The emergency stop ([D-51](DECISIONS.md)): every chat is refused at once, a running job stops at its next request to the plug-in, and Esc is pressed for the command running now. Sticky until picked again. What AutoCAD already has queued (one batch) still finishes | `HERONSTOP` |
 | **Heron** (arrow) -> Free this AutoCAD | Lets another chat use this AutoCAD now, whichever chat holds it (not while Heron itself is working in AutoCAD for it, or a question to you is open). Changes nothing in a drawing | `HERONFREE` |
-| **Settings** | The five switches in one window: per switch its padlock picture, its name, one line, and an ON / OFF button (red ON for a padlock, green ON for Ask to Keep and the erase question; HELD when a Windows policy holds it off) | `HERONSETTINGS` |
+| **Settings** | The five switches in one window: per switch its padlock picture, its name, one line, and an ON / OFF button (red ON for a padlock, green ON for Ask to Keep and the erase question, amber ON for Admin or Publish while Changes is off, since it does nothing then; HELD when a Windows policy holds it off). It opens where you left it ([D-170](DECISIONS.md)) | `HERONSETTINGS` |
 
 | Switch in Settings | What it does | Command |
 |---|---|---|
@@ -70,7 +70,9 @@ It is a second guard: the first is that no file can turn a padlock on.
 Every Heron window - Bridge Status, Settings, the switch question and Keep or Discard - is drawn in
 Heron for Revit's window style ([D-45](DECISIONS.md)): a dark card with a coloured strip on top, a
 header with the orange heron and "Heron  *name*", an ✕, and flat brand buttons in a dark footer. Esc
-or the ✕ closes, and dragging the header moves it. Turning a padlock on (or Ask to Keep off) asks in
+or the ✕ closes, and dragging the header moves it. Settings opens again where you left it, always whole on a
+screen; that place is the only thing it remembers, never a switch ([D-170](DECISIONS.md)). With the keyboard, Tab
+moves an orange ring and Alt with an underlined letter presses that switch. Turning a padlock on (or Ask to Keep off) asks in
 that style first: the padlock picture, "Turn Changes on?", a tick for what still protects you, a
 warning sign for what Ctrl+Z cannot take back, then **Leave off** and an amber **Turn on**.
 
@@ -299,6 +301,7 @@ A plug-in built before this has no `drawings` op: the guard then compares names 
 | Audit (server) | `%LOCALAPPDATA%\Heron\autocad\audit\audit-YYYYMM.jsonl` |
 | Saved commands (server) | `%LOCALAPPDATA%\Heron\autocad\commands\*.json` |
 | Where the server runs from (for the palette) | `%LOCALAPPDATA%\Heron\autocad\server.json` |
+| Where the Settings window was left (two numbers, no switch; delete it to open over AutoCAD again) | `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json` |
 | A palette Run's request, deleted after | `%LOCALAPPDATA%\Heron\autocad\palette\` |
 
 ## 8. Versions
