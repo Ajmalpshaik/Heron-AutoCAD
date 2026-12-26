@@ -42,7 +42,8 @@ given the bridge's `net47` build), `net48` and `net10.0-windows`.
 | `DrawingWatch.cs` | AutoCAD's document events (opened, came to the front, saved, closed) into the drawing events log, as they happen ([D-98](../docs/DECISIONS.md)) |
 | `UndoSwitch.cs` | Undo recording off while a read runs, back on after, with safety nets (rules: `Bridge/UndoPause.cs`, [D-34](../docs/DECISIONS.md)) |
 | `HeronActivityBanner.cs` | The READING / CHANGING / DONE / STOPPED card, on its own thread |
-| `HeronStatusWindow.cs`, `HeronKeepQuestion.cs`, `HeronUi.cs` | The two windows and their shared look |
+| `HeronStatusWindow.cs`, `HeronKeepQuestion.cs`, `HeronWindowStyle.cs` | Bridge Status, Keep or Discard, and the look every Heron window shares |
+| `HeronSettingsWindow.cs`, `HeronSwitchWindow.cs`, `HeronWindowPlacer.cs` | Settings, the question a switch asks, and where a window opens ([D-170](../docs/DECISIONS.md)). Rules: words and states in `Bridge/SettingsRows.cs`, the place and its small file in `Bridge/WindowPlace.cs` |
 | `HeronPalette.cs` | The docked Heron palette ([D-68](../docs/DECISIONS.md)): Activity (Select, Zoom, Undo, with the drawing events live, D-98) and Saved commands (Run through the server). Rules: `Bridge/ActivityLog.cs`, `Bridge/PaletteRows.cs`, `Bridge/SavedCommandList.cs`, `Bridge/PaletteServer.cs`, words in `Bridge/PaletteTexts.cs` |
 | `Resources/*.png` | Icons copied from Heron AI for Revit |
 

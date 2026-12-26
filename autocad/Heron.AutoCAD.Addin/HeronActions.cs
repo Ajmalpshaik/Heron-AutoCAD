@@ -138,7 +138,8 @@ namespace Heron.AutoCAD.Addin
             HeronSettingsWindow.Show();
         }
 
-        public static void TogglePadlock(Padlock padlock)
+        /// <param name="owner">The Settings window, when it was pressed there: the question opens over it.</param>
+        public static void TogglePadlock(Padlock padlock, IntPtr owner = default)
         {
             HeronLog.Write("toggle padlock: " + padlock);
             var padlocks = HeronApplication.Padlocks;
@@ -150,7 +151,7 @@ namespace Heron.AutoCAD.Addin
             }
             // A padlock asks on the way on; a question asks on the way off.
             var asking = padlock == Padlock.AskToKeep || padlock == Padlock.EraseQuestion ? on : !on;
-            if (asking && !Confirm(padlock, !on)) return;
+            if (asking && !Confirm(padlock, !on, owner)) return;
             if (on) padlocks.TurnOff(padlock);
             else if (!padlocks.TurnOn(padlock))
             {
@@ -165,7 +166,7 @@ namespace Heron.AutoCAD.Addin
         }
 
         /// <summary>The words for a padlock a Windows policy holds off (D-60).</summary>
-        internal const string HeldLine = "A Windows policy on this PC holds this off.";
+        internal const string HeldLine = SettingsRows.HeldLine;
 
         private static void SayHeld(Padlock padlock)
         {
@@ -173,10 +174,10 @@ namespace Heron.AutoCAD.Addin
             Say("Heron: " + Name(padlock) + " stays off. " + HeldLine + " Only the PC's administrator can lift it.");
         }
 
-        private static bool Confirm(Padlock padlock, bool turningOn)
+        private static bool Confirm(Padlock padlock, bool turningOn, IntPtr owner)
         {
             var question = Question(padlock, HeronApplication.LoadConfig().WriteEnabled);
-            var answer = HeronSwitchWindow.Ask(question);
+            var answer = HeronSwitchWindow.Ask(question, owner);
             if (answer.HasValue) return answer.Value;
             // The window could not be shown: ask the same thing plainly, never assume.
             var title = turningOn ? "Heron - turn " + Name(padlock) + " on" : "Heron - turn " + Name(padlock) + " off";
@@ -252,14 +253,9 @@ namespace Heron.AutoCAD.Addin
         }
 
         /// <summary>The erase question's name in Settings and on the command line (D-50).</summary>
-        internal const string EraseQuestionName = "Ask before keeping erased objects";
+        internal const string EraseQuestionName = SettingsRows.EraseQuestionName;
 
-        private static string Name(Padlock padlock) => padlock switch
-        {
-            Padlock.AskToKeep => "Ask to Keep",
-            Padlock.EraseQuestion => EraseQuestionName,
-            _ => padlock.ToString(),
-        };
+        private static string Name(Padlock padlock) => SettingsRows.Name(padlock);
 
         private static void OpenLogs()
         {

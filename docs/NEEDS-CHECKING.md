@@ -1549,3 +1549,20 @@ Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312).
 | BV6 | `autocad_find_text` query=DN*, match=wildcard, compact=true, limit=500, then with layer=one layer | One line per text that starts with DN; `total_matching` is right; the second only that layer | NOT RUN |
 | BV7 | Draw a circle at 0,0 and one at 500000,0,9000; ZOOM Extents; erase the far one. `autocad_get_extents` | The box of the first circle, height 0 in Z, and a `note` that AutoCAD's stored extents are bigger. After ZOOM Extents: no note | NOT RUN |
 | BV8 | BV7 and BV1 with plug-in 1.8.x, or the server started with --no-bridge | BV7 gives the big box and `note` says it is the stored one; BV1 gives the same blocks | NOT RUN |
+
+## Group BX - The Settings window: its place, amber ON, keyboard (D-170) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pressed offline, without AutoCAD.
+**Nothing here has run in AutoCAD.** Needs the new plug-in. The owner presses; a chat cannot.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BX1 | Press **Settings**, drag the window by its header to a corner, close it, press Settings again. Then restart AutoCAD and press it once more | It opens where it was left, both times; after the restart Changes, Admin, Publish and Ask to Keep are **OFF** | NOT RUN |
+| BX2 | Two screens with different scaling (100% and 150%): leave Settings on the second, close, open. Then unplug that screen and open again | First: on the second screen, whole and sharp. Then: in the middle of AutoCAD, whole | NOT RUN |
+| BX3 | Windows display scale 200% (or the largest offered), press Settings | The whole window is on the screen, **Close** in sight; the rows scroll if they do not fit | NOT RUN |
+| BX4 | Changes off, turn **Admin** on | The question opens over Settings, not behind it. Then Admin is an **amber ON** with "On, but it does nothing until Changes is on."; turn Changes on: Admin turns **red** and its line changes | NOT RUN |
+| BX5 | Without the mouse: open Settings, press Tab, Space, Esc, Tab, Alt+K, Esc | An orange ring shows where the keyboard is, first on Changes; Space opens its question; Esc leaves it off and the ring is on Changes again; Tab goes to Admin; Alt+K turns Ask to Keep on; Esc closes Settings. Nothing is typed on AutoCAD's command line | NOT RUN |
+| BX6 | Windows Narrator on (Ctrl+Win+Enter), Tab through Settings, turn Changes on | It says "Changes, OFF", "Admin, OFF" and so on, then "Changes, ON" | NOT RUN |
+| BX7 | Leave Settings open and have the PC's administrator hold Publish off, then lift it (as rows R5 and R6 do for Changes, with the value AllowPublish) | Within about a second Publish shows a readable **HELD**, then **OFF** again, without closing the window | NOT RUN |
+| BX8 | Close Settings; write `hello` into `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json`; press Settings | It opens in the middle of AutoCAD; every switch is as it was | NOT RUN |
+| BX9 | Open **Bridge Status** and the Keep box (Ask to Keep on) | Both look as before, in the middle of AutoCAD | NOT RUN |
