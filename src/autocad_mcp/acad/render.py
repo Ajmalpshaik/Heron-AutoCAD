@@ -79,6 +79,58 @@ EXPOSURE_MAX = 21.0
 WHITE_BALANCE_MIN = 1000.0
 WHITE_BALANCE_MAX = 20000.0
 
+# The render's quality, as Autodesk's help gives these four variables, word for word the
+# same for 2016 and for every release from 2020 to 2027 (read 2026-12-26, D-169). All four
+# are whole numbers saved in the drawing.
+#   RENDERTARGET     0 by levels, 1 by time, 2 until the modeller stops it
+#   RENDERLEVEL      0-50, used when RENDERTARGET is 0
+#   RENDERTIME       1-32767 minutes, used when RENDERTARGET is 1
+#   RENDERLIGHTCALC  0 simplified, 1 basic, 2 advanced
+RENDER_VARIABLES = ("RENDERTARGET", "RENDERLEVEL", "RENDERTIME", "RENDERLIGHTCALC")
+RENDER_BY = {0: "levels", 1: "time", 2: "until stopped"}
+RENDER_LEVELS_MAX = 50
+RENDER_MINUTES_MAX = 32767
+LIGHT_ACCURACY = {"simplified": 0, "basic": 1, "advanced": 2}
+
+# Heron's own three steps (D-169): (levels, light accuracy). The levels are those of
+# AutoCAD's Low, Medium and High presets; 5 and basic are what a new drawing starts with.
+RENDER_QUALITY = {"draft": (1, "simplified"), "good": (5, "basic"), "best": (10, "advanced")}
+
+
+def render_quality_plan(
+    quality: str | None, levels: int | None, minutes: int | None, light_accuracy: str | None
+) -> dict[str, int]:
+    """The variables a render quality means, each with its value; only what was asked for.
+
+    Levels and minutes each bring their own RENDERTARGET, so the number given is
+    the one the render uses (#331: 20 levels were once set beside "by time").
+    """
+    if levels is not None and minutes is not None:
+        raise AutocadError("Give levels or minutes, not both: AutoCAD stops a render by one of them.")
+    if quality is None and levels is None and minutes is None and light_accuracy is None:
+        raise AutocadError("Nothing to set. Give quality, levels, minutes or light_accuracy.")
+    if quality is not None and quality not in RENDER_QUALITY:
+        raise AutocadError(f"quality must be one of {', '.join(RENDER_QUALITY)}.")
+    if light_accuracy is not None and light_accuracy not in LIGHT_ACCURACY:
+        raise AutocadError(f"light_accuracy must be one of {', '.join(LIGHT_ACCURACY)}.")
+    if levels is not None and not 1 <= levels <= RENDER_LEVELS_MAX:
+        raise AutocadError(f"levels must be 1 to {RENDER_LEVELS_MAX}.")
+    if minutes is not None and not 1 <= minutes <= RENDER_MINUTES_MAX:
+        raise AutocadError(f"minutes must be 1 to {RENDER_MINUTES_MAX}.")
+    step = RENDER_QUALITY.get(quality or "")
+    if step and minutes is None and levels is None:
+        levels = step[0]
+    accuracy = light_accuracy or (step[1] if step else None)
+    plan: dict[str, int] = {}
+    if minutes is not None:
+        plan.update(RENDERTIME=int(minutes), RENDERTARGET=1)
+    elif levels is not None:
+        plan.update(RENDERLEVEL=int(levels), RENDERTARGET=0)
+    if accuracy is not None:
+        plan["RENDERLIGHTCALC"] = LIGHT_ACCURACY[accuracy]
+    return plan
+
+
 # The whole-hour UTC offsets AutoCAD's TIMEZONE table runs between.
 UTC_OFFSET_MIN = -12.0
 UTC_OFFSET_MAX = 13.0

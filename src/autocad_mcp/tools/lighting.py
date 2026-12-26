@@ -25,6 +25,11 @@ from ..acad.render import (
     EXPOSURE_MIN,
     KELVIN_MAX,
     KELVIN_MIN,
+    LIGHT_ACCURACY,
+    RENDER_BY,
+    RENDER_LEVELS_MAX,
+    RENDER_MINUTES_MAX,
+    RENDER_VARIABLES,
     SUN_YEAR_MAX,
     SUN_YEAR_MIN,
     WHITE_BALANCE_MAX,
@@ -34,16 +39,19 @@ from ..acad.render import (
     ms_after_midnight,
     parse_date,
     parse_time,
+    render_quality_plan,
     timezone_code,
     timezone_offset,
     unit_vector,
 )
+from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_doc, require_idle, run
-from ..core.errors import AutocadError, com_message, raise_if_busy
+from ..core.errors import AutocadError, OutcomeUnknown, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ._shared import (
     COORDS_OPT,
     LAYER_OPT,
+    before_after,
     in_plugin,
     plugin_created,
     plugin_read,
@@ -193,6 +201,8 @@ async def autocad_add_light(
           (autocad_create_material with luminance).
         - Don't use when: the strip itself must glow in the picture — make a
           self-illuminated material with autocad_create_material and apply it.
+        - Don't use when: the light is there and must be brighter, warmer or
+          aimed elsewhere — autocad_change_light.
         - Don't use when: the light is already drawn and only needs copying —
           autocad_copy_entities, or make the fitting a block and
           autocad_insert_block.
@@ -319,6 +329,11 @@ LIGHTING_VARIABLES = (
     "EXPWHITEBALANCE",
 )
 
+OLD_LIGHT_LIST = (
+    "The Heron plug-in in this AutoCAD gives no aim, filter colour or shadow setting for the lights. "
+    "Update Heron and restart AutoCAD to see them."
+)
+
 DEFAULT_LIGHTING_ON = (
     "Default lighting is on (DEFAULTLIGHTING 1), so the viewport shows AutoCAD's own two lights, "
     "not these lights or the sun. Turn it off with autocad_switch_lights(default_lighting=false)."
@@ -405,6 +420,36 @@ def sun_summary(sun: dict[str, Any] | None, variables: dict[str, Any]) -> dict[s
     return out
 
 
+NO_SUN_ANGLE = (
+    "The sun's azimuth and altitude are left out: {why}. autocad_list_lights gives them."
+)
+# What moves the sun in the sky: when none of these changed, the same angle is the right one.
+SUN_MOVERS = ("date", "time", "daylight_saving")
+
+
+def _with_true_angle(
+    set_sun: dict[str, Any] | None, was: dict[str, Any] | None, now: dict[str, Any] | None, moved_place: bool, why: str | None
+) -> tuple[dict[str, Any] | None, str | None]:
+    """The sun after the change, and why its angle is missing when it is (#321).
+
+    The angle in ``set_sun``'s own report is never used: AutoCAD gave the one
+    from before the change there. ``now`` is a separate read once the change is
+    in; an angle that is still exactly the one in ``was``, though the sun moved,
+    may be old too, so it is left out as well.
+    """
+    if not now:
+        kept = {k: v for k, v in (set_sun or {}).items() if k not in ("azimuth", "altitude", "on")}
+        return kept or None, f"the sun could not be read again after the change ({why or 'no sun was found'})"
+    if "azimuth" not in now or "altitude" not in now:
+        return now, "Heron in AutoCAD did not give them"
+    moved = moved_place or any((was or {}).get(k) != now.get(k) for k in SUN_MOVERS)
+    if was and moved and all(was.get(k) == now[k] for k in ("azimuth", "altitude")):
+        return {k: v for k, v in now.items() if k not in ("azimuth", "altitude")}, (
+            "AutoCAD still gave the angle from before the change"
+        )
+    return now, None
+
+
 def light_summary(report: dict[str, Any], variables: dict[str, Any]) -> dict[str, Any]:
     """What autocad_list_lights answers: the lights, the sun, default lighting and the exposure."""
     lights = [dict(row) for row in (report.get("lights") or [])]
@@ -425,6 +470,8 @@ def light_summary(report: dict[str, Any], variables: dict[str, Any]) -> dict[str
             "white_balance": _number(variables.get("EXPWHITEBALANCE")),
         },
     }
+    if lights and not any("shadows" in row for row in lights):
+        payload["note"] = OLD_LIGHT_LIST
     if not report.get("sun") and report.get("sun_note"):
         payload["sun"]["note"] = report["sun_note"]
     if payload["exposure"]["exposure"] is None:
@@ -470,9 +517,12 @@ async def autocad_list_lights() -> str:
 
     Like AutoCAD's Lights in Model palette, from the chat: each light's
     handle, name, kind (point, spot, web, distant), on or off, intensity and
-    its unit (cd, lm, lux), colour in Kelvin, layer and position. Lights
-    inside a block definition are listed too, with the block's name and how
-    many inserts it has: switching one switches it in every insert.
+    its unit (cd, lm, lux), colour in Kelvin, shadows, layer and position. A
+    spot or web light shows the target it aims at; a distant light has no
+    place, only the direction it shines. A value AutoCAD does not give is left
+    out. Lights inside a block definition are listed too, with the block's name
+    and how many inserts it has (their points are the block's own): switching
+    one switches it in every insert.
 
     It also says why a render may be dark: default lighting on, every light
     off, LIGHTINGUNITS not 2, and the sun's on / off, date, time and place.
@@ -482,8 +532,10 @@ async def autocad_list_lights() -> str:
     Returns:
         str: JSON: {"count", "on", "off", "in_model_space", "in_blocks",
              "lights": [{"handle", "name", "kind", "on", "intensity",
-             "intensity_unit", "kelvin"?, "layer", "position"?, "block"?,
-             "inserts"?}], "default_lighting": bool, "lighting_units": int,
+             "intensity_unit", "kelvin"?, "lamp_preset"?, "filter_rgb"?,
+             "shadows"?, "layer", "position"?, "target"?, "targeted"?: false,
+             "direction"?, "block"?, "inserts"?}],
+             "default_lighting": bool, "lighting_units": int,
              "sun": {"on", "date", "time", "daylight_saving", "latitude",
              "longitude", "timezone", "utc_offset", "azimuth", "altitude",
              "dxf"}, "exposure": {"exposure", "white_balance"},
@@ -494,8 +546,11 @@ async def autocad_list_lights() -> str:
         - Use when: "why is my render black?" — it names default lighting,
           lights off or the sun.
         - Use when: "what is the sun set to?" — date, time and place.
+        - Use when: "where do the distant lights aim?" — each one's direction.
         - Don't use when: you want to switch them — autocad_switch_lights.
         - Don't use when: you want a new light — autocad_add_light.
+        - Don't use when: you want one brighter or aimed elsewhere —
+          autocad_change_light.
 
     Error Handling:
         - Needs the Heron plug-in with the list_lights operation; an older one
@@ -567,8 +622,8 @@ async def autocad_switch_lights(
           turn_off=['DINING-PENDANT'].
         - Use when: "daylight render only" — all_lights='off', sun=true,
           default_lighting=false.
-        - Don't use when: the light is too bright or the wrong colour — make
-          it again with autocad_add_light; this only switches.
+        - Don't use when: the light is too bright, the wrong colour or badly
+          aimed — autocad_change_light changes it; this only switches.
         - Don't use when: you want the sun's date and time — autocad_set_sun.
 
     Error Handling:
@@ -631,6 +686,243 @@ async def autocad_switch_lights(
     return dumps(await run(work))
 
 
+NEW_PLUGIN_FOR_LIGHTS = (
+    "Changing a light that is already in the drawing needs a newer Heron plug-in than the one in this "
+    "AutoCAD. Update Heron and restart AutoCAD, then try again. Nothing was changed."
+)
+
+# The facts of a light a change can move, in the order the answer lists them.
+LIGHT_FACTS = (
+    "intensity", "intensity_unit", "kelvin", "lamp_preset", "filter_rgb",
+    "position", "target", "targeted", "direction", "shadows",
+)  # fmt: skip
+WHITE = [255, 255, 255]
+
+
+def _light_fact(row: dict[str, Any], fact: str) -> Any:
+    """One fact of a light; a filter that is not listed is a white one, a target grip that is not is there."""
+    default = {"filter_rgb": WHITE, "targeted": True}.get(fact)
+    return row.get(fact, default)
+
+
+def _alike(a: Any, b: Any, within: float = 1e-6) -> bool:
+    if isinstance(a, bool) or isinstance(b, bool) or a is None or b is None or isinstance(a, str) or isinstance(b, str):
+        return a == b
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_alike(x, y, within) for x, y in zip(a, b, strict=True))
+    return abs(float(a) - float(b)) <= within + 1e-9 * max(abs(float(a)), abs(float(b)))
+
+
+def light_rows(changed: list[dict[str, Any]], now: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each value the change moved, old and new, one row per light and value."""
+    rows = []
+    for item in changed:
+        before = item.get("before") or {}
+        handle = str(before.get("handle", ""))
+        after = now.get(handle) or item.get("after") or {}
+        for fact in LIGHT_FACTS:
+            old, new = _light_fact(before, fact), _light_fact(after, fact)
+            if not _alike(old, new):
+                rows.append({"handle": handle, "property": fact, "from": old, "to": new})
+    return rows
+
+
+def _asked_facts(args: dict[str, Any], kind: str) -> dict[str, Any]:
+    """What the light's own facts must read after the change, from what was sent to the plug-in."""
+    asked = {
+        "intensity": args.get("intensity"), "kelvin": args.get("kelvin"),
+        "filter_rgb": args.get("rgb"), "shadows": args.get("shadows"),
+    }  # fmt: skip
+    if kind == "distant":
+        asked["direction"] = args.get("direction")
+        if args.get("target") is not None and args.get("position") is not None:
+            asked["direction"] = unit_vector([a - b for a, b in zip(args["target"], args["position"], strict=True)], "target - position")
+    else:
+        asked.update(position=args.get("position"), target=args.get("target"))
+    return {fact: value for fact, value in asked.items() if value is not None}
+
+
+def lights_not_taken(changed: list[dict[str, Any]], now: dict[str, dict[str, Any]], args: dict[str, Any]) -> list[str]:
+    """What reads back different from what was asked for, or from what the plug-in wrote, light by light."""
+    wrong = []
+    for item in changed:
+        wrote = dict(item.get("after") or {})
+        wrote.update(_asked_facts(args, str(wrote.get("kind"))))
+        handle = str(wrote.get("handle", ""))
+        found = now.get(handle)
+        if found is None:
+            wrong.append(f"{wrote.get('name') or handle} is not in the light list")
+            continue
+        for fact in LIGHT_FACTS:
+            want, got = _light_fact(wrote, fact), _light_fact(found, fact)
+            if not _alike(want, got):
+                wrong.append(f"{wrote.get('name') or handle}: {fact} was set to {want} and reads {got}")
+    return wrong
+
+
+@mcp.tool(name="autocad_change_light", **tool_meta("Change A Light", idempotent=True))
+@tool_errors
+async def autocad_change_light(
+    lights: Annotated[
+        list[str],
+        Field(min_length=1, description="The lights to change, by name or handle from autocad_list_lights. A name that is in several blocks changes all of them."),
+    ],
+    intensity: Annotated[
+        float | None,
+        Field(default=None, gt=0, description="New brightness, a number in the light's own unit unless intensity_unit is given."),
+    ] = None,
+    intensity_unit: Annotated[
+        Literal["cd", "lm", "lux"] | None,
+        Field(default=None, description="Only with intensity: 'lm' or 'cd' for point, spot and web, 'lux' for distant. Omit to keep the light's unit."),
+    ] = None,
+    kelvin: Annotated[
+        float | None,
+        Field(default=None, ge=KELVIN_MIN, le=KELVIN_MAX, description="New lamp colour temperature: 2700-3000 warm white, 4000 neutral, 6500 daylight. A filter colour the light has stays."),
+    ] = None,
+    rgb: Annotated[
+        list[int] | None,
+        Field(default=None, description="New filter colour over the lamp, [red, green, blue] 0-255; [255, 255, 255] takes the filter off. For the colour autocad_add_light's rgb gives, pass kelvin=6500 too."),
+    ] = None,
+    target: Annotated[
+        list[float] | None,
+        Field(default=None, description="New point to aim at, [x, y, z], for a spot or web light. For a distant light give position too, or use direction."),
+    ] = None,
+    direction: Annotated[
+        list[float] | None,
+        Field(default=None, description="Instead of target: the way it shines, e.g. [0, 0, -1] down or [1, 1, -1] from the south-west."),
+    ] = None,
+    position: Annotated[
+        list[float] | None,
+        Field(default=None, description="New place of the lamp, [x, y, z]; one light only. It goes on aiming at the same point."),
+    ] = None,
+    shadows: Annotated[bool | None, Field(default=None, description="Cast shadows in a render (true) or not (false).")] = None,
+    coords: Annotated[str, COORDS_OPT] = "world",
+) -> str:
+    """Change a light that is already there: brightness, colour, aim, place or shadows.
+
+    Only what you pass changes. The lights are named as in
+    autocad_switch_lights, and if one is not found nothing changes. The answer
+    gives every value before and after, read again from AutoCAD once the change
+    is in. To make a light "twice as strong", read its intensity with
+    autocad_list_lights first.
+
+    A light inside a block changes in every insert of that block; its place
+    and aim are the block's own, so those are refused here.
+
+    One undo step. It does not render: press Render in AutoCAD.
+
+    Args:
+        lights (list[str]): lights by name or handle.
+        intensity (Optional[float]) / intensity_unit (Optional[str]): brightness.
+        kelvin (Optional[float]) / rgb (Optional[list[int]]): lamp and filter colour.
+        target / direction (Optional[list[float]]): where it aims.
+        position (Optional[list[float]]): where the lamp is.
+        shadows (Optional[bool]): casts shadows.
+        coords (str): 'world' or 'ucs' for position, target and direction.
+
+    Returns:
+        str: JSON: {"changed": int, "lights": [as in autocad_list_lights],
+             "before_after": [{"handle", "property", "from", "to"}],
+             "warning"?: str, "note": str}
+
+    Examples:
+        - Use when: "make the south-west light stronger" — intensity=45000.
+        - Use when: "the downlights are too yellow, make them 4000 K" —
+          kelvin=4000.
+        - Use when: "aim the spot at the painting" — target.
+        - Use when: "no shadows from the fill light" — shadows=false.
+        - Don't use when: it only needs switching on or off —
+          autocad_switch_lights.
+        - Don't use when: there is no such light yet — autocad_add_light.
+        - Don't use when: the whole picture is too dark —
+          autocad_set_render_exposure.
+
+    Error Handling:
+        - lux for a point, spot or web light, or cd / lm for a distant one, is
+          refused; so is an aim for a point light, and a place for a distant
+          one on its own. All of the lights change, or none.
+        - If a value reads back different from what was set, the answer is
+          "Outcome unknown" and says both.
+        - A light on a locked layer refuses the change: unlock the layer.
+        - Done by Heron's plug-in in AutoCAD; an older one is told to update.
+    """
+    named = [str(w).strip() for w in lights if str(w).strip()]
+    if not named:
+        raise AutocadError("Say which lights to change, by name or handle (autocad_list_lights lists them).")
+    if all(v is None for v in (intensity, kelvin, rgb, target, direction, position, shadows)):
+        if intensity_unit is not None:
+            raise AutocadError("intensity_unit needs the new intensity with it: a number in that unit.")
+        raise AutocadError("Say what to change: intensity, kelvin, rgb, target, direction, position or shadows.")
+    if intensity_unit is not None and intensity is None:
+        raise AutocadError("intensity_unit needs the new intensity with it: a number in that unit.")
+    if target is not None and direction is not None:
+        raise AutocadError("Give target or direction, not both.")
+    for label, value in (("target", target), ("direction", direction), ("position", position)):
+        if value is not None and len(value) != 3:
+            raise AutocadError(f"{label} must be [x, y, z].")
+    colour = check_rgb(rgb, "rgb")
+
+    def work() -> dict[str, Any]:
+        doc = get_doc()
+        require_idle(doc)
+        ucs = ucs_for(doc, coords)
+        args: dict[str, Any] = {
+            "lights": named,
+            "intensity": None if intensity is None else float(intensity),
+            "intensity_method": INTENSITY_METHOD[intensity_unit] if intensity_unit else None,
+            "kelvin": None if kelvin is None else float(kelvin),
+            "rgb": colour,
+            "position": None if position is None else world_coords(position, ucs),
+            "target": None if target is None else world_coords(target, ucs),
+            "direction": None if direction is None else unit_vector(world_direction(direction, ucs), "direction"),
+            "shadows": shadows,
+        }
+        try:
+            with undo_mark(doc):
+                report = in_plugin("change_light", args, "Changing a light")
+        except AutocadError as exc:
+            if str(exc) == OLD_PLUGIN or "does not have the operation" in str(exc):
+                raise AutocadError(NEW_PLUGIN_FOR_LIGHTS) from exc
+            raise
+        changed = [dict(item) for item in report.get("lights") or []]
+        read, why = plugin_read("list_lights")
+        now = {str(row.get("handle")): dict(row) for row in (read or {}).get("lights") or []}
+        if read is not None:
+            wrong = lights_not_taken(changed, now, args)
+            if wrong:
+                raise OutcomeUnknown(
+                    "Outcome unknown: the change was written, but it reads back different: " + "; ".join(wrong)
+                    + ". Look at autocad_list_lights; Ctrl+Z once takes the change back."
+                )
+        after = [now.get(str((item.get("after") or {}).get("handle"))) or item.get("after") or {} for item in changed]
+        if any(row.get("block") for row in after):
+            try:
+                doc.Regen(1)  # acAllViewports: the light shows its new state in every insert
+            except BaseException:  # noqa: BLE001 - the change is done either way
+                pass
+        payload: dict[str, Any] = {"changed": len(changed), "lights": after}
+        payload.update(before_after(light_rows(changed, now)))
+        warnings: list[str] = []
+        if read is None:
+            warnings.append(f"The change was made, but the lights could not be read again afterwards ({why}). Check with autocad_list_lights.")
+        if changed and (intensity is not None or kelvin is not None or colour is not None):
+            units = lighting_units_warning(_read_var(doc, "LIGHTINGUNITS"))
+            if units:
+                warnings.append(units)
+        filtered = [str(row.get("name") or row.get("handle")) for row in after if row.get("filter_rgb")]
+        if kelvin is not None and colour is None and filtered:
+            warnings.append(
+                f"{', '.join(filtered)} still has a filter colour over the lamp, so it will not look like a plain "
+                f"{kelvin:g} K white; rgb=[255, 255, 255] takes the filter off."
+            )
+        if warnings:
+            payload["warning"] = " ".join(warnings)
+        payload["note"] = PRESS_RENDER
+        return payload
+
+    return dumps(await run(work))
+
+
 @mcp.tool(name="autocad_set_sun", **tool_meta("Set The Sun's Date, Time And Place"))
 @tool_errors
 async def autocad_set_sun(
@@ -668,8 +960,9 @@ async def autocad_set_sun(
     The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and
     time live on the current model viewport's sun, which Heron's plug-in sets
     (AutoCAD has no variable for them). Only what is given changes: a time on
-    its own keeps the sun's date. The answer reads everything back from
-    AutoCAD, with the sun's azimuth and altitude as AutoCAD works them out.
+    its own keeps the sun's date. The answer is read back from AutoCAD once the
+    change is in, with the sun's azimuth and altitude as AutoCAD works them out;
+    if they cannot be read again they are left out, never given from before.
 
     One undo step. It does not render: press Render in AutoCAD.
 
@@ -684,8 +977,8 @@ async def autocad_set_sun(
     Returns:
         str: JSON: {"set": [str], "sun_made": bool, "sun": {"on", "date",
              "time", "daylight_saving", "latitude", "longitude", "timezone",
-             "utc_offset", "azimuth", "altitude", "dxf"}, "not_set"?: [str],
-             "warning"?: str}
+             "utc_offset", "azimuth"?, "altitude"?, "angle_note"?, "dxf"},
+             "not_set"?: [str], "warning"?: str}
 
     Examples:
         - Use when: "set the sun for Doha, 21 June at 10 in the morning" —
@@ -741,6 +1034,11 @@ async def autocad_set_sun(
         done: list[str] = []
         not_set: list[str] = []
         report: dict[str, Any] = {}
+        was: dict[str, Any] | None = None
+        place_was = {name: _read_var(doc, name) for name in place}
+        if sun_args or place:
+            read, _ = plugin_read("list_lights")
+            was = (read or {}).get("sun")
         with undo_mark(doc):
             for name, value in place.items():
                 _set_var(doc, name, value, done, not_set)
@@ -760,14 +1058,22 @@ async def autocad_set_sun(
                 _set_var(doc, "SUNSTATUS", 1 if on else 0, done, not_set)
 
         variables = {name: _read_var(doc, name) for name in LIGHTING_VARIABLES}
-        sun_object = report.get("sun")
-        if sun_object is None:
-            read, _why = plugin_read("list_lights")
-            sun_object = (read or {}).get("sun")
-        elif "SUNSTATUS" in done:
-            # The plug-in read the sun before SUNSTATUS was written: its on / off is old.
+        read, why = plugin_read("list_lights")
+        moved_place = any(place_was[name] != variables.get(name) for name in place)
+        now = (read or {}).get("sun")
+        sun_object, no_angle = _with_true_angle(
+            report.get("sun"), was, now, moved_place, why or (read or {}).get("sun_note")
+        )
+        if sun_object and sun_args and "SUNSTATUS" in done:
+            # SUNSTATUS, read back below, is what says on or off here.
             sun_object = {key: value for key, value in sun_object.items() if key != "on"}
         summary = sun_summary(sun_object, variables)
+        if no_angle:
+            summary["angle_note"] = NO_SUN_ANGLE.format(why=no_angle.rstrip("."))
+        asked_sun = report.get("sun") or {}
+        for key in SUN_MOVERS:
+            if now and key in asked_sun and now.get(key) != asked_sun[key]:
+                not_set.append(f"sun {key.replace('_', ' ')} (it reads {now.get(key)} after being set to {asked_sun[key]})")
         for name, key in (("LATITUDE", "latitude"), ("LONGITUDE", "longitude")):
             if name in done and summary[key] is not None and abs(summary[key] - place[name]) > 1e-6:
                 not_set.append(f"{name} (it reads {summary[key]:g} after being set to {place[name]:g})")
@@ -832,8 +1138,9 @@ async def autocad_set_render_exposure(
           it is (autocad_list_lights shows the current one).
         - Use when: "the night render looks too yellow" — white_balance a
           little lower than the lamps' Kelvin.
-        - Don't use when: the lights themselves are wrong — autocad_switch_lights
-          or autocad_add_light.
+        - Don't use when: the lights themselves are wrong — autocad_change_light
+          or autocad_switch_lights.
+        - Don't use when: the picture is grainy — autocad_set_render_quality.
 
     Error Handling:
         - Values outside the ranges are refused before anything changes.
@@ -870,6 +1177,178 @@ async def autocad_set_render_exposure(
         if not_set:
             payload["not_set"] = not_set
         payload["note"] = PRESS_RENDER
+        return payload
+
+    return dumps(await run(work))
+
+
+# ---------------------------------------------------------------------------
+# How long and how exactly the render works (#331, D-169)
+# ---------------------------------------------------------------------------
+
+PRESET_NOTE = (
+    "AutoCAD keeps these with the current render preset, so pick no other preset in the Render Presets "
+    "Manager (RPREF) after this, or its own values may take over. The picture size is set there too."
+)
+
+
+def _render_values(doc: Any) -> dict[str, int | None]:
+    return {name: _whole(_read_var(doc, name)) for name in RENDER_VARIABLES}
+
+
+def render_quality_answer(values: dict[str, int | None]) -> dict[str, Any]:
+    """The four variables in plain words: how the render ends, the number that counts, the light accuracy."""
+    target = values.get("RENDERTARGET")
+    out: dict[str, Any] = {"render_by": RENDER_BY.get(target) if target is not None else None}
+    if target == 0:
+        out["levels"] = values.get("RENDERLEVEL")
+    elif target == 1:
+        out["minutes"] = values.get("RENDERTIME")
+    out["light_accuracy"] = next((k for k, v in LIGHT_ACCURACY.items() if v == values.get("RENDERLIGHTCALC")), None)
+    out["variables"] = dict(values)
+    return out
+
+
+def _put_back(doc: Any, before: dict[str, int | None], names: list[str]) -> list[str]:
+    """Write the old values back, last first. Returns the ones that do not read as before. Never raises."""
+    failed = []
+    for name in reversed(names):
+        try:
+            doc.SetVariable(name, before[name])
+            if _whole(doc.GetVariable(name)) != before[name]:
+                failed.append(name)
+        except BaseException:  # noqa: BLE001 - named in "Outcome unknown" by the caller
+            failed.append(name)
+    return failed
+
+
+def _set_together(doc: Any, wanted: dict[str, int], before: dict[str, int | None]) -> None:
+    """Write the variables and read each back; if one will not take, put them all back and refuse."""
+    tried: list[str] = []
+    why = ""
+    for name, value in wanted.items():
+        tried.append(name)
+        try:
+            doc.SetVariable(name, value)
+            now = _whole(doc.GetVariable(name))
+        except BaseException as exc:  # noqa: BLE001 - busy or refused: put back first, then said
+            why = f"AutoCAD would not take {name} = {value} ({com_message(exc)})"
+            break
+        if now != value:
+            why = f"{name} reads {now} after being set to {value}"
+            break
+    if not why:
+        return
+    failed = _put_back(doc, before, tried)
+    if not failed:
+        raise AutocadError(f"{why.rstrip('.')}. Every render setting was put back as it was; nothing was changed.")
+    raise OutcomeUnknown(
+        f"Outcome unknown: {why.rstrip('.')}, and AutoCAD would not put back "
+        + ", ".join(f"{name} (it was {before[name]})" for name in failed)
+        + ". Look at the Render Presets Manager (RPREF), or press Ctrl+Z once."
+    )
+
+
+@mcp.tool(name="autocad_set_render_quality", **tool_meta("Set The Render Quality", idempotent=True))
+@tool_errors
+async def autocad_set_render_quality(
+    quality: Annotated[
+        Literal["draft", "good", "best"] | None,
+        Field(
+            default=None,
+            description=(
+                "'draft' = 1 level, simplified light (a quick look); 'good' = 5 levels, basic light (what a new "
+                "drawing has); 'best' = 10 levels, advanced light with reflections and refraction (slow)."
+            ),
+        ),
+    ] = None,
+    levels: Annotated[
+        int | None,
+        Field(default=None, ge=1, le=RENDER_LEVELS_MAX, description="Stop after this many passes, 1-50; more is cleaner and slower. Instead of minutes; over quality's own number."),
+    ] = None,
+    minutes: Annotated[
+        int | None,
+        Field(default=None, ge=1, le=RENDER_MINUTES_MAX, description="Stop after this many minutes instead of after a number of levels, e.g. 10, 60, or 720 overnight."),
+    ] = None,
+    light_accuracy: Annotated[
+        Literal["simplified", "basic", "advanced"] | None,
+        Field(
+            default=None,
+            description=(
+                "How exactly light and materials are worked out: 'simplified' (Low in AutoCAD's palette: no bounced "
+                "light), 'basic' (Draft: bounced light, no reflection or refraction), 'advanced' (High: all of them)."
+            ),
+        ),
+    ] = None,
+) -> str:
+    """Set the render quality: draft, good or best, or a number of levels or minutes, and the light accuracy.
+
+    Written to the variables behind AutoCAD's Render Presets Manager
+    (RENDERTARGET, RENDERLEVEL, RENDERTIME, RENDERLIGHTCALC) and read back.
+    Levels and minutes each switch AutoCAD to stop by that number, so the
+    number given is the one used. They are set together: if AutoCAD refuses
+    one, all are put back. Only what is given changes: light_accuracy alone
+    keeps the levels or minutes.
+
+    The picture's size in pixels has no variable: the modeller picks it in the
+    Render Presets Manager. One undo step. It does not render: press Render
+    in AutoCAD.
+
+    Args:
+        quality (Optional[str]): 'draft', 'good' or 'best'.
+        levels (Optional[int]): 1-50.
+        minutes (Optional[int]): 1-32767.
+        light_accuracy (Optional[str]): 'simplified', 'basic' or 'advanced'.
+
+    Returns:
+        str: JSON: {"render_by": "levels" | "time" | "until stopped",
+             "levels"?: int, "minutes"?: int, "light_accuracy": str,
+             "variables": {name: int}, "before_after": [{"variable",
+             "property", "from", "to"}], "note": str}
+
+    Examples:
+        - Use when: "set up the best render quality" — quality='best'.
+        - Use when: "a quick draft render to check the lights" — quality='draft'.
+        - Use when: "render 20 levels" — levels=20.
+        - Use when: "let it render for half an hour, best quality" —
+          quality='best', minutes=30.
+        - Don't use when: the picture is too dark or too bright —
+          autocad_set_render_exposure.
+        - Don't use when: a glass or metal look is wrong — its material may be;
+          autocad_create_material.
+
+    Error Handling:
+        - levels with minutes, or a number out of range, is refused before
+          anything changes.
+        - A variable this AutoCAD does not have refuses the call, naming the
+          Render Presets Manager instead; nothing is changed.
+        - If AutoCAD refuses one, or it reads back different, every one is put
+          back; one that cannot be put back is named under "Outcome unknown".
+    """
+    wanted = render_quality_plan(quality, levels, minutes, light_accuracy)
+
+    def work() -> dict[str, Any]:
+        doc = get_doc()
+        require_idle(doc)
+        before = _render_values(doc)
+        for name in wanted:
+            if before[name] is None:
+                raise AutocadError(
+                    f"This AutoCAD did not answer for {name}, so the render quality cannot be set from the chat "
+                    "here. Set it in the Render Presets Manager (type RPREF). Nothing was changed."
+                )
+        change = {name: value for name, value in wanted.items() if before[name] != value}
+        if change:
+            with undo_mark(doc):
+                _set_together(doc, change, before)
+        now = _render_values(doc)
+        payload = render_quality_answer(now)
+        payload.update(before_after([
+            {"variable": name, "property": "value", "from": before[name], "to": now[name]}
+            for name in RENDER_VARIABLES
+            if before[name] != now[name]
+        ]))
+        payload["note"] = f"{PRESS_RENDER} {PRESET_NOTE}"
         return payload
 
     return dumps(await run(work))
