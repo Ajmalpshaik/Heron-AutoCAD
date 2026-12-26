@@ -175,9 +175,9 @@ namespace Heron.AutoCAD.Addin
             {
                 w.WriteBoolean("sun_made", made);
                 w.WritePropertyName("sun");
-                // Without its angle: here AutoCAD still gives the one from before the
-                // change (#321). list_lights, asked next, gives the new one.
-                WriteSun(w, sun, angle: false);
+                // Its azimuth and altitude were seen to be the ones from before the change
+                // here (#321): the server takes them from list_lights, asked after this.
+                WriteSun(w, sun);
             });
         }
 
@@ -203,7 +203,7 @@ namespace Heron.AutoCAD.Addin
                 if (sun != null)
                 {
                     w.WritePropertyName("sun");
-                    WriteSun(w, sun, angle: true);
+                    WriteSun(w, sun);
                 }
                 else
                 {
@@ -558,7 +558,7 @@ namespace Heron.AutoCAD.Addin
         private static bool Finite(double x, double y, double z) =>
             !(double.IsNaN(x + y + z) || double.IsInfinity(x) || double.IsInfinity(y) || double.IsInfinity(z));
 
-        private static void WriteSun(Utf8JsonWriter w, Sun sun, bool angle)
+        private static void WriteSun(Utf8JsonWriter w, Sun sun)
         {
             var when = sun.DateTime;
             w.WriteStartObject();
@@ -567,11 +567,8 @@ namespace Heron.AutoCAD.Addin
             w.WriteString("time", when.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
             w.WriteBoolean("daylight_saving", sun.IsDaylightSavingsOn);
             // As AutoCAD gives them; their unit is checked live (NEEDS-CHECKING group AE).
-            if (angle)
-            {
-                w.WriteNumber("azimuth", Math.Round(sun.Azimuth, 6));
-                w.WriteNumber("altitude", Math.Round(sun.Altitude, 6));
-            }
+            w.WriteNumber("azimuth", Math.Round(sun.Azimuth, 6));
+            w.WriteNumber("altitude", Math.Round(sun.Altitude, 6));
             w.WriteNumber("intensity", Math.Round(sun.Intensity, 6));
             w.WriteEndObject();
         }

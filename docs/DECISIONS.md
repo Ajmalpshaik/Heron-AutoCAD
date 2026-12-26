@@ -15,8 +15,8 @@ only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group 
    cause is that the plug-in read them in the transaction that sets the time; that is **not proven**. So the server
    no longer uses that angle at all: it reads the lights again once the change is in, with any plug-in that has
    `set_sun`. An angle that cannot be read again, or that is still exactly the old one though the sun moved, is left
-   out with `angle_note`. The plug-in's own `set_sun` no longer gives an angle either, so an older server shows
-   none instead of a wrong one.
+   out with `angle_note`. The plug-in's own answer keeps its fields, so an older server still shows the old angle:
+   it is the server that needs the update.
 2. **The light list gives the aim and the shadows (#326).** New fields only: `target` for a spot or web light
    (`targeted: false` when it has no target grip), `direction` for a distant light, `shadows`, `filter_rgb` and
    `lamp_preset`. A distant light gets no position: AutoCAD uses only its direction. What AutoCAD does not hold is
