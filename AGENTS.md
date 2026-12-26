@@ -18,8 +18,7 @@ repeating it.
 MCP server that does the work over COM, but only after asking the plug-in. The owner is a BIM / MEP
 modeller, not a developer: explain in plain words and confirm before anything that changes GitHub.
 
-It is a **separate repository from Heron AI for Revit** (`D:\06_Development\03_Heron\Heron Ai`), in
-the same family. Never edit Heron from here; copy its ideas, not its files (the icon PNGs were copied
+It is a **separate repository from Heron AI for Revit**, in the same family. Never edit Heron from here; copy its ideas, not its files (the icon PNGs were copied
 once, read only).
 
 ## Reading order
@@ -56,7 +55,7 @@ once, read only).
 - **Never add a tool without a `Use when:` line.** Every tool carries an `Examples:` section
   whose bullets say, in the words a draftsman would use, when to reach for it — and a
   `Don't use when:` naming the better tool where there is one. `tests/test_tool_index.py`
-  fails without it. With over a hundred tools, one that cannot be found does not exist.
+  fails without it. With about two hundred tools, one that cannot be found does not exist.
 - **Never edit a test until it passes.**
 
 ## How to work
@@ -80,7 +79,11 @@ dotnet test autocad/Heron.AutoCAD.Bridge.Tests
 .venv\Scripts\python.exe tools/check_structure.py
 ```
 
-On Linux (a cloud session) run the same four with `python` and `PYTHONPATH=src`. pywin32
+```bash
+.venv\Scripts\python.exe tools/check_secrets.py
+```
+
+On Linux (a cloud session) run the same five with `python` and `PYTHONPATH=src`. pywin32
 installs only on Windows, so stand-ins in `tests/winstubs` are picked up by themselves, and the
 tests that need Windows itself (named pipes, the COM message filter, Windows paths) are reported
 skipped with the reason ([D-72](docs/DECISIONS.md)). Windows CI still runs every test.
@@ -88,6 +91,9 @@ skipped with the reason ([D-72](docs/DECISIONS.md)). Windows CI still runs every
 After adding a tool, changing a tool's docstring or a row of [NEEDS-CHECKING](docs/NEEDS-CHECKING.md),
 run `python tools/make_tool_catalogue.py`: [docs/TOOL-CATALOGUE.md](docs/TOOL-CATALOGUE.md) is made
 from them and a test fails when it is stale.
+
+This repository is public: no personal paths, no client or project names, no secrets in any file.
+Raising a version or making a release has its own steps: [CONTRIBUTING, A release](CONTRIBUTING.md#a-release).
 
 Record a real choice in [docs/DECISIONS.md](docs/DECISIONS.md). Update
 [docs/HANDOVER.md](docs/HANDOVER.md) before you stop.

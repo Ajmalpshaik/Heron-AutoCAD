@@ -63,8 +63,31 @@ drawing you mean); then the change goes through.
 
 ## "Outcome unknown"
 
-AutoCAD went busy half-way through a change. Part of it may be drawn: look, press Ctrl+Z once if you
-want it gone, then ask again.
+AutoCAD went busy half-way through a change, or did not answer. Part of it may be drawn. Look at the
+drawing first. To take the job back, press Ctrl+Z one step at a time until its work is gone, and stop there.
+Then ask again.
+
+## "REFUSED ... has no parameter ..."
+
+Claude used an option that tool does not have. Nothing was sent. The message says which option, and often the
+right name: "Did you mean ...". Tell Claude to use it. An old **saved command** or prepared step that holds a wrong
+option stops the same way; before, the option was dropped without a word ([D-161](DECISIONS.md)). Ask Claude to
+save that command again without it.
+
+## `versions` says "DIFFERENT RELEASES"
+
+The plug-in in AutoCAD and the server in Claude did not come in one release. The message says which part is
+older. Close AutoCAD and Claude and run the newest setup: it brings both ([INSTALL, Update](INSTALL.md#8-update)).
+**NOT KNOWN** is not a fault: this server's list does not have your pair of versions. **MATCH** is right even when the two
+numbers differ, because the two parts are numbered separately ([D-175](DECISIONS.md)).
+
+If it still says so after the update, Claude starts another copy of the server: its `autocad` entry points
+somewhere else, and the setup never replaces such an entry ([INSTALL, Connect Claude](INSTALL.md#5-connect-claude)).
+
+## "NOT published: ... is still the earlier PDF"
+
+The PDF was already there and was not replaced. Close it in the PDF viewer, or give another name. With a plug-in of
+1.10.0 or older, a PDF at the same path is never replaced: delete the old one first ([D-167](DECISIONS.md)).
 
 ## "No running AutoCAD instance was found"
 
@@ -135,12 +158,14 @@ process running. Quit from the system tray icon, then reopen.
 
 **The path in the config is wrong.** It must point at
 `.venv\Scripts\autocad-mcp.exe`, and every backslash must be doubled in JSON:
-`"D:\\Ajmal\\AutoCAD APP\\Autocad MCP\\.venv\\Scripts\\autocad-mcp.exe"`.
+`"C:\\path\\to\\Heron-AutoCAD\\.venv\\Scripts\\autocad-mcp.exe"`. (Installed with the setup: the path in
+[INSTALL section 5](INSTALL.md#5-connect-claude).)
 
 **The config JSON is malformed.** A trailing comma or missing brace makes
 Claude Desktop skip the whole file silently. Paste it into a JSON validator.
 
-**The server itself is broken.** Run `.venv\Scripts\autocad-mcp.exe --list-tools`.
+**The server itself is broken.** Run `.venv\Scripts\autocad-mcp.exe --list-tools` (installed with the setup:
+`%LOCALAPPDATA%\Heron\autocad\autocad-mcp.exe --list-tools`).
 If that errors, fix that first — Claude cannot start a server that will not run.
 
 Running the server directly with no arguments looks like it hangs. That is
@@ -154,14 +179,14 @@ That message only means the server exited before the handshake; it never says
 why. Run the executable yourself to see the real error:
 
 ```bash
-"D:\Ajmal\AutoCAD APP\Autocad MCP\.venv\Scripts\autocad-mcp.exe"
+.venv\Scripts\autocad-mcp.exe
 ```
 
 A working server prints nothing and appears to hang — that is correct, it is
 waiting for a client on standard input. Press Ctrl+C. Anything else is the
 actual fault, usually a Python traceback naming the module at fault.
 
-**A half-installed package in the virtual environment** is the common cause. An
+**A half-installed package in the virtual environment** is the common cause when you run from source. An
 install interrupted partway leaves a package with some files missing, and the
 import fails at startup with `ModuleNotFoundError`. It has happened to
 `cryptography`, which the MCP library depends on.
@@ -186,7 +211,7 @@ folders for one package confuse later installs.
 Then confirm the whole path works before going back to Claude:
 
 ```bash
-.venv\Scripts\python.exe scripts\protocol_check.py
+.venv\Scripts\python.exe tools\protocol_check.py
 ```
 
 Reconnect the server in Claude afterwards. A server that failed at startup
@@ -240,23 +265,15 @@ the layer for the change and locks it again afterwards.
 
 ## Ctrl+Z does nothing the first time after Claude reads the drawing
 
-Expected, and not a bug in this server. AutoCAD charges an undo step for
-**any** selection operation, and the query tools (`autocad_list_entities`,
-`autocad_find_text`, `autocad_measure` by layer, and so on) have to select in
-order to filter. That step sits on top of your last real edit.
+This was fixed on 2026-10-27: while Heron only reads, the plug-in now stops AutoCAD from noting undo
+steps ([D-34](DECISIONS.md); row A31 is NOT RUN). Every release has this. If you still see it, open an
+[Issue](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues) and say what Claude had read.
 
-So after Claude looks at the drawing, the first Ctrl+Z undoes the read — which
-looks like nothing happening — and the second undoes your edit.
+The reason: AutoCAD notes an undo step for every selection, and a read has to select in order to filter. The
+first Ctrl+Z then takes back that selection, which looks like nothing, and the second takes back your edit.
 
-Measured, so you don't have to take it on faith: `Add()` and `Clear()` on a
-selection set are free; `Select()` is what costs the step. Doing the same
-filtering through AutoLISP `ssget` costs a step too, so there is no cheaper
-route — it is inherent to selecting in AutoCAD, not a consequence of using COM.
-
-What this server does do: reuse one scratch selection set per drawing instead
-of creating and deleting one per read, and group each write tool into exactly
-one undo step. So a `autocad_batch_draw` of 500 entities is still a single
-Ctrl+Z, not 500.
+A job that changes the drawing is one undo step, however much it draws: a batch of 500 objects is one Ctrl+Z.
+A sequence is the exception: [each of its steps is one](09-sheets-and-coordinates.md).
 
 ---
 
@@ -272,7 +289,7 @@ When a batch draws nothing, look at these instead:
 - **Heron is not connected, or the Changes padlock is off.** The tool says so
   in its refusal; press Heron on the Heron tab, then turn on Changes in Settings (it is off
   again after every AutoCAD restart).
-- **The target layer is locked or frozen.** See the next section.
+- **The target layer is locked or frozen.** See [Batch reports `failed`](#batch-reports-failed-for-some-operations).
 
 To confirm LISP evaluation works at all, ask Claude to run `autocad_run_lisp`
 with `(getvar "INSUNITS")`. If that returns a number, the LISP route is fine.
@@ -306,12 +323,13 @@ honestly rather than counted as a success.
 
 ## `autocad_run_lisp` returns `timed_out`
 
-The expression never wrote a result. Usually one of:
+The expression did not finish in the time given. Usually one of:
 
-- A LISP error — a typo, or an undefined function. Check AutoCAD's command line
-  (press F2 for the text window) for the actual message.
-- The expression is prompting for input. Press Esc in AutoCAD.
-- A function needing Visual LISP that `(vl-load-com)` did not cover.
+- It is waiting for input. Press Esc in AutoCAD.
+- It is still working. Look at AutoCAD and wait until it is done; next time send the job in smaller parts.
+
+A mistake in the AutoLISP itself comes back at once as `lisp_error`, with AutoCAD's own words
+([D-129](DECISIONS.md)).
 
 Note that a result of `"nil"` is not a failure. `nil` is LISP's empty value —
 the expression ran and evaluated to nothing.
@@ -340,5 +358,5 @@ Run the smoke test — it isolates which layer is broken:
 .venv\Scripts\python.exe tools/smoke_test.py
 ```
 
-It labels each of the 55 checks, so the first failure points straight at the
-area with the problem.
+It labels each check, so the first failure points straight at the area with the
+problem.

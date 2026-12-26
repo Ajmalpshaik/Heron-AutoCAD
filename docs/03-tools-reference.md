@@ -554,6 +554,8 @@ which COM has no call for; the rest is COM. Not proven in AutoCAD yet:
 | `autocad://drawing/blocks` | `autocad_list_blocks` |
 | `autocad://drawing/styles` | `autocad_list_styles` |
 | `autocad://tools` | **the toolbox index** — not a drawing read, so it needs no AutoCAD |
+| `autocad://tools/find/{phrase}` | the right tool for a job said in plain words; needs no AutoCAD |
+| `autocad://diagnose` | is Heron set up right on this PC, and what to fix; needs no AutoCAD |
 
 The four drawing resources call the gated tools, so they are refused the same way while AutoCAD is
 not connected.

@@ -26,6 +26,10 @@ drawing; refuse a change to a different drawing than last time; ask the plug-in 
 one chat at a time, padlock for the tool's level from `core/risk.py`); run; after a change, `ask_keep`;
 `end`; write the audit line. The plug-in side and the protocol: [06](06-heron-plugin.md).
 
+Two things happen outside that order. A parameter the tool does not have is refused before the gate
+([D-161](DECISIONS.md)). `autocad_play_steps` does not hold the gate itself: it sends each step of its file
+through it as a call of its own, with that step's own padlock ([D-176](DECISIONS.md)).
+
 COM draws; the plug-in guards ([D-14](DECISIONS.md)). Inside a job the plug-in also does the
 operations COM has no call for ([D-40](DECISIONS.md)), and a few reads over the whole drawing that
 COM could do only one round trip per object ([D-114](DECISIONS.md)): for those, COM stays the
@@ -46,6 +50,8 @@ src/autocad_mcp/
 Dependencies only point **down**: `tools` -> `acad` -> `core`. Nothing in `acad` or `core` imports a
 tool, so the AutoCAD logic can be tested and reused without MCP.
 
+The main files (the tool files are listed in [src/autocad_mcp/README](../src/autocad_mcp/README.md)):
+
 | File | Job |
 |---|---|
 | `core/connection.py` | The worker thread, the retry on "busy", app and document access |
@@ -58,6 +64,11 @@ tool, so the AutoCAD logic can be tested and reused without MCP.
 | `core/sessions.py` | Which AutoCAD this chat works in, when several are connected (D-49, D-164) |
 | `core/processes.py` | What Windows says of a process: when it was created, its program, Administrator (D-164) |
 | `core/risk.py` | The level of every tool |
+| `core/inputs.py`, `core/unused.py` | A parameter the tool does not have is refused (D-161); a name not used inside a list is told (D-178) |
+| `core/answers.py`, `core/quiet.py` | The plain first line of a change's answer (D-62); quiet answers |
+| `core/drawing_events.py` | Opened, switched, saved, closed: what the plug-in saw, for the wrong-drawing guard (D-98) |
+| `core/diagnose.py`, `core/releases.py` | What is wrong with this installation; which plug-in and server belong together (D-175) |
+| `core/folders.py`, `core/project_notes.py`, `core/companion.py`, `core/progress.py` | Where Heron keeps its files; the project's notes; the Companion page; how far a long job is |
 | `core/audit.py` | One JSON line per call |
 | `acad/entities.py` | Entity serialisation, handle lookup |
 | `acad/selection.py` | DXF filters and selection sets, blocks by real name, AutoCAD's wildcards |
