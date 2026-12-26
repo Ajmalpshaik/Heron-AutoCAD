@@ -416,7 +416,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - Each step that ran is an undo step of its own. `dry_run=true` checks every step and runs none.
-- Technical shape of the answer: `JSON: { "ran": int, "failed": int, "skipped": int, "dry_run": bool, "steps": [{"index", "tool", "label", "level", "ok", "why" (a step that did not finish), "result": {...} | str, "skipped": bool}] } Each step's "result" is that tool's own ...`
+- Technical shape of the answer: `JSON: { "ran": int, "failed": int, "skipped": int, "dry_run": bool, "steps": [{"index", "tool", "label", "level", "ok", "why" (a step that did not finish, or only looked), "result": {...} | str, "skipped": bool}] } Each step's "result" is ...`
 
 **Limits and versions.**
 - An unknown tool, a Publish or Admin step, a nested sequence, or arguments a tool would reject: all are reported with the step number before anything runs.

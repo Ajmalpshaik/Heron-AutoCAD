@@ -786,8 +786,8 @@ NOT RUN.
 - **One record for a job.** Playing it in a second drawing forgets how far it had got in the first; the answer says so.
   Under another drawing name it asks first, since Heron cannot tell a Save As from another drawing in a new chat
   ([D-180](DECISIONS.md)).
-- **A read step reads the drawing in front.** Only a change is held to the drawing Heron checked. If you bring another
-  drawing to the front while a job plays, a list step answers from that one; the next change is refused.
+- **Another drawing in front stops the job at its next step**, also at one that only reads
+  ([D-186](DECISIONS.md)). Switch drawings while a step runs and that step may still read from the wrong one.
 - **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
 - **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.
 
@@ -819,12 +819,12 @@ NOT RUN.
 
 ## 43. What a sequence or a saved command does not tell
 
-[D-180](DECISIONS.md); live rows CG1 to CG9 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-180](DECISIONS.md) and [D-186](DECISIONS.md); live rows CG1 to CG11 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **A misspelt name beside a step's `args` is taken as a note**, so it is not told. Inside `args` it is refused.
-- **A step that only looked is not told apart.** With `confirm` left out, some tools list what they would do and change
-  nothing: a sequence counts that step as run. A played job stops there.
-- **`autocad_saved_command` does not name its own parameters that an action does not use**, such as `steps` with run.
+- **A step that only looked does not stop a sequence or a saved command.** With `confirm` left out, some tools say what
+  they would do and change nothing. The answer names such a step in `hint` and leaves it out of `ran`, but the steps after
+  it run, also when they needed its work. A played job stops there.
 
 ## 44. Finding text and listing by a class name have their own limits
 
