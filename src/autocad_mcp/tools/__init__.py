@@ -51,6 +51,7 @@ def register_all() -> None:
         modify,
         patterns,
         pdf_import,
+        play_steps,
         primitives,
         project_notes,
         publish,

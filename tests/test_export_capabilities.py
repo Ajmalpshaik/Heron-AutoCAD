@@ -194,6 +194,9 @@ def test_known_tools_need_what_their_code_asks_of_the_plugin(by_name):
     assert preview["faster_from"] == READS_1_9_SINCE
     assert by_name["autocad_batch_draw"]["plugin"]["role"] == "when_there"  # quiet input when it is there
     assert by_name["autocad_sequence"]["plugin"]["runs_other_tools"] is True
+    # The player's steps go through the gate one by one; what they need, they need (D-176).
+    player = by_name["autocad_play_steps"]["plugin"]
+    assert (player["role"], player["operations"], player["runs_other_tools"]) == ("gate", [], True)
     # A keyword's value is not an operation: saved commands have an action called "show".
     assert by_name["autocad_saved_command"]["plugin"]["operations"] == []
 

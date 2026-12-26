@@ -74,6 +74,14 @@ def test_proof_lines_come_from_the_register(generated):
     assert "**NO ROW**" in generated or "**NOT RUN**" in generated
 
 
+def test_a_played_job_is_not_called_one_undo_step(generated):
+    # Each of its steps is a call of its own, and its dry run sends nothing (D-176).
+    section = generated.split("\n### `autocad_play_steps`")[1].split("\n### `")[0]
+    assert "It is one undo step" not in section and "UNDO mark" not in section
+    assert "no single undo" in section and "sends nothing" in section
+    assert "It is one undo step" in generated.split("\n### `autocad_sequence`")[1].split("\n### `")[0]
+
+
 def test_catalogue_stays_under_githubs_render_limit():
     # GitHub stops rendering a Markdown file at 512 KB: split the catalogue by group before it gets there.
     assert CATALOGUE.stat().st_size < 500_000

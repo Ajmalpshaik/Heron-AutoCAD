@@ -773,7 +773,21 @@ NOT RUN.
 - **An AutoCAD with a plug-in of 1.10.0 or older** can still lose its own log line when two write at once.
 - None of it is proven in AutoCAD yet ([NEEDS-CHECKING group CD](NEEDS-CHECKING.md)).
 
-## 40. Undo the whole change, and old-style polylines, have their own limits
+## 40. A long job played from a file has its own limits
+
+`autocad_play_steps` ([D-176](DECISIONS.md)). Tested offline only ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CC).
+
+- **A job is not one unit.** Each step stays once it has run; there is no single undo. Between two steps the chat's own
+  other calls, and the modeller, can still change the drawing.
+- **One step can still be too long.** A part ends between two steps, never inside one. A step that takes longer than the
+  chat waits for a call ends without an answer, and the job then says it is not known.
+- **Handles kept from an earlier part are not looked at again.** If the drawing was closed without saving, or undone,
+  since that part, those handles are gone or belong to something else: play the job from step 1.
+- **One record for a job.** Playing it in a second drawing forgets how far it had got in the first; the answer says so.
+- **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
+- **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.
+
+## 41. Undo the whole change, and old-style polylines, have their own limits
 
 [D-179](DECISIONS.md); live rows CF1 to CF5 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
