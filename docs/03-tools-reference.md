@@ -333,7 +333,8 @@ Both default to `dry_run=true`: read the counts, then run it. Detail:
 
 `autocad_sequence` runs a list of steps in order. Every step's arguments are checked against that
 tool's own schema **before the first one runs**, so a sequence with a mistake in step four changes
-nothing. Steps at the Publish or Admin level, and a sequence inside a sequence, are refused: a
+nothing. A parameter the tool does not have is refused, in a step as in any call
+([D-161](DECISIONS.md)). Steps at the Publish or Admin level, and a sequence inside a sequence, are refused: a
 sequence holds the **Changes** padlock only ([D-29](DECISIONS.md)). `stop_on_error` (default true)
 and `dry_run`. `quiet=true` gives each step's answer as counts and handles only, without every
 point and measurement; errors stay whole ([D-77](DECISIONS.md)). `autocad_batch_draw`,
