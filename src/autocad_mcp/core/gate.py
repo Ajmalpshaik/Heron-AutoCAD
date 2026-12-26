@@ -328,7 +328,7 @@ _job_drawing: ContextVar[tuple[str, ...]] = ContextVar("heron_job_drawing", defa
 
 @contextmanager
 def held_to(*names: str) -> Iterator[None]:
-    """A call made inside this is held to the drawing of these names when it only reads or looks, too (#421).
+    """The one call made inside this is held to the drawing of these names when it only reads or looks, too (#421).
 
     A change always is. A read answers from the drawing in front, which a chat may want; a step of a job may not:
     its handles go to a later step, and the same handles are other objects in the job's own drawing.
@@ -946,6 +946,8 @@ async def _in_turn(
 ) -> Any:
     """``guarded``, once it is this call's turn."""
     global _last_drawing, _checked_mark, _current
+    held = _job_drawing.get()
+    _job_drawing.set(())  # for this call alone: what its work starts would take it along
     started = time.monotonic()
     drawing = ""
     refusal: str | None = None
@@ -981,7 +983,6 @@ async def _in_turn(
         raise
     call.hold()  # to the end, but for the tool's own work (D-184)
 
-    held = _job_drawing.get()
     if refusal is None and probed and (risk not in (Risk.READ, Risk.VIEW) or (held and drawing.casefold() not in held)):
         seen = Verdict()
         if _last_drawing is not None:
