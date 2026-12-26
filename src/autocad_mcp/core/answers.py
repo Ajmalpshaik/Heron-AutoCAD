@@ -146,6 +146,37 @@ def _stopped_part_way(text: str) -> str:
     return f"piece {min(finished + 1, total)} of {total}"
 
 
+def _left_waiting(text: str) -> bool:
+    """A raw command that is still open and waits for input (autocad_send_command): it did not finish."""
+    payload = _payload(text)
+    return isinstance(payload, dict) and payload.get("command_active") is True and payload.get("completed") is False
+
+
+# The key a tool counts or lists its own finished work under, beside "failed".
+_WORKED = (
+    "arrayed", "changed", "consumed", "copied", "created", "deleted", "done", "handles", "matched_handles", "mirrored",
+    "modified", "moved", "new_handles", "offset", "ran", "rotated", "scaled",
+)  # fmt: skip
+
+
+def _none_worked(text: str) -> bool:
+    """Every part of the job failed: the tool lists failures and, beside them, nothing that worked (#359)."""
+    payload = _payload(text)
+    if not _part_failed(text) or payload.get("before_after"):
+        return False
+    done = [payload[key] for key in _WORKED if key in payload]
+    return bool(done) and not any(done)
+
+
+def _why_none_worked(text: str) -> str:
+    """The failed parts' own reasons, for the log's reason word: from "failed", or from a sequence's steps."""
+    payload = _payload(text)
+    rows = payload["failed"] if isinstance(payload["failed"], list) else payload.get("steps")
+    rows = [row for row in rows or [] if isinstance(row, dict)]
+    said = [row.get("reason") or (row.get("result") if row.get("ok") is False else "") for row in rows]
+    return "\n".join(words for words in said if isinstance(words, str) and words)
+
+
 def _says_busy(facts: Facts) -> bool:
     """A busy spell ended this job, and the answer itself says so (not one step of many that went on)."""
     return facts.busy and "busy" in facts.text
@@ -308,6 +339,14 @@ def _part_failed(text: str) -> bool:
     return bool(failed) and not isinstance(failed, bool)
 
 
+def _script_stopped(text: str) -> bool:
+    """A batch whose script did not run to its end (autocad_batch_draw): fewer objects than asked."""
+    payload = _payload(text)
+    return isinstance(payload, dict) and "requested" in payload and (
+        payload.get("completed") is False or bool(payload.get("missing"))
+    )
+
+
 def _published_with_warning(text: str) -> bool:
     """A file was published, but not cleanly: the tool says why in its ``warning`` (#334)."""
     payload = _payload(text)
@@ -370,9 +409,19 @@ def line(facts: Facts) -> str:
         why = f"the code stopped at {_stopped_part_way(facts.text)}; the pieces before it ran" + _so_far(
             facts, total, "and the plug-in could not count what changed."
         )
+    elif _left_waiting(facts.text):
+        # The raw command is still open: what it will do is not known yet, so never DONE (#359).
+        word = OUTCOME_UNKNOWN
+        why = "AutoCAD is still in a command and waits for input, so the command did not finish" + _so_far(
+            facts, total, "and the plug-in could not count what changed."
+        )
+    elif not total and (total == 0 or not facts.wrote) and _none_worked(facts.text):
+        word, why = NOTHING_CHANGED, "every part of the job failed, see 'failed' below."
     elif total:
         word, why = DONE, counts(facts.counted) + "."
-        if _part_failed(facts.text):
+        if _script_stopped(facts.text):
+            why = counts(facts.counted) + "; the batch did not finish, see 'hint' below."
+        elif _part_failed(facts.text):
             why = counts(facts.counted) + "; some parts failed, see 'failed' below."
         why += _counted_names(facts)
     elif facts.can_count and (not facts.wrote or (total == 0 and _lists_nothing(facts.text))):
@@ -402,6 +451,28 @@ def line(facts: Facts) -> str:
         no_mark = NO_MARK if facts.can_count else NO_MARK_RAW
         why = f"{why} {MARK_HELD if facts.marked else no_mark}"
     return f"{word} - {why}".strip()
+
+
+def failure(facts: Facts) -> tuple[str, str] | None:
+    """(outcome, reason words) for the log when an answer without "Error:" is not a job that worked (#359, D-175).
+
+    None: it worked, or part of it did. Kept beside line(), whose words it must
+    agree with: the log never says "done" under a line that says OUTCOME
+    UNKNOWN, or that AutoCAD reported a LISP error. The words are only for the
+    log's reason word and are fixed here where the answer holds the user's own
+    code (audit.reason_of).
+    """
+    text = facts.text
+    if "Outcome unknown" in text or _timed_out(text):
+        return "unknown", "Outcome unknown."
+    if _lisp_error(text):
+        return "failed", "AutoCAD reported a LISP error."
+    if _stopped_part_way(text) or _left_waiting(text):
+        return "unknown", "Outcome unknown."
+    total = _total(facts.counted)
+    if not total and (total == 0 or not facts.wrote) and _none_worked(text):
+        return "failed", _why_none_worked(text)
+    return None
 
 
 def with_line(result: Any, first: str) -> Any:

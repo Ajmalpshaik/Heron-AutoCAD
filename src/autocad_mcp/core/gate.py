@@ -660,6 +660,7 @@ async def guarded(
         ok, outcome, result = False, "failed", None
         counted: dict[str, Any] | None = None
         wrote = marked = brought_back = asked_keep = keep_zoomed = False
+        logged: tuple[str, str] | None = None
         # Status reads the drawing found above: where the drawing log stood
         # then is its mark, so a close during the call is not swallowed (#48).
         mark_before = await _mark_now(job, pid) if tool == STATUS_TOOL else None
@@ -775,15 +776,19 @@ async def guarded(
                 # the plug-in decides that and says so, never the server.
                 result, counted, said, brought_back = await _ask_erase(job, result, counted, risk)
 
-            if job and risk in WATCHED:
-                # One plain line first: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN (D-62).
+            if risk in WATCHED:
                 facts = answers.Facts(
                     text, ok=ok, outcome=outcome, counted=counted, wrote=wrote, marked=marked,
                     can_count=risk is Risk.CHANGE, writes_files=risk is Risk.PUBLISH,
                     word=said[0] if said else None, note=said[1] if said else None,
                     busy=busy, where=where,
                 )  # fmt: skip
-                result = answers.with_line(result, answers.line(facts))
+                if job:
+                    # One plain line first: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN (D-62).
+                    result = answers.with_line(result, answers.line(facts))
+                if ok and outcome == "done":
+                    # A LISP error or a time-out comes back as JSON: the log says it as the line does (#359).
+                    logged = answers.failure(facts)
 
             if ok and tool in _CHECKS_DRAWING:
                 if risk is Risk.VIEW:
@@ -797,11 +802,15 @@ async def guarded(
             return result
         finally:
             sessions.stay_in(None)
+            if logged:
+                ok, outcome = False, logged[0]
             if job and job.bridge:
                 # Whether Heron's UNDO mark is really there: the palette's Undo goes back to it only then (#206).
                 await asyncio.to_thread(job.bridge.end, job.id, ok, outcome, job.title, _ms(started), marked)
             # The audit keeps the tool's own words, without the plain line (D-62).
             message = "" if ok or not isinstance(result, str) else answers.body(result)
+            if logged:
+                message = logged[1]  # never the JSON: it holds the code or the text that was sent
             _record(tool, risk, drawing, ok, outcome, started, message)
             _remember(
                 tool, risk, drawing, ok, outcome, started, job, result, counted, wrote, marked, dry_run,
@@ -1174,10 +1183,13 @@ async def _ask_whole(
         answers.NOTHING_CHANGED,
         f"{why}, so Heron undid the whole change: the drawing is back exactly as it was before the job.",
     )
+    # Checked above: what it made is gone and what it erased is back, so nothing is counted any more.
+    now = {**counted, "added": 0, "modified": 0, "erased": 0, "erased_handles": [], "objects": []}
     if not ok:
         # The tool failed part-way after it erased: its own error stays, the job stays failed.
-        return (_with_note(result, undone) if isinstance(result, str) else result), None, counted, line
-    return undone, "discarded", counted, line
+        result = _restate_changes(result, counted, now)
+        return (_with_note(result, undone) if isinstance(result, str) else result), None, now, line
+    return undone, "discarded", now, line
 
 
 def _remember(
