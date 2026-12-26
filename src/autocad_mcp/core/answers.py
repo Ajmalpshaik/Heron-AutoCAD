@@ -9,9 +9,10 @@ no tool has to remember it:
   drawing is as it was.
 - REFUSED: nothing was done. Heron or the plug-in said no before anything was
   sent, or the tool itself turned the job down. A job that failed after it began
-  to write is REFUSED only when the tool says "Nothing was changed": it put back
-  what it had set and read it again. Layers, styles and settings are not
-  counted, so a count of 0 alone does not prove it (D-184).
+  to write is REFUSED only when its error says "Nothing was changed" (the tool
+  put back what it had set) or "Nothing was sent" (the plug-in never took it).
+  Layers, styles and settings are not counted, so a count of 0 alone does not
+  prove it (D-184).
 - OUTCOME UNKNOWN: something went wrong after a write began, so part of it may
   be in the drawing. The line says whether Heron's UNDO mark is there to go
   back to.
@@ -131,6 +132,16 @@ def _timed_out(text: str) -> bool:
     """The tool answered, but says it never heard how the job ended (autocad_run_lisp's wait)."""
     payload = _payload(text)
     return isinstance(payload, dict) and payload.get("timed_out") is True
+
+
+def _left_as_it_was(text: str) -> bool:
+    """The error itself says so: the tool put back what it had set, or the plug-in was never given its part.
+
+    A tool writes "Nothing was changed" only when it has proven it (D-184); the plug-in, of an operation it
+    undid whole (D-143).
+    """
+    said = text.lower()
+    return "nothing was changed" in said or "nothing was sent to autocad" in said
 
 
 def _lisp_error(text: str) -> bool:
@@ -437,7 +448,7 @@ def line(facts: Facts) -> str:
         elif total is None and facts.wrote:
             word = OUTCOME_UNKNOWN
             why = "the job failed after it began to write, and the plug-in could not count what changed."
-        elif facts.wrote and "Nothing was changed" not in facts.text:
+        elif facts.wrote and not _left_as_it_was(facts.text):
             word = OUTCOME_UNKNOWN
             why = (
                 "the job failed after it began to write. No drawing object was counted, but layers, styles and "

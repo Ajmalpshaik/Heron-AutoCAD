@@ -85,7 +85,8 @@ class TestBridgeRun:
         with pytest.raises(bridge.BridgeRefused) as caught:
             bridge.Bridge(1).run("j1", "loft", {})
         text = str(caught.value)
-        assert "1.2.0" in text and "build_plugin" in text and text.endswith(bridge.NOTHING_SENT)
+        # Who has a release has no tools/build_plugin.py to run (#400): the release is what they install.
+        assert "1.2.0" in text and "Install the newest Heron release" in text and text.endswith(bridge.NOTHING_SENT)
 
     def test_a_job_refusal_says_nothing_was_sent(self, pipe):
         pipe.reply = {"ok": False, "refusedBy": "Job", "message": "Heron in AutoCAD only does its own operations inside a running job."}

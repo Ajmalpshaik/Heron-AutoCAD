@@ -120,8 +120,12 @@ def test_a_failed_job_that_began_to_write_is_not_refused_on_a_count_of_nothing()
     assert answers.MARK_HELD in said
 
 
-def test_a_failed_job_that_put_everything_back_is_refused():
-    text = "Error: No linetype NOPE. The layer was put back. Nothing was changed."
+@pytest.mark.parametrize("text", [
+    "Error: No linetype NOPE. The layer was put back. Nothing was changed.",
+    "Error: It would not take that. Every render setting was put back as it was; nothing was changed.",
+    "Error: This needs Heron's plug-in 1.2.0 or newer in AutoCAD. Nothing was sent to AutoCAD.",
+])  # fmt: skip
+def test_a_failed_job_that_says_it_left_all_as_it_was_is_refused(text):
     said = line(Facts(text, ok=False, outcome="failed", counted=NONE, wrote=True))
     assert said == "REFUSED - the tool turned the job down; nothing was changed."
 
