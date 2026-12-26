@@ -212,6 +212,8 @@ public class FakeHost : IJobHost
         Ended.Add(end);
         OnEnd?.Invoke(end);
     }
+    public Action<string>? OnGoesOn { get; set; }
+    public void GoesOn(string job) => OnGoesOn?.Invoke(job);
     /// <summary>What the host says about its zoom; null says nothing, as an older host.</summary>
     public bool? KeepZoomed { get; set; }
     /// <summary>Runs while the Keep, Discard or erase question is open.</summary>
@@ -904,6 +906,7 @@ public class ReadLeavesNoUndoStepTests
         public PausingHost(UndoPause pause) => _pause = pause;
         public void Begin(JobInfo job) => _pause.Begin(job);
         public void End(JobEnd end) => _pause.End(end.Job);
+        public void GoesOn(string job) { }
         public string AskKeep(KeepRequest request) => "keep";
         public QuietAnswer SendQuiet(string[] lines, string drawing) => QuietAnswer.Typed;
         public RunResult Run(RunRequest request) => RunResult.Done(null);

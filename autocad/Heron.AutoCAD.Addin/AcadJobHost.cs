@@ -58,6 +58,13 @@ namespace Heron.AutoCAD.Addin
             if (_config().ActivityBanner) _banner.Begin(job);
         }
 
+        public void GoesOn(string job)
+        {
+            DialogGuard.Watch.GoesOn(job);
+            Activity.GoesOn(job);
+            _banner.GoesOn(job);
+        }
+
         public void End(JobEnd end)
         {
             HeronLog.Write("end " + end.Job + " " + end.Outcome + " " + end.Ms + " ms");

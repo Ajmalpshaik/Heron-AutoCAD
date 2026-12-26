@@ -15,6 +15,12 @@ namespace Heron.AutoCAD.Bridge
         void Begin(JobInfo job);
         void End(JobEnd end);
 
+        /// <summary>
+        /// This job goes on: its chat named it, or its own operation is still in AutoCAD. Whatever gives up a
+        /// job after a while counts from here again. Often called, on a pipe thread or a timer's; never waits.
+        /// </summary>
+        void GoesOn(string job);
+
         /// <summary>keep | discard | keep_rest. Called on a pipe thread; may wait for the modeller.</summary>
         string AskKeep(KeepRequest request);
 

@@ -134,6 +134,16 @@ namespace Heron.AutoCAD.Bridge
         }
 
         /// <summary>
+        /// A job was ended because nothing was heard of it. That is no word of its chat, so the quiet time
+        /// goes on from where it was.
+        /// </summary>
+        public void JobLost(string conversation, string job)
+        {
+            lock (_gate)
+                if (_holder == conversation && _job == job) _job = null;
+        }
+
+        /// <summary>
         /// The holder lets go itself. False when it was not the holder (another
         /// chat's hold is never touched), or while its own job is still running.
         /// </summary>
