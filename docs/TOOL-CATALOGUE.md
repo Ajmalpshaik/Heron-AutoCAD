@@ -3870,7 +3870,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype already in the drawing, or a text style it lacks, is refused before the file is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G11, G12).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G11, G12, CK19).
 
 ### `autocad_delete_layer`
 
@@ -4473,7 +4473,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - A layout name that is not in the drawing(s) is named.
 - The plug-in does part of the work (`active_sheet`, `publish_pdf`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12, BQ4, BU1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12, BQ4, BU1, CK14).
 
 ### `autocad_save_view`
 
@@ -5966,7 +5966,7 @@ The same check list as autocad_checklist, with each drawing's own project change
 - The modeller's emergency stop (HERONSTOP): the rest are left out.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Y4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Y4, CK12).
 
 ### `autocad_check_standards`
 
@@ -6944,7 +6944,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8, CK3).
+**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8, CK3, CK15, CK21).
 
 ### `autocad_tiled_viewports`
 
@@ -6983,7 +6983,7 @@ Each new viewport starts from the view on screen now; click in one to make it cu
 ### `autocad_undo_last`
 
 **What it does.** Undo Heron's own last change in this chat, only if nothing else changed the drawing since.
-The guard is the point: Ctrl+Z undoes whatever came last, which may be the modeller's own work. This undoes Heron's last change only when the plug-in saw no change in the drawing since it (the modeller's, or another program's) and Heron itself did nothing since but look. Otherwise it is refused and says why, and the modeller uses Ctrl+Z themselves. One level only: after it, there is nothing more to undo this way.
+The guard is the point: Ctrl+Z undoes whatever came last, which may be the modeller's own work. This undoes Heron's last change only when nothing else happened in the drawing since it (the modeller's work, another program's) and Heron itself did nothing since but look. Otherwise it is refused and says why, and the modeller uses Ctrl+Z themselves. One level only: after it, there is nothing more to undo this way. A plug-in of 1.10.0 or older sees only drawn objects.
 
 **The problem it solves.**
 - "undo what you just did" / "take that back".

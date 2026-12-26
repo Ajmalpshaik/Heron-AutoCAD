@@ -91,6 +91,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "a sheet refused or busy part-way stops the set and is reported with the sheets made (one undo step); raising it would lose that list"),
     ("tools/sheet_set.py", "autocad_sheet_set._make_one"): (
         1, "the sheet's layout is made: it is listed as unfinished and the run stops, so a retry is never told its name is taken"),
+    ("core/gate.py", "_traced.look"): (
+        1, "a second look at the drawing after the change is done (D-184); a refusal there must not replace the change's own answer"),
     ("core/gate.py", "_command_of"): (
         1, "asks the plug-in's pipe, not COM; the busy answer stands without it"),
     ("core/registry.py", "undo_mark.__enter__"): (

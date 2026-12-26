@@ -858,16 +858,23 @@ NOT RUN.
 
 ## 46. A call you stop in the chat has its own limits
 
-[D-184](DECISIONS.md); live rows CK1 to CK13 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-184](DECISIONS.md); live rows CK1 to CK22 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **What AutoCAD has begun is not broken off.** The piece it works on is finished, and a command or AutoLISP already sent
   runs on. Nothing more is written after it.
 - **A stopped job may be half done, and Heron does not ask Keep or Discard about it.** What it wrote stays, and
   `autocad_activity` says so. With Ask to Keep on, UNDO > Back goes to before the job.
 - **Undo is refused more often.** After a setting, an audit, or an undo that was refused once, `autocad_undo_last` stays
-  refused until Heron's next change: use Ctrl+Z. Drawing by hand and undoing it again counts as a change too.
+  refused until Heron's next change: use Ctrl+Z. Drawing by hand and undoing it again counts as a change too, and so does a
+  command you left with Esc. After a save, a PDF or another file job it is refused as well. A zoom of yours is in the way
+  only with Ask to Keep off.
   With Ask to Keep off, a sequence of several steps is not undone by Heron: Ctrl+Z takes its steps back one at a time.
-- **With a plug-in of 1.10.0 or older**, a chat still cannot see that another chat's job came between your change and its
-  undo. And when the chat's program closes while AutoCAD still works for it, the guard ends at once, not when AutoCAD is done.
+- **With a plug-in of 1.10.0 or older, "undo that" can still take work of yours that is no drawn object.** Heron sees a new
+  or deleted layer, style, layout or UCS and another current layer or setting. It does not see a layer you renamed, froze or
+  recoloured, a page setup or a draw order. Use Ctrl+Z after such work, and update the plug-in. A chat also cannot see that
+  another chat's job came between your change and its undo. And when the chat's program closes, or a PDF takes longer than
+  the server waits for it (30 minutes), the guard ends at once, not when AutoCAD is done.
+- **An operation that never comes back keeps AutoCAD for itself.** Heron begins no other job until it does; if AutoCAD
+  hangs, close it.
 - **A crashed AutoCAD's address file may stay** while its process number belongs to a Windows service. It is not counted as
   an AutoCAD, and it goes once the number is free.

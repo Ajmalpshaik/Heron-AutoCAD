@@ -1868,7 +1868,7 @@ def view_moved() -> None:
     """
     if _last_change is not None:
         _last_change["views_since"] += 1
-        undo_trace.forget_the_view(_last_change["trace"])  # it is Heron's now, not a zoom of his
+        undo_trace.forget_the_view(_last_change.get("trace"))  # it is Heron's now, not a zoom of his
 
 
 HIS_WORK = (

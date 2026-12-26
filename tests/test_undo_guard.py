@@ -356,7 +356,11 @@ def test_in_the_middle_of_a_command_nothing_is_typed(at_work, plugin):
     said = undo()
     assert said.startswith("REFUSED") and "Esc" in said and cad.sent == []
     cad.values["CMDACTIVE"] = 0
-    assert '"undone"' in undo(), "after Esc it can still be undone"
+    if plugin is OldPlugin:
+        assert '"undone"' in undo()
+    else:
+        plugin.saw("command")  # it ended with Esc, and may have changed something before that
+        assert "your own work" in undo() and cad.sent == []
 
 
 @EITHER

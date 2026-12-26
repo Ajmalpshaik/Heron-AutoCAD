@@ -77,6 +77,39 @@ boxes were cancelled, other chats were kept out, for up to 20 minutes or until t
    Heron's pipe then tells whether it is an AutoCAD; with none the file is left alone and not counted.
 8. **A new drawing is made once**: a busy AutoCAD is asked again only about the drawing it made.
 
+**Follow-up, 2026-12-26 (#397, #413 to #419).** Two second readings after the merge found what the title above still
+promised too much. Tested offline only (rows CK12 and CK14 to CK22).
+
+- **An end came while the job's own work went on (#413).** The server waited 5 minutes for one operation, then said
+  Outcome unknown and sent the end: the save guard, the count and the dialog watch went off while AutoCAD still
+  published, and D-167's care for the good old PDF was lost. The plug-in now keeps the end until its operation is back,
+  whatever way it ends, and begins no other job until then ("AutoCAD is still busy with ..."). A PDF is waited for 30
+  minutes instead of 5. That is safe: the plug-in has no time limit of its own on a running operation, and the server
+  says every 4 minutes that the job goes on. An operation that never comes back is an AutoCAD that hangs.
+- **20 minutes counted from the begin (#414, #415)** for the dialog watch, the banner and the palette. They count from
+  the last sign of life now. Point 4's 3 quiet seconds begin only once a job is over the limit; a test passed because
+  they did not, and was corrected.
+- **Undo took what is not a drawn object (#397, #416).** The plug-in now also counts a layer, a style, a layout, a
+  setting, and any command or AutoLISP of yours. What only looks or writes a file (zoom, pan, regen, save, plot; the kinds
+  Autodesk's help names under [UNDO](https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Core/files/GUID-2729A466-B199-4840-B92B-4D8A38A8ADB8.htm))
+  is told apart: with Heron's UNDO mark it does not matter, without one the newest step may be that, so it is refused.
+- **Tools that wrote and did not say so (#417):** save, publish, eTransmit, both pattern tools, both check list files, the
+  attribute sheet, open and new drawing. A stopped save was logged as "before anything was written", and "undo that"
+  after a save or a loaded linetype went through. A test now follows the code of every tool that may write.
+- **Undo looks once more before it types (#418):** AutoCAD in a command, another drawing in front, work since the job
+  began, the drawing closed and opened since. Discard looks for an open command too. A job told as NOTHING CHANGED is no
+  last change.
+- **A call that already waited (#419)** behind one that was then stopped hears why after the same 10 seconds; so does a
+  job played from a file.
+- **Correction:** the "up to 20 minutes" above is for a chat that is gone or a new job. In v1.8.0 to v1.10.0 a lost job
+  blocked your save **without limit, until AutoCAD was restarted**: the guard had no clock, and neither a disconnect nor a
+  new job cleared it.
+- **What stays open with a plug-in of 1.10.0 or older:** it tells the server of drawn objects only. The server then
+  compares by itself the number of layers, linetypes, styles, layouts, views and UCSs, the current settings, the UCS and
+  [UNDOMARKS](https://help.autodesk.com/cloudhelp/2022/ENU/AutoCAD-LT/files/GUID-6F47FEE0-823D-4C0A-AAA4-DA11215BCDD3.htm).
+  A layer you only renamed, froze or recoloured, a page setup or a draw order shows in none of them, and "undo that" can
+  still take it. Such a plug-in also still loses its guard at the server's end. Update the plug-in.
+
 ---
 
 ## D-183 - Deleting a layer touches only that layer, and an answer gives the true reason

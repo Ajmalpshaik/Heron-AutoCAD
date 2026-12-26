@@ -185,7 +185,7 @@ For each tool call the server ([`core/gate.py`](../src/autocad_mcp/core/gate.py)
 4. runs the tool over COM, as one undo group (`autocad_sequence`: one per step) - or, for what COM has no call for, asks the plug-in
    to do it with `run` (section 6a);
 5. if `begin` said it will ask and the call wrote something, sends `ask_keep`; on Discard, UNDO back to the mark put down before step 4, only when the drawing with that mark is in front ([D-179](DECISIONS.md));
-6. sends `end` (with `marked`: whether its UNDO mark is really there, [D-130](DECISIONS.md)), and writes the audit line.
+6. sends `end` (with `marked`: whether its UNDO mark is really there, [D-130](DECISIONS.md), and `wrote`: whether the job wrote anything, [D-184](DECISIONS.md)), and writes the audit line.
 
 Every refusal ends with **"Nothing was sent to AutoCAD."**: refusals happen before anything in the
 drawing is read or changed. The one thing Heron does first is look up which AutoCAD and which
@@ -269,7 +269,9 @@ slower over COM. The plug-in does those through AutoCAD's .NET API ([D-40](DECIS
 | `retarget_pack_paths` (Publish) | `autocad_etransmit` | a packed copy (only a .dwg in a `heron-etransmit-` folder, never a drawing open in AutoCAD) read as a side `Database` (`ReadDwgFile`, `CloseInput`); each xref `PathName`, `RasterImageDef` and `UnderlayDefinition.SourceFileName` set to the bare name of a file in the pack, saved in its own version; the rule in `Bridge/PackPaths.cs` ([D-150](DECISIONS.md)) |
 
 An older plug-in answers that it does not know `run`; the tool then says to update the plug-in.
-If no answer comes within 300 s the result is "Outcome unknown": the operation may still have run.
+If no answer comes within 300 s (30 minutes for `publish_pdf`) the result is "Outcome unknown": the operation may still
+have run. The plug-in keeps the job's `end` until the operation is back, so its guard holds that long, and refuses every
+`begin` until then (`refusedBy: Busy`, [D-184](DECISIONS.md)).
 
 **Reads the plug-in does faster than COM (plug-in 1.8.0, [D-114](DECISIONS.md)).** `count_entities`
 and `entity_extents` are not "COM has no call for it": COM can do them, but one round trip per
@@ -479,4 +481,4 @@ Stop Heron now all in force, and frees this AutoCAD when done. So:
   most one minute), so the UNDO can never land inside another job (#138).
 - An Undo that AutoCAD has not started within 30 s (a command or a box in the way) is given up, and
   the line says so; a job whose end never reached the plug-in stops blocking Select, Zoom and Undo
-  after 20 minutes.
+  after 20 minutes without a sign of life from it.
