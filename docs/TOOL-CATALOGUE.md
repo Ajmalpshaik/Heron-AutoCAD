@@ -20,7 +20,7 @@ Every one of Heron's **204** tools, in plain words, grouped by the job it does. 
 | Publish (9 tools) | Changes + Publish | saving, exporting, plotting, reports written to files |
 | Admin (5 tools) | Changes + Admin | commands, AutoLISP, system variables, purge, audit |
 
-- **Every change answers with one line first**: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Every change is one undo step.
+- **Every change answers with one line first**: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. A change is one undo step; a sequence, a saved command and a played job have one for each step.
 - **Coordinates are in the drawing's own units**, and angles are degrees. Claude checks the units first with `autocad_status`.
 - **AutoCAD versions.** The plug-in is built for AutoCAD **2020 to 2027** (full AutoCAD, not LT): 2020 on .NET Framework 4.7, 2021-2024 on .NET Framework 4.8, 2025-2026 on .NET 8, 2027 on .NET 10. It has only ever been run in **2027**, and only the rows marked PASS in [NEEDS-CHECKING](NEEDS-CHECKING.md). For 2020-2026 nothing was run: groups B, C and BN there are NO MACHINE.
 - **A tool Claude cannot find or is refused**: ask Claude `why can't you do this?` (the tool `autocad_why`), which names the real reason and what you do about it. The longer fixes are in [TROUBLESHOOTING](TROUBLESHOOTING.md).
@@ -714,7 +714,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
 
 ### `autocad_draw_multiline`
 
@@ -1305,7 +1305,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
 
 ### `autocad_draw_order`
 
@@ -1703,7 +1703,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7, CL10).
 
 ### `autocad_list_groups`
 
@@ -1826,7 +1826,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
 
 ### `autocad_mirror_entities`
 
@@ -2208,7 +2208,7 @@ Lengths are in drawing units (check autocad_status). Splines and ellipses are me
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5).
+**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5, CL9, CL10).
 
 ### `autocad_trim_extend`
 
@@ -2652,13 +2652,14 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 
 ### `autocad_find_text`
 
-**What it does.** Search all text, mtext and block attributes for a string.
-This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. An answer is never longer than the chat can read: when the matches asked for do not fit, it stops early and "next_offset" says where to go on. compact=true fits several hundred.
+**What it does.** Search all text for a string: text, mtext, attributes, multileaders and tables.
+This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. Multileaders, table cells and the typed words of a dimension are searched too; the measured number of a dimension is not text. Text drawn inside a block belongs to the block, not to the drawing. It is searched with in_blocks=true; without it a quick look says whether blocks hold a match.
 
 **The problem it solves.**
 - "where does it say FFL on this drawing?"
 - "find the block tagged D-101".
 - "find every pipe size text" -> query="DN*", match="wildcard", compact=true, limit=500.
+- 0 found, and "in_blocks" names blocks with a match -> in_blocks=true.
 - *Not for:* only how many of each value there are is wanted (use autocad_count_text).
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
@@ -2670,16 +2671,16 @@ This is the fastest way to locate something described by its label — a room na
 
 **What it needs from you.**
 - Needs `query`: Text to search for, e.g. 'FFL' or 'ROOM 12'. Matching is case-insensitive and matches any part of the string, unless 'match' says otherwise.
-- Optional: `include_attributes`, `limit`, `layer`, `match`, `compact`, `offset`.
+- Optional: `include_attributes`, `limit`, `layer`, `match`, `compact`, `offset`, `in_blocks`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "total_matching": int, "offset": int, "next_offset": int | null, "matches": [{"handle": str, "type": str, "layer": str, "text": str, "position": [x, y, z], "source": "text" | "mtext" | ...`
+- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "total_matching": int, "offset": int, "next_offset": int | null, "searched": [str], # the places looked in "not_searched": [str], # only when something was left out "in_blocks" ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6, CL1, CL6).
 
 ### `autocad_label_segment_lengths`
 
@@ -3902,7 +3903,7 @@ AutoCAD will not delete layer 0, the current layer, an xref's layer, or a layer 
 - If AutoCAD refuses after the contents were erased, the error says how many are erased, which would not go, and that the layer is still there.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1, CJ14).
 
 ### `autocad_isolate_layers`
 
@@ -4160,13 +4161,13 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"matched": int, "changed": [str], "state": {...}, "before_after": [{layer, property, from, to}], "already": int, "failed": [{"name": str, "reason": str}]}`
+- Technical shape of the answer: `JSON: {"matched": int, "changed": [str], "state": {...}, "before_after": [{layer, property, from, to}], "already": int, "failed": [{"name": str, "property": str, "reason": str}]} A layer AutoCAD changed in part is in "changed" and in ...`
 
 **Limits and versions.**
-- The current layer cannot be frozen or turned off; AutoCAD refuses it and the reason is reported per layer rather than failing the call.
+- A state AutoCAD refuses is in "failed" with its reason, one row per layer and state, and the rest are done. It will not freeze the current layer; the hint says so only when that was the one refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, CJ12).
 
 
 ## Sheets and printing
@@ -4434,7 +4435,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 - With replace_existing, an old title block on a locked layer refuses the call before anything changes, naming the sheets and the layer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7).
+**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7, CJ13).
 
 ### `autocad_publish_pdf`
 
@@ -5577,14 +5578,15 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"exposure": {"from", "to"}?, "white_balance": {"from", "to"}?, "not_set"?: [str], "note": str}`
+- Technical shape of the answer: `JSON: {"exposure": {"from", "to"}?, "white_balance": {"from", "to"}?, "before_after": [{"variable", "property", "from", "to"}], "not_set"?: [str], "note": str}`
 
 **Limits and versions.**
 - Values outside the ranges are refused before anything changes.
 - A variable this AutoCAD does not have refuses the call, naming the palette instead; nothing is changed.
+- When AutoCAD takes not one of the values, the answer is an error.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3, CJ11).
 
 ### `autocad_set_render_quality`
 
@@ -5822,7 +5824,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 **Limits and versions.**
 - A light name that is not in the drawing refuses the whole switch and lists the names there are; nothing is changed.
 - A light on a locked layer refuses the switch: unlock the layer.
-- A variable AutoCAD refuses is in "not_set"; the rest are set.
+- A variable AutoCAD refuses is in "not_set"; the rest are set. When nothing at all was taken, the answer is an error.
 - The plug-in does part of the work (`switch_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE10, AE11, AE12, BR7).
@@ -6602,7 +6604,7 @@ Every step is checked first with nothing sent: unknown tools, unknown, missing o
 
 **Limits and versions.**
 - Steps that cannot run as written: all named together, none sent.
-- A job already played in this drawing is not played again unless start_at says so.
+- A job already played in this drawing, or in one of another name, is not played again unless start_at says so.
 - A step whose outcome is not known is never sent again by itself: look at the drawing first.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
@@ -6764,15 +6766,15 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Saved commands** lists t
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
-- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON. run: the sequence's own report, plus "command" and "inputs".`
+- Each step that ran is an undo step of its own. `dry_run=true` checks every step and runs none; with *save* or *delete* it says what would change and changes nothing.
+- Technical shape of the answer: `JSON. run: the sequence's own report, plus "command" and "inputs". "warning" and "not_used" name what the command was given and does not use.`
 
 **Limits and versions.**
 - A step a sequence would refuse, an input used but not declared (or declared but not used), or an input without an example is refused when saving; nothing is saved.
 - Running with an unknown or missing input names it; nothing is run.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T3, BG4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T3, BG4, CG2).
 
 ### `autocad_send_command`
 
@@ -6834,15 +6836,15 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
-- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: { "ran": int, "failed": int, "skipped": int, "dry_run": bool, "steps": [{"index", "tool", "label", "level", "ok", "result": {...} | str, "skipped": bool}] } Each step's "result" is that tool's own answer, so handles from one step can ...`
+- Each step that ran is an undo step of its own. `dry_run=true` checks every step and runs none.
+- Technical shape of the answer: `JSON: { "ran": int, "failed": int, "skipped": int, "dry_run": bool, "steps": [{"index", "tool", "label", "level", "ok", "why" (a step that did not finish), "result": {...} | str, "skipped": bool}] } Each step's "result" is that tool's own ...`
 
 **Limits and versions.**
 - An unknown tool, a Publish or Admin step, a nested sequence, or arguments a tool would reject: all are reported with the step number before anything runs.
 - A step that fails while running is reported with its own error text; the steps after it are marked skipped unless stop_on_error=false.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1).
 
 ### `autocad_set_variable`
 
@@ -6942,7 +6944,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4).
+**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8).
 
 ### `autocad_tiled_viewports`
 

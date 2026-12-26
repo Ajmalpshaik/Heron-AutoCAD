@@ -15,7 +15,7 @@ from pydantic import Field, StrictInt
 
 from ..acad import hatch_loops
 from ..acad.entities import describe, resolve_handle
-from ..acad.tables import apply_properties
+from ..acad.tables import PropertiesRefused, apply_properties, ready_properties
 from ..acad.units import rad
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import (
@@ -136,6 +136,7 @@ async def autocad_draw_line(
         require_idle(doc)
         ucs = ucs_for(doc, coords)
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             entity = get_space(doc, space).AddLine(
                 point(start, "start", ucs), point(end, "end", ucs)
             )
@@ -235,6 +236,7 @@ async def autocad_draw_polyline(
         ucs = ucs_for(doc, coords)
         flat, elevation = plan_vertices(points, ucs)
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             entity = get_space(doc, space).AddLightWeightPolyline(double_array(flat))
             if closed:
                 entity.Closed = True
@@ -321,6 +323,7 @@ async def autocad_draw_rectangle(
         # go through the transform, not just the two given.
         flat, elevation = plan_vertices(corners, ucs)
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             entity = get_space(doc, space).AddLightWeightPolyline(double_array(flat))
             entity.Closed = True
             if elevation:
@@ -408,6 +411,7 @@ async def autocad_draw_circle(
         require_idle(doc)
         ucs = ucs_for(doc, coords)
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             entity = get_space(doc, space).AddCircle(point(center, "center", ucs), resolved)
             notes = apply_properties(doc, entity, layer, aci, linetype)
         info = describe(entity)
@@ -494,6 +498,7 @@ async def autocad_draw_arc(
         # On a flipped UCS the world arc runs the other way, so its ends swap.
         first, last = ucs.arc_to_world(start_angle, end_angle) if ucs else (start_angle, end_angle)
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             entity = get_space(doc, space).AddArc(
                 point(center, "center", ucs),
                 float(radius),
@@ -581,6 +586,7 @@ async def autocad_draw_ellipse(
         ucs = ucs_for(doc, coords)
         # AddEllipse takes the major-axis endpoint as a vector from the centre.
         major_vector = ellipse_axis(major_radius, rotation, ucs)
+        ready_properties(doc, layer)
         with undo_mark(doc):
             entity = get_space(doc, space).AddEllipse(
                 point(center, "center", ucs), apoint(*major_vector), ratio
@@ -641,6 +647,7 @@ async def autocad_draw_point(
         doc = get_doc()
         require_idle(doc)
         ucs = ucs_for(doc, coords)
+        ready_properties(doc, layer)
         with undo_mark(doc):
             entity = get_space(doc, space).AddPoint(point(position, "position", ucs))
             notes = apply_properties(doc, entity, layer, aci, None)
@@ -728,6 +735,7 @@ async def autocad_add_text(
         require_idle(doc)
         ucs = not_flipped(ucs_for(doc, coords), "text")
         turn = world_angle(rotation, ucs) or 0.0
+        ready_properties(doc, layer)
         with undo_mark(doc):
             entity = get_space(doc, space).AddText(
                 text, point(position, "position", ucs), float(height)
@@ -815,6 +823,7 @@ async def autocad_add_mtext(
         require_idle(doc)
         ucs = not_flipped(ucs_for(doc, coords), "text")
         turn = world_angle(rotation, ucs) or 0.0
+        ready_properties(doc, layer)
         with undo_mark(doc):
             entity = get_space(doc, space).AddMText(
                 point(position, "position", ucs), float(width), text
@@ -955,6 +964,7 @@ async def autocad_add_dimension(
                 )
             return value
 
+        ready_properties(doc, layer)
         with undo_mark(doc):
             if dimension_type in {"aligned", "horizontal", "vertical"}:
                 need(point1, "point1")
@@ -1149,6 +1159,7 @@ async def autocad_insert_block(
                     + ". To insert from a file, pass the full .dwg path instead."
                 ) from None
 
+        ready_properties(doc, layer)
         with undo_mark(doc):
             entity = get_space(doc, space).InsertBlock(
                 point(position, "position", ucs),
@@ -1246,7 +1257,8 @@ def _handle_of(entity: Any) -> str:
 
 def _hatch_refused(exc: BaseException, count: int, groups: list[dict[str, Any]], left: list[str]) -> str:
     """The refusal of a hatch AutoCAD would not make: why, and that nothing was left behind."""
-    why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
+    # A refused layer or colour: only its reason, since the hatch it speaks of is erased again.
+    why = exc.reason if isinstance(exc, PropertiesRefused) else str(exc) if isinstance(exc, AutocadError) else com_message(exc)
     text = f"AutoCAD would not make the hatch ({why})."
     if count > 1 and groups and groups[0]["outer"] is None:
         text += (
@@ -1403,6 +1415,7 @@ async def autocad_add_hatch(
 
         made: list[Any] = []
         notes: dict[str, Any] = {}
+        ready_properties(doc, layer)
         with undo_mark(doc):
             target = get_space(doc, space)
             try:

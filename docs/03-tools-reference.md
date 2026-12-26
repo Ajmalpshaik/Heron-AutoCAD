@@ -183,12 +183,12 @@ it was typed is called off (it can then never draw) and sent once more; the answ
 
 | Tool | Purpose |
 |---|---|
-| `autocad_list_entities` | Filter by type (`polyline2d` and `polyline3d` are two, [D-179](DECISIONS.md)), layer, colour or block (by its real name, a dynamic block's changed copies included); paginated, `compact` for one line each, never longer than the chat can read ([D-168](DECISIONS.md)); summary mode (counted by the plug-in in one go, COM for an older one, [D-114](DECISIONS.md)) |
+| `autocad_list_entities` | Filter by type (`polyline2d` and `polyline3d` are two, [D-179](DECISIONS.md); a class name an answer gave works too, [D-185](DECISIONS.md)), layer, colour or block (by its real name, a dynamic block's changed copies included); paginated, `compact` for one line each, never longer than the chat can read ([D-168](DECISIONS.md)); summary mode (counted by the plug-in in one go, COM for an older one, [D-114](DECISIONS.md)) |
 | `autocad_get_entity` | All properties and bounding box of one entity; a leader's points and the text attached to it ([D-168](DECISIONS.md)) |
 | `autocad_get_selection` | What you have selected in AutoCAD right now |
-| `autocad_find_text` | Search text, mtext and block attributes: any part, a wildcard or a regular expression, on one layer or all, `compact` for one line each ([D-168](DECISIONS.md)); read by the plug-in in one go, COM for an older one ([D-134](DECISIONS.md)) |
+| `autocad_find_text` | Search text, mtext, block attributes, multileaders, table cells and typed dimension words, and with `in_blocks` the text drawn inside blocks; the answer says what was not searched ([D-185](DECISIONS.md)): any part, a wildcard or a regular expression, on one layer or all, `compact` for one line each ([D-168](DECISIONS.md)); texts and attributes read by the plug-in in one go, COM for an older one ([D-134](DECISIONS.md)) |
 | `autocad_get_extents` | Bounding box of the drawing or one layer in model space, measured from the objects by the plug-in in one go ([D-114](DECISIONS.md), [D-168](DECISIONS.md)); an older one: a layer over COM, the drawing from AutoCAD's stored extents, with a note |
-| `autocad_measure` | Point-to-point distance, or total length / area of entities or a layer (a layer read by the plug-in in one go, COM for an older one, [D-134](DECISIONS.md)) |
+| `autocad_measure` | Point-to-point distance, or total length / area of entities or a layer (a layer read by the plug-in in one go, COM for an older one, [D-134](DECISIONS.md)); a circle, an ellipse and a spline add no length, and the answer says how many ([D-185](DECISIONS.md)) |
 | `autocad_drawing_report` | A received drawing in one read: units, layers (off / frozen / locked), blocks, xrefs, text and dimension styles, linetypes, sheets with their paper, model-space counts by type (up to 50,000; counted by the plug-in in one go, COM for an older one, #193) |
 
 ## Modifying (Change)
@@ -250,6 +250,7 @@ layer, colour and material, and the blocks nested in it ([D-173](DECISIONS.md)).
 
 `autocad_delete_layer` takes that one layer, whatever characters are in its name. A layer that is locked or used
 inside a block is refused **before** anything is erased; the preview says so too ([D-183](DECISIONS.md)).
+`autocad_set_layer_state` gives the reason per layer and state for what AutoCAD refused.
 
 | Tool | Level | Purpose |
 |---|---|---|

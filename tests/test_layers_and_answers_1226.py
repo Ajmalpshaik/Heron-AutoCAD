@@ -1,4 +1,4 @@
-"""Deleting a layer touches only that layer, and answers give the true reason (#379 to #387, D-183). No AutoCAD.
+"""Deleting a layer touches only that layer, and answers give the true reason (#379 to #387, #402, D-183). No AutoCAD.
 
 The fake drawing refuses what AutoCAD refuses: a layer that is locked, current, or
 still used by anything, a block's parts and attributes included, and any change to an
@@ -24,6 +24,9 @@ from autocad_mcp.core.errors import PropertyRefused
 from autocad_mcp.tools import (
     _shared,
     dimensions,
+    drafting,
+    draw,
+    draw_extra,
     layer_states,
     layers,
     materials,
@@ -64,7 +67,7 @@ class LayerRow:
         )  # fmt: skip
 
     def __setattr__(self, name, value):
-        if name in self.refuses:
+        if name in self.refuses or (name == "Freeze" and value and self.doc.ActiveLayer is self):
             raise PropertyRefused("AcDbLayerTableRecord", name, "Invalid input")
         self.__dict__[name] = value
 
@@ -149,6 +152,24 @@ class SelectionSet(list):
                    and (8 not in want or wildcard_match(want[8], p.Layer))]  # fmt: skip
 
 
+class Space:
+    """Draws whatever Add... it is asked for."""
+
+    def __init__(self, doc):
+        self.doc = doc
+
+    def __getattr__(self, name):
+        if not name.startswith("Add"):
+            raise AttributeError(name)
+
+        def add(*_):
+            part = self.doc.place("0")
+            part.__dict__.update(stuck=self.doc.refuse_new, Document=self.doc)
+            return part
+
+        return add
+
+
 class Doc:
     def __init__(self, *names):
         self.placed, self.erased, self.filters, self.held, self.groups, self.last = [], [], [], set(), 0, 0x20
@@ -157,11 +178,18 @@ class Doc:
         self.Blocks = Table([Definition(self, "*Model_Space")])
         self.Linetypes = Table([Definition(self, "Continuous"), Definition(self, "HIDDEN")])
         self.Linetypes.Load = self.load
+        self.on_file, self.linetype_stays = {"PHANTOM"}, False
+        self.ModelSpace = Space(self)
+        self.refuse_new = False  # the next object drawn refuses every property
         self.Materials = Table()
         self.SelectionSets = Table(make=lambda n: SelectionSet(self, n))
 
     def load(self, name, source):
-        raise RuntimeError("undefined linetype")
+        if name not in self.on_file:
+            raise RuntimeError("undefined linetype")
+        row = Definition(self, name)
+        row.Delete = lambda: _no(row, None) if self.linetype_stays else self.Linetypes.items.remove(row)
+        self.Linetypes.items.append(row)
 
     def handle(self):
         self.last += 1
@@ -201,10 +229,12 @@ def use(monkeypatch):
         return fn()
 
     def give(doc):
-        for module in (layers, modify, materials, dimensions, standards):
+        for module in (layers, modify, materials, dimensions, standards, draw, draw_extra, drafting):
             monkeypatch.setattr(module, "run", now)
             monkeypatch.setattr(module, "get_doc", lambda: doc)
             monkeypatch.setattr(module, "require_idle", lambda d: None, raising=False)
+        for module in (draw, draw_extra, drafting):
+            monkeypatch.setattr(module, "get_space", lambda d, space: d.ModelSpace)
         monkeypatch.setattr(modify, "resolve_handle", lambda d, h: d.HandleToObject(h))
         monkeypatch.setattr(layers, "layer_state_list", lambda: {"layer_states": []})
         return doc
@@ -536,6 +566,131 @@ def test_an_old_title_block_that_goes_is_replaced_as_before(drawing):  # noqa: F
     assert result["placed"][0]["replaced"] == 1 and "warning" not in result and len(block.items) == 1
 
 
+def test_a_sheet_named_twice_gets_one_title_block(drawing):  # noqa: F811
+    doc, _ = drawing
+    result = call(sheets.autocad_place_title_block(block="TTLB-A1", layouts=["Layout1", "layout1"]))
+    assert result["count"] == 1 and len(doc.Layouts.items[1].Block.items) == 1
+    assert result["named_twice"] == ["Layout1"] and "one title block each: Layout1" in result["warning"]
+    once = call(sheets.autocad_place_title_block(block="TTLB-A1", layouts=["Layout1"]))
+    assert "named_twice" not in once and "warning" not in once
+
+
+# ---- #402: no half-made object -----------------------------------------------------
+
+_DRAWN_WITH_A_LINETYPE = {
+    "line": lambda **k: draw.autocad_draw_line(start=[0, 0], end=[5, 0], **k),
+    "polyline": lambda **k: draw.autocad_draw_polyline(points=[[0, 0], [5, 0]], **k),
+    "rectangle": lambda **k: draw.autocad_draw_rectangle(corner1=[0, 0], corner2=[5, 5], **k),
+    "circle": lambda **k: draw.autocad_draw_circle(center=[0, 0], radius=5, **k),
+    "arc": lambda **k: draw.autocad_draw_arc(center=[0, 0], radius=5, start_angle=0, end_angle=90, **k),
+    "spline": lambda **k: drafting.autocad_draw_spline(points=[[0, 0], [5, 5], [9, 0]], **k),
+    "xline": lambda **k: draw_extra.autocad_add_construction_line(base=[0, 0], angle=90, **k),
+}
+
+
+@pytest.mark.parametrize("tool", _DRAWN_WITH_A_LINETYPE.values(), ids=_DRAWN_WITH_A_LINETYPE.keys())
+@pytest.mark.parametrize("wrong", [{"linetype": "HIDEN"}, {"layer": "A/B"}])
+def test_a_wrong_linetype_or_layer_name_draws_nothing(use, tool, wrong):
+    doc = use(Doc())
+    said = refused(tool(**wrong))
+    assert next(iter(wrong.values())) in said and doc.placed == []
+    assert said.endswith("Nothing was changed.") or "layer" in wrong
+    call(tool(linetype="HIDDEN", layer="M-NEW"))
+    assert [(p.Linetype, p.Layer) for p in doc.placed] == [("HIDDEN", "M-NEW")]
+
+
+def test_an_object_that_refuses_its_colour_is_said_to_be_there(use):
+    doc = use(Doc())
+    doc.refuse_new = True
+    said = refused(draw.autocad_draw_line(start=[0, 0], end=[5, 0], color="red"))
+    assert f"object {doc.placed[0].Handle} is in the drawing" in said and "the colour 1" in said
+    assert "On locked layer" in said and "Do not draw it again" in said and "Nothing was changed" not in said
+    first = line(Facts(said, ok=False, outcome="failed", counted={"added": 1, "modified": 0, "erased": 0}, wrote=True))
+    assert first.startswith("OUTCOME UNKNOWN") and "nothing was changed" not in first
+
+
+# Drawing tools of another session's files: a refusal there says the object is in the drawing; the check before is owed.
+_CHECK_OWED = {"blocks.py", "geometry_tools.py", "text_tools.py"}
+
+
+def test_every_drawing_tool_checks_the_names_before_it_draws():
+    late = []
+    for path in (SRC / "tools").glob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for function in tree.body:
+            calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)]
+            named = {name: [c for c in calls if getattr(c.func, "id", "") == name]
+                     for name in ("apply_properties", "ready_properties", "ensure_layer", "_check_layer")}  # fmt: skip
+            for call_ in named["apply_properties"]:
+                linetype = not isinstance(call_.args[4], ast.Constant)
+                before = [c for c in named["ready_properties"] if c.lineno < call_.lineno and len(c.args) >= 2 + linetype]
+                if not linetype:
+                    before += [c for c in named["ensure_layer"] + named["_check_layer"] if c.lineno < call_.lineno]
+                if not before and path.name not in _CHECK_OWED and function.name != "_place":  # labels: its callers check
+                    late.append(f"{path.name}:{call_.lineno}")
+    assert not late, f"call ready_properties (acad/tables.py) before the first Add...: {late}"
+
+
+# ---- #402: layers ------------------------------------------------------------------
+
+
+def test_a_loaded_linetype_goes_out_again_with_the_layer(use):
+    doc = use(Doc("M-DUCT"))
+    doc.Layers.Item("M-DUCT").refuses.add("Linetype")
+    said = refused(layers.autocad_create_layer(name="M-DUCT", linetype="PHANTOM"))
+    assert said.endswith("Nothing was changed.") and [t.Name for t in doc.Linetypes.items] == ["Continuous", "HIDDEN"]
+    doc.linetype_stays = True
+    said = refused(layers.autocad_create_layer(name="M-DUCT", linetype="PHANTOM"))
+    assert "Outcome unknown" in said and "'PHANTOM' was loaded" in said and "Nothing was changed" not in said
+
+
+def test_a_layer_state_refused_has_its_own_reason_and_the_rest_are_done(use):
+    doc = use(Doc("M-DUCT", "M-PIPE"))
+    doc.Layers.Item("M-DUCT").refuses.add("Lock")
+    result = call(layers.autocad_set_layer_state(name="M-*", locked=True, plottable=False))
+    assert result["changed"] == ["M-DUCT", "M-PIPE"] and len(result["before_after"]) == 3
+    [row] = result["failed"]
+    assert (row["name"], row["property"]) == ("M-DUCT", "locked") and "Invalid input" in row["reason"]
+    assert "current layer" not in row["reason"] and "hint" not in result
+
+
+def test_only_the_current_layer_is_called_the_current_layer(use):
+    doc = use(Doc("M-DUCT", "M-PIPE"))
+    doc.ActiveLayer = doc.Layers.Item("M-DUCT")
+    result = call(layers.autocad_set_layer_state(name="M-*", frozen=True))
+    assert result["changed"] == ["M-PIPE"] and "it is the current layer" in result["failed"][0]["reason"]
+    assert "'M-DUCT' is the current layer" in result["hint"]
+
+
+def test_the_current_layer_that_will_not_go_off_has_autocads_words_only(use):
+    doc = use(Doc("M-DUCT"))
+    doc.ActiveLayer = doc.Layers.Item("M-DUCT")
+    doc.ActiveLayer.refuses.add("LayerOn")
+    result = call(layers.autocad_set_layer_state(name="M-DUCT", on=False))
+    assert "Invalid input" in result["failed"][0]["reason"] and "hint" not in result  # AutoCAD may well turn it off
+
+
+def test_past_the_limit_nothing_is_erased_on_a_guess(use, monkeypatch):
+    monkeypatch.setattr(layers, "MOST_USES_LOOKED", 3)
+    doc = use(Doc("M-DUCT"))
+    doc.place("M-DUCT"), doc.define("*D1", *["M-DUCT"] * 3)
+    assert call(layers.autocad_delete_layer(name="M-DUCT"))["would_delete_entities"] == 1
+    doc.define("*D2", "M-DUCT", "M-DUCT")
+    assert "2 of them" in call(layers.autocad_delete_layer(name="M-DUCT"))["cannot_delete"]
+    said = refused(layers.autocad_delete_layer(name="M-DUCT", delete_contents=True, confirm=True))
+    assert "on a guess" in said and "autocad_delete_entities" in said and said.endswith("Nothing was changed.")
+    assert doc.erased == [] and doc.groups == 0
+
+
+def test_a_use_whose_block_cannot_be_told_erases_nothing(use, monkeypatch):
+    doc = use(Doc("M-DUCT"))
+    doc.place("M-DUCT"), doc.define("VALVE", "M-DUCT")
+    monkeypatch.setattr(doc, "ObjectIdToObject", lambda ident: _no(None, None))
+    assert "could not tell for 1 of them" in refused(
+        layers.autocad_delete_layer(name="M-DUCT", delete_contents=True, confirm=True))
+    assert doc.erased == []
+
+
 # ---- over all the tool files: the two mistakes cannot come back ---------------------
 
 # Where a selection takes a layer, a block or a sheet by name: the position and the name of each argument.
@@ -547,7 +702,7 @@ _FILTERS = {
     "plugin_placed_blocks": ((0, "block_name"), (1, "layer")),
     "plugin_attribute_blocks": ((1, "layer"),),
 }
-_PLAIN = {"literal_pattern", "layer_pattern", "escape_wildcards", "_plain_name"}
+_PLAIN = {"literal_pattern", "layer_pattern", "escape_wildcards", "_plain_name", "block_pattern"}
 # The tools that hand the modeller's words on as they are, because a wildcard is offered there.
 # Add one only with that reason; an entry whose tool now uses layer_pattern may simply go.
 _WILDCARD_WANTED = {
@@ -558,8 +713,6 @@ _WILDCARD_WANTED = {
     ("tools/convert.py", None): "wildcards offered; layer_pattern owed",
     ("tools/geometry_tools.py", None): "wildcards offered; layer_pattern owed",
     ("tools/text_tools.py", None): "wildcards offered; layer_pattern owed",
-    ("tools/query.py", None): "wildcards offered; layer_pattern owed, and the sheet's name is given raw",
-    ("tools/takeoff.py", None): "wildcards offered; layer_pattern owed",
 }
 
 
