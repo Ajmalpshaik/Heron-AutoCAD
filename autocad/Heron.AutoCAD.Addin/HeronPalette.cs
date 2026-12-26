@@ -323,7 +323,14 @@ namespace Heron.AutoCAD.Addin
                 {
                     // Cannot tell: the rule treats it as off, never guesses.
                 }
-                var facts = new UndoFacts { ActiveDrawing = doc.Name, ChangedSince = AcadJobHost.Counter.ChangedSince(job), UndoControl = control };
+                var counter = AcadJobHost.Counter;
+                var facts = new UndoFacts
+                {
+                    ActiveDrawing = doc.Name,
+                    ChangedSince = counter.ChangedSince(job),
+                    LookedSince = counter.LookedSince(job),
+                    UndoControl = control,
+                };
                 var verdict = Log.CanUndo(job, facts);
                 if (!verdict.Allowed)
                 {

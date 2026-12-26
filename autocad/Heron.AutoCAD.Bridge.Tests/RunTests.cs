@@ -794,6 +794,36 @@ public class PublishPlanTests
 public class CommandTrackerTests
 {
     [Fact]
+    public void Whose_a_command_is_is_kept_from_its_start()
+    {
+        var tracker = new CommandTracker();
+        tracker.Started("AutoLISP", true);
+        tracker.Started("'_ZOOM");
+        Assert.False(tracker.Ended("ZOOM"));
+        Assert.True(tracker.Ended("AutoLISP"));
+        Assert.False(tracker.Ended("LINE")); // nobody saw it start
+        tracker.Started("A", true);
+        tracker.Started("B");
+        Assert.True(tracker.Ended("A")); // and B with it
+        Assert.Null(tracker.Current);
+        tracker.Started("C", true);
+        Assert.True(tracker.Ended("")); // a name AutoCAD did not say: the innermost
+    }
+
+    [Fact]
+    public void Only_looking_is_when_all_that_runs_only_looks()
+    {
+        var tracker = new CommandTracker();
+        Assert.False(tracker.OnlyLooks);
+        tracker.Started("'_ZOOM");
+        Assert.True(tracker.OnlyLooks);
+        tracker.Clear();
+        tracker.Started("LINE");
+        tracker.Started("ZOOM");
+        Assert.False(tracker.OnlyLooks);
+    }
+
+    [Fact]
     public void Nothing_running_is_null()
     {
         Assert.Null(new CommandTracker().Current);

@@ -17,33 +17,49 @@ namespace Heron.AutoCAD.Bridge
         private const int Deepest = 16;
         private readonly object _gate = new object();
         private readonly List<string> _open = new List<string>();
+        private readonly List<bool> _herons = new List<bool>(); // beside _open: it started while a Heron job ran
 
-        public void Started(string? command)
+        /// <param name="command">As AutoCAD names it.</param>
+        /// <param name="herons">A Heron job runs now, so the command is taken for the job's own.</param>
+        public void Started(string? command, bool herons = false)
         {
             var name = Clean(command);
             if (name.Length == 0) return;
             lock (_gate)
             {
-                if (_open.Count >= Deepest) _open.Clear();
+                if (_open.Count >= Deepest) Forget(0);
                 _open.Add(name);
+                _herons.Add(herons);
             }
         }
 
-        /// <summary>Ended, cancelled or failed: the latest one of that name is closed, and any opened after it.</summary>
-        public void Ended(string? command)
+        /// <summary>
+        /// Ended, cancelled or failed: the latest one of that name is closed, and any opened after it.
+        /// True when it started while a Heron job ran; false too when nobody saw it start.
+        /// </summary>
+        public bool Ended(string? command)
         {
             var name = Clean(command);
             lock (_gate)
             {
                 var at = _open.FindLastIndex(open => string.Equals(open, name, StringComparison.OrdinalIgnoreCase));
-                if (at >= 0) _open.RemoveRange(at, _open.Count - at);
-                else if (name.Length == 0 && _open.Count > 0) _open.RemoveAt(_open.Count - 1);
+                if (at < 0 && name.Length == 0) at = _open.Count - 1;
+                if (at < 0) return false;
+                var herons = _herons[at];
+                Forget(at);
+                return herons;
             }
+        }
+
+        private void Forget(int from)
+        {
+            _open.RemoveRange(from, _open.Count - from);
+            _herons.RemoveRange(from, _herons.Count - from);
         }
 
         public void Clear()
         {
-            lock (_gate) _open.Clear();
+            lock (_gate) Forget(0);
         }
 
         /// <summary>The command running now (the innermost), or null when the drawing is waiting for the user.</summary>
@@ -52,6 +68,18 @@ namespace Heron.AutoCAD.Bridge
             get
             {
                 lock (_gate) return _open.Count == 0 ? null : _open[_open.Count - 1];
+            }
+        }
+
+        /// <summary>
+        /// Something runs, and all of it changes nothing in the drawing (<see cref="DrawingWork.OnlyLooks"/>).
+        /// AutoCAD touches objects then all the same: a zoom inside a viewport, a hidden object.
+        /// </summary>
+        public bool OnlyLooks
+        {
+            get
+            {
+                lock (_gate) return _open.Count > 0 && _open.TrueForAll(DrawingWork.OnlyLooks);
             }
         }
 

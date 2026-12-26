@@ -250,6 +250,8 @@ public class FakeHost : IJobHost
 
     public bool? Before { get; set; }
     public bool? ChangedBefore(string job) => Before;
+    public bool? Looked { get; set; }
+    public bool? LookedBefore(string job) => Looked;
 
     public List<DialogNote> Boxes { get; } = new();
     public IReadOnlyList<DialogNote> Dialogs(string job) => Boxes;
@@ -913,6 +915,7 @@ public class ReadLeavesNoUndoStepTests
         public ChangeReport? Changes(string job) => null;
         public EraseAnswer AskErase(EraseRequest request) => new();
         public bool? ChangedBefore(string job) => null;
+        public bool? LookedBefore(string job) => null;
         public IReadOnlyList<DialogNote> Dialogs(string job) => new List<DialogNote>();
         public bool ExpectDialog(string job, string title, string button) => false;
     }

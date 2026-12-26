@@ -552,6 +552,8 @@ namespace Heron.AutoCAD.Bridge
                 Ms = root.TryGetProperty("ms", out var ms) && ms.ValueKind == JsonValueKind.Number ? ms.GetInt32() : 0,
                 // Only a plain true: an older server sends nothing, and gets no UNDO Back (#206).
                 Marked = root.TryGetProperty("marked", out var marked) && marked.ValueKind == JsonValueKind.True,
+                Wrote = root.TryGetProperty("wrote", out var wrote) && (wrote.ValueKind == JsonValueKind.True || wrote.ValueKind == JsonValueKind.False)
+                    ? wrote.GetBoolean() : (bool?)null,
             };
             bool told;
             lock (_running)
@@ -901,10 +903,13 @@ namespace Heron.AutoCAD.Bridge
             var running = Running(root, conversation);
             if (running == null) return Refuse("Job", Texts.NoRunJob);
             var before = _host.ChangedBefore(Str(root, "job"));
+            var looked = _host.LookedBefore(Str(root, "job"));
             return Ok(w =>
             {
                 w.WriteBoolean("known", before.HasValue);
                 w.WriteBoolean("changedSince", before ?? true);
+                // Optional: an older server does not read it, and one step back may then be his zoom (#397).
+                if (looked.HasValue) w.WriteBoolean("lookedSince", looked.Value);
             });
         }
 

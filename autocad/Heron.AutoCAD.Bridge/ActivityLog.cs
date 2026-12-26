@@ -250,6 +250,7 @@ namespace Heron.AutoCAD.Bridge
                 if (facts.UndoControl < 0 || (facts.UndoControl & 1) == 0 || (facts.UndoControl & 2) != 0)
                     return UndoVerdict.No(PaletteTexts.UndoOff);
                 if (!entry.Marked && entry.ViewsSince > 0) return UndoVerdict.No(PaletteTexts.UndoViewsSince);
+                if (!entry.Marked && facts.LookedSince != false) return UndoVerdict.No(PaletteTexts.UndoLookedSince);
                 if (!entry.Marked && entry.BroughtBack) return UndoVerdict.No(PaletteTexts.UndoAfterRestore);
                 return new UndoVerdict
                 {
@@ -338,6 +339,8 @@ namespace Heron.AutoCAD.Bridge
         public string ActiveDrawing { get; set; } = "";
         /// <summary>From <see cref="JobChanges.ChangedSince"/>: null when not known.</summary>
         public bool? ChangedSince { get; set; }
+        /// <summary>From <see cref="JobChanges.LookedSince"/>: a zoom, a save or the like since; null when not known.</summary>
+        public bool? LookedSince { get; set; }
         /// <summary>The drawing's UNDOCTL, or -1 when it could not be read.</summary>
         public int UndoControl { get; set; } = -1;
     }

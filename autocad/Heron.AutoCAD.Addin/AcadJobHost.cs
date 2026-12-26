@@ -50,7 +50,7 @@ namespace Heron.AutoCAD.Addin
         {
             HeronLog.Write("begin " + job.Tool + " (" + job.Risk + ") on " + job.Drawing);
             Guard.Begin(job.Job, job.Risk);
-            Counter.Begin(job.Job, job.Risk, job.Conversation);
+            Counter.Begin(job.Job, job.Risk, job.Conversation, ChangeWatch.ActiveId, job.Tool);
             _undo.Begin(job);
             // Every window open now is the modeller's: the watch never touches it (D-66).
             DialogGuard.Begin(job.Job);
@@ -69,7 +69,7 @@ namespace Heron.AutoCAD.Addin
         {
             HeronLog.Write("end " + end.Job + " " + end.Outcome + " " + end.Ms + " ms");
             Guard.End(end.Job);
-            Counter.End(end.Job);
+            Counter.End(end.Job, end);
             DialogGuard.End(end.Job);
             Activity.End(end, Counter.Read(end.Job));
             // Before the reply, so the next job never starts with recording off.
@@ -175,6 +175,8 @@ namespace Heron.AutoCAD.Addin
         public ChangeReport? Changes(string job) => Counter.Read(job);
 
         public bool? ChangedBefore(string job) => Counter.ChangedBefore(job);
+
+        public bool? LookedBefore(string job) => Counter.LookedBefore(job);
 
         public IReadOnlyList<DialogNote> Dialogs(string job) => DialogGuard.Watch.Notes(job);
 

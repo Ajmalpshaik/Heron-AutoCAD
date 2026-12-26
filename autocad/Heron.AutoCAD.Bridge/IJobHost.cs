@@ -64,6 +64,12 @@ namespace Heron.AutoCAD.Bridge
         bool? ChangedBefore(string job);
 
         /// <summary>
+        /// The same for a zoom, a save or another command of the modeller that changes nothing: a step in
+        /// AutoCAD's undo list all the same, so with no UNDO mark one step back may be that one.
+        /// </summary>
+        bool? LookedBefore(string job);
+
+        /// <summary>
         /// The boxes AutoCAD showed during this job that Heron closed (the
         /// dialog watch, <see cref="DialogWatch"/>, D-66). Empty when none.
         /// </summary>
@@ -119,6 +125,12 @@ namespace Heron.AutoCAD.Bridge
         /// command or will not answer, and UNDO Back would then go past the job.
         /// </summary>
         public bool Marked { get; set; }
+
+        /// <summary>
+        /// The server says whether the job wrote anything, also a layer, a setting or a file, which the count
+        /// does not hold. Null from an older server (S21b, D-184).
+        /// </summary>
+        public bool? Wrote { get; set; }
 
         /// <summary>
         /// No end came from the chat: the plug-in ended the job itself (D-165). Another job
