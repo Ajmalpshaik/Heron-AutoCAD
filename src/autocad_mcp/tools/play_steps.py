@@ -83,8 +83,9 @@ RAN, NOT_RUN, UNKNOWN = "ran", "did not run", "not known"
 _PART_WAY = ("lisp_error", "timed_out", "cancelled_command")
 _FAILED = ("failed", "failures", "errors")
 # The gate's own words, written into a step's answer: the modeller had erased objects brought back
-# (gate._ask_erase), and a box AutoCAD opened that the step did not ask for (gate.dialog_sentence).
-_BROUGHT_BACK = ("brought back", "erased object(s) back")
+# (the note of gate._ask_erase, always there; its line may be the plug-in's own words instead), and a box
+# AutoCAD opened that the step did not ask for (gate.dialog_sentence). tests/test_step_names.py holds them.
+_BROUGHT_BACK = "brought back"
 _BOX = ("nothing was kept from that step", "then read the drawing back before trying again")
 _playing = asyncio.Lock()
 
@@ -363,7 +364,7 @@ def _judge(checked: Checked, said: Said) -> tuple[str, str | None]:
         return (RAN if said.word == answers.DONE else NOT_RUN), _first_line(said)
     if said.text.startswith((gate.DISCARDED, gate.WHOLE_UNDONE.partition("{")[0])):
         return NOT_RUN, f"The modeller was asked about this step in AutoCAD and did not keep its work: {line or said.text}"
-    if any(sign in line for sign in _BROUGHT_BACK):
+    if _BROUGHT_BACK in line or _BROUGHT_BACK in _gates_note(said):
         # Only what was erased comes back; what the step added or moved stays.
         state = NOT_RUN if said.word == answers.NOTHING_CHANGED else UNKNOWN
         return state, f"The modeller was asked about this step in AutoCAD and did not keep all of its work: {line}"
@@ -378,6 +379,13 @@ def _judge(checked: Checked, said: Said) -> tuple[str, str | None]:
         if different:
             return RAN, "The answer is not what the job expects: " + "; ".join(different) + "."
     return RAN, None
+
+
+def _gates_note(said: Said) -> str:
+    """The gate's note on a step's answer: a field of its own, or the last paragraph of an answer in words."""
+    if isinstance(said.data, dict):
+        return str(said.data.get("heron_note") or "")
+    return said.text.rpartition("\n\n")[2]
 
 
 def _first_line(said: Said) -> str:
@@ -609,8 +617,7 @@ def _checked_reply(job: Job, steps: list[Checked], first: int) -> str:
         "would_play": {"first": first, "last": len(steps), "count": len(left)},
         "padlocks_needed": _padlocks(left),
         "undo": UNDO,
-        "note": "Checked with nothing sent: every tool and parameter is one Heron has. Whether the drawing holds what "
-        "the steps need is known only when they run.",
+        "note": f"Checked with nothing sent: every tool and parameter is one Heron has. {sequence.NOT_CHECKED}",
     }
     line = f"{len(steps)} steps checked, none sent to AutoCAD."
     return answers.with_line(dumps({k: v for k, v in out.items() if v is not None}), f"{answers.NOTHING_CHANGED} - {line}")

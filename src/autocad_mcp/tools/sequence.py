@@ -38,7 +38,7 @@ from typing import Annotated, Any
 import pythoncom
 from pydantic import Field
 
-from ..core import gate, inputs
+from ..core import gate, inputs, unused
 from ..core.connection import get_doc, run
 from ..core.drawing_events import switched_in_job
 from ..core.errors import AutocadError, com_message
@@ -65,6 +65,11 @@ NOT_A_STEP = {
     "autocad_use_autocad": "moves the chat to another AutoCAD",
     "autocad_undo_last": "undoes, and inside a sequence it would take back this sequence's own work",
 }
+# Said by every dry run of steps, here and in the player of long jobs: no step runs, so none can say more (D-180).
+NOT_CHECKED = (
+    "Only a run can check the names inside a step's lists, such as a batch's operations, and whether the "
+    "drawing holds what the steps need."
+)
 # AutoCAD's UNDOCTL bit 8: a group is open. A step that nests its own undo mark
 # inside another can leave one open, which quietly breaks the user's next
 # Ctrl+Z, so any that are still open are closed at the end.
@@ -99,6 +104,35 @@ def _beside_args(step: dict[str, Any], tool: Any) -> str | None:
         if inputs.plain(key) == "dryrun" and "dry_run" in inputs.takes(tool):
             return key
     return None
+
+
+def beside_args(steps: list[dict[str, Any]], planned: list[dict[str, Any]]) -> list[unused.Unused]:
+    """A tool's own parameter written beside a step's 'args': the step runs without it, so it is named (D-180).
+
+    Any other key is the step's own note, as before (D-161). Nothing is said
+    when nothing is lost: the step runs with that very value anyway.
+    """
+    found = []
+    for step, plan in zip(steps, planned, strict=True):
+        tool = _tool(plan["tool"])
+        own = {inputs.plain(name): name for name in inputs.takes(tool)}
+        given = step.get("args") or step.get("arguments") or {}
+        for key, value in step.items():
+            name = own.get(inputs.plain(key))
+            if name is None or key in STEP_KEYS or value is None:
+                continue
+            if name in given:
+                lost, meant = value != given[name], None
+            else:
+                lost, meant = value != _defaults(tool).get(name), f"args.{name}"
+            if lost:
+                found.append(unused.Unused("steps", key, plan["index"], meant, first=1))
+    return found
+
+
+def _defaults(tool: Any) -> dict[str, Any]:
+    params = inspect.signature(tool.fn).parameters.values()
+    return {p.name: p.default for p in params if p.default is not inspect.Parameter.empty}
 
 
 # --- one step's checks, shared with the player of long jobs (tools/play_steps.py) -----
@@ -243,9 +277,7 @@ def steps_of(args: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
         return []
     found = []
     for step in plan_steps(args.get("steps") or []):
-        params = inspect.signature(_tool(step["tool"]).fn).parameters.values()
-        defaults = {p.name: p.default for p in params if p.default is not inspect.Parameter.empty}
-        found.append((step["tool"], {**defaults, **step["args"]}))
+        found.append((step["tool"], {**_defaults(_tool(step["tool"])), **step["args"]}))
     return found
 
 
@@ -295,8 +327,8 @@ async def autocad_sequence(
                 "'tool' is any read, view or change tool — the save, export, "
                 "command, AutoLISP and system-variable tools are refused, "
                 "because a sequence holds the Changes padlock only. 'args' is "
-                "that tool's own arguments. 'label' is optional and only makes "
-                "the report easier to read."
+                "that tool's own arguments, all of them: a parameter beside 'args' is not "
+                "used. 'label' is optional and only makes the report easier to read."
             ),
         ),
     ],
@@ -318,7 +350,8 @@ async def autocad_sequence(
             description=(
                 "Check every step — the tool exists, its level is allowed, its "
                 "arguments validate — and run none of them. Worth doing once for a "
-                "long sequence you are about to run on a live drawing."
+                "long sequence you are about to run on a live drawing. It does not look "
+                "at the drawing, or at names inside a step's lists."
             ),
         ),
     ] = False,
@@ -358,7 +391,8 @@ async def autocad_sequence(
                      "result": {...} | str, "skipped": bool}]
         }
         Each step's "result" is that tool's own answer, so handles from one
-        step can be read out and used in the next call.
+        step can be read out and used in the next call. A tool's parameter
+        written beside a step's 'args' is not used: "warning" and "not_used" name it.
 
     Examples:
         - Use when: "set up sheet E-101 on A1 with our title block and the
@@ -381,21 +415,21 @@ async def autocad_sequence(
           the steps after it are marked skipped unless stop_on_error=false.
     """
     planned = plan_steps(steps)
+    not_used = beside_args(steps, planned)
 
     if dry_run:
-        return dumps(
-            {
-                "dry_run": True,
-                "ran": 0,
-                "failed": 0,
-                "skipped": len(planned),
-                "steps": [
-                    {**{k: v for k, v in step.items() if k != "args"}, "ok": None, "skipped": True}
-                    for step in planned
-                ],
-                "hint": "Every step checks out. Call again with dry_run=false to run them.",
-            }
-        )
+        checked = {
+            "dry_run": True,
+            "ran": 0,
+            "failed": 0,
+            "skipped": len(planned),
+            "steps": [
+                {**{k: v for k, v in step.items() if k != "args"}, "ok": None, "skipped": True}
+                for step in planned
+            ],
+            "hint": f"Every step's tool and parameters are right. {NOT_CHECKED} Call again with dry_run=false to run them.",
+        }
+        return dumps(unused.say(checked, not_used))
 
     rows: list[dict[str, Any]] = []
     ran = failed = 0
@@ -451,7 +485,7 @@ async def autocad_sequence(
             f"Stopped at step {stopped_at}. The steps before it are in the drawing; the ones "
             "after were not run. Fix that step and run the rest."
         )
-    return dumps(result)
+    return dumps(unused.say(result, not_used))
 
 
 def _head(step: dict[str, Any]) -> dict[str, Any]:
