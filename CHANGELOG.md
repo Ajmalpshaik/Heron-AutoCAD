@@ -4,16 +4,112 @@ Newest first. Dates are when the change was made.
 
 ## Unreleased
 
-**Three defects from the fan-coil CAD blocks** ([D-160](docs/DECISIONS.md)). **Tested offline only;
-group BO in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) is NOT RUN.**
-- `autocad_preview(area='window')` in model space while the screen is a 3D view framed the wrong place.
-  The picture is now taken from a plan view of the world and your view is put back; a UCS other than World
-  or a twisted view is refused, naming the fix (#299).
-- `autocad_section_plane` can give big cut faces a pattern instead of a SOLID fill that prints black:
-  `large_cut_area` and `large_cut_scale` (and `large_cut_pattern`, default ANSI31). Without them nothing
-  changes. Needs the new plug-in (#298).
-- `autocad_import_from_drawing(kind='blocks')` failed with "Incorrect SafeArray dimension" for one block,
-  or blocks of one size; fixed (#297).
+In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
+release is out and installed. **Tested offline only. Nothing below was run in AutoCAD**
+([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CE are NOT RUN).
+
+**[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
+server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
+job it cannot do says so.
+
+### Added
+
+**New tools (4; Heron now has 204)**
+- `autocad_play_steps`: plays a long prepared job from a file, in parts, and carries on where it stopped. It
+  stops at the first step that did not go right, and says which one (#313).
+- `autocad_change_viewport`: moves, resizes, rescales, turns or re-aims a viewport already on a sheet (#342)
+  **[plug-in]**.
+- `autocad_change_light`: changes the brightness, colour, aim, place or shadows of a light that is already there
+  (#325) **[plug-in]**.
+- `autocad_set_render_quality`: `draft`, `good` or `best`, or your own levels or minutes. You still press
+  Render yourself (#331).
+
+**Several AutoCADs and several chats**
+- Two or three AutoCADs open at once: each one can be chosen, named by its year and its drawing (#346)
+  **[plug-in]**. With an older plug-in, the second AutoCAD needs a saved drawing open.
+- A chat can let go of an AutoCAD itself: `autocad_use_autocad(release=true)` (#343) **[plug-in]**.
+
+**Seeing and finding**
+- `autocad_show(layout=...)` opens a sheet tab; no padlock is needed (#318).
+- `autocad_list_blocks(contents=...)` says what a block is made of (#324).
+- `autocad_find_text` can look on one layer, use wildcards, and give the next page of a long answer (#311).
+- `autocad_list_entities(compact=true)` gives one short line for each object (#304).
+- `autocad_list_layers` takes a `name` filter and shows each layer's material (#314, #323).
+- `autocad_list_lights` also gives where a light aims, its shadows and its colour (#326) **[plug-in]**.
+- `autocad_status` says in `versions` whether the plug-in and the server came in one release (#306).
+
+**Drawing and changing**
+- `autocad_find_replace_text(in_blocks=true)` also changes text drawn inside blocks (#341).
+- `autocad_delete_entities` can erase by a rule (layer, type, text or block name). It counts first and erases
+  only when you agree to that count (#305).
+- `autocad_create_layer(material=...)` puts a render material on a layer (#323).
+- `autocad_add_table` sets the alignment of each column, and the cell margins (#317).
+- `autocad_section_plane` can give big cut faces a pattern instead of a solid black fill: `large_cut_area` with
+  `large_cut_scale` (#298) **[plug-in]**.
+
+### Changed
+
+- **A wrong option is refused, not ignored.** A call with a parameter the tool does not have is REFUSED, with "Did you
+  mean ...", and nothing is sent. Before, it ran without that option (#314). **An old saved command or prepared step
+  with a wrong option now stops and says so.**
+- **A name that is not used inside a list is told.** The work is still done, and `not_used` says what was left out,
+  such as a `linetype` on a line in a batch (#366).
+- **The first line of an answer names what changed and what was erased**, not only how many (#310, #338)
+  **[plug-in]**. It says "erased while this job ran", because AutoCAD does not say who erased an object (#302).
+- **A copied sheet keeps its own page setup** (#339), and its tab goes last, or where you ask with `after` or
+  `position` (#340).
+- **A chat that was closed or killed lets go of AutoCAD at once**, no longer after 3 minutes. The refusal says how to
+  free it, and a long job is not interrupted by another chat (#316, #343) **[plug-in]**.
+- **The preview's size follows the shape of the drawing**, so a landscape sheet is no longer half blank (#315).
+- **The Settings window** opens where you left it, always whole on the screen, and works from the keyboard. A
+  padlock that is on but does nothing because Changes is off shows amber, not red. It remembers its place only:
+  the padlocks still start off (#353) **[plug-in]**.
+- **A drawing Heron opened itself is ready to work in.** It no longer asks for `autocad_status` first (#309).
+- **Long lists come in pages** that fit the chat, with `next_offset` for the next page (#304, #311).
+- **Quiet answers are quieter:** the same tip is said once, while warnings and failures are kept (#332).
+- **`autocad_gaps` gives a real reason** where it used to say "other" (#307), and counts AutoLISP errors and
+  time-outs as failures (#359).
+
+### Fixed
+
+**Sheets and PDFs**
+- Publishing a PDF again with `overwrite=true` now really replaces it. Before, Heron could say "published" with the old file
+  still there. If the PDF is open in a viewer, the new one is kept as `<name> (new).pdf` (#334) **[plug-in]**. With an
+  older plug-in the server now says NOT published.
+- A page setup with a window plot area works. When AutoCAD refuses a page setup, every sheet is put back (#335).
+
+**Finding and measuring**
+- A dynamic block whose size or look was changed is found by its real name (#301).
+- `3dsolid` and `multiline` are accepted as types (#312).
+- A leader says where it points and which text is attached to it (#303, still open: see the live row BV3).
+- The drawing's extents are measured, so an erased far-away object no longer counts (#308; needs plug-in 1.9.0 or newer).
+- A layer's extents are those of model space, as the whole drawing's are.
+- Find and replace says when matching text sits inside blocks and was not changed (#341). One text that
+  AutoCAD refuses no longer loses the others.
+
+**Pictures, lights and materials**
+- A window preview taken while the screen shows a 3D view frames the right place (#299).
+- An empty preview says whether nothing is drawn or it could not be measured (#345), and says that a preview does not
+  show the light of a render (#329).
+- `autocad_set_sun` gives the sun's angle after the change, not before it (#321).
+- A refused material says what the objects are and what to do (#322).
+
+**Labels and blocks**
+- A label's arrow always shows; when there is no room for one, the answer says so (#336).
+- Importing one block, or blocks of one size, from another drawing works (#297).
+
+**Undo, erasing and saving**
+- "Bring them back" puts each object back in the drawing it was erased from, and says what could not come back
+  (#358) **[plug-in]**.
+- Disconnecting in the middle of a job no longer leaves your own Ctrl+S blocked (#358) **[plug-in]**.
+- After an unknown outcome there is one undo instruction, not two that disagree (#337), and a refused undo says which
+  job came after (#327).
+
+**Connection and log**
+- An AutoCAD that another chat is using is shown as connected and in use, not as missing (#306).
+- When AutoCAD runs but does not answer, the message says so instead of "gone" (#328, still open: the cause is not known).
+- Two AutoCADs no longer lose lines in the shared log (#358) **[plug-in]**.
+- A step in a sequence with `"false"` in quotes is now taken as no (#313).
 
 ## 1.10.0 - 2026-12-13 - A build for AutoCAD 2020; the fixes from the live run of 2026-12-02
 
@@ -1536,7 +1632,7 @@ Server only; the plug-in is unchanged at 1.1.0. 14 new tools, 89 in all. Everyth
   (index, project map, overview, architecture, tools reference, generators, known limits, decisions,
   handover, roadmap).
 - Added GitHub CI (ruff + offline tests on Windows), issue and pull-request templates.
-- Fixed `.codex/config.toml`, which still pointed at the old `D:\Ajmal\AutoCAD APP\...` folder.
+- Fixed `.codex/config.toml`, which still pointed at an old folder on the owner's PC.
 
 ## 2026-10-22 - CCTV pole enclosure detail
 
