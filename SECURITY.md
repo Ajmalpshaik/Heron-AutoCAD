@@ -1,48 +1,97 @@
 # Security
 
+What Heron can do to your files, what stops it, what does not, and how to report a security problem. The first three sections
+are for every modeller. The [table for those who want proof](#proof-in-the-code) names the code.
+
+---
+
 ## What Heron can do to your files
 
-While AutoCAD is connected and the padlocks allow it, the tools can create, change and delete
-objects in any open drawing, save drawings over existing files, export files, run any AutoCAD command
-and evaluate any AutoLISP. Treat a connected chat with Changes, Publish and Admin on as someone
-sitting at your AutoCAD.
+Nothing, until you press **Heron** in AutoCAD. After that, your padlocks decide:
 
-## What keeps it safe
+| Padlocks you turned on | What a chat can then do in any drawing open in that AutoCAD |
+|---|---|
+| None | Look, list, measure, take a picture, open a drawing or start a new one |
+| **Changes** | Draw, change and delete objects, layers and sheets |
+| **Changes** and **Publish** | Also save, over an existing file too, and export or plot |
+| **Changes** and **Admin** | Also run AutoCAD commands and any AutoLISP, set system variables, purge and audit |
+
+> [!WARNING]
+> **A chat with all three padlocks on is like a person sitting at your AutoCAD.** Turn on what the job needs, and turn it off
+> after. Ctrl+Z cannot take back a saved file.
+
+What Heron reads, such as names, texts and pictures of the drawing, goes to the Claude chat that asked for it, so it
+leaves your PC like everything else you give to Claude. Heron has no online service of its own. Only **Check for a newer Heron** goes online: it asks GitHub for the list of releases.
+
+## What keeps you safe
+
+- **AutoCAD starts disconnected.** No chat finds it until you press Heron. Stop at any moment: press Heron again, or type
+  `HERONSTOP`.
+- **All padlocks are off at every AutoCAD start.** Only your click turns one on. No file and no chat can do it.
+- **Your office can hold a padlock off** with a Windows policy. No chat can lift that.
+- **Only your own Windows user can reach Heron's connection**, and only one chat at a time.
+- **Heron refuses to change a drawing it has not looked at.** Switch drawings, and it must look again first.
+- **You can take a change back.** One change is one Ctrl+Z. A job of several steps takes one for each step. With **Ask to Keep** on,
+  Heron asks after each change.
+- **Erasing is not silent.** Before it deletes objects or a layer, Heron says what would go. After a job that erased something,
+  AutoCAD asks you whether to bring it back. That question is on at every start,
+  unless your office's IT set it off. You can switch it off yourself in Settings, until AutoCAD closes.
+- **A change that AutoCAD broke off is never run again by itself.** Heron says "Outcome unknown", and you look first.
+- **Every call is written down** in `%LOCALAPPDATA%\Heron\autocad\audit\`, and Heron never deletes those files.
+
+## What does not keep you safe
+
+- **The padlocks bind Heron, and nothing else.** Another program running on your PC can still reach AutoCAD through its own
+  Automation interface (COM), with or without Heron.
+- **A saved file stays saved.** The padlocks and Ctrl+Z do not help after that. Keep a copy of drawings that matter.
+- **Admin can do nearly anything AutoCAD can do.** `autocad_send_command` and `autocad_run_lisp` run what the chat gives them. They
+  refuse to save, plot or export, and the plug-in stops the usual save and plot commands inside a job while Publish is off.
+- **The files are not code-signed**, so Windows cannot tell who made them. Download only from the
+  [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) and
+  [check the download](docs/INSTALL.md#2-download).
+- **Two start options are for developers, and they lower the guard:**
+  - `--no-bridge` turns the plug-in's checks off: no padlocks, no banner, no questions.
+  - `--transport http` has **no password**. With `--host 0.0.0.0`, anyone on the network can reach the server. Use the normal
+    start (stdio), or keep `--host 127.0.0.1`.
+
+## Report a security problem
+
+**Do not open a public issue for it.** On GitHub, open this repository's **Security** tab and press
+[**Report a vulnerability**](https://github.com/Ajmalpshaik/Heron-AutoCAD/security/advisories/new). That report is private. Or
+contact the owner directly. Say what you did, what happened, and your versions of Heron and AutoCAD.
+
+Every other problem: [open an issue](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues).
+
+---
+
+## Proof in the code
+
+Folders: **B** = `autocad/Heron.AutoCAD.Bridge/`, **A** = `autocad/Heron.AutoCAD.Addin/`, **S** = `src/autocad_mcp/`.
+"D-59" is the entry in [DECISIONS](docs/DECISIONS.md) with the reason. *Next release* = in the code, in no release yet.
 
 | Guard | Where |
 |---|---|
-| AutoCAD starts **disconnected**; until Heron is pressed no chat can find it | `autocad/Heron.AutoCAD.Addin/HeronApplication.cs` |
-| The pipe is open to **the current Windows user only**; a new random session token on every connect, compared in constant time | `autocad/Heron.AutoCAD.Bridge/BridgeServer.cs`, `BridgeIdentity.cs` |
-| **Padlocks off at every AutoCAD start**, kept in that AutoCAD's memory only, so no file can turn one on; only the modeller's click does (D-59) | `HeronPadlocks.cs`, `Permissions.cs` |
-| A Windows policy can hold a padlock off; no chat can lift it (D-60) | `HeronPolicy.cs` |
-| Every tool's level is declared in code, never taken from the request | `src/autocad_mcp/core/risk.py` |
-| One chat at a time per AutoCAD | `HeronHold.cs` |
-| A change to a drawing other than the one Heron last looked at is refused | `src/autocad_mcp/core/gate.py` |
-| A write that AutoCAD interrupted is never re-run ("outcome unknown") | `core/connection.py` |
-| One undo group per call (a sequence or a played job: one per step); optional Keep or Discard | `core/registry.py`, `HeronKeepQuestion.cs` |
-| Deletes need `confirm=true`; a delete by rule also needs the count the modeller agreed to (D-174) | `tools/modify.py`, `tools/_erase_rule.py`, `tools/layers.py` |
-| A prepared job played from a file has no special rights: each step asks for its own padlock (D-176) | `tools/play_steps.py` |
-| An option a tool does not have is refused, so `dryrun=true` can never run for real (D-161) | `core/inputs.py` |
-| Dialog-opening commands refused | `tools/advanced.py` |
-| Every call audited, never pruned | `core/audit.py` |
+| AutoCAD starts disconnected, and no file can change that (D-73) | A `HeronApplication.cs`, B `HeronConfig.cs` |
+| The connection is open to the current Windows user only. A new random session token at every connect, compared in constant time | B `BridgeServer.cs`, `BridgeIdentity.cs` |
+| Padlocks are off at every start and live in that AutoCAD's memory only (D-59) | B `HeronPadlocks.cs`, `Permissions.cs` |
+| A Windows policy can hold a padlock off (D-60) | B `HeronPolicy.cs` |
+| Each tool's level is written in the code, never taken from the request | S `core/risk.py` |
+| One chat at a time for each AutoCAD | B `HeronHold.cs` |
+| Stop Heron now, for every chat (D-51) | B `BridgeProtocol.cs` |
+| A change to another drawing than the one Heron last looked at is refused | S `core/gate.py` |
+| A change that AutoCAD interrupted is never run again: "Outcome unknown" (D-15) | S `core/connection.py` |
+| One undo group for each call (a sequence or a played job: one for each step), and Keep or Discard | S `core/registry.py`, A `HeronKeepQuestion.cs` |
+| `autocad_delete_entities`, `autocad_delete_layer`, `autocad_merge_layers` and `autocad_overkill` need `confirm=true` | S `tools/modify.py`, `tools/layers.py`, `tools/layer_states.py`, `tools/cleanup.py` |
+| Erasing by a rule also needs the count the modeller agreed to (D-174). *Next release* | S `tools/_erase_rule.py` |
+| The question after anything was erased, on at every start (D-50) | A `HeronEraseQuestion.cs` |
+| No saving, plotting or exporting through a command or AutoLISP (D-47) | S `tools/advanced.py`, B `PublishGuard.cs`, A `PublishVeto.cs` |
+| Commands that open a dialog box are refused; a box that opens in a job is cancelled, never answered with OK or Yes unless the call named that box and button (D-66, D-74) | S `tools/advanced.py`, B `DialogWatch.cs` |
+| Text from a chat cannot break out of an AutoLISP string (D-129) | S `acad/lisp.py` |
+| A prepared job played from a file has no special rights: each step asks for its own padlock (D-176). *Next release* | S `tools/play_steps.py` |
+| An option a tool does not have is refused, so a misspelt `dryrun=true` can never run for real (D-161). *Next release* | S `core/inputs.py` |
+| Every call is written to the audit log, which is never pruned | S `core/audit.py` |
 
-Paths without a folder are in `autocad/Heron.AutoCAD.Bridge/` (the `.cs` files) or `src/autocad_mcp/`.
+### Secrets
 
-## What does not keep it safe
-
-- **COM is still open to other programs on your PC.** The padlocks bind Heron, not every program
-  that can reach AutoCAD's Automation interface.
-- `--no-bridge` turns the plug-in checks off. It is for developers only.
-- **The HTTP transport has no authentication.** `--transport http --host 0.0.0.0` lets anyone on the
-  network reach the server. Prefer stdio, or `--host 127.0.0.1`.
-- `autocad_send_command` and `autocad_run_lisp` (Admin) can do anything AutoCAD can do.
-
-## Secrets
-
-This repository holds no keys or passwords and needs none. The session token lives only in the
-address file under your own `%LOCALAPPDATA%` and changes on every connect.
-
-## Reporting a problem
-
-Do **not** open a public issue for a security problem. Use GitHub's private vulnerability reporting
-(the repository's **Security** tab -> **Report a vulnerability**), or contact the owner directly.
+This repository holds no keys or passwords and needs none; CI looks for them in every pull request (`tools/check_secrets.py`). The session
+token is only in a small file in your own `%LOCALAPPDATA%\Heron\autocad\bridges\`, and it changes at every connect.
