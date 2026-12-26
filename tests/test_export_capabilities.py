@@ -146,11 +146,14 @@ def test_known_tools_need_what_their_code_asks_of_the_plugin(by_name):
     line = by_name["autocad_draw_line"]["plugin"]
     assert line == {"role": "gate", "operations": [], "version_needed": None, "runs_other_tools": False}
     listing = by_name["autocad_list_entities"]["plugin"]
-    assert listing["role"] == "when_there" and listing["operations"] == ["count_entities"]
-    assert listing["faster_from"] == READS_SINCE == "1.8.0"
+    assert listing["role"] == "when_there" and listing["operations"] == ["block_attributes", "count_entities"]
+    # Blocks by name are read with block_attributes, which came with plug-in 1.9.0 (#301, D-168).
+    assert listing["faster_from"] == READS_1_9_SINCE
+    # The whole drawing is measured with the space filter (DXF 410) of 1.9.0 (#308, D-168).
+    extents = by_name["autocad_get_extents"]["plugin"]
+    assert extents["operations"] == ["entity_extents"] and extents["faster_from"] == READS_1_9_SINCE
     # A read over the whole drawing without a space filter stays a 1.8.0 one.
-    assert by_name["autocad_get_extents"]["plugin"]["faster_from"] == READS_SINCE
-    assert by_name["autocad_drawing_report"]["plugin"]["faster_from"] == READS_SINCE
+    assert by_name["autocad_drawing_report"]["plugin"]["faster_from"] == READS_SINCE == "1.8.0"
     # The block reads came after 1.8.1, in plug-in 1.9.0 (D-127, D-155).
     for name, operation in (("autocad_count_blocks", "block_references"), ("autocad_list_blocks", "block_definitions")):
         blocks = by_name[name]["plugin"]
@@ -210,7 +213,7 @@ def test_a_read_not_yet_in_a_release_names_no_plugin_and_the_named_ones_are_apar
     monkeypatch.setattr(bridge, "NEWER_READS", frozenset({"block_references", "count_entities"}))
     assert "faster_from" not in use("autocad_count_blocks")
     assert "faster_from" not in use("autocad_list_entities")
-    assert use("autocad_get_extents")["faster_from"] == READS_SINCE
+    assert use("autocad_get_extents")["faster_from"] == READS_1_9_SINCE
 
 
 def test_a_space_filter_pair_is_found_only_as_a_list_starting_with_410():

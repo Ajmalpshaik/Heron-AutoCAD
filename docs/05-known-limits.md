@@ -598,6 +598,8 @@ From [D-102](DECISIONS.md), issue #41; NOT RUN live (NEEDS-CHECKING group AM).
   built before D-154 (it does not say it left the viewport out), still uses the variables
   (AM4, AM8, AM9 NOT RUN). When the variables hold no box at all, the plug-in's measurement is the box; with
   neither, the answer says it could not be measured ([D-163](DECISIONS.md), #345).
+  `autocad_get_extents` measures model space the same way since
+  [D-168](DECISIONS.md) (#308), and with an older plug-in gives the stored box with a note.
 - **Each close-up is a plot of its own**, about as long as the first picture: `detail=2` took 16 to 17 s where
   one picture took 3.7 s (#344), and a detailed 3D view took about 9 s (#319). For one part, ask for a window
   with `detail=1`. `plot_seconds` in the answer is AutoCAD's plotting time for each picture.

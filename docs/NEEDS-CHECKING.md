@@ -1549,3 +1549,20 @@ has a title block and a viewport, and a 3D model with a sun; every padlock off; 
 | BR6 | Changes on: draw a line, `autocad_show` layout=a sheet, then `autocad_undo_last` | The line is taken back, or it refuses naming a view step in between. Never says done with the line still there | NOT RUN |
 | BR7 | 3D view, `autocad_switch_lights` default_lighting=false sun=true: `autocad_preview` area=view in the hidden style, then in realistic; in realistic again with the sun at 10:00 and at 16:00 | `visual_style` is the style on screen and `lighting_note` says it is not a render. Record whether the two realistic pictures differ | NOT RUN |
 | BR8 | Time `autocad_preview` of a sheet with detail=1 and detail=2, and of a detailed 3D view | Record `plot_seconds` and the whole call's time: it tells whether the wait is AutoCAD's plotter (#319, #344) | NOT RUN |
+
+## Group BV - Finding and listing: real block names, leaders, short answers, extents (D-168) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312). Tested offline only.
+**Nothing here has run in AutoCAD.** Only the server changed: restart it; plug-in 1.9.0 or newer connected
+(BV8 needs an older one). A copy of a real drawing, `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BV1 | A drawing with a dynamic block, some copies stretched or flipped. `autocad_count_blocks` for it, then `autocad_list_entities` block_name=the same name, then with summary_only=true | All three give the same number; every entry's `block_name` is the real name, changed copies also have `stored_name` *U... | NOT RUN |
+| BV2 | A 3D box, a flat SOLID, a multiline, an arc-length dimension. `autocad_get_selection`, then `autocad_list_entities` with each `type` it gave | Each finds its own object; `solid` finds only the flat one | NOT RUN |
+| BV3 | LEADER with an MText typed in the command, one with no annotation (None), and one whose text was then erased. `autocad_get_entity` on each | First: the points, arrow end first, and `attached_text` with the right text. Second: null with the note. Third: null or `attached_text_unread`; **write down which**, it shows whether AutoCAD keeps the link | NOT RUN |
+| BV4 | A multileader with two arrows. `autocad_get_entity` | `arrow_points` has both arrow tips (not the text end), `text` its words | NOT RUN |
+| BV5 | A layer with over 500 lines. `autocad_list_entities` limit=500, then the same with compact=true | Neither is refused by the chat. The first stops early with `size_note` and `next_offset`; the second gives 500 rows | NOT RUN |
+| BV6 | `autocad_find_text` query=DN*, match=wildcard, compact=true, limit=500, then with layer=one layer | One line per text that starts with DN; `total_matching` is right; the second only that layer | NOT RUN |
+| BV7 | Draw a circle at 0,0 and one at 500000,0,9000; ZOOM Extents; erase the far one. `autocad_get_extents` | The box of the first circle, height 0 in Z, and a `note` that AutoCAD's stored extents are bigger. After ZOOM Extents: no note | NOT RUN |
+| BV8 | BV7 and BV1 with plug-in 1.8.x, or the server started with --no-bridge | BV7 gives the big box and `note` says it is the stored one; BV1 gives the same blocks | NOT RUN |
