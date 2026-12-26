@@ -1,13 +1,76 @@
 # Needs checking - what is built but not yet proven in a real AutoCAD
 
-> A build is not a proof, and a passing offline test is not a proof. A row is **PASS** only after it
-> was run in the named AutoCAD and gave the result in the last column. Four states, kept apart:
-> **PASS**, **FAIL** (with what happened), **NOT RUN**, **NO MACHINE** (no PC with that version yet).
-> Put the date and the AutoCAD version in the result.
+The one list of what was really checked in AutoCAD, row by row. For the owner, who runs the rows, and for anyone who wants to
+know whether a thing was seen working. **A build is not a proof, and a passing offline test is not a proof.**
+
+| I want to | Go to |
+|---|---|
+| know what PASS, PARTLY, NOT RUN and NO MACHINE mean | [How to read a row](#how-to-read-a-row) |
+| know how much was checked | [The count](#the-count) |
+| know what to run first | [Which groups to run first](#which-groups-to-run-first) |
+| run the rows | [How to run the rows](#how-to-run-the-rows) |
+| find the rows about one subject | [The groups by subject](#the-groups-by-subject) |
+| see one tool's state | [The tool catalogue](TOOL-CATALOGUE.md): its last column is made from this page |
+
+## How to read a row
+
+A row says what to do, what a pass looks like, and what happened. A row is **PASS** only after it was run in the named AutoCAD and
+gave what the third column says. Put the date and the AutoCAD version in the result.
+
+| Result | Meaning |
+|---|---|
+| **PASS** | It was run in a real AutoCAD, and it did that. It says nothing about another AutoCAD version, or about code changed later |
+| **FAIL** | It was run and did not do that. The row says what happened |
+| **NOT RUN** | Not tried in AutoCAD, or not tried again since a fix. It is built and tested without AutoCAD, no more |
+| **NO MACHINE** | It needs an AutoCAD version that no PC here has |
+| **FAIL then PASS** | It failed, was fixed, and passed when it was run again |
+
+**PARTLY** is not a row's result. The [tool catalogue](TOOL-CATALOGUE.md) uses it for a **tool**: some of the rows that name the tool
+passed, the others are not run.
+
+## The count
+
+On 2026-12-26 there are **985** rows:
+
+| Result | Rows |
+|---|---|
+| **PASS**, all in AutoCAD 2027 | **49** |
+| **NOT RUN** | **927** |
+| **NO MACHINE** | **8** |
+| "Likely PASS", not counted as a pass (A8e) | **1** |
+
+No row stands on FAIL today. Three of the NOT RUN rows failed before and were not run again since their fix: D20, X25 and
+AK13. The passes are in groups A, L, J, D, AH, AK.
+
+<details><summary><b>How this was counted, and how to count again</b></summary>
+
+Counted by `register_rows` in `tools/export_capabilities.py`, the same code that gives each tool its state. It counts each table line that
+starts with a row number. It leaves out F22, whose tool was removed, and groups B, C and BN, which are written in words: they repeat
+rows A1 to A19 and H1 to H13 on every older AutoCAD, all NO MACHINE. It cannot read four results (`UNCLEAR`), so those were read by
+eye: M3, M4 and X25 are NOT RUN, and A8e is "likely".
+
+```bash
+.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, 'tools'); import collections, pathlib, export_capabilities as e; print(collections.Counter(r['state'] for r in e.register_rows(pathlib.Path('docs/NEEDS-CHECKING.md').read_text(encoding='utf-8'))))"
+```
+
+</details>
+
+## Which groups to run first
+
+1. **CK23, before a newer plug-in is installed.** It checks the new server with the old plug-in, and cannot be done afterwards
+   without going back.
+2. **The groups in bold in the tables below, BO to CL:** the work made after v1.10.0. They decide whether the next release is safe.
+   Which rows of them first, one by one: [HANDOVER](HANDOVER.md#the-live-rows-to-run-first).
+3. **BL and BM:** the fixes that came with v1.10.0.
+4. **BG and BC** (the box "Undo the whole change"), then **T7** (does an empty undo step stay).
+5. **D, E and F:** sheets, dimensions and solids. They are the oldest rows, and the script measures many of them.
+6. **B, C and BN**, as soon as there is a PC with an older AutoCAD.
+
+## How to run the rows
 
 **Set-up for every row:** build and install the plug-in (`tools/build_plugin.py`, close AutoCAD,
 `tools/install_plugin.py`), start AutoCAD, open a scratch drawing, and connect Claude Code in this
-folder.
+folder. The one exception is CK23: do it with the plug-in you have.
 
 **Many rows run themselves** ([which groups do not](../tools/README.md#groups-to-run-by-hand); D-118). With AutoCAD open,
 Heron pressed, **Changes on in Settings** and Ask to Keep off:
@@ -25,6 +88,145 @@ AutoCAD are written **NOT RUN** with the reason; `--list` names them. A row mark
 `[needs Admin on]` (or Publish on or off) runs only when that padlock already is so; run again
 with the padlocks set that way for those rows. A row the padlocks refuse is **NOT RUN** too, never PASS, and a
 NOT RUN reason never overwrites a result already written here.
+
+## The groups by subject
+
+Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no release yet. "Rows" and "PASS" are of 2026-12-26.
+
+### The plug-in, its windows and its padlocks
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [A](#group-a---autocad-2027-this-pc) | Connect, padlocks, Keep or Discard, the banner, the first tools | 35 | 33 |
+| [L](#group-l---ribbon-settings-window-icons-and-brand-colours-autocad-2027-this-pc) | Ribbon, Settings window, icons, colours | 12 | 4 |
+| [R](#group-r---padlocks-in-memory-the-windows-policy-the-claude-code-guard-autocad-2027-this-pc) | The padlocks in memory, the Windows policy, the guard | 10 | - |
+| [V](#group-v---the-dialog-watch-autocad-2027-this-pc) | Boxes AutoCAD opens while Heron works | 8 | - |
+| [X](#group-x---the-docked-heron-palette-activity-and-saved-commands-d-68-autocad-2027-this-pc) | The docked palette: Activity and Saved commands | 28 | - |
+| [AX](#group-ax---the-palettes-undo-and-the-undo-mark-answers-after-a-restore-d-130-autocad-2027-this-pc) | The palette's Undo | 8 | - |
+| [AZ](#group-az---select-zoom-show-and-the-keep-question-only-drawing-objects-in-the-space-in-front-d-132-autocad-2027-this-pc) | Select, Zoom and what the Keep question shows | 6 | - |
+| **[BX](#group-bx---the-settings-window-its-place-amber-on-keyboard-d-170-autocad-2027-this-pc)** | The Settings window: its place, amber ON, keyboard | 9 | - |
+
+### What Heron answers, undo, and a busy AutoCAD
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [T](#group-t---how-a-change-job-answers-and-what-it-keeps-this-pc) | How a change answers, a dry run, what is kept | 7 | - |
+| [Z](#group-z---undo-commands-long-autolisp-quiet-answers-busy-answers-autocad-2027-this-pc) | Undo commands, long AutoLISP, short answers | 10 | - |
+| [Q](#group-q---a-busy-autocad-from-the-luxury-suite-3-rehearsal-autocad-2027-this-pc) | A busy AutoCAD, first part | 5 | - |
+| [AL](#group-al---a-busy-autocad-past-the-message-filter-never-a-false-failure-autocad-2027-this-pc) | A busy AutoCAD, second part | 11 | - |
+| [AV](#group-av---busy-refusals-in-block-table-light-and-copy-tools-save_view-and-a-sheets-view-d-128-autocad-2027-this-pc) | Busy refusals in the block, table, light and copy tools | 7 | - |
+| [AW](#group-aw---run-lisp-control-characters-in-text-and-a-lisp-error-answered-at-once-autocad-2027-this-pc) | AutoLISP: odd characters, errors told at once | 14 | - |
+| [BA](#group-ba---typed-text-refuses-control-characters-run_lisps-named-box-on-a-busy-retry-a-stopped-job-and-expect_dialog-d-133-autocad-2027-this-pc) | Typed text with control characters, a named box | 4 | - |
+| [BC](#group-bc---replace-edits-undo-the-whole-change-isolate-an-xref-layer-the-keep-questions-zoom-d-136-autocad-2027-this-pc) | "Undo the whole change" for join, explode, trim, break | 13 | - |
+| [BG](#group-bg---replace-shaped-edits-d-136-did-not-cover-steps-of-a-sequence-and-four-more-tools-d-140-autocad-2027-this-pc) | The same inside a sequence, and four more tools | 8 | - |
+| [BM](#group-bm---a-new-layer-says-done-not-nothing-changed-d-158-autocad-2027-this-pc) | A new layer says DONE | 1 | - |
+| **[BP](#group-bp---a-parameter-the-tool-does-not-have-is-refused-d-161-autocad-2027-this-pc)** | A wrong option is refused | 4 | - |
+| **[BQ](#group-bq---honest-change-counts-and-one-undo-instruction-d-162-autocad-2027-this-pc)** | Honest change counts, one undo instruction | 9 | - |
+| **[BS](#group-bs---several-autocads-at-once-and-freeing-the-one-chat-hold-d-164-d-165-autocad-2027-this-pc)** | Several AutoCADs at once, one chat at a time | 11 | - |
+| **[CB](#group-cb---status-an-opened-drawing-the-log-a-silent-autocad-d-175-autocad-2027-this-pc)** | Status, an opened drawing, the log, a silent AutoCAD | 8 | - |
+| **[CD](#group-cd---bring-back-in-the-right-drawing-disconnect-in-a-job-the-shared-log-d-177-autocad-2027-this-pc)** | Bring back in the right drawing, disconnect, the shared log | 10 | - |
+| **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | - |
+| **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | - |
+| **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | - |
+| [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
+
+### Drawing and editing in 2D
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [AA](#group-aa---the-everyday-2d-edits-autocad-2027-this-pc) | Trim, extend, fillet, break, join, stretch and the other everyday edits | 20 | - |
+| [AI](#group-ai---the-drawing-tools-ucs-on-every-draw-and-modify-tool-batch-fills-arc-breaks-closed-multilines-control-point-splines-autocad-2027-this-pc) | Draw and modify in a UCS, fills in a batch, splines | 14 | - |
+| [AP](#group-ap---the-smaller-draw-gaps-construction-line-and-ray-region-donut-divide--measure-autocad-2027-this-pc) | Construction lines, regions, donuts, divide | 11 | - |
+| [BH](#group-bh---lengthen-fillet-and-chamfer-between-a-line-and-an-arc-d-144-autocad-2027-this-pc) | Lengthen; fillet and chamfer with an arc | 11 | - |
+| [G](#group-g---splines-multilines-wipeouts-xrefs-pattern-and-linetype-files-autocad-2027-this-pc) | Splines, multilines, wipeouts, xrefs, patterns and linetypes | 12 | - |
+| **[CI](#group-ci---flatten-make-block-break-at-blocks-find-and-replace-batch-in-a-ucs-d-182-autocad-2027-this-pc)** | Flatten, make block, break at blocks, find and replace | 13 | - |
+| [J](#group-j---fixes-from-the-cassette-and-bedroom-models-banner-fillet-open-commands-layout-preview-autocad-2027-this-pc) | Fixes: banner, fillet, open commands, layout, preview | 6 | 3 |
+
+### Layers, text, labels, tables and blocks
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [AB](#group-ab---layers-and-annotation-layer-states-isolate-merge-dimension-style-space-break-annotative-autocad-2027-this-pc) | Layer states, isolate, merge, dimension spacing and breaks, annotative | 11 | - |
+| **[CJ](#group-cj---deleting-a-layer-refusals-and-their-reasons-d-183-autocad-2027-this-pc)** | Deleting a layer | 15 | - |
+| [AT](#group-at---the-office-layer-standard-the-csv-the-import-the-check-and-the-remap-autocad-2027-this-pc) | The office layer standard | 8 | - |
+| [AN](#group-an---multileader-and-table-styles-made-by-the-plug-in-autocad-2027-this-pc) | Multileader and table styles | 13 | - |
+| **[BY](#group-by---label-arrows-and-table-alignment-and-margins-d-171-autocad-2027-this-pc)** | Label arrows, table alignment and margins | 8 | - |
+| [AC](#group-ac---blocks-attributes-and-tables-attdef-attsync-excel-tables-cell-edits-copy-between-drawings-autocad-2027-this-pc) | Attributes, tables from Excel, copy between drawings | 18 | - |
+| **[CA](#group-ca---inside-blocks-layer-materials-erasing-by-a-rule-d-173-d-174-autocad-2027-this-pc)** | Inside blocks, layer materials, erase by a rule | 10 | - |
+| [BF](#group-bf---names-refuse-control-characters-d-139-autocad-2027-this-pc) | Names with control characters | 2 | - |
+
+### Finding, counting and checking
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| **[BV](#group-bv---finding-and-listing-real-block-names-leaders-short-answers-extents-d-168-autocad-2027-this-pc)** | Real block names, leaders, short answers, extents | 8 | - |
+| **[CL](#group-cl---find-text-everywhere-a-class-name-as-a-type-what-measure-leaves-out-d-185-autocad-2027-this-pc)** | Find text everywhere, measure | 10 | - |
+| [W](#group-w---finding-and-explaining-why-gaps-question-mode-autocad-2027-this-pc) | Why, gaps, questions | 8 | - |
+| [U](#group-u---check-lists-for-qa-no-data-office-and-project-lists-reports-wording-autocad-2027-this-pc) | Check lists and their reports | 10 | - |
+| [AS](#group-as---reads-the-plug-in-does-in-one-go-the-entity-summary-and-a-layers-extents-autocad-2027-this-pc) | Fast reads: the summary and a layer's extents | 11 | - |
+| [AU](#group-au---block-counts-the-plug-in-reads-in-one-go-count_blocks-and-list_blocks-autocad-2027-this-pc) | Fast reads: block counts | 8 | - |
+| [BB](#group-bb---lengths-and-texts-the-plug-in-reads-in-one-go-total_length-measure-count_text-find_text-d-134-autocad-2027-this-pc) | Fast reads: lengths and texts | 10 | - |
+| [BE](#group-be---block-attributes-the-plug-in-reads-in-one-go-extract-export-sheet-set-apply-sheet-d-138-autocad-2027-this-pc) | Fast reads: block attributes | 10 | - |
+| [BI](#group-bi---the-standards-checks-object-facts-the-plug-in-reads-in-one-go-d-145-autocad-2027-this-pc) | Fast reads: the standards check | 5 | - |
+| [BK](#group-bk---attribute-writes-made-by-the-plug-in-in-one-transaction-set-attributes-apply-sheet-d-148-autocad-2027-this-pc) | Attributes written in one step | 7 | - |
+| [BJ](#group-bj---the-layer-merge-read-and-made-by-the-plug-in-one-transaction-all-or-none-d-147-autocad-2027-this-pc) | Layers merged in one step | 7 | - |
+
+### Sheets, previews, PDF and files
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [D](#group-d---sheets-coordinates-and-shop-drawings-autocad-2027-this-pc) | The UCS, sheets, title blocks, viewports, drawing settings | 33 | 2 |
+| [AF](#group-af---sheets-by-the-plug-in-layouts-viewports-clip-annotation-scale-drawing-list-pdf-of-many-drawings-autocad-2027-this-pc) | Sheets made by the plug-in, a drawing list, a PDF of many drawings | 24 | - |
+| **[BT](#group-bt---window-plot-area-true-sheet-copies-tab-order-change-a-viewport-d-166-autocad-2027-this-pc)** | Window plot area, true sheet copies, change a viewport | 9 | - |
+| **[BU](#group-bu---a-pdf-published-again-is-really-replaced-d-167-autocad-2027-this-pc)** | A PDF published again | 7 | - |
+| [AM](#group-am---a-preview-of-a-full-sheet-what-it-covered-and-close-ups-autocad-2027-this-pc) | A preview of a whole sheet | 9 | - |
+| **[BR](#group-br---the-preview-fits-the-drawing-and-a-sheet-tab-opens-with-no-padlock-d-163-autocad-2027-this-pc)** | The preview's shape and time, a sheet tab in front | 8 | - |
+| [I](#group-i---from-the-adn-devtech-study-xref-tree-drawing-report-multi-sheet-pdf-busy-command-autocad-2027-this-pc) | Xref tree, drawing report, several sheets in one PDF | 8 | - |
+| [AO](#group-ao---pdf-import-a-pdf-page-as-lines-autocad-2027-this-pc) | PDF Import | 10 | - |
+| [AD](#group-ad---overkill-boundary-etransmit-underlays-and-clips-autocad-2027-this-pc) | Overkill, boundary, eTransmit, underlays and clips | 15 | - |
+| [AG](#group-ag---files-with-autocad-closed-standards-against-a-reference-drawing-shared-check-lists-autocad-2027-this-pc) | Files read with AutoCAD closed, a reference drawing, shared check lists | 15 | - |
+| [Y](#group-y---attribute-sheets-folder-checks-the-companion-page-autocad-2027-this-pc) | Attribute sheets, folder checks, the Companion page | 7 | - |
+| [AQ](#group-aq---associative-and-path-arrays-tiled-viewports-hyperlinks-dwf-geographic-location-autocad-2027-this-pc) | Arrays along a path, tiled viewports, hyperlinks, DWF, geographic location | 17 | - |
+
+### 3D, lights and the render set-up
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [E](#group-e---geometry-annotation-and-3d-autocad-2027-this-pc) | Shapes, dimension runs, tables, solids, 3D views | 36 | - |
+| [F](#group-f---the-rest-of-3d-oval-shapes-sweeps-slices-clashes-materials-autocad-2027-this-pc) | Oval shapes, sweeps, slices, clashes, materials | 22 | - |
+| [H](#group-h---plug-in-operations-loft-solid-edges-and-faces-thicken-super-hatch-autocad-2027-this-pc) | Loft, solid edges and faces, super hatch | 13 | - |
+| [AR](#group-ar---pyramid-polysolid-offset--taper--move--delete-faces-imprint-separate-autocad-2027-this-pc) | Pyramid, polysolid, more solid faces | 14 | - |
+| [AH](#group-ah---3d-for-mep-duct-runs-pipe-spools-flat-views-sections-surfaces-meshes-super-hatch-tiles-autocad-2027-this-pc) | Duct runs, spools, flat views, sections, surfaces, meshes | 23 | 3 |
+| **[BO](#group-bo---a-window-preview-in-3d-large-section-faces-patterned-one-block-imported-d-160-autocad-2027-this-pc)** | A preview window in 3D, patterned section faces | 16 | - |
+| [K](#group-k---lights-materials-and-a-saved-3d-view-for-a-render-autocad-2027-this-pc) | Lights and materials | 16 | - |
+| [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | - |
+| **[BW](#group-bw---the-suns-angle-where-lights-aim-changing-a-light-render-quality-d-169-autocad-2027-this-pc)** | The sun's angle, changing a light, render quality | 9 | - |
+
+### Jobs, saved commands, installing
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [M](#group-m---ideas-from-heron-ai-for-revit-batch-1-autocad-2027-this-pc) | Ideas from Heron AI for Revit, batch 1: show, save guard, progress | 8 | - |
+| [N](#group-n---ideas-from-heron-ai-for-revit-batch-2-autocad-2027-this-pc) | Batch 2: which AutoCAD, the erase question, stop | 14 | - |
+| [O](#group-o---ideas-from-heron-ai-for-revit-batch-3-autocad-2027-this-pc) | Batch 3: check lists, project notes, undo last | 7 | - |
+| [P](#group-p---ideas-from-heron-ai-for-revit-batch-4-this-pc) | Batch 4: saved commands, update and go back | 5 | - |
+| [AJ](#group-aj---drawing-events-from-the-plug-in-fewer-batch-pieces-autocad-2027-this-pc) | Drawing events, fewer pieces in a batch | 11 | - |
+| [BD](#group-bd---tool-bugs-found-by-the-live-check-runner-d-137-autocad-2027-this-pc) | Tool faults the live script found | 6 | - |
+| [BL](#group-bl---fixes-from-the-live-run-of-2026-12-02-d-157-autocad-2027-this-pc) | Fixes from the live run of 2026-12-02 | 8 | - |
+| [RV](#group-rv---fixes-from-the-review-of-the-2026-11-21-merges-d-116-autocad-2027-this-pc) | Fixes from a review of the code | 3 | - |
+| **[CC](#group-cc---a-long-prepared-job-played-from-a-file-d-176-autocad-2027-this-pc)** | A long prepared job played from a file | 8 | - |
+| **[CG](#group-cg---what-steps-did-not-use-or-finish-and-a-job-that-stays-in-its-drawing-d-180-autocad-2027-this-pc)** | What steps did not use or finish | 11 | - |
+| [AK](#group-ak---the-setup-program-update-uninstall-signing-windows-autocad-2027-this-pc) | The setup program, update, uninstall | 16 | 4 |
+| [AY](#group-ay---installer-and-release-polish-d-131-a-shared-windows-server-not-this-pc) | Installer polish, on a shared Windows server | 3 | - |
+| **[CH](#group-ch---run-update-check-and-example-standard-in-an-installed-heron-d-181-autocad-2027-this-pc)** | Run and the update check in an installed Heron | 9 | - |
+
+### Other AutoCAD versions
+
+| Group | What it checks | Rows | PASS |
+|---|---|---|---|
+| [B](#group-b---autocad-2025--2026-net-8-build) | AutoCAD 2025 and 2026 | in words | - |
+| [C](#group-c---autocad-2021-to-2024-net-framework-48-build) | AutoCAD 2021 to 2024 | in words | - |
+| [BN](#group-bn---autocad-2020-net-framework-47-build-d-159) | AutoCAD 2020 | in words | - |
 
 ## Group A - AutoCAD 2027 (this PC)
 
