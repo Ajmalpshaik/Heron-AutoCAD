@@ -7,6 +7,8 @@ import os
 import re
 import shutil
 import tempfile
+import time
+import zlib
 from collections.abc import Sequence
 from typing import Annotated, Any, Literal
 
@@ -282,6 +284,54 @@ _DETAIL_ROWS = {2: ("top", "bottom"), 3: ("top", "middle", "bottom")}
 _DETAIL_COLUMNS = {2: ("left", "right"), 3: ("left", "centre", "right")}
 
 
+# A picture side this long is never too big to take (the plotter's own biggest is 1600, D-163).
+PICTURE_SIDE_PX = 1600
+
+
+def _picture_size(names: Sequence[str], shape: float | None, width_px: int) -> str | None:
+    """The plotter's size for a plotted area this shape (width / height); None when none is in pixels.
+
+    The smallest picture in which the area itself, fitted in, is at least
+    width_px wide; when none is that big, the one that gives the area the most
+    pixels. Many sizes are upright or nearly square, so the width alone put an
+    A1 landscape sheet on 1200 x 1600, half of it blank (#315, D-163). A size
+    much bigger than asked (one a modeller added to the plotter) is passed
+    over. Shape not known: the size nearest in width, as before.
+    """
+    sizes = []
+    for name in names:
+        found = _PIXEL_MEDIA.search(name)
+        if found:
+            sizes.append((float(found.group(1)), float(found.group(2)), name))
+    if not sizes:
+        return None
+    if shape is None or not math.isfinite(shape) or shape <= 0:
+        return min((abs(width - width_px), name) for width, _, name in sizes)[1]
+    longest = max(2 * width_px, PICTURE_SIDE_PX)
+    sizes = [size for size in sizes if max(size[0], size[1]) <= longest] or sizes
+    # (the area's width in the picture, the picture's own pixels, its name)
+    fitted = [(round(min(width, height * shape), 3), width * height, name) for width, height, name in sizes]
+    enough = [(picture, -across, name) for across, picture, name in fitted if across >= width_px]
+    if enough:
+        return min(enough)[2]
+    return min((-across, picture, name) for across, picture, name in fitted)[2]
+
+
+def _view_shape(doc: Any, layout: Any) -> float | None:
+    """Width / height of what area='view' plots: the current viewport on screen, in pixels (SCREENSIZE).
+
+    None on a sheet with a viewport active: SCREENSIZE is then that viewport's, not the sheet's.
+    """
+    if not bool(layout.ModelType) and _viewport_active(doc):
+        return None
+    try:
+        width, height = (float(v) for v in doc.GetVariable("SCREENSIZE")[:2])
+    except BaseException as exc:  # noqa: BLE001 - not known: the size by width alone
+        raise_if_busy(exc)
+        return None
+    return width / height if width > 0 and height > 0 else None
+
+
 def _point2d(value: Sequence[float], name: str) -> Any:
     if len(value) < 2:
         raise AutocadError(f"{name} needs [x, y], got {list(value)}.")
@@ -525,6 +575,28 @@ def _shrunk_inside(fresh: Box, old: Box) -> bool:
     return inside and moved > size * STALE_SHARE
 
 
+def _known_empty(layout: Any) -> bool:
+    """True only when AutoCAD says the layout's own block holds nothing drawn.
+
+    A sheet's own overall viewport is the screen, not something drawn on it. A
+    count that cannot be had is not an empty one (#345).
+    """
+    try:
+        block = layout.Block
+        count = int(block.Count)
+        if count == 0:
+            return True
+        return count == 1 and not bool(layout.ModelType) and str(block.Item(0).ObjectName) == "AcDbViewport"
+    except BaseException as exc:  # noqa: BLE001 - not known
+        raise_if_busy(exc)
+        return False
+
+
+def _measured_space_box(layout: Any) -> Box | None:
+    """What is drawn in this layout's space, measured by the plug-in, or None."""
+    return _measured_model_box() if bool(layout.ModelType) else _measured_sheet_box(str(layout.Name))
+
+
 def _extents_box(doc: Any, layout: Any) -> tuple[Box | None, str | None, str | None]:
     """The area an extents preview covers, or None and the reason it cannot be told; and a note.
 
@@ -540,7 +612,9 @@ def _extents_box(doc: Any, layout: Any) -> tuple[Box | None, str | None, str | N
     box that is bigger (an object on a frozen layer, which a plot leaves out)
     is not used. No plug-in, or an older one: EXTMIN/EXTMAX as before (D-114).
     A sheet is the same with PEXTMIN/PEXTMAX and the sheet's own name, its
-    overall viewport left out (#281, D-154).
+    overall viewport left out (#281, D-154). When AutoCAD's own hold no box, as
+    seen for a full sheet, the plug-in's measurement is the box (#345, D-163).
+    "Nothing drawn" is said only of a space known to be empty.
     """
     try:
         doc.Regen(AC_ALL_VIEWPORTS)
@@ -556,19 +630,28 @@ def _extents_box(doc: Any, layout: Any) -> tuple[Box | None, str | None, str | N
     except BaseException as exc:  # noqa: BLE001 - no extents to read
         raise_if_busy(exc)
         box = None
-    note = None
-    if box:
-        fresh = _measured_model_box() if model else _measured_sheet_box(str(layout.Name))
-        if fresh and _shrunk_inside(fresh, box):
-            names, where = ("EXTMIN/EXTMAX", "in model space") if model else (
-                "PEXTMIN/PEXTMAX", f"on the sheet '{layout.Name}' (its own overall viewport left out)")
-            note = (
-                f"{names} still reach {_round_point(box[0])} to {_round_point(box[1])}: AutoCAD "
-                f"shrinks them only on ZOOM Extents. The picture covers the objects {where} as "
-                f"Heron in AutoCAD measured them, {_round_point(fresh[0])} to {_round_point(fresh[1])}."
-            )
-            box = fresh
-    return box, None if box else "the drawing has no extents (nothing drawn)", note
+    fresh = _measured_space_box(layout)
+    if not fresh or (box and not _shrunk_inside(fresh, box)):
+        if box:
+            return box, None, None
+        if _known_empty(layout):
+            return None, "the drawing has no extents (nothing drawn)", None
+        return None, (
+            f"the extents of {'model space' if model else repr(str(layout.Name))} could not be measured "
+            "(AutoCAD gave none, and Heron's plug-in did not measure them either)"
+        ), None
+    names, where = ("EXTMIN/EXTMAX", "in model space") if model else (
+        "PEXTMIN/PEXTMAX", f"on the sheet '{layout.Name}' (its own overall viewport left out)")
+    why = (
+        f"{names} still reach {_round_point(box[0])} to {_round_point(box[1])}: AutoCAD "
+        "shrinks them only on ZOOM Extents."
+        if box
+        else f"AutoCAD gave no extents ({names} hold none)."
+    )
+    return fresh, None, (
+        f"{why} The picture covers the objects {where} as Heron in AutoCAD measured them, "
+        f"{_round_point(fresh[0])} to {_round_point(fresh[1])}."
+    )
 
 
 def _clear_text(box: Box, pixels: tuple[float, float]) -> float:
@@ -700,7 +783,8 @@ def _window_off_extents(doc: Any, layout: Any, box: Box) -> str | None:
     On 2026-12-02 a window given in model coordinates while a sheet was in
     front plotted that sheet's paper space there: a blank picture, no word
     why. EXTMIN/EXTMAX (a sheet: PEXTMIN/PEXTMAX) can only be bigger than the
-    objects (#269), so a window outside them is outside everything.
+    objects (#269), so a window outside them is outside everything. When they
+    hold no box the plug-in measures the space instead (#345, D-163).
     """
     model = bool(layout.ModelType)
     try:
@@ -708,9 +792,10 @@ def _window_off_extents(doc: Any, layout: Any, box: Box) -> str | None:
             point_to_list(doc.GetVariable("EXTMIN" if model else "PEXTMIN")),
             point_to_list(doc.GetVariable("EXTMAX" if model else "PEXTMAX")),
         )
-    except BaseException as exc:  # noqa: BLE001 - no extents to compare with: no warning
+    except BaseException as exc:  # noqa: BLE001 - measured below instead
         raise_if_busy(exc)
-        return None
+        extents = None
+    extents = extents or _measured_space_box(layout)
     if extents is None:
         return None
     (x1, y1), (x2, y2) = box
@@ -718,16 +803,100 @@ def _window_off_extents(doc: Any, layout: Any, box: Box) -> str | None:
     if x1 <= ex2 and ex1 <= x2 and y1 <= ey2 and ey1 <= y2:
         return None
     where = "model space" if model else f"the sheet '{layout.Name}' (paper space, in sheet units)"
-    other = (
-        "If the window is on a sheet, pass that sheet as layout and the window in its paper units."
-        if model
-        else "If the window is in model coordinates, pass layout='Model'."
-    )
     return (
         f"The window {_round_point(box[0])} to {_round_point(box[1])} is outside everything in "
         f"{where}, whose extents run {_round_point(extents[0])} to {_round_point(extents[1])}: "
-        f"the picture is likely blank. {other}"
+        f"the picture is likely blank. {_other_space(model)}"
     )
+
+
+def _other_space(model: bool) -> str:
+    """What to try when a window shows nothing: it may be meant for the other space."""
+    if model:
+        return "If the window is on a sheet, pass that sheet as layout and the window in its paper units."
+    return "If the window is in model coordinates, pass layout='Model'."
+
+
+def _one_colour(png: bytes) -> bool:
+    """True when every pixel of a PNG is the same: a picture with nothing in it (#345, D-163).
+
+    Exact, and with nothing to install: each row is compared with what the row
+    of a one-colour picture looks like under its own filter (PNG 1.2, section
+    6). False for anything not read: interlaced, cut short, not a PNG.
+    """
+    if png[:8] != b"\x89PNG\r\n\x1a\n":
+        return False
+    try:
+        at, data, head = 8, [], b""
+        while at + 8 <= len(png):
+            size, kind = int.from_bytes(png[at:at + 4], "big"), png[at + 4:at + 8]
+            body = png[at + 8:at + 8 + size]
+            if kind == b"IHDR":
+                head = body
+            elif kind == b"IDAT":
+                data.append(body)
+            at += size + 12
+        width, height = int.from_bytes(head[:4], "big"), int.from_bytes(head[4:8], "big")
+        depth, colour, interlaced = head[8], head[9], head[12]
+        channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[colour]
+        raw = zlib.decompress(b"".join(data))
+    except (IndexError, KeyError, zlib.error):
+        return False
+    step = max(1, depth * channels // 8)  # the bytes of one pixel, as the filters count them
+    line = (width * depth * channels + 7) // 8
+    if interlaced or depth < 8 or not height or not line or len(raw) != height * (line + 1):
+        return False
+    pixel = raw[1:1 + step]
+    rest = line // step - 1
+    half = bytes(v - v // 2 for v in pixel)
+    same, nothing = pixel * (rest + 1), bytes(line)
+    first = {0: same, 1: pixel + bytes(rest * step), 2: same, 3: pixel + half * rest, 4: pixel + bytes(rest * step)}
+    after = {0: same, 1: first[1], 2: nothing, 3: half + bytes(rest * step), 4: nothing}
+    for row in range(height):
+        start = row * (line + 1)
+        if raw[start + 1:start + 1 + line] != (after if row else first).get(raw[start]):
+            return False
+    return True
+
+
+# The visual styles that draw edges only, as AutoCAD names them: no light shows in them.
+_UNLIT_STYLES = {"2d wireframe", "2dwireframe", "wireframe", "3d wireframe", "hidden", "3d hidden"}
+
+
+def _lighting(doc: Any, layout: Any) -> dict[str, Any]:
+    """With the drawing's own sun or lights in use: that a preview is no render, and which style it is in.
+
+    On 2026-12-15 the sun moved from 10:00 to 16:00 and not one pixel of the
+    preview changed, with no word why (#329). The picture is a plot in the
+    view's visual style. Only when default lighting is off or the sun is on, so
+    an ordinary drawing gets no note and no extra read.
+    """
+    if not bool(layout.ModelType):
+        return {}
+
+    def number(name: str) -> int | None:
+        try:
+            return int(doc.GetVariable(name))
+        except BaseException as exc:  # noqa: BLE001 - not known: no note
+            raise_if_busy(exc)
+            return None
+
+    if number("DEFAULTLIGHTING") != 0 and number("SUNSTATUS") != 1:
+        return {}
+    found, _ = plugin_read("current_view")
+    style = (found or {}).get("visual_style")
+    if style and str(style).strip().lower() in _UNLIT_STYLES:
+        said = f"('{style}'), not a render. That style shows no light, so the sun and the lights do not show in it"
+    else:
+        named = f"'{style}'" if style else "which one could not be read"
+        said = f"({named}), not a render. It may not follow the sun and the lights"
+    return {
+        "visual_style": style,
+        "lighting_note": (
+            f"This picture is a plot in the view's visual style {said}: do not judge the lighting from it. "
+            "To judge it, the modeller presses Render in AutoCAD."
+        ),
+    }
 
 
 def _tab_named(doc: Any, name: str) -> str:
@@ -790,25 +959,10 @@ def _plot_png(
             result["view_note"] = PLAN_NOTE
         layout.ConfigName = PNG_PLOTTER
         layout.RefreshPlotDeviceInfo()
-        sizes = []
-        for name in tuple(layout.GetCanonicalMediaNames()):
-            found = _PIXEL_MEDIA.search(name)
-            if found:
-                sizes.append((abs(float(found.group(1)) - width_px), name))
-        if sizes:
-            size = min(sizes)[1]
-            layout.CanonicalMediaName = size
-        # The picture must read the way the screen does. A layout set to plot
-        # turned 90 degrees (an A3 portrait sheet laid landscape, or a template's
-        # Model tab) gave a preview on its side (2026-11-05). The snapshot puts
-        # the layout's own rotation back afterwards.
-        try:
-            layout.PlotRotation = AC_0_DEGREES
-        except BaseException as exc:  # noqa: BLE001 - a preview on its side beats no preview
-            raise_if_busy(exc)
 
         # Which area the picture covers, so a sheet too big for the pixels, or
-        # extents stretched by something far off, can be seen (issue #41).
+        # extents stretched by something far off, can be seen (issue #41); and
+        # so its shape can choose the picture's size (#315).
         box, why_not, measured_note = None, None, None
         if area == "extents":
             box, why_not, measured_note = _extents_box(doc, layout)
@@ -825,6 +979,22 @@ def _plot_png(
                 # The close-ups split the window in world X and Y; in a 3D view or a
                 # turned UCS those parts do not match the picture (D-102, #218).
                 why_not = "the screen is not a plan view of the world UCS"
+        if box:
+            shape = (box[1][0] - box[0][0]) / (box[1][1] - box[0][1])
+        else:
+            shape = _view_shape(doc, layout) if area == "view" else None
+        size = _picture_size(tuple(layout.GetCanonicalMediaNames()), shape, width_px)
+        if size:
+            layout.CanonicalMediaName = size
+        # The picture must read the way the screen does. A layout set to plot
+        # turned 90 degrees (an A3 portrait sheet laid landscape, or a template's
+        # Model tab) gave a preview on its side (2026-11-05). The snapshot puts
+        # the layout's own rotation back afterwards.
+        try:
+            layout.PlotRotation = AC_0_DEGREES
+        except BaseException as exc:  # noqa: BLE001 - a preview on its side beats no preview
+            raise_if_busy(exc)
+
         found = _PIXEL_MEDIA.search(str(layout.CanonicalMediaName))
         pixels = (float(found.group(1)), float(found.group(2))) if found else None
         if box:
@@ -869,7 +1039,16 @@ def _plot_png(
         layout.CenterPlot = True
         doc.SetVariable("BACKGROUNDPLOT", 0)
         plot.QuietErrorMode = True
-        plot.PlotToFile(target)
+        # AutoCAD's plotter's own time for each picture, in the order given: most of
+        # a preview's wait, and what a close-up costs (#319, #344).
+        seconds = result["plot_seconds"] = []
+
+        def plotted_to(path: str) -> None:
+            started = time.monotonic()
+            plot.PlotToFile(path)
+            seconds.append(round(time.monotonic() - started, 1))
+
+        plotted_to(target)
 
         # The close-ups are window plots: on 2026-10-28 windows over an A1
         # sheet's parts showed what its extents picture did not.
@@ -877,7 +1056,7 @@ def _plot_png(
         for picture, (part, low, high) in enumerate(parts, start=2):
             layout.SetWindowToPlot(_point2d(low, "corner1"), _point2d(high, "corner2"))
             layout.PlotType = AC_WINDOW
-            plot.PlotToFile(_detail_path(target, picture))
+            plotted_to(_detail_path(target, picture))
             detail_info.append(
                 {"picture": picture, "part": part, "corner1": _round_point(low), "corner2": _round_point(high)}
             )
@@ -889,6 +1068,7 @@ def _plot_png(
         if saved_view is not None and not saved_view.get("put_back"):
             unrestored += _put_view_back(doc, saved_view)
     result["layout"] = str(layout.Name)
+    result.update(_lighting(doc, layout))
     if size:
         result["size"] = size.replace("_", " ")
     clear = result.get("detail_smallest_clear_text", result.get("smallest_clear_text"))
@@ -1696,6 +1876,35 @@ async def autocad_zoom(
 SHOW_MOST = 500
 
 
+def _tab_on_screen(doc: Any) -> str | None:
+    """CTAB, the tab the modeller sees, or None. Never COM's ActiveLayout, which can lag it (D-125)."""
+    try:
+        return str(doc.GetVariable("CTAB") or "").strip() or None
+    except BaseException as exc:  # noqa: BLE001 - not known
+        raise_if_busy(exc)
+        return None
+
+
+def _open_tab(doc: Any, name: str) -> dict[str, Any]:
+    """Bring a tab to the front and leave it there; says what CTAB reads afterwards (#318, D-163)."""
+    wanted = _tab_named(doc, name)
+    was = _tab_on_screen(doc)
+    if was and was.lower() == wanted.lower():
+        return {"layout": wanted, "switched": False}
+    doc.SetVariable("CTAB", wanted)
+    now = _tab_on_screen(doc)
+    if now is None or now.lower() != wanted.lower():
+        raise AutocadError(
+            f"The tab '{wanted}' did not open: AutoCAD "
+            + (f"still shows '{now}'" if now else "would not say which tab is on screen")
+            + ". Finish or cancel any command running in AutoCAD and try again, or click the tab."
+        )
+    result: dict[str, Any] = {"layout": now, "switched": True}
+    if was:
+        result["was"] = was
+    return result
+
+
 @mcp.tool(
     name="autocad_show",
     **tool_meta("Show Objects In The Drawing", idempotent=True),
@@ -1727,23 +1936,36 @@ async def autocad_show(
         bool,
         Field(default=False, description="Bring back everything an earlier isolate hid (UNISOLATEOBJECTS)."),
     ] = False,
+    layout: Annotated[
+        str | None,
+        Field(
+            default=None,
+            description=(
+                "Bring this tab to the front first and leave it there: 'Model' or a sheet's "
+                "name. Alone it only opens the tab; with handles, they are shown on it."
+            ),
+        ),
+    ] = None,
 ) -> str:
-    """Put objects in front of the modeller: select them and zoom to them.
+    """Put objects, or a sheet tab, in front of the modeller.
 
     The answer to "which ones?" given in the drawing, not as a list of
     handles. The objects are left selected (grips on), so the modeller can
-    look at them, move them or press Delete themselves. Changes nothing in
-    the drawing and needs no padlock, only the connection.
+    look at them, move them or press Delete themselves. `layout` opens a
+    sheet's tab, or Model, by its name and leaves it on screen. Changes
+    nothing drawn and needs no padlock, only the connection.
 
     Args:
         handles (list[str]): what to show, at most 500.
         isolate (bool): hide the rest for now.
         end_isolation (bool): show everything again.
+        layout (str): the tab to bring to the front: 'Model' or a sheet.
 
     Returns:
         str: JSON: {"shown": int, "isolated": bool, "not_found": [str],
              "not_selectable": [{"handle": str, "reason": str}]}
-             or {"isolation_ended": true}
+             or {"isolation_ended": true}. With layout also {"layout": the tab
+             read back as on screen, "switched": bool, "was": the tab before}.
 
     Examples:
         - Use when: "show me the blocks with no tag" - find them, then show
@@ -1752,26 +1974,36 @@ async def autocad_show(
           after a query tool found them.
         - Use when: "show only the sprinkler pipes for now" -> isolate=true;
           "bring everything back" -> end_isolation=true.
+        - Use when: "show me sheet E-104", "switch to another sheet tab" or
+          "go back to the Model tab" -> layout='E-104' or layout='Model'.
         - Don't use when: the whole drawing or a window should fit the screen -
           autocad_zoom.
         - Don't use when: the objects should be changed - use the editing tool;
           this only shows them.
+        - Don't use when: only a picture of another tab is wanted -
+          autocad_preview(layout=...), which puts the first tab back.
 
     Error Handling:
+        - A tab name that is not there is refused with the tabs there are.
         - Handles that are not in the drawing come back in not_found; the rest
           are still shown.
-        - Needs Heron's plug-in in AutoCAD (it does the selecting).
+        - Handles need Heron's plug-in in AutoCAD (it does the selecting).
         - Only drawing objects in the space in front are selected; "shown"
           counts those. The rest come back in not_selectable: "other_space"
           (switch tabs first), "inside_block", "not_a_drawing_object" (a style
           or layer). "selection_refused": AutoCAD took none.
     """
-    if not end_isolation and not handles:
-        raise AutocadError("Give the handles to show, or end_isolation=true to show everything again.")
+    if not end_isolation and not handles and layout is None:
+        raise AutocadError(
+            "Give the handles to show, end_isolation=true to show everything again, or layout to open a tab."
+        )
 
     def work() -> dict[str, Any]:
+        tab = _open_tab(get_doc(), layout) if layout is not None else {}
+        if not end_isolation and not handles:
+            return tab
         args: dict[str, Any] = {"end_isolation": True} if end_isolation else {"handles": list(handles or []), "isolate": isolate}
-        return in_plugin("show", args, "Showing objects in the drawing", changes=False)
+        return {**in_plugin("show", args, "Showing objects in the drawing", changes=False), **tab}
 
     return dumps(await run(work))
 
@@ -2032,7 +2264,15 @@ async def autocad_preview(
         list[float] | None, Field(description="Opposite window corner [x, y].")
     ] = None,
     width_px: Annotated[
-        int, Field(ge=320, le=4000, description="Wanted image width in pixels.")
+        int,
+        Field(
+            ge=320,
+            le=4000,
+            description=(
+                "Wanted width in pixels of the area plotted. The plotter has fixed sizes: the one "
+                "that fits the area's shape best near this is taken."
+            ),
+        ),
     ] = 1600,
     detail: Annotated[
         int | None,
@@ -2044,7 +2284,9 @@ async def autocad_preview(
                 "split 2 x 2 or 3 x 3 (area='extents' or 'window'): use it for "
                 "a full sheet, whose small text and thin lines cannot show in "
                 "one picture. Omit: one picture, or four close-ups as well when "
-                "the extents are a whole sheet whose text cannot read in one."
+                "the extents are a whole sheet whose text cannot read in one. "
+                "Each close-up is a plot of its own and takes as long as the first "
+                "picture: for one part only, use area='window' with detail=1."
             ),
         ),
     ] = None,
@@ -2079,7 +2321,10 @@ async def autocad_preview(
     `layout` pictures another tab than the one on screen: 'Model' or a
     sheet. With a sheet on screen, a window in model coordinates plots that
     sheet's paper space; `window_warning` says so when the window misses
-    everything in the space plotted.
+    everything in the space plotted, or the picture came out one colour.
+
+    It is a plot in the view's visual style, not a render: with the sun or
+    lights in use, `lighting_note` names the style and says so.
 
     A window in model space frames WORLD corners. When the screen is a 3D
     view (after autocad_set_3d_view sw_iso, say), the picture is taken from a
@@ -2091,11 +2336,14 @@ async def autocad_preview(
         {"area", "layout", "layout_switched", "view_note", "window_warning", "size", "pixels", "plotted": {"min", "max",
         "width", "height"}, "smallest_clear_text", "detail": [{"picture",
         "part", "corner1", "corner2"}], "detail_smallest_clear_text",
-        "detail_added", "extents_note", "tip"}.
+        "detail_added", "extents_note", "blank_note", "visual_style",
+        "lighting_note", "plot_seconds", "tip"}.
         A `plotted` area much bigger than the sheet means something lies far
         off: find it with autocad_get_extents. `extents_note` says the
-        picture covers model space as Heron in AutoCAD measured it, because
-        EXTMIN/EXTMAX still reached an erased object.
+        picture covers the space as Heron in AutoCAD measured it, because
+        AutoCAD's own extents still reached an erased object, or held none.
+        `blank_note`: the whole picture is one colour. `plot_seconds`:
+        AutoCAD's plotting time for each picture, in order.
 
     Examples:
         - Use when: you have drawn something and want to see it before saying
@@ -2160,7 +2408,15 @@ async def autocad_preview(
                 f"AutoCAD did not write the preview. Check that '{PNG_PLOTTER}' "
                 "is listed in AutoCAD's PLOTTERMANAGER folder."
             )
-        images = [Image(data=_read_png(target), format="png")]
+        picture = _read_png(target)
+        if _one_colour(picture):
+            on = info.get("layout")
+            blank = f"The picture of '{on}' is one colour all over: nothing drawn shows in it."
+            if area != "window":
+                info["blank_note"] = blank
+            elif "window_warning" not in info:
+                info["window_warning"] = f"{blank} {_other_space(str(on) == 'Model')}"
+        images = [Image(data=picture, format="png")]
         written = []
         for part in info.get("detail", []):
             path = _detail_path(target, part["picture"])

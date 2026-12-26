@@ -1552,6 +1552,23 @@ plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", pa
 | BT8 | Negative: the handle of the sheet's own main viewport (`autocad_list_entities` on the sheet); of a line; a viewport clipped to a polyline with paper_width; a viewport showing an isometric view with centre | Each refused in plain words, nothing changed; the clipped one still takes `scale` | NOT RUN |
 | BT9 | With the plug-in from before this change: BT3 once, then BT5 | The copy still ends extents, 1:1, centred and last; `autocad_change_viewport` says a newer Heron plug-in is needed and nothing changed | NOT RUN |
 
+## Group BR - The preview fits the drawing, and a sheet tab opens with no padlock (D-163) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-163](DECISIONS.md), #315, #318, #319, #329, #344, #345). Built and tested offline only.
+**Nothing here has run in AutoCAD.** Server only (restart the server). A drawing with an A1 landscape sheet that
+has a title block and a viewport, and a 3D model with a sun; every padlock off; `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BR1 | Sheet in front: `autocad_preview` detail=1 with width_px=1200, then 1400, then no width; then a window 170 wide x 530 tall, width_px=700 | The sheet always on a landscape picture, at least as wide as asked, with only a thin blank band; the window on an upright picture and most of its height. Record each `size` | NOT RUN |
+| BR2 | Model tab, a wide 3D view: `autocad_preview` area=view, width_px=1000 | A landscape picture the model fills, not an upright one | NOT RUN |
+| BR3 | Make a sheet by copying one with a title block and a viewport, open it, `autocad_preview` layout=that sheet, detail=2 | Five pictures. If `extents_note` says AutoCAD gave no extents, that is the #345 case, now measured. Never "nothing drawn" | NOT RUN |
+| BR4 | The same sheet, a window at 23700,-2200 to 25000,-1500 | A blank picture **with** `window_warning` | NOT RUN |
+| BR5 | "Show me sheet E-104", then "go back to Model", then a sheet name that is not there | Each tab comes in front and stays, no padlock asked for and no Keep box; the wrong name is refused with the tabs listed | NOT RUN |
+| BR6 | Changes on: draw a line, `autocad_show` layout=a sheet, then `autocad_undo_last` | The line is taken back, or it refuses naming a view step in between. Never says done with the line still there | NOT RUN |
+| BR7 | 3D view, `autocad_switch_lights` default_lighting=false sun=true: `autocad_preview` area=view in the hidden style, then in realistic; in realistic again with the sun at 10:00 and at 16:00 | `visual_style` is the style on screen and `lighting_note` says it is not a render. Record whether the two realistic pictures differ | NOT RUN |
+| BR8 | Time `autocad_preview` of a sheet with detail=1 and detail=2, and of a detailed 3D view | Record `plot_seconds` and the whole call's time: it tells whether the wait is AutoCAD's plotter (#319, #344) | NOT RUN |
+
 ## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **Nothing here has run in
