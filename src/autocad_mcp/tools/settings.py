@@ -30,6 +30,7 @@ from pydantic import Field
 from ..acad import sheets as plan
 from ..acad.tables import validate_name
 from ..acad.units import INSUNITS, rad
+from ..core import unused
 from ..core.bridge import BridgeRefused
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -738,7 +739,9 @@ async def autocad_create_styles(
                             "alignment": {...}, "margins": {"horizontal",
                             "vertical"}, "title_row", "header_row"}]
         }
-        The multileader and table keys come back only when asked for.
+        The multileader and table keys come back only when asked for;
+        "warning" and "not_used" when a text or dimension style had a name
+        that is not read.
 
     Examples:
         - Use when: "make our ROMANS text style and a 1:50 dim style".
@@ -775,6 +778,7 @@ async def autocad_create_styles(
     for entry in list(text_styles or []) + list(dim_styles or []):
         if not isinstance(entry, dict) or not str(entry.get("name") or "").strip():
             raise AutocadError(f"Every style needs a 'name'. Got: {entry!r}")
+    text_styles, dim_styles = unused.watch(text_styles), unused.watch(dim_styles)
     plans = []
     for entry in dim_styles or []:
         try:
@@ -805,7 +809,12 @@ async def autocad_create_styles(
             _make_plugin_styles(result, plugin_styles)
         return result
 
-    return dumps(await run(work))
+    result = await run(work)
+    return dumps(
+        unused.say(
+            result, unused.find("text_styles", text_styles, first=1), unused.find("dim_styles", dim_styles, first=1)
+        )
+    )
 
 
 PLUGIN_STYLE_WORDS = {"multileader_style": "Making a multileader style", "table_style": "Making a table style"}
@@ -851,8 +860,14 @@ def _existing(collection: Any, name: str) -> Any:
     return None
 
 
+# What a text style takes beside its name.
+TEXT_OPTIONS = ("font", "height", "width_factor", "oblique", "big_font", "current")
+
+
 def _make_text_style(doc: Any, entry: dict[str, Any], replace: bool) -> dict[str, Any]:
     """Create or update one text style. The row carries the outcome; only a busy AutoCAD raises (D-100)."""
+    # Every option is read first, so one of a style that is then refused is not said to be unknown (D-178).
+    asked = {option: entry.get(option) for option in TEXT_OPTIONS}
     try:
         name = validate_name(str(entry["name"]), "text style")
     except AutocadError as exc:
@@ -873,7 +888,7 @@ def _make_text_style(doc: Any, entry: dict[str, Any], replace: bool) -> dict[str
             raise_if_busy(exc)
             return {"name": name, "created": False, "notes": [f"AutoCAD would not add it: {com_message(exc)}"]}
 
-    font = str(entry.get("font", "") or "").strip()
+    font = str(asked["font"] or "").strip()
     if font:
         # An .shx is a font file; anything else is a Windows typeface, and the
         # docs say to set the file and the typeface together.
@@ -891,9 +906,9 @@ def _make_text_style(doc: Any, entry: dict[str, Any], replace: bool) -> dict[str
                 notes.append(f"the typeface '{font}' was not accepted ({com_message(exc)})")
 
     for key, prop in (("height", "Height"), ("width_factor", "Width"), ("oblique", "ObliqueAngle")):
-        if entry.get(key) is None:
+        if asked[key] is None:
             continue
-        value = float(entry[key])
+        value = float(asked[key])
         if key == "oblique":
             value = rad(value) or 0.0
         try:
@@ -902,15 +917,15 @@ def _make_text_style(doc: Any, entry: dict[str, Any], replace: bool) -> dict[str
             raise_if_busy(exc)
             notes.append(f"{key} was not accepted ({com_message(exc)})")
 
-    if entry.get("big_font"):
+    if asked["big_font"]:
         try:
-            style.BigFontFile = str(entry["big_font"])
+            style.BigFontFile = str(asked["big_font"])
         except BaseException as exc:  # noqa: BLE001
             raise_if_busy(exc)
             notes.append(f"the big font was not accepted ({com_message(exc)})")
 
     current = False
-    if entry.get("current"):
+    if asked["current"]:
         try:
             doc.ActiveTextStyle = style
             current = True
@@ -950,6 +965,7 @@ def _make_dim_style(
     restore.
     """
     notes: list[str] = []
+    make_current = entry.get("current")  # read before the style may be refused, as every option is (D-178)
     style = _existing(doc.DimStyles, name)
     if style is not None and not replace:
         return {
@@ -996,7 +1012,7 @@ def _make_dim_style(
                 notes.append(f"{key} could not be put back to {value}")
 
     current = False
-    if entry.get("current"):
+    if make_current:
         try:
             doc.ActiveDimStyle = style
             current = True

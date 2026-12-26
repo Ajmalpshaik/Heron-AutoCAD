@@ -30,6 +30,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ..core import unused
+
 PASS, FAIL, NO_DATA, NOT_RUN = "PASS", "FAIL", "NO DATA", "NOT RUN"
 STATES = (FAIL, NO_DATA, NOT_RUN, PASS)
 OFFICE, PROJECT = "office", "project"
@@ -94,7 +96,10 @@ def validate(checks: list[dict[str, Any]]) -> list[dict[str, Any]]:
         key = str(given.get("check", "")).strip()
         if key not in CATALOGUE:
             raise ValueError(f"Check {number}: '{key}' is not a check Heron has. It has: {', '.join(CATALOGUE)}.")
-        params = dict(given.get("params") or {})
+        asked = given.get("params") or {}
+        # Kept whole, as it always was: a parameter the check does not take is saved, and named (D-178).
+        params = unused.whole(asked)
+        unused.takes(asked, CATALOGUE[key]["params"])
         for needed in CATALOGUE[key]["params"]:
             if needed not in params:
                 raise ValueError(f"Check {number} ('{key}') needs '{needed}': {CATALOGUE[key]['params'][needed]}.")

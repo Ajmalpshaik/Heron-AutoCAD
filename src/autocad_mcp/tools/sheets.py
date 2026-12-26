@@ -36,6 +36,7 @@ from ..acad.coords import corners_box, rotated_box
 from ..acad.entities import bounding_box, resolve_handles
 from ..acad.tables import ensure_layer, validate_name
 from ..acad.units import rad
+from ..core import inputs, unused
 from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import (
@@ -1284,7 +1285,8 @@ async def autocad_place_title_block(
     Returns:
         str: JSON: {"count": int, "placed": [{"layout", "handle", "at",
              "attributes_set": [str], "attributes_not_found": [str],
-             "replaced": int}], "block": str}
+             "replaced": int}], "block": str}, with "warning" and "not_used"
+             when per_layout_attributes names a sheet that was not one of these
 
     Examples:
         - Use when: "put our A1 title block on all 42 sheets and number them".
@@ -1321,6 +1323,12 @@ async def autocad_place_title_block(
         else:
             targets = [_pick_layout(doc, None)]
 
+        labels = [str(layout.Name) for layout in targets]
+        not_used = [
+            unused.Unused("per_layout_attributes", name, meant=inputs.closest(name, labels))
+            for name in per_layout_attributes or {}
+            if name.strip().lower() not in {label.lower() for label in labels}
+        ]
         placed = []
         with undo_mark(doc):
             if layer:
@@ -1338,7 +1346,7 @@ async def autocad_place_title_block(
                         replace_existing=replace_existing,
                     )  # fmt: skip
                 )
-        return {"block": block_name, "count": len(placed), "placed": placed}
+        return unused.say({"block": block_name, "count": len(placed), "placed": placed}, not_used)
 
     return dumps(await run(work))
 

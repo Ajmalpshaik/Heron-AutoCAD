@@ -36,6 +36,7 @@ from ..acad.checklist import PASS_MEANS
 from ..acad.entities import read_attributes
 from ..acad.selection import discard_selection_set, iter_selection, select_filtered
 from ..acad.tables import describe_layer
+from ..core import unused
 from ..core.connection import get_app, get_doc, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
@@ -54,6 +55,7 @@ KNOWN_RULES = {
     "forbid_overlapping_dimensions",
     "max_findings",
 }
+LAYER_VALUES = ("color", "linetype")  # what a rule may want of a layer in "layers"
 _SYSTEM_LAYERS = {"0", "defpoints"}
 BYLAYER_COLOR = 256
 
@@ -84,6 +86,7 @@ def check(layers: list[dict], entities: list[dict], rules: dict, more: list[dict
                 findings.append({"rule": "layer_name", "layer": name, "detail": f"does not match {pattern}"})
 
     for name, wanted in (rules.get("layers") or {}).items():
+        unused.takes(wanted, LAYER_VALUES)  # also when the layer is not there to compare
         layer = by_name.get(name.lower())
         if layer is None:
             findings.append({"rule": "layer_missing", "layer": name, "detail": "required layer does not exist"})
@@ -120,7 +123,8 @@ def check(layers: list[dict], entities: list[dict], rules: dict, more: list[dict
         "findings": findings[:limit],
         "truncated": len(findings) > limit,
     }
-    unknown = sorted(set(rules) - KNOWN_RULES)
+    unused.takes(rules, KNOWN_RULES)
+    unknown = sorted(unused.names(rules) - KNOWN_RULES)
     if unknown:
         report["unknown_rules"] = unknown
     return report
@@ -427,7 +431,9 @@ async def autocad_check_standards(
 
     Returns:
         JSON: {"checked", "passed", "source", "pass_means", "summary" {rule: count},
-               "findings" [...], "truncated", "reference" {"file", "read_by",
+               "findings" [...], "truncated", "unknown_rules" [names],
+               "warning" and "not_used" (a rule or a layer value that is not
+               checked: "passed" does not cover it), "reference" {"file", "read_by",
                "compared", "left_out"}, "layer_standard" {"source", "file",
                "example", "layers", "compared", "left_out"}}
 
@@ -451,7 +457,7 @@ async def autocad_check_standards(
           autocad_layer_standard.
     """
     has_rules = bool(rules) or bool(rules_path)
-    wanted = _load_rules(rules, rules_path) if has_rules or not (reference or layer_standard) else {}
+    wanted = unused.watch(_load_rules(rules, rules_path)) if has_rules or not (reference or layer_standard) else {}
     reference_path = _reference_path(reference) if reference else None
     by_standard, standard_info = layer_files.resolve(layer_standard) if layer_standard else (None, None)
     found: dict[str, Any] = {}
@@ -553,7 +559,7 @@ async def autocad_check_standards(
                 # Nothing wrong in the part read is not a pass for the whole drawing (D-64).
                 report["passed"] = None
                 report["warning"] += " Nothing was found in the part read, so it is not decided."
-        return report
+        return unused.say(report, unused.find("rules", wanted))
 
     return dumps(await run(work))
 

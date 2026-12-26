@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from ..acad import patterns as pat
+from ..core import unused
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.folders import heron_local
@@ -110,7 +111,8 @@ async def autocad_create_hatch_pattern(
 
     Returns:
         str: JSON: {"file": str, "file_text": str, "support_path_added": bool,
-             "hint": str}
+             "hint": str}, with "warning" and "not_used" when a family had a
+             name that is not read
 
     Examples:
         - Use when: "make a hatch of 45 degree lines 3 apart for the
@@ -127,14 +129,16 @@ async def autocad_create_hatch_pattern(
     """
     try:
         clean = pat.check_name(name)
-        content = pat.pat_text(clean, description, pat.hatch_families(preset, angle, spacing, dashes, families))
+        asked = unused.watch(families) if preset == "custom" else None
+        content = pat.pat_text(clean, description, pat.hatch_families(preset, angle, spacing, dashes, asked))
     except ValueError as exc:
         raise AutocadError(str(exc)) from exc
+    not_used = unused.find("families", asked)
     path = _target(folder, clean, ".pat")
     hint = (f"Hatch with it: autocad_add_hatch(pattern='{clean}'). Scale it there with 'scale' "
             "(at 1, the spacing is in drawing units).")
     if dry_run:
-        return dumps({"dry_run": True, "file": str(path), "file_text": content, "hint": hint})
+        return dumps(unused.say({"dry_run": True, "file": str(path), "file_text": content, "hint": hint}, not_used))
     _write(path, content, replace)
 
     added = False
@@ -151,7 +155,7 @@ async def autocad_create_hatch_pattern(
                 ) from exc
 
         added = await run(work)
-    return dumps({"file": str(path), "file_text": content, "support_path_added": added, "hint": hint})
+    return dumps(unused.say({"file": str(path), "file_text": content, "support_path_added": added, "hint": hint}, not_used))
 
 
 @mcp.tool(name="autocad_create_linetype", **tool_meta("Create A Linetype"))

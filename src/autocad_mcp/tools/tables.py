@@ -40,6 +40,7 @@ from ..acad.table_cells import (
     table_layout,
 )
 from ..acad.tables import apply_properties, ensure_layer
+from ..core import unused
 from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -467,7 +468,8 @@ async def autocad_set_table_cells(
 
     Returns:
         JSON: {"handle", "changed": int, "unchanged": [cell], "refused": [{cell, why}],
-        "added_rows", "added_columns", "before_after": [{handle, property, from, to}]}
+        "added_rows", "added_columns", "before_after": [{handle, property, from, to}]},
+        with "warning" and "not_used" when a cell had a name that is not read
 
     Examples:
         - Use when: "in the pump schedule change P-02's flow in C4 to 12.5".
@@ -482,6 +484,7 @@ async def autocad_set_table_cells(
         - A handle that is not a table, a cell given twice, or a cell outside
           the table without grow is refused before anything changes.
     """
+    asked = unused.watch(cells)
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -491,7 +494,7 @@ async def autocad_set_table_cells(
             raise AutocadError(f"{handle} is a {table.ObjectName}, not a table. autocad_list_entities(entity_type='table') lists the tables.")
         rows, columns = int(table.Rows), int(table.Columns)
         try:
-            plan = plan_cell_edits(cells, rows, columns, grow)
+            plan = plan_cell_edits(asked, rows, columns, grow)
         except CellError as exc:
             raise AutocadError(f"{exc} Nothing was changed.") from None
         to_write: list[dict[str, Any]] = []
@@ -542,4 +545,5 @@ async def autocad_set_table_cells(
         done = [row for row in listed if row["property"] in {f"cell {e['cell']}" for e in written}]
         return {**result, "changed": len(written), "dry_run": False, **before_after(done)}
 
-    return dumps(await run(work))
+    result = await run(work)
+    return dumps(unused.say(result, unused.find("cells", asked, first=1)))

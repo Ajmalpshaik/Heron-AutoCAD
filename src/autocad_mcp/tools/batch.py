@@ -35,6 +35,7 @@ from ..acad.lisp import (
 )
 from ..acad.tables import ensure_layer
 from ..acad.units import rad
+from ..core import unused
 from ..core.connection import get_doc, mark_writing, require_idle, run
 from ..core.errors import AutocadError, is_busy, raise_if_busy
 from ..core.gate import quiet_limit, quiet_sender
@@ -608,6 +609,8 @@ _ANGLE_FIELDS: dict[str, tuple[str, ...]] = {
     "text": ("rotation",),
     "mtext": ("rotation",),
 }
+# What the UCS conversion itself writes into an operation: never suggested to the chat.
+INSIDE_ONLY = ("ucs_rotation",)
 # What would read mirrored on a flipped UCS, and so is refused there (D-96).
 _HANDED = {"text": "text", "mtext": "text", "dimension": "a dimension"}
 
@@ -621,11 +624,13 @@ def _turn_rectangle(op: dict[str, Any], ucs: Ucs) -> dict[str, Any]:
     """
     c1, c2 = op.get("corner1") or [], op.get("corner2") or []
     if len(c1) < 2 or len(c2) < 2:
-        return dict(op)
+        return op.copy()
     x1, y1, x2, y2 = float(c1[0]), float(c1[1]), float(c2[0]), float(c2[1])
     if x1 == x2 or y1 == y2:
-        return dict(op)
-    turned = {k: v for k, v in op.items() if k not in ("corner1", "corner2")}
+        return op.copy()
+    # .copy() all through here: a watched operation goes on remembering what it is asked (core/unused.py).
+    turned = op.copy()
+    del turned["corner1"], turned["corner2"]
     turned["type"] = "polyline"
     turned["closed"] = True
     turned["points"] = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
@@ -667,7 +672,7 @@ def to_world_ops(
     batch back unchanged, so the world path costs nothing.
     """
     if ucs is None:
-        return [dict(op) if isinstance(op, dict) else op for op in operations]
+        return [op.copy() if isinstance(op, dict) else op for op in operations]
     out: list[dict[str, Any]] = []
     for index, op in enumerate(operations):
         if not isinstance(op, dict):
@@ -680,7 +685,7 @@ def to_world_ops(
                 f"down), so {_HANDED[kind]} drawn here would read mirrored in that view. Set a UCS "
                 "that is not flipped, or draw it with coords='world'."
             )
-        moved = dict(op)
+        moved = op.copy()
         if kind == "rectangle":
             moved = _turn_rectangle(op, ucs)
             kind = str(moved.get("type", "")).strip().lower()
@@ -714,7 +719,7 @@ def to_world_ops(
 def _turn_hole(hole: Any, ucs: Ucs) -> Any:
     """One hole of a hatch, given as points or as {"points", "bulges"}, in the world."""
     if isinstance(hole, dict):
-        turned = dict(hole)
+        turned = hole.copy()
         if hole.get("points"):
             turned["points"] = [list(ucs.to_world(v)) if len(v) >= 2 else v for v in hole["points"]]
         if ucs.flipped and hole.get("bulges"):
@@ -855,7 +860,10 @@ async def autocad_batch_draw(
           "space": "model" | "paper",  # where the objects landed
           "layout": str,           # "Model", or the sheet's name
           "elapsed_seconds": float,
-          "entities_per_second": float
+          "entities_per_second": float,
+          "warning": str, "not_used": {...}  # only when an operation had a
+                                   # name its type does not read (a linetype,
+                                   # a radius on a line): drawn without it
         }
 
     Examples:
@@ -875,13 +883,14 @@ async def autocad_batch_draw(
         - If AutoCAD rejects individual operations (locked layer, degenerate
           geometry), "failed" counts them and "created" reflects what did land.
     """
-    result = await draw_operations(operations, return_handles, coords, space=space)
+    asked = unused.watch(operations)
+    result = await draw_operations(asked, return_handles, coords, space=space)
     if quiet:
         result = quieted(result)
         ucs = result.get("converted_from_ucs")
         if isinstance(ucs, dict):
             result["converted_from_ucs"] = ucs.get("name") or "an unnamed UCS"
-    return dumps(result)
+    return dumps(unused.say(result, unused.find("operations", asked, never=INSIDE_ONLY)))
 
 
 def _sent_quietly(
