@@ -5,6 +5,35 @@
 
 ---
 
+## D-183 - Deleting a layer touches only that layer, and an answer gives the true reason
+
+**Decided:** 2026-12-26 (#379 to #387). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CJ). Extends D-158, D-162 and D-166.
+
+`autocad_delete_layer` for M.DUCT also erased what was on M-DUCT: `.` is a wildcard to AutoCAD's selection filter.
+
+1. **A name is a name.** A tool that means one layer escapes it (`literal_pattern`). A tool that offers wildcards uses
+   `layer_pattern` (`tools/_shared.py`): a layer of exactly that name wins, anything else is the pattern it always was.
+2. **What would stop AutoCAD is looked for before anything is erased**: a locked layer, a use inside a block, an
+   attribute of a block on another layer. It is refused then, and the preview has it in `cannot_delete`. When AutoCAD
+   still refuses, the error says how many objects are gone, which would not go, and that the layer is still there.
+3. **A layer is made whole or not at all.** Linetype and lineweight are checked first; a value refused later takes
+   the new layer, or the old values, back. `current` is read from the drawing.
+4. **`skipped` and `failed` are two things.** Skipped: that kind of object has no such property. Failed: AutoCAD
+   refused, with its reason, and the locked layer named. The hint about locks comes only with a locked layer.
+   `originals_deleted` of a mirror is true only when all are gone.
+5. **Sheets.** Page setups go back last first, so a sheet named twice gets its first one. An old title block on a
+   locked layer refuses `replace_existing`; one that would not go for another reason is in `not_replaced` with a warning.
+6. **The sun's place goes back when its date is refused.** Settings are not in the plug-in's count, so an error alone
+   stood under "nothing was changed". What will not go back is "Outcome unknown", by name.
+7. **One undo instruction, the gate's.** No tool text says Ctrl+Z beside it. A warning on finished work points to
+   `autocad_undo_last`.
+8. **Two tests read every tool file**, for a layer, block or sheet name given to a filter unescaped, and
+   for undo advice. What is allowed is listed there with its reason.
+9. **Not done:** `layer_pattern` in convert, geometry_tools, text_tools, query and takeoff.
+
+---
+
 ## D-182 - A drawing tool changes the whole object, in its own space, or leaves it and says why
 
 **Decided:** 2026-12-26 (#389, #390, #391, #392, #393, #394). **Status:** in force. Tested offline only; **nothing was

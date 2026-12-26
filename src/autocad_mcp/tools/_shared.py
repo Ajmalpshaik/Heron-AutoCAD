@@ -14,6 +14,7 @@ from pydantic import Field
 
 from ..acad.coords import Ucs, as_vec3
 from ..acad.entities import describe
+from ..acad.selection import literal_pattern
 from ..core.bridge import OLD_PLUGIN, READS_SINCE, BridgeRefused, older
 from ..core.connection import mark_writing
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -80,6 +81,25 @@ TILTED_UCS = (
     "autocad_convert_points (it gives all three numbers), then call this tool "
     "with coords='world'."
 )
+
+
+def layer_pattern(doc: Any, layer: str) -> str:
+    """The layer a modeller named, as the value a selection filter takes (#379, #387).
+
+    A name that exists means only that layer, whatever characters are in it:
+    layer M.DUCT is never also M-DUCT, though '.' is a wildcard. Anything else
+    keeps AutoCAD's wildcards ('M-*'). For a tool that says wildcards work; one
+    that means a single layer uses literal_pattern.
+    """
+    wanted = layer.strip()
+    if not any(c in wanted for c in "#@.~["):
+        return wanted  # a layer's name can hold no other wildcard, so there is nothing to look up
+    try:
+        real = str(doc.Layers.Item(wanted).Name)
+    except BaseException as exc:  # noqa: BLE001 - no such layer: a pattern
+        raise_if_busy(exc)
+        return wanted
+    return literal_pattern(real) if real.casefold() == wanted.casefold() else wanted
 
 
 def current_ucs(doc: Any) -> Ucs:

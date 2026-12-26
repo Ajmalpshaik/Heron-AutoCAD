@@ -53,6 +53,16 @@ def grid_offsets(
     return out
 
 
+def _locked_layer(doc: Any, entity: Any) -> str | None:
+    """The name of the object's layer when it is locked, else None (also when AutoCAD would not say)."""
+    try:
+        layer = doc.Layers.Item(str(entity.Layer))
+        return str(layer.Name) if bool(layer.Lock) else None
+    except BaseException as exc:  # noqa: BLE001 - AutoCAD's own words are given anyway
+        raise_if_busy(exc)
+        return None
+
+
 # Applying one operation across many entities should not abort everything
 # because one entity refused it, so failures are collected and reported.
 def _apply_each(
@@ -434,6 +444,8 @@ async def autocad_mirror_entities(
     Returns:
         str: JSON: {"mirrored": int, "new_handles": [str],
              "originals_deleted": bool}
+             With delete_original, "originals_deleted" is true only when every
+             original is gone; "originals_kept" lists those that would not go.
 
     Examples:
         - Use when: "mirror this about the vertical centreline at x=5000" ->
@@ -448,6 +460,7 @@ async def autocad_mirror_entities(
         p2 = point(axis_point2, "axis_point2", ucs)
         new_handles: list[str] = []
         failed: list[dict[str, str]] = []
+        kept: list[str] = []
 
         with undo_mark(doc):
             for handle in handles:
@@ -455,17 +468,29 @@ async def autocad_mirror_entities(
                 try:
                     mirrored = source.Mirror(p1, p2)
                     new_handles.append(str(mirrored.Handle))
-                    if delete_original:
-                        source.Delete()
                 except BaseException as exc:  # noqa: BLE001
                     raise_if_busy(exc)
+                    kept.append(handle)
                     failed.append({"handle": handle, "reason": com_message(exc)})
+                    continue
+                if delete_original:
+                    try:
+                        source.Delete()
+                    except BaseException as exc:  # noqa: BLE001 - its copy is made: both are there now
+                        raise_if_busy(exc)
+                        kept.append(handle)
+                        failed.append({
+                            "handle": handle,
+                            "reason": f"mirrored, but the original would not go: {com_message(exc)}",
+                        })
 
         result: dict[str, Any] = {
             "mirrored": len(new_handles),
             "new_handles": new_handles,
-            "originals_deleted": delete_original,
+            "originals_deleted": delete_original and not kept,
         }
+        if delete_original and kept:
+            result["originals_kept"] = kept
         if failed:
             result["failed"] = failed
         return ucs_used(result, ucs)
@@ -869,7 +894,10 @@ async def autocad_modify_entity(
     Returns:
         str: JSON: {"modified": int, "handles": [str], "applied": [str],
              "before_after": [{"handle", "property", "from", "to"}] (first 50),
-             "already": [str], "skipped": [{"handle": str, "type": str, "property": str}]}
+             "already": [str], "skipped": [{"handle": str, "type": str, "property": str}],
+             "failed": [{"handle": str, "property": str, "reason": str}]}
+             "skipped" is a property that kind of object does not have; "failed"
+             is one AutoCAD would not change, with its reason.
 
     Examples:
         - Use when: "put those on layer A-WALL and make them red" ->
@@ -951,11 +979,13 @@ async def autocad_modify_entity(
         require_idle(doc)
         applied: set[str] = set()
         skipped: list[dict[str, str]] = []
+        on_locked = False
         succeeded: list[str] = []
         failed: list[dict[str, str]] = []
         already: list[str] = []
         rows: list[dict[str, Any]] = []
         unlocked: list[Any] = []
+        left_unlocked: list[str] = []
 
         # First look: what each entity has now. Only a value that differs is
         # written, and an entity with nothing to change opens no undo step.
@@ -982,10 +1012,13 @@ async def autocad_modify_entity(
 
         if plans:
             with undo_mark(doc):
-                if layer and any(prop == "layer" for _, _, changes in plans for prop, _, _ in changes):
-                    ensure_layer(doc, layer)
+                # The linetype first: a wrong name must not leave a new layer behind (#381).
                 if linetype and any(prop == "linetype" for _, _, changes in plans for prop, _, _ in changes):
                     ensure_linetype(doc, linetype)
+                if layer and any(prop == "layer" for _, _, changes in plans for prop, _, _ in changes):
+                    made, created = ensure_layer(doc, layer)
+                    if created:
+                        rows.append({"layer": str(made.Name), "property": "layer", "from": "not there", "to": "created"})
 
                 for handle, entity, changes in plans:
                     if layer_lock_override:
@@ -1008,7 +1041,12 @@ async def autocad_modify_entity(
                             written.append({"handle": handle, "property": prop, "from": old, "to": value})
                         except BaseException as exc:  # noqa: BLE001 - AutoCAD would not take it
                             raise_if_busy(exc)
-                            skipped.append({"handle": handle, "type": short_type(entity), "property": prop})
+                            why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
+                            locked = _locked_layer(doc, entity)
+                            if locked:
+                                on_locked = True
+                                why = f"it is on the locked layer '{locked}' ({why})"
+                            failed.append({"handle": handle, "property": prop, "reason": why})
                     order = [prop for prop, _, _ in changes]
                     rows.extend(sorted(written, key=lambda row: order.index(row["property"])))
 
@@ -1023,8 +1061,8 @@ async def autocad_modify_entity(
                 for entity_layer in unlocked:
                     try:
                         entity_layer.Lock = True
-                    except BaseException:  # noqa: BLE001
-                        pass
+                    except BaseException:  # noqa: BLE001 - said below
+                        left_unlocked.append(str(entity_layer.Name))
 
         result: dict[str, Any] = {
             "modified": len(succeeded),
@@ -1032,6 +1070,8 @@ async def autocad_modify_entity(
             "applied": sorted(applied),
             **before_after(rows),
         }
+        if left_unlocked:
+            result["warning"] = f"Unlocked for the change, and AutoCAD would not lock again: {', '.join(left_unlocked)}."
         if already:
             result["already"] = already
             result["already_note"] = "These already had the values asked for; nothing was written to them."
@@ -1043,11 +1083,11 @@ async def autocad_modify_entity(
             )
         if failed:
             result["failed"] = failed
-            result["hint"] = (
-                "A failure here usually means the entity's layer is locked. "
-                "Retry with layer_lock_override=true, or unlock the layer with "
-                "autocad_set_layer_state."
-            )
+            if on_locked:
+                result["hint"] = (
+                    "Retry with layer_lock_override=true, or unlock the layer with "
+                    "autocad_set_layer_state."
+                )
         return result
 
     return dumps(await run(work))

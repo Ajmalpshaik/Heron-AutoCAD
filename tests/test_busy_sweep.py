@@ -79,6 +79,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "puts every sheet's page setup back before it answers (D-166): with all of them back a busy refusal is a plain, known answer, and with one not back it is 'Outcome unknown' naming that sheet"),
     ("tools/sheets.py", "_put_pages_back"): (
         1, "goes on to the other sheets when one will not take its page setup back; the ones that would not are named in 'Outcome unknown'"),
+    ("tools/layers.py", "_layer_refused"): (
+        1, "takes a half-made layer back before it answers (D-183), after the first refusal was looked at for busy; what would not go back is said in 'Outcome unknown'"),
     ("tools/sheets.py", "_place_tab"): (
         1, "moves the tab of a sheet that is already made (#340); raising would make a retry be told the name is taken, so it is said in tab_order_note"),
     ("tools/sheets.py", "_keep_source_page"): (
