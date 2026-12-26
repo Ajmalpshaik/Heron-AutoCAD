@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from autocad_mcp.acad import dxf_file, why
-from autocad_mcp.core import audit, diagnose, gate
+from autocad_mcp.core import answers, audit, diagnose, gate
 from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.core.registry import mcp
 from autocad_mcp.core.risk import RISK, Risk, risk_of
@@ -393,6 +393,9 @@ class TestMoreReasonWords:
         ("Error: This drawing already has a view called 'A'. Pass replace=true.", "bad_input"),
         ("Error: AutoCAD could not generate the 2D section of 2F (eInvalidInput).", "autocad_rejected"),
         ("Error: Unexpected KeyError - 'the layer does not exist'", "heron_error"),
+        ("Error: There is no file A.xlsx. Check the name; nothing was changed.", "not_found"),
+        ("Error: This drawing has never been saved, so there is no file to pack. Save it first.", "other"),
+        ("Error: AutoCAD would not save the view 'A': the file does not exist", "autocad_rejected"),
     ])  # fmt: skip
     def test_the_common_groups(self, message, word):
         assert audit.reason_of(message) == word
@@ -405,6 +408,11 @@ class TestMoreReasonWords:
         }
         for message, word in said.items():
             assert audit.reason_of(message) == word, message
+
+    def test_an_unexpected_error_keeps_its_word_under_the_plain_line(self):
+        # The gate audits the answer with its plain line taken off again (D-62).
+        answer = answers.with_line("Error: Unexpected KeyError - 'x'", "REFUSED: the tool turned the job down.")
+        assert audit.reason_of(answers.body(answer)) == "heron_error"
 
     def test_the_signs_and_the_words_match(self):
         # summary() turns a word with no entry into "other" without a sound.

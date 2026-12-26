@@ -84,7 +84,11 @@ _REASON_SIGNS: tuple[tuple[str, tuple[str, ...]], ...] = (
                   "AutoCAD refused the expression", "reported a LISP error")),
     ("view_not_plan", ("UCS is tilted out of", "UCS is flipped", "A window preview frames",
                        "would not turn it to one for the picture", "UCS and view twist are current")),
-    ("not_found", ("There is no file at", "There is no file ", "No file exists at", "does not exist",
+    ("autocad_rejected", ("AutoCAD would not make the section plane", "AutoCAD would not set the section plane",
+                          "AutoCAD made the section plane without", "AutoCAD could not generate the 2D section",
+                          "AutoCAD could not join the solids", "AutoCAD would not save the view",
+                          "AutoCAD would not take the VIEW command", "VIEW command did not finish saving")),
+    ("not_found", ("There is no file at", ". Check the name; nothing was changed", "No file exists at", "does not exist",
                    "No block named", "has no block called", "No block with attributes matches",
                    "No layer named", "No layer matches", "No entity with handle", "No layout named",
                    "has no layout named", "has no tab named", "No open drawing is named", "There is no group named",
@@ -106,10 +110,6 @@ _REASON_SIGNS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "cannot be a layer name", "cannot be a block name", "There is already a block called",
     )),
     ("not_connected", ("with the plug-in switched off",)),
-    ("autocad_rejected", ("AutoCAD would not make the section plane", "AutoCAD would not set the section plane",
-                          "AutoCAD made the section plane without", "AutoCAD could not generate the 2D section",
-                          "AutoCAD could not join the solids", "AutoCAD would not save the view",
-                          "AutoCAD would not take the VIEW command", "VIEW command did not finish saving")),
 )
 
 # Each reason word in plain words, and what the modeller does about it.
@@ -140,7 +140,7 @@ REASONS: dict[str, tuple[str, str]] = {
                         "Nothing to fix by hand: ask the chat to use the tool made for that job."),
     "no_converter": ("A DWG could not be read with AutoCAD closed: the free ODA File Converter is not installed.",
                      "Open the drawing in AutoCAD, install the ODA File Converter, or save it as DXF."),
-    "bad_lisp": ("The AutoLISP could not be run: brackets or quotes, its length, or AutoCAD reported an error.",
+    "bad_lisp": ("The AutoLISP could not be run: brackets or quotes, its length, or AutoCAD turned it down.",
                  "Usually the chat's own mistake: ask it to correct the code and check the drawing before sending it again."),
     "view_not_plan": ("The UCS or the view on screen did not suit the job (tilted, flipped or turned).",
                       "Set the UCS to World and the view to plan (PLAN, World), then try again."),
