@@ -1827,3 +1827,20 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 | CG7 | CG6 while you do the Save As by hand in AutoCAD | The same | NOT RUN |
 | CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | NOT RUN |
 | CG9 | A job whose one step erases two objects; in the erase question press **Bring them back** | The job stops at that step and says the modeller did not keep all of its work | NOT RUN |
+
+## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-183](DECISIONS.md), #379 to #387). Tested offline only. **Nothing here has run in AutoCAD.**
+Only the server changed: restart it. A scratch drawing, `autocad_status` first, Changes on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CJ1 | Layers M.DUCT and M-DUCT, two lines on each. `autocad_list_layers` with counts, then `autocad_delete_layer` for M.DUCT with delete_contents and confirm | Each counts 2. Only M.DUCT and its two lines go | NOT RUN |
+| CJ2 | A block with a line on M-DUCT inside, and a line on M-DUCT in the model. Delete the layer: first the preview, then with confirm | The preview has `cannot_delete` naming the block. The second is refused, says nothing was changed, and the line is still there | NOT RUN |
+| CJ3 | CJ2 with a placed block whose attribute is on M-DUCT and the block itself on 0; then with both on M-DUCT and nothing else using it | The first is refused for the attribute. The second goes, layer and all | NOT RUN |
+| CJ4 | A dynamic block or an associative array on M-DUCT only, delete the layer | It goes; or the answer says how many objects were erased and that the layer is still there. Note which | NOT RUN |
+| CJ5 | `autocad_create_layer` with a linetype that does not exist, and with one that does | The first makes no layer. The second does, and `current` is right for a layer that was already current | NOT RUN |
+| CJ6 | One line on a locked layer and one not: `autocad_modify_entity` color red on both; then `autocad_mirror_entities` with delete_original | Colour: one done, one in `failed` with the locked layer's name. Mirror: `originals_deleted` false and the locked one in `originals_kept` | NOT RUN |
+| CJ7 | `autocad_place_title_block` with replace_existing on a sheet whose old title block is on a locked layer; unlock and repeat | Refused, the sheet has one title block; then replaced, still one | NOT RUN |
+| CJ8 | `autocad_page_setup` for the same sheet twice and a second sheet, with a plot style that does not exist | Refused, and both sheets read the page setup they had | NOT RUN |
+| CJ9 | `autocad_set_sun` with a place and a time in a normal drawing | Both are set as before. The put-back needs a refusal by AutoCAD: note it if one happens | NOT RUN |

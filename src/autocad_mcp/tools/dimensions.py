@@ -37,6 +37,7 @@ from ._shared import (
     COORDS_OPT,
     LAYER_OPT,
     current_ucs,
+    layer_pattern,
     not_flipped,
     point,
     ucs_for,
@@ -816,8 +817,9 @@ async def autocad_add_centre_marks(
             for entity in resolve_handles(doc, handles):
                 look(entity)
         else:
+            on = layer_pattern(doc, layer_filter)
             for kind in ("circle", "arc"):
-                sel = select_filtered(doc, entity_type=kind, layer=layer_filter)
+                sel = select_filtered(doc, entity_type=kind, layer=on)
                 try:
                     for entity in iter_selection(sel):
                         look(entity)

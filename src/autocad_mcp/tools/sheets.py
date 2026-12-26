@@ -565,14 +565,18 @@ def _keep_page(doc: Any, layout: Any, index: int) -> Any:
 
 
 def _put_pages_back(kept: list[tuple[str, Any, Any]]) -> list[str]:
-    """Give each sheet its own page setup again. Returns the sheets that would not take it. Never raises."""
+    """Give each sheet its own page setup again. Returns the sheets that would not take it. Never raises.
+
+    Last first: a sheet named twice was kept twice, the second time already
+    changed, so its first page is the one that must go back last (#383).
+    """
     failed = []
-    for name, layout, page in kept:
+    for name, layout, page in reversed(kept):
         try:
             layout.CopyFrom(page)
         except BaseException:  # noqa: BLE001 - None (nothing kept) or refused: said by the caller
             failed.append(name)
-    return failed
+    return list(dict.fromkeys(reversed(failed)))
 
 
 def _pages_failed(exc: Exception, kept: list[tuple[str, Any, Any]]) -> AutocadError:
@@ -584,7 +588,7 @@ def _pages_failed(exc: Exception, kept: list[tuple[str, Any, Any]]) -> AutocadEr
     return OutcomeUnknown(
         f"Outcome unknown: the page setup stopped part-way ({why.rstrip('.')}), and AutoCAD would not "
         f"put these sheets back as they were: {', '.join(repr(n) for n in failed)}. Their plotter, paper "
-        "size or plot area may have changed. Look at Page Setup, or press Ctrl+Z once."
+        "size or plot area may have changed. Look at Page Setup."
     )
 
 
@@ -1285,7 +1289,8 @@ async def autocad_place_title_block(
     Returns:
         str: JSON: {"count": int, "placed": [{"layout", "handle", "at",
              "attributes_set": [str], "attributes_not_found": [str],
-             "replaced": int}], "block": str}, with "warning" and "not_used"
+             "replaced": int, "not_replaced"?: [{"handle", "reason"}]}],
+             "block": str}, with "warning" and "not_used"
              when per_layout_attributes names a sheet that was not one of these
 
     Examples:
@@ -1301,6 +1306,8 @@ async def autocad_place_title_block(
           with the blocks the drawing does have.
         - Attribute tags the block does not carry come back in
           "attributes_not_found" rather than failing the sheet.
+        - With replace_existing, an old title block on a locked layer refuses
+          the call before anything changes, naming the sheets and the layer.
     """
     from .draw import dwg_path  # the proven path normaliser for InsertBlock
 
@@ -1329,6 +1336,8 @@ async def autocad_place_title_block(
             for name in per_layout_attributes or {}
             if name.strip().lower() not in {label.lower() for label in labels}
         ]
+        if replace_existing:
+            _refuse_locked_title_blocks(doc, targets, block_name)
         placed = []
         with undo_mark(doc):
             if layer:
@@ -1346,9 +1355,32 @@ async def autocad_place_title_block(
                         replace_existing=replace_existing,
                     )  # fmt: skip
                 )
-        return unused.say({"block": block_name, "count": len(placed), "placed": placed}, not_used)
+        result: dict[str, Any] = {"block": block_name, "count": len(placed), "placed": placed}
+        under = [f"{row['layout']} ({old['handle']})" for row in placed for old in row.get("not_replaced", [])]
+        if under:
+            result["warning"] = (
+                f"The old title block would not go on {', '.join(under)}, so it is still there under the new one. "
+                "Its reason is in 'not_replaced'."
+            )
+        return unused.say(result, not_used)
 
     return dumps(await run(work))
+
+
+def _refuse_locked_title_blocks(doc: Any, targets: list[Any], block_name: str) -> None:
+    """Refuse replace_existing before the first write when an old title block is on a locked layer (#384)."""
+    held: dict[str, dict[str, None]] = {}
+    for layout in targets:
+        for old in _references(layout.Block, block_name):
+            on = str(_read(old, "Layer", "") or "")
+            if on and bool(_try(lambda name=on: doc.Layers.Item(name).Lock, False)):
+                held.setdefault(on, {})[str(layout.Name)] = None
+    if held:
+        raise AutocadError(
+            "The old title block cannot be taken off, so the new one would lie on top of it: "
+            + "; ".join(f"it is on the locked layer '{on}' on {', '.join(sheets)}" for on, sheets in held.items())
+            + ". Unlock the layer with autocad_set_layer_state, then ask again. Nothing was changed."
+        )
 
 
 def title_block_source(doc: Any, name: str, source: str | None) -> str:
@@ -1407,13 +1439,15 @@ def put_title_block(
 
     space = layout.Block
     removed = 0
+    stayed: list[dict[str, str]] = []
     if replace_existing:
         for existing in list(_references(space, block_name)):
             try:
                 existing.Delete()
                 removed += 1
-            except BaseException as exc:  # noqa: BLE001 - a locked layer, reported by count
+            except BaseException as exc:  # noqa: BLE001 - named in the answer (#384)
                 raise_if_busy(exc)
+                stayed.append({"handle": str(_read(existing, "Handle", "") or "?"), "reason": com_message(exc)})
 
     try:
         reference = space.InsertBlock(
@@ -1429,7 +1463,7 @@ def put_title_block(
         reference.Layer = layer.strip()
 
     applied, missing = _fill_attributes(reference, values)
-    return {
+    placed: dict[str, Any] = {
         "layout": label,
         "handle": str(reference.Handle),
         "block": str(_read(reference, "EffectiveName", "") or _read(reference, "Name", "") or shown_as),
@@ -1439,6 +1473,9 @@ def put_title_block(
         "attributes_not_found": missing,
         "replaced": removed,
     }
+    if stayed:
+        placed["not_replaced"] = stayed
+    return placed
 
 
 def _references(space: Any, block_name: str) -> list[Any]:
@@ -1831,7 +1868,7 @@ def _refuse_unmoved(asked: dict[str, Any], now: dict[str, Any], was: dict[str, A
         raise OutcomeUnknown(
             f"Outcome unknown: the viewport {asked['handle']} was written, but it reads back different: "
             + "; ".join(wrong)
-            + ". Look at it with autocad_preview; Ctrl+Z once takes the change back."
+            + ". Look at it with autocad_preview."
         )
 
 
