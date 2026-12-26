@@ -279,7 +279,7 @@ class TestAfterAStoppedCall:
                 return await take()
 
             monkeypatch.setattr(gate, "_turn", counted)
-            assert await play_steps._let_waiting_calls_through() == ""
+            assert await gate.let_waiting_calls_through() == ""
             assert not lock.locked()
             await asyncio.gather(waiting, return_exceptions=True)
             return len(turns)

@@ -298,6 +298,36 @@ async def _turn() -> _Call | None:
             return _closing
 
 
+# --- for the player of long jobs (tools/play_steps.py), which works beside the gate and sends each step through it -----
+
+
+async def let_waiting_calls_through() -> str:
+    """Return when no other call of this chat holds the gate or waits for it.
+
+    The gate takes calls in the order they came, so one that was waiting would run between the player's look at
+    the drawing and its step, and could check another drawing there. Not "" when one the chat stopped is still
+    being finished, perhaps with a question open in AutoCAD: the gate's own sentence, after its own ten seconds.
+    """
+    turn = _lock
+    while turn.locked() or getattr(turn, "_waiters", None):
+        earlier = await _turn()
+        if earlier is not None:
+            return _still_closing(earlier)
+        turn.release()
+        await asyncio.sleep(0)  # a waiter that was stopped leaves the queue only when it gets a turn on the loop
+    return ""
+
+
+def checked_mark() -> Mark | None:
+    """Where the plug-in's drawing log stood when Heron checked the drawing it now holds this chat to, or None (#48)."""
+    return _checked_mark
+
+
+def write_down(tool: str, drawing: str, ok: bool, outcome: str, started: float, message: str = "") -> None:
+    """The audit line of a tool that does not go through the gate itself. ``message``: as for ``_record``."""
+    _record(tool, risk_of(tool), drawing, ok, outcome, started, message)
+
+
 def quiet_sender() -> Callable[[list[str]], bool] | None:
     """While a job runs with the plug-in: a way to send drawing input with echo off.
 
