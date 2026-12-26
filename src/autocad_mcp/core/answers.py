@@ -32,6 +32,7 @@ and says so when the count is above the tool's own number (D-162).
 from __future__ import annotations
 
 import json
+from collections.abc import Container
 from dataclasses import dataclass
 from typing import Any
 
@@ -173,7 +174,7 @@ def _why_none_worked(text: str) -> str:
     payload = _payload(text)
     rows = payload["failed"] if isinstance(payload["failed"], list) else payload.get("steps")
     rows = [row for row in rows or [] if isinstance(row, dict)]
-    said = [row.get("reason") or (row.get("result") if row.get("ok") is False else "") for row in rows]
+    said = [row.get("reason") or row.get("why") or (row.get("result") if row.get("ok") is False else "") for row in rows]
     return "\n".join(words for words in said if isinstance(words, str) and words)
 
 
@@ -347,6 +348,53 @@ def _script_stopped(text: str) -> bool:
     )
 
 
+# --- one step of many: what its own answer says of itself (D-176, D-180) -------------
+
+_ENDED_EARLY = ("lisp_error", "timed_out", "cancelled_command")
+_FAILED_PARTS = ("failed", "failures", "errors")
+
+
+def shortly(value: Any) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, default=str)
+    return text if len(text) <= 300 else f"{text[:300]}..."
+
+
+def not_finished(answer: dict[str, Any], expected: Container[str] = ()) -> str | None:
+    """Why this change did not run to its end, by its own answer, as a sentence; None when it did.
+
+    ``expected`` holds the fields a job wants exactly so. "missing" counts only
+    beside "requested": operations of a batch that never reached AutoCAD. In
+    other answers it is a list the tool was asked to make.
+    """
+    for key in _ENDED_EARLY:
+        if answer.get(key) and key not in expected:
+            return f"Its answer says {key}: {shortly(answer[key])}."
+    if answer.get("completed") is False and "completed" not in expected:
+        return "Its answer says it is not completed."
+    if "requested" in answer and answer.get("missing") and "missing" not in expected:
+        return f"Its answer says missing: {shortly(answer['missing'])}."
+    pieces, finished = answer.get("chunks"), answer.get("chunks_finished")
+    if isinstance(pieces, int) and isinstance(finished, int) and finished < pieces:
+        return f"Only {finished} of the {pieces} pieces of its code finished."
+    return None
+
+
+def failed_parts(answer: dict[str, Any], expected: Container[str] = ()) -> tuple[str, int] | None:
+    """(the field, how many) when this change says parts of it failed though it ran to its end; None when none did."""
+    for key in _FAILED_PARTS:
+        value = answer.get(key)
+        if value and key not in expected:
+            return key, value if type(value) is int else len(value) if isinstance(value, (list, dict)) else 1
+    return None
+
+
+def _steps_in_part(text: str) -> int:
+    """How many steps of a sequence did only part of their work."""
+    payload = _payload(text)
+    count = payload.get("failed_in_part") if isinstance(payload, dict) else None
+    return count if type(count) is int else 0
+
+
 def _published_with_warning(text: str) -> bool:
     """A file was published, but not cleanly: the tool says why in its ``warning`` (#334)."""
     payload = _payload(text)
@@ -445,6 +493,10 @@ def line(facts: Facts) -> str:
         if listed:
             why = f"{listed}; {why}"
 
+    in_part = _steps_in_part(facts.text) if word == DONE else 0
+    if in_part:
+        some = "1 step did only part of its work" if in_part == 1 else f"{in_part} steps did only part of their work"
+        why = f"{why.removesuffix('.')}; {some}, see 'hint' below."
     if word == DONE and _published_with_warning(facts.text):
         why = f"the file is written, but check it before it is used, see 'warning' below; {why}"
     if facts.note and not facts.word:
