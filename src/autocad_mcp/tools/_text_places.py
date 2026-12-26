@@ -112,7 +112,8 @@ class OtherPlaces:
                         break
                     try:
                         entity = resolve_handle(doc, handle)
-                    except AutocadError:  # gone since the plug-in read it
+                    except AutocadError as exc:  # gone since the plug-in read it
+                        raise_if_busy(exc)
                         self.unread[kind] += 1
                         continue
                     self._look(entity, kind, hits, keep)
@@ -140,7 +141,7 @@ class OtherPlaces:
                     return
             for cell, words in _texts(entity, kind):
                 self.read += 1
-                if hits(words):
+                if words and hits(words):  # a dimension without typed words, an empty cell: nothing to find
                     keep(lambda e=entity, k=kind, c=cell, w=words: _match(e, k, c, w))
                 elif not words and _balloon(entity, kind):
                     self.balloons += 1
@@ -191,7 +192,7 @@ def inside_blocks(doc: Any, layer: str | None, hits: Hits, look: bool) -> dict[s
             for cell, words in _texts(part, kind):
                 if not words and _balloon(part, kind):
                     silent["multileader with a block in it"] += 1
-                elif hits(words):
+                elif words and hits(words):
                     row = {**who, "text": words, **({} if cell is None else {"cell": cell})}
                     found.append({"row": row, "definition": definition})
         except BaseException as exc:  # noqa: BLE001 - one odd object does not stop the search

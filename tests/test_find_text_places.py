@@ -168,6 +168,27 @@ def test_a_busy_autocad_is_never_an_unread_label(cad):
     assert asyncio.run(query.autocad_find_text(query="x")).startswith("Error")
 
 
+@pytest.mark.parametrize("ask", [{"query": "*", "match": "wildcard"}, {"query": "^$", "match": "regex"}])
+def test_a_dimension_without_typed_words_and_an_empty_cell_are_no_match(cad, ask):
+    cad.draw([dimension("D1", ""), table("S1", [["", "x"]]), label("L1", "", ContentType=2)])
+    cad.doc.Blocks[:] = [Definition("LEGEND", [dimension("D2", "")])]
+    out = answer(query.autocad_find_text(**ask))
+    assert [m["text"] for m in out["matches"]] == (["x"] if ask["query"] == "*" else [])
+    assert out["in_blocks"]["blocks_with_match"] == 0
+
+
+def test_a_busy_autocad_is_never_a_label_that_went(cad, monkeypatch):
+    import pythoncom
+
+    cad.draw(PLACES)
+
+    def busy(doc, handle):
+        raise pythoncom.com_error(-2147418111, "Call was rejected by callee.", None, None)
+
+    monkeypatch.setattr(type(cad.doc), "HandleToObject", busy)
+    assert asyncio.run(query.autocad_find_text(query="ahu-01")).startswith("Error")
+
+
 def test_a_very_big_drawing_says_what_was_left(cad, monkeypatch):
     monkeypatch.setattr(_text_places, "MOST_READ", 5)
     cad.draw([dimension(f"{i:X}", "NTS") for i in range(8)] + [table("S1", [["NTS"] * 3] * 3)])
