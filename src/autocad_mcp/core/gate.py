@@ -45,6 +45,7 @@ from . import (
     diagnose,
     progress,
     project_notes,
+    releases,
     sessions,
 )
 from . import bridge as bridge_module
@@ -476,13 +477,21 @@ def _created(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def _versions(state: dict[str, Any], job: Job | None) -> dict[str, Any]:
-    """What autocad_status adds about Heron itself: versions, and an update the chat has not loaded."""
+def _versions(state: dict[str, Any], job: Job | None, bridge: Bridge | None = None) -> dict[str, Any]:
+    """What autocad_status adds about Heron itself: versions, and an update the chat has not loaded.
+
+    ``versions`` says whether the plug-in and the server were released together,
+    and which part to update (#306). ``bridge``: with no job, the plug-in that
+    is connected but works for another chat.
+    """
     state["server_version"] = __version__
-    if job and job.bridge:
-        address = job.bridge.find() or {}
+    asked = job.bridge if job else bridge
+    if asked:
+        address = asked.find() or {}
         if address.get("addinVersion"):
             state["plugin_version"] = address["addinVersion"]
+            state["versions"] = releases.pairing(str(address["addinVersion"]), __version__)
+    if job and job.bridge:
         notes = project_notes.for_status(job.drawing)
         if notes:
             # The modeller's own answers for this project (D-53): use them, do not ask again.
@@ -634,6 +643,7 @@ async def guarded(
             refusal = NOT_CONNECTED
 
         job: Job | None = None
+        held: Bridge | None = None  # connected, and working for another chat
         if refusal is None and probed and bridge_enabled():
             bridge = Bridge(pid)
             title = ("Dry run: " if dry_run else "") + _title(tool)
@@ -642,9 +652,16 @@ async def guarded(
                 job = Job(tool, risk, title, drawing, bridge, job_id, ask, started)
             except BridgeRefused as exc:
                 refusal = str(exc)
+                if exc.refused_by == "InUse":
+                    held = bridge
 
         if refusal is not None:
             _record(tool, risk, drawing, False, "refused", started, refusal)
+            if tool == STATUS_TOOL and held is not None:
+                # Connected: "not connected" sent the modeller to press Heron, which changes nothing (#316).
+                # Still nothing about the drawing: it is the other chat's now, and its units were not read.
+                state = {"connected": True, "in_use_by_another_chat": True, "message": refusal}
+                return _status_heron(_versions(state, None, held))
             if tool == STATUS_TOOL:
                 # Status still answers, but says nothing about a drawing in
                 # an AutoCAD that is not connected.

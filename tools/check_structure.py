@@ -148,6 +148,20 @@ def doc_and_script_map(root: Path) -> list[str]:
     return problems
 
 
+def version_pair(root: Path = ROOT) -> list[str]:
+    """The plug-in and server versions in the repository are the newest pair in core/releases.py (#306)."""
+    props = root / "autocad" / "Directory.Build.props"
+    found = re.search(r"<Version>([^<]+)</Version>", props.read_text(encoding="utf-8")) if props.exists() else None
+    if not found:
+        return []
+    sys.path.insert(0, str(root / "src"))
+    from autocad_mcp import __version__
+    from autocad_mcp.core import releases
+
+    wrong = releases.unpaired(found.group(1).strip(), __version__)
+    return [wrong] if wrong else []
+
+
 def run_all(root: Path = ROOT) -> list[str]:
     return (
         autocad_api_outside_addin(root)
@@ -155,6 +169,7 @@ def run_all(root: Path = ROOT) -> list[str]:
         + broken_links(root)
         + stale_tool_count(root)
         + doc_and_script_map(root)
+        + version_pair(root)
     )
 
 
