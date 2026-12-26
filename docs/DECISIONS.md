@@ -5,6 +5,28 @@
 
 ---
 
+## D-186 - A step that only looked did not do its work; a played job reads only in its own drawing
+
+**Decided:** 2026-12-26. From #421. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) rows CG10 and CG11). Extends D-176 and D-180. No plug-in change.
+
+1. **A step of a sequence or saved command whose answer says `confirmed: false` counts as failed**, as the player of
+   long jobs already judged it, and by the same code (`answers.only_looked`). It said it ran, while the xref, the layer
+   or the objects were still there. `stop_on_error` stops there: the next steps build on what was not done.
+   `only_looked` counts such steps and `hint` names them. The price: a look with steps after it stops the sequence too.
+2. **`autocad_overkill` with `confirm=true` and nothing to erase answers `confirmed: true`**, as `autocad_delete_entities`
+   does. A clean drawing is no reason to stop a sequence or a job.
+3. **A read step of a played job is held to the job's drawing.** The gate holds only a change to the drawing Heron
+   checked. When the modeller brought another drawing to the front, a list step answered from that one. Its handles went
+   to a later step, and when the first drawing was in front again by then, that step changed the objects with the same
+   handles there. The player now names the job's drawing for each step and the gate refuses a read elsewhere, with the
+   words it has for a change. A chat's own reads still answer from the drawing in front.
+4. **The player uses only public names of `core/gate.py`** (a test holds it). What it needs moved into the gate as it was.
+5. **`autocad_saved_command` names its own parameters that the action does not read**, such as `steps` with run, under
+   `action=run` in `not_used` (D-178). Not told: an empty value, and `dry_run` with an action that only looks.
+
+---
+
 ## D-185 - Find text looks wherever words are drawn, and says where it did not
 
 **Decided:** 2026-12-26. From #388. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**

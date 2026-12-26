@@ -65,6 +65,9 @@ job it cannot do says so.
 - **A saved command or a sequence stops at a step that did not finish**, such as a batch that drew only half. The next
   steps would build on what is missing. A step where only some objects failed (a locked layer) still goes on, and
   the answer and the palette name it (#370).
+- **They also stop at a step that only looked.** Some tools only say what they would do until `confirm=true` is given
+  (delete, detach or bind an xref, overkill, delete or merge a layer). Such a step was counted as done; now the answer
+  says it changed nothing (#421).
 - **A layer with very many dimensions may not be deleted in one go.** Heron looks first for uses inside blocks, and stops
   at 5,000 objects (about 1,000 dimensions): it then refuses and erases nothing. Two ways on: erase the objects first
   with `autocad_delete_entities`, or merge the layer into another one with `autocad_merge_layers` (#402).
@@ -84,6 +87,7 @@ job it cannot do says so.
 - **A wrong option is refused, not ignored.** A call with a parameter the tool does not have is REFUSED, with "Did you
   mean ...", and nothing is sent. Before, it ran without that option (#314). **An old saved command or prepared step
   with a wrong option now stops and says so.**
+- **`autocad_saved_command` says when you gave it something it does not use**, such as new steps with a run (#421).
 - **A name that is not used inside a list is told.** The work is still done, and `not_used` says what was left out,
   such as a `linetype` on a line in a batch (#366).
 - **The first line of an answer names what changed and what was erased**, not only how many (#310, #338)
@@ -171,6 +175,8 @@ job it cannot do says so.
 - Importing one block, or blocks of one size, from another drawing works (#297).
 
 **Undo, erasing and saving**
+- A played job no longer reads from another drawing that you brought to the front while it runs. It stops there, so
+  what it read can never be used on the wrong objects (#421).
 - "Bring them back" puts each object back in the drawing it was erased from, and says what could not come back
   (#358) **[plug-in]**.
 - With two drawings open, "Undo the whole change", Discard and a dry run go back only in the drawing Heron changed.

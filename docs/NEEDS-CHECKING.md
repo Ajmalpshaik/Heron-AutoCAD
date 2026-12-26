@@ -1827,6 +1827,8 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 | CG7 | CG6 while you do the Save As by hand in AutoCAD | The same | NOT RUN |
 | CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | NOT RUN |
 | CG9 | A job whose one step erases two objects; in the erase question press **Bring them back** | The job stops at that step and says the modeller did not keep all of its work | NOT RUN |
+| CG10 | A sequence: detach an xref with `confirm` left out, then draw a line | It stops at step 1. `hint` says the step only looked; the xref is still there and no line is drawn | NOT RUN |
+| CG11 | Two drawings open. Play a job of 40 circles, then `autocad_list_layers` ten times; bring the other drawing to the front by hand during the lists | The job stops at a list step and names both drawings. No list is of the other drawing | NOT RUN |
 
 ## Group CH - Run, update check and example standard in an installed Heron (D-181) (AutoCAD 2027, this PC)
 
