@@ -50,7 +50,8 @@ done looks like here.
   Through the plug-in it now goes in pieces up to its `quietLimit` (1,500): 9 pieces instead of 25
   for that batch, offline ([D-98](DECISIONS.md), 2026-11-21; live rows AJ6, AJ7 NOT RUN). ([#45](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/45))
 - [ ] `autocad_preview`: the picture comes out portrait with the drawing at the left edge; fit and
-  centre it, landscape when the drawing is wide. Probably fixed with J6 (the preview now plots
+  centre it, landscape when the drawing is wide. The size now fits the drawing's shape (D-163, BR1, BR2).
+  Probably fixed with J6 (the preview now plots
   centred at 0 degrees); look at one live before ticking it.
 - [x] **Choose which AutoCAD** when several are open: `autocad_use_autocad` ([D-49](DECISIONS.md)); one connected is used whichever COM gives, two need a pick (A15).
 - [ ] Remaining live rows: A9 ribbon label, A8e confirmation.
