@@ -1,148 +1,113 @@
-# Heron AI for AutoCAD
+<p align="center">
+  <img src="autocad/Heron.AutoCAD.Addin/Resources/BridgeConnected.png" alt="The orange heron: Heron is connected" width="96">
+</p>
 
-> **Dear Modelers - this is an early release (v1.10.0), for testing, not a finished product.**
->
-> This repository is public so the work is open. The newest **release (v1.10.0)** is on the
-> [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases). The first release
-> (v1.8.0) installed and its plug-in loaded in AutoCAD 2027; v1.10.0 (a first build for AutoCAD 2020, never run there, and the
-> fixes from the live run of 2026-12-02) has not been installed or run in AutoCAD yet, and most tools have not been checked in AutoCAD
-> ([NEEDS-CHECKING](docs/NEEDS-CHECKING.md)) and the files are not code-signed. Install it only to help test, on drawings you can afford to undo
-> ([INSTALL](docs/INSTALL.md)). I will announce it when it is ready for everyday work.
->
-> This page describes the code, which is ahead of that release. What is new since then is under
-> "Unreleased" in the [CHANGELOG](CHANGELOG.md); you get it with the next release.
->
-> **Programmers and AI engineers: your thoughts are welcome.** Read the code and share suggestions
-> or corrections through an Issue.
+<h1 align="center">Heron AI for AutoCAD</h1>
 
-**Let a chat work in your AutoCAD - only when you connect it, and only as far as your padlocks allow.**
+<p align="center">
+  <b>Say what you want in plain words. Claude does it in the AutoCAD you have open.</b><br>
+  Only when you connect it, and only as far as your padlocks allow.
+</p>
 
-> The modeller focuses on the drawing. Heron does the AutoCAD work behind it.
+<p align="center">
+  <a href="docs/INSTALL.md">Install</a> ·
+  <a href="docs/guides/first-use.md">First use</a> ·
+  <a href="docs/README.md">Guides</a> ·
+  <a href="docs/TOOL-CATALOGUE.md">All tools</a> ·
+  <a href="docs/TROUBLESHOOTING.md">Help</a> ·
+  <a href="CHANGELOG.md">What is new</a>
+</p>
 
-Heron AI for AutoCAD is the AutoCAD member of the [Heron AI](https://github.com/Ajmalpshaik/Heron-AI)
-family. Same name, same ribbon, same padlocks, same "Heron AI is changing your drawing" banner: a
-modeller who knows Heron in Revit knows it here.
+> [!WARNING]
+> **This is an early release (v1.10.0), for testing. It is not a finished product.**
+> Most tools have not been checked in a real AutoCAD yet, and the files are not code-signed. Use it on drawings
+> you can afford to undo. [What has really been checked](#what-has-really-been-checked)
 
 ---
 
-## What it is
+## What you can ask
 
-You describe the work in plain language; Claude does it in the AutoCAD you already have open:
-
-```
-"Check the connection and tell me what's open."
-"Draw a 5000 x 3000 rectangle at the origin on layer A-WALL, in red."
-"Check this drawing against our layer standard."
-"Make me a camera schedule from the CAM blocks."
-"Put sheet E-101 on A1 with our title block, ground floor at 1:100."
-"This IFC came in on IfcWall, IfcDuct... make it a shop drawing."
-"My UCS is rotated 23 degrees - draw it square to that."
-"Draw a 200 flange, 8 holes on a 160 PCD."
-"Give me the flat pattern for that 200 to 100 reducer."
-"Dimension these grid lines, with the overall above."
-"Extrude this outline 200 up and cut the bolt holes out."
-"Show me what you drew."
-```
-
-Geometry appears live, every change is **one undo step** (a sequence and a played job are one step at a time), and nothing reaches AutoCAD until you
-press **Heron** on the ribbon.
-
-## What you see in AutoCAD
-
-Ribbon tab **Heron**, panel **AI Bridge**, laid out as in Heron for Revit:
-
-| Button | What it does |
+| Job | Say this in the chat |
 |---|---|
-| **Heron** | black heron: no chat can see this AutoCAD; orange heron: a chat can reach it. The arrow holds **Bridge Status**, **Heron palette** (recent changes with Select, Zoom and Undo, and your saved commands; running one from the palette needs a release after 1.10.0, until then ask Claude to run it), **Free this AutoCAD** and **Stop Heron now** |
-| **Settings** | one window with the five switches below, each with its padlock picture and an ON / OFF button |
+| **Look** | *"Check the connection and tell me what's open."* |
+| **Draw** | *"Draw a 5000 x 3000 rectangle at the origin on layer A-WALL, in red."* |
+| **Make a shape** | *"Draw a 200 flange, 8 holes on a 160 PCD."* |
+| **Dimension** | *"Dimension these grid lines, with the overall above."* |
+| **Schedule** | *"Make me a camera schedule from the CAM blocks."* |
+| **Sheet** | *"Put sheet E-101 on A1 with our title block, ground floor at 1:100."* |
+| **Clean an import** | *"This IFC came in on IfcWall, IfcDuct... make it a shop drawing."* |
+| **Check** | *"Check this drawing against our layer standard."* |
+| **3D** | *"Extrude this outline 200 up and cut the bolt holes out."* |
+| **See the result** | *"Show me what you drew."* |
 
-| Switch in Settings | Off (safe) | On |
+Heron has **204 tools** for this. You do not need to learn them: describe the job, and Claude picks the tool.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["You<br>plain words"] --> B["Claude<br>picks the tool"]
+    B --> C["Heron<br>checks your padlocks"]
+    C -->|allowed| D["AutoCAD<br>your open drawing"]
+    C -->|not allowed| E["Refused<br>and it says why"]
+```
+
+You see the work appear in your drawing. **Ctrl+Z** takes it back.
+
+## Start in four steps
+
+You need Windows, the **full AutoCAD 2020 to 2027** (not AutoCAD LT), and Claude (Claude Code or the Claude Desktop app).
+
+1. **Download** the setup from the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases).
+2. **Close AutoCAD and Claude**, then double-click the setup. No administrator password is needed.
+3. **Start AutoCAD** and press **Heron** on the new Heron tab. The heron turns orange.
+4. **Ask Claude:** *"Check the AutoCAD connection and tell me what's open."*
+
+Read the [disclaimer](DISCLAIMER.md) first. Every step, with the warnings you will see: **[Install](docs/INSTALL.md)**.
+You already have Heron? See [Update](docs/INSTALL.md#8-update).
+
+## The Heron tab
+
+| | Button | What it does |
 |---|---|---|
-| **Changes** | Heron can only read and look | red ON: Heron may draw, modify and delete |
-| **Admin** | no commands or AutoLISP | red ON: Heron may run commands, AutoLISP, system variables |
-| **Publish** | Heron may not save or export | red ON: Heron may save, export, plot |
-| **Ask to Keep** | changes are kept at once | green ON: after each change, **Keep it / Discard it** |
-| **Ask before keeping erased objects** | what a job erases stays erased, no box (until AutoCAD restarts; the PC's administrator can make it start off, [D-123](docs/DECISIONS.md)) | green ON (at every start): after a job erases anything, **Bring them back / Keep them erased** (join, explode, trim and break: **Undo the whole change / Keep the change**, [D-136](docs/DECISIONS.md)) |
+| <img src="autocad/Heron.AutoCAD.Addin/Resources/BridgeConnected.png" alt="orange heron" width="36"> | **Heron**, orange | Connected: a chat can reach this AutoCAD |
+| <img src="autocad/Heron.AutoCAD.Addin/Resources/BridgeDisconnected.png" alt="black heron" width="36"> | **Heron**, black | Not connected: no chat can see your drawing |
+| <img src="autocad/Heron.AutoCAD.Addin/Resources/Settings.png" alt="settings wheel" width="36"> | **Settings** | The padlocks: what Heron may do |
 
-While Heron works, Heron for Revit's status bar slides down at the top of AutoCAD: a glass card
-saying **"Heron AI · Reading"** or **"Heron AI · Changing"** (orange, with the drawing, the job and the
-time), then **Done** (green) or **Needs attention** (red). Every Heron window uses Revit's dark Heron
-style. The command line keeps a line such as `Heron: Draw Line. Done in 0.4 s`.
+Three padlocks decide what is allowed. **All three are off every time AutoCAD starts.**
 
-Everything starts **off**, except the erase question, which starts **on**. Turning a padlock on asks
-first; turning it off never asks (the two questions the other way round). The same
-switches are commands: `HERON`, `HERONSTATUS`, `HERONPALETTE`, `HERONFREE`, `HERONSTOP`, `HERONSETTINGS`, `HERONCHANGES`,
-`HERONPUBLISH`, `HERONADMIN`, `HERONASKTOKEEP`, `HERONASKERASE`. Full detail: [docs/06-heron-plugin.md](docs/06-heron-plugin.md).
-
-## Parts
-
-| Part | Responsibility | Folder |
+| Padlock | Off | On |
 |---|---|---|
-| **Heron for AutoCAD** (C#) | The plug-in: ribbon, padlocks, banner, Keep or Discard, the secure pipe | [`autocad/`](autocad/README.md) |
-| **Heron MCP for AutoCAD** (Python) | The MCP server: the `autocad_*` tools, done over COM, gated by the plug-in | [`src/autocad_mcp/`](src/autocad_mcp/README.md) |
-| **Tools & tests** | Build and install the plug-in, smoke test, structure check, test suites | [`tools/`](tools/README.md), [`tests/`](tests/README.md) |
+| **Changes** | Heron can only look | Heron may draw, change and delete |
+| **Publish** | No saving, no PDF | Heron may save, export and plot (needs Changes too) |
+| **Admin** | No commands, no AutoLISP | Heron may run commands and AutoLISP (needs Changes too) |
 
-Documentation is in [`docs/`](docs/README.md); stopped experiments in [`archive/`](archive/README.md).
-Drawings stay on the PC that made them; none are in this repository.
-
----
-
-## What it can do
-
-Heron has **204 tools**. The plain-words catalogue of every one, with what to ask in the chat, the
-padlock it needs and whether it was ever checked in AutoCAD, is
-[docs/TOOL-CATALOGUE.md](docs/TOOL-CATALOGUE.md); the live list is always
-`.venv\Scripts\autocad-mcp.exe --list-tools`. Every tool has a level, and the level decides which
-padlock it needs:
-
-| Level | Needs | What |
-|---|---|---|
-| Read | connected | status, **which AutoCAD to work in when several are open**, list and find, measure, extents, selection, layers, blocks, styles, the UCS, saved locations, **solid volumes and centroids**, preview image, standards check, **check lists before issue**, attribute schedules, lights, groups, annotation scales, **why a job cannot run** |
-| View | connected | zoom, regen, switch / open / create drawing, open a sheet tab, **3D view direction and visual style**, **a check list over a folder of drawings** (opened read only) |
-| Change | Changes | draw, text, dimensions, hatch, blocks, batch drawing, move ... array, modify, delete, layers, the UCS, sheets / title blocks / viewports, drawing settings and styles, remap layers / tidy an import, several tools in one call, **a long prepared job played from a file**, **24 named shapes**, **dimension runs and centre marks**, **multileaders, tables and revision clouds**, **3D solids, extrude / revolve, booleans**, **trim, extend, fillet, chamfer, break, join, stretch, explode**, layer states and isolate, annotative scales, **Excel tables**, ATTSYNC, the render set-up (camera, sun, lights, exposure, quality; never the render itself) |
-| Publish | Changes + Publish | save, export / plot to PDF (whole sheet, a window, or a saved location), **a check list report as Excel and HTML**, attributes to an Excel sheet |
-| Admin | Changes + Admin | any command, AutoLISP, system variables, purge, audit |
-
-Every tool with its options: [docs/03-tools-reference.md](docs/03-tools-reference.md) (for the
-developer) and the [catalogue](docs/TOOL-CATALOGUE.md) (for the modeller).
-Sheets, the UCS and turning an import into a shop drawing:
-[docs/09-sheets-and-coordinates.md](docs/09-sheets-and-coordinates.md).
-Named shapes, dimension runs, annotation and 3D:
-[docs/10-geometry-annotation-3d.md](docs/10-geometry-annotation-3d.md).
+More: [Buttons and padlocks](docs/guides/buttons-and-padlocks.md).
 
 ## What keeps your drawing safe
 
-- **Invisible until connected.** AutoCAD starts disconnected every time. The pipe answers only your
-  Windows user, and each connect makes a new session password.
-- **Padlocks off at every AutoCAD start,** kept only in that AutoCAD's memory: no file can turn
-  one on, only your click ([D-59](docs/DECISIONS.md)). An office can hold one off with a Windows
-  policy ([D-60](docs/DECISIONS.md)).
-- **One undo step per call**, except `autocad_sequence` and `autocad_play_steps`: there each of their steps is one. Optional **Keep or Discard** after each change.
-- **Wrong-drawing guard.** If you switch drawings mid-job, a change is refused until Heron looks again.
-- **No double drawing.** If AutoCAD goes busy half-way through a change, Heron does not retry; it
-  says "outcome unknown, read the drawing back first".
-- **Every call audited** to `%LOCALAPPDATA%\Heron\autocad\audit\`.
-- **A check is not a sign-off.** PASS means the checked value is met, against the source named on
-  the line. Heron never says a drawing complies: [DISCLAIMER.md](DISCLAIMER.md).
+- **Heron is off until you press it.** AutoCAD starts disconnected every time.
+- **Only your click opens a padlock.** No file and no chat can do it.
+- **You can undo.** One change is one Ctrl+Z. A job of several steps takes one Ctrl+Z for each step.
+- **You can ask to be asked.** With **Ask to Keep** on, Heron asks *Keep it* or *Discard it* after each change.
+- **It does not work in the wrong drawing.** If you switch drawings in the middle, the next change is refused until Heron
+  has looked again.
+- **It does not draw twice.** If AutoCAD goes busy half-way, Heron stops and says so. It does not try again by itself.
+- **Every call is written down** in `%LOCALAPPDATA%\Heron\autocad\audit\`.
+- **A check is not a sign-off.** Heron never says a drawing complies with a code or a standard.
 
-More: [SECURITY.md](SECURITY.md).
+More: [Security](SECURITY.md) and the [Disclaimer](DISCLAIMER.md).
 
-## Install (for testing only, see the banner above)
+## What has really been checked
 
-Read the [disclaimer](DISCLAIMER.md) before you install. **Step by step, with the checks and the
-warnings to expect: [docs/INSTALL.md](docs/INSTALL.md).** In short: download
-`HeronAutoCAD-<version>-setup.exe` (or the zip) and `checksums.txt` from the
-[releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases), check the SHA-256, close
-AutoCAD and Claude, double-click the setup, then in AutoCAD press **Heron**. No Python, no .NET
-SDK, no administrator password.
+**Only AutoCAD 2027 has been used live, and only for some of the tools.** For 2020 to 2026 the plug-in is built but was never
+run, because there is no PC with those versions here. A piece counts as checked only when a row in
+[NEEDS-CHECKING](docs/NEEDS-CHECKING.md) says PASS.
 
-**Already have Heron?** Close AutoCAD and Claude and run the newest setup over it, from any older version:
-[Update](docs/INSTALL.md#8-update).
+<details>
+<summary><b>Piece by piece</b></summary>
 
-### What has really been checked
-
-Taken only from the PASS rows in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md). A build is not a check:
-a piece is "checked live" only where a row ran in that AutoCAD and passed.
+<br>
 
 | Piece | State | Where that comes from |
 |---|---|---|
@@ -159,41 +124,32 @@ a piece is "checked live" only where a row ran in that AutoCAD and passed.
 | Plug-in DLLs, `autocad-mcp.exe` and the setup | **Unsigned, by decision** ([#164](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/164)): no certificate is bought | Windows SmartScreen may warn once (More info, Run anyway); AutoCAD may ask once at the first load (load it always). Rows AK10-AK11 NOT RUN |
 | Install size on disk | **Not measured** | The zip and the setup are built on Windows only |
 
-### Build it from the source instead (for developers)
+</details>
 
-Needs Windows, **full AutoCAD 2020 to 2027** (not LT), Python 3.10+, and the .NET SDK to build.
+## For developers
 
-```bash
-python -m venv .venv
-```
+This page describes the code, which is ahead of the newest release: see "Unreleased" in the [CHANGELOG](CHANGELOG.md).
 
-```bash
-.venv\Scripts\python.exe -m pip install -e ".[dev]"
-```
+| Part | What it does | Folder |
+|---|---|---|
+| **Heron for AutoCAD** (C#) | The plug-in: ribbon, padlocks, banner, Keep or Discard, the secure pipe | [`autocad/`](autocad/README.md) |
+| **Heron MCP for AutoCAD** (Python) | The MCP server: the `autocad_*` tools, done over COM, gated by the plug-in | [`src/autocad_mcp/`](src/autocad_mcp/README.md) |
+| **Tools and tests** | Build and install the plug-in, smoke test, structure check, test suites | [`tools/`](tools/README.md), [`tests/`](tests/README.md) |
 
-```bash
-.venv\Scripts\python.exe tools/build_plugin.py
-```
-
-Close AutoCAD, then:
-
-```bash
-.venv\Scripts\python.exe tools/install_plugin.py
-```
-
-Start AutoCAD, press **Heron**, and connect Claude Code (this folder's [`.mcp.json`](.mcp.json) does it
-when Claude Code opens here). Full steps: [docs/SETUP.md](docs/SETUP.md).
-
-## Where to read next
-
-| You are | Read |
+| You want to | Read |
 |---|---|
-| **The owner** | [docs/HANDOVER.md](docs/HANDOVER.md) and the live checks in [docs/NEEDS-CHECKING.md](docs/NEEDS-CHECKING.md) |
-| **A modeller** | [docs/INSTALL.md](docs/INSTALL.md), [docs/06-heron-plugin.md](docs/06-heron-plugin.md), the [tool catalogue](docs/TOOL-CATALOGUE.md), then [docs/09](docs/09-sheets-and-coordinates.md) and [docs/10](docs/10-geometry-annotation-3d.md) |
-| **Changing the code** | [docs/PROJECT-MAP.md](docs/PROJECT-MAP.md), [CONTRIBUTING.md](CONTRIBUTING.md) |
-| **An AI agent** | [AGENTS.md](AGENTS.md) |
+| build Heron from its source | [SETUP](docs/SETUP.md) |
+| change the code | [PROJECT-MAP](docs/PROJECT-MAP.md), then [CONTRIBUTING](CONTRIBUTING.md) |
+| see where the work stopped | [HANDOVER](docs/HANDOVER.md) |
+| work here as an AI agent | [AGENTS.md](AGENTS.md) |
 
-## Licence
+**Programmers and AI engineers:** your thoughts are welcome. Read the code and share suggestions or corrections in an
+[Issue](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues). Stopped experiments are in [`archive/`](archive/README.md). No
+drawing is kept in this repository.
 
-MIT. See [LICENSE](LICENSE). AutoCAD is a trademark of Autodesk, Inc. This project is not affiliated
-with Autodesk.
+## Family and licence
+
+Heron AI for AutoCAD belongs to the [Heron AI](https://github.com/Ajmalpshaik/Heron-AI) family. If you know Heron in Revit,
+you know the buttons here.
+
+MIT licence: [LICENSE](LICENSE). AutoCAD is a trademark of Autodesk, Inc. This project is not affiliated with Autodesk.

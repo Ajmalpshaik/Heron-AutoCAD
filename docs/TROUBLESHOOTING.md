@@ -1,399 +1,411 @@
-# Troubleshooting
+# Help
 
-Every error this server produces is written to say what to do about it. This
-page covers the ones with a cause that is not obvious from the message.
+Find your message in the table, click it, and do what it says. Nothing fits? Ask Claude: *"Why can't you do this?"* It gives the
+real reason, even with AutoCAD closed.
 
-Some messages here come only with the release after 1.10.0, which is not out yet.
+> [!TIP]
+> **Three things solve most problems.** Is the heron **orange**? Is the right **padlock** on? Is AutoCAD waiting for something?
+> Then press **Esc** in AutoCAD.
+
+## Find your problem
+
+| Heron cannot start or connect | What to do |
+|---|---|
+| "AutoCAD is not connected to Heron" | [Press Heron](#autocad-is-not-connected-to-heron) |
+| "No running AutoCAD instance was found" | [Open AutoCAD](#no-running-autocad-instance-was-found) |
+| Claude does not show the AutoCAD tools | [Restart Claude](#claude-does-not-show-the-autocad-tools) |
+| "2 AutoCADs are connected to Heron" | [Say which one](#2-autocads-are-connected-to-heron) |
+| "Heron could not reach the AutoCAD it works in" | [Open a saved drawing](#heron-could-not-reach-the-autocad-it-works-in) |
+| "This AutoCAD is in use by another chat" | [Free it](#this-autocad-is-in-use-by-another-chat) |
+| "Lost the COM connection", "did not answer Heron" | [Look at AutoCAD](#lost-the-com-connection-or-autocad-did-not-answer) |
+| `versions` says "DIFFERENT RELEASES" | [Update both parts](#versions-says-different-releases) |
+
+| Heron says no | What to do |
+|---|---|
+| "Changes is off", "Publish is off", "Admin is off" | [Turn it on](#a-padlock-is-off) |
+| "Changes is held off by a Windows policy" | [Ask your IT](#changes-is-held-off-by-a-windows-policy) |
+| "The active drawing changed from ... to ..." | [Go back to your drawing](#the-active-drawing-changed) |
+| "AutoCAD stayed busy", "in the middle of a command" | [Press Esc](#autocad-is-busy-or-in-the-middle-of-a-command) |
+| "Undo that" is refused | [Use Ctrl+Z](#undo-that-is-refused) |
+| "REFUSED ... has no parameter ..." | [Use the right name](#refused-has-no-parameter) |
+| A change to an object is refused | [Unlock the layer](#entity-changes-are-refused) |
+
+| Something went wrong | What to do |
+|---|---|
+| "Outcome unknown" | [Look at the drawing first](#outcome-unknown) |
+| Your own save or plot is refused | [After you stop a chat](#after-you-stop-a-chat-your-own-save-or-plot-is-refused) |
+| A PDF takes very long | [More than 5 minutes](#a-pdf-that-takes-more-than-5-minutes) |
+| "NOT published: ... is still the earlier PDF" | [Close the PDF](#not-published-is-still-the-earlier-pdf) |
+| "DONE", but you see nothing | [Zoom, and check the layer](#a-drawing-tool-succeeded-but-nothing-appeared) |
+| A hatch fails or fills the wrong area | [Close the shape](#hatch-fails-or-fills-the-wrong-area) |
+| "Unsigned Executable File" | [Do not load it](#autocad-shows-unsigned-executable-file) |
+| Heron is slow | [Ask for less](#performance-is-poor-on-a-large-drawing) |
+
+Do you build Heron from its source, or write your own steps? See [For developers](#for-developers).
+
+Some messages come only with the **next release**, the one after 1.10.0. It is not out yet.
 
 ---
 
+# Start and connect
+
 ## "AutoCAD is not connected to Heron"
 
-Press **Heron** on the Heron tab (or type `HERON`). No Heron tab at all: the plug-in is not installed
-or did not load; close AutoCAD and run the setup again (or `Install.bat`; from a source checkout,
-`tools/install_plugin.py`), then check
-`%LOCALAPPDATA%\Heron\autocad\logs\` for the add-in log.
+Press **Heron** on the Heron tab, or type `HERON`. The heron turns orange.
 
-## "Changes is off" / "Publish is off" / "Admin is off"
+**There is no Heron tab?** The plug-in is not installed, or it did not load. Close AutoCAD and run the setup again (or
+`Install.bat`). Still no tab: read the newest file in `%LOCALAPPDATA%\Heron\autocad\logs\`.
 
-The padlock named in the message is closed. Press **Settings** on the Heron tab (or type the
-command the message names), click its OFF and answer **Turn on**. This is the guard working, not an
-error.
+## "No running AutoCAD instance was found"
 
-**It was on before you restarted AutoCAD.** That is right: every padlock is off each time AutoCAD
-starts, and each open AutoCAD has its own ([D-59](DECISIONS.md)). Turn it on again in Settings.
+Check these, the most likely first:
 
-**You set `"write.enabled": true` (or another padlock line) in `heron-autocad.config`.** The file no
-longer turns any padlock on; those lines are ignored. Only a click in Settings does.
+1. **AutoCAD is not open.** Open it, with a drawing.
+2. **AutoCAD is still loading.** Wait until you see the drawing area.
+3. **One of the two runs as Administrator.** Windows keeps such programs apart. Close both and start both the normal way.
+4. **You have AutoCAD LT.** Nothing can connect to LT. You need the full AutoCAD.
+5. **AutoCAD was never opened on this PC.** Start it once.
 
-## "Changes is held off by a Windows policy on this PC"
+<details>
+<summary><b>How to see whether a program runs as Administrator</b></summary>
 
-The PC's administrator set `AllowChanges` (or `AllowAdmin`, `AllowPublish`) to 0 under
-`HKLM\SOFTWARE\Policies\Heron\AutoCAD` ([D-60](DECISIONS.md)). Settings shows that padlock as
-**HELD** and it cannot be pressed. Only the administrator can change it: ask whoever looks after
-the PC. Once they lift it, turn the padlock on in Settings; it does not come back on by itself.
+<br>
 
-## "Heron's padlock guard refused this step"
+Open Task Manager > **Details**, right-click the column titles, and add **Elevated**. `acad.exe` and `autocad-mcp.exe` must show the
+same.
 
-Claude Code, working in this repository, tried to write `heron-autocad.config` or the Heron policy
-key, and the repository's guard (`.claude/hooks/guard_padlocks.py`) stopped it. Nothing was
-written. A chat must never switch a padlock itself; turn it on in Settings. If Claude only meant to
-read the file or mention its name, ask it to do that without the writing part.
+</details>
+
+## Claude does not show the AutoCAD tools
+
+1. **Restart Claude completely.** Closing the window is not enough: right-click its icon by the clock and choose **Quit**. Then open
+   it again.
+2. **Start a new chat.**
+3. **Run the setup again**, with Claude closed. Its last page says whether Claude is connected:
+   [what each line means](INSTALL.md#5-connect-claude).
+
+Still nothing: see [The server does not start](#the-server-shows-failed--server-disconnected).
+
+## "2 AutoCADs are connected to Heron"
+
+Heron never guesses. The message names each AutoCAD by its year, its drawing and its process number. **Tell the chat which one.**
+Or press **Heron** in the one you do not want, to disconnect it.
+
+More: [Several AutoCADs](guides/several-autocads.md).
+
+## "Heron could not reach the AutoCAD it works in"
+
+- **Heron 1.10.0 or older:** open or save a drawing in that AutoCAD. Windows shows a second AutoCAD only by its saved drawings. The
+  next release does not need this.
+- **The message says "Administrator":** close that AutoCAD and start it the normal way.
 
 ## "This AutoCAD is in use by another chat"
 
-Another Claude session holds this AutoCAD; the message says how long ago it used it. Press **Free this
-AutoCAD** on the Heron tab (the arrow under Heron) or type `HERONFREE`, or wait 3 quiet minutes. From the next
-release on you can also tell that chat to let go of it, and a chat that was closed lets go at once.
+Another chat holds it. The message says how long ago it used it. Do one of these:
 
-## After you stop a chat, your own save or plot is refused
+- Press **Free this AutoCAD** under the arrow of the Heron button, or type `HERONFREE`.
+- Wait 3 quiet minutes.
+- From the next release: tell that chat to let go of it, or close that chat.
 
-**With Heron 1.10.0 or older**, a chat stopped in the middle of a job (Esc or Stop) can leave that job open in
-AutoCAD. What you may see, and what helps:
+## Lost the COM connection, or AutoCAD did not answer
 
-- **Your own Ctrl+S or Plot is refused** ("Heron stopped QSAVE: ... while Publish is off"). Turn **Publish** on in Heron's
-  Settings, save, and turn it off again. While it is on, a chat may save and plot too. The refusal comes back until you
-  close AutoCAD and start it again. A new job, or Disconnect, does not clear it.
-- **Boxes you open yourself close at once.** Ask the chat for any small Heron job, such as "check the AutoCAD status".
-- **Another chat is kept out.** Press **Free this AutoCAD**, or Disconnect and connect again.
+The message says which one it is:
 
-**From the next release on**, Heron ends such a job by itself. If the chat then says a question is still open, answer
-it in AutoCAD ([05 §46](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)).
+| It says | What to do |
+|---|---|
+| **it is no longer running** | AutoCAD closed or crashed. Start it, open the drawing, press **Heron** |
+| **still running ... but did not answer Heron** | Nothing is lost. Let the command finish, or close the box that is open. Then ask again |
+| **cannot tell whether AutoCAD is still running** | Look at AutoCAD, then do one of the two above |
+
+Heron connects again by itself at your next question.
+
+## `versions` says "DIFFERENT RELEASES"
+
+The plug-in in AutoCAD and the server in Claude come from two releases. Close AutoCAD and Claude, and run the newest setup. It brings
+both: [Update](INSTALL.md#8-update).
+
+| It says | Meaning |
+|---|---|
+| **MATCH** | Right, also when the two numbers are not the same: each part has its own number |
+| **NOT KNOWN** | Not a fault. This server does not know your pair of versions |
+| **DIFFERENT RELEASES**, also after the update | Claude starts another copy of the server. The setup never replaces that entry: [Connect Claude](INSTALL.md#5-connect-claude) |
+
+---
+
+# Heron says no
+
+## A padlock is off
+
+*"Changes is off"*, *"Publish is off"* or *"Admin is off"*. This is the guard doing its work, not a fault. Press **Settings** on the
+Heron tab, press **OFF** beside that padlock, and answer **Turn on**.
+
+- **It was on yesterday?** Every padlock is off each time AutoCAD starts. Each open AutoCAD has its own.
+- **You wrote it in `heron-autocad.config`?** That file no longer turns a padlock on. Only a click in Settings does.
+
+Which padlock for which job: [Buttons and padlocks](guides/buttons-and-padlocks.md#the-three-padlocks).
+
+## Changes is held off by a Windows policy
+
+Your office's IT holds this padlock off. Settings shows it as **HELD**, and you cannot press it. Ask the person who looks after the
+PC. When they lift it, turn the padlock on in Settings: it does not come back on by itself.
+
+For the IT person: [the policy values](06-heron-plugin.md#a-windows-policy-can-hold-a-padlock-off).
+
+## The active drawing changed
+
+*"The active drawing changed from ... to ..."* You clicked another drawing after Heron last looked. Go back to the drawing you mean,
+or ask Claude to check the status. Then the change goes through.
+
+## AutoCAD is busy, or in the middle of a command
+
+*"AutoCAD stayed busy and never accepted the request"* or *"AutoCAD is in the middle of a command"*. AutoCAD is waiting for
+something. Look at it:
+
+- **A box is open:** close it.
+- **The command line asks for something** (`Specify first point:`): press **Esc**.
+- **You are editing with grips:** press **Esc** twice.
+
+Then ask again.
 
 ## "Undo that" is refused
 
 Heron is not sure that only its own last change would go. Press **Ctrl+Z** in AutoCAD, one step at a time, and look.
 
-**With Heron 1.10.0 or older, use Ctrl+Z, not "undo that", once you have done anything in the drawing yourself.** Asked a
-second time, it can take what you drew. And it does not see a layer, a style, a setting or a page setup of yours at all.
+> [!IMPORTANT]
+> **With Heron 1.10.0 or older, use Ctrl+Z, not "undo that", once you have done anything in the drawing yourself.** Asked a second
+> time, it can take what you drew. And it does not see a layer, a style, a setting or a page setup of yours at all.
 
-## A PDF that takes more than 5 minutes
+More: [Keep, undo and erased objects](guides/keep-and-undo.md).
 
-**With Heron 1.10.0 or older**, the chat waits 5 minutes. Then it says "Outcome unknown" while AutoCAD may still be
-publishing. From then on Heron answers no box AutoCAD opens and does not look at the finished PDF, and the chat hears
-nothing more. A box may wait for you in AutoCAD, and a sheet may be missing.
+## REFUSED: has no parameter
 
-So publish a big set to a **new file name**, which keeps the good old PDF safe. Wait until AutoCAD is done, and look at
-every sheet before you send it.
-The next release waits up to 30 minutes and keeps watching to the end ([D-184](DECISIONS.md)).
+*"REFUSED ... has no parameter ..."* Claude used an option that this tool does not have. Nothing was done. The message often gives
+the right name: "Did you mean ...". Tell Claude to use it.
 
-## "2 AutoCADs are connected to Heron"
+An old **saved command** with a wrong option stops the same way. Ask Claude to save it again without that option.
 
-Heron never guesses which one you mean. The message names each by its year, the drawing in front and its
-process number (Bridge Status on the Heron tab shows the same number). Tell the chat which; or press Heron in
-the one you do not want, to disconnect it.
+## Entity changes are refused
 
-## "Heron could not reach the AutoCAD it works in"
+The layer is locked or frozen. Ask Claude to unlock it. Or say: *"Change it anyway, and lock the layer again after."*
 
-With a plug-in of 1.10.0 or older, Windows shows a second AutoCAD only by its saved drawings: open or save a
-drawing in it (the release after 1.10.0 does not need that). If the message says **Administrator**, close that AutoCAD and start it
-the normal way: Windows keeps the two apart.
+## "That property does not exist on that entity type"
 
-## "The active drawing changed from ... to ..."
+You asked for something that one kind of object does not have, for example a radius on a line. The other objects are changed. The
+answer names what was skipped.
 
-You switched drawings since Heron last looked. Ask Claude to check the status (or switch to the
-drawing you mean); then the change goes through.
+---
+
+# Something went wrong
 
 ## "Outcome unknown"
 
-AutoCAD went busy half-way through a change, or did not answer. Part of it may be drawn. Look at the
-drawing first. To take the job back, press Ctrl+Z one step at a time until its work is gone, and stop there.
-Then ask again.
+AutoCAD went busy half-way, or did not answer. **Part of the work may be in the drawing.**
 
-**Was it a save, a PDF or another file?** Then look at the file, not the drawing, and do not press Ctrl+Z: it would take
-your own work, not the file.
+1. Look at the drawing.
+2. To take the job back, press **Ctrl+Z** one step at a time, until Heron's work is gone. Stop there.
+3. Ask again.
 
-## "REFUSED ... has no parameter ..."
+> [!CAUTION]
+> **Was it a save, a PDF or another file?** Then look at the file, and do **not** press Ctrl+Z. It would take your own work, not the
+> file.
 
-Claude used an option that tool does not have. Nothing was sent. The message says which option, and often the
-right name: "Did you mean ...". Tell Claude to use it. An old **saved command** or prepared step that holds a wrong
-option stops the same way; before, the option was dropped without a word ([D-161](DECISIONS.md)). Ask Claude to
-save that command again without it.
+## After you stop a chat, your own save or plot is refused
 
-## `versions` says "DIFFERENT RELEASES"
+**With Heron 1.10.0 or older**, a chat that you stop in the middle of a job (Esc or Stop) can leave that job open in AutoCAD.
 
-The plug-in in AutoCAD and the server in Claude did not come in one release. The message says which part is
-older. Close AutoCAD and Claude and run the newest setup: it brings both ([INSTALL, Update](INSTALL.md#8-update)).
-**NOT KNOWN** is not a fault: this server's list does not have your pair of versions. **MATCH** is right even when the two
-numbers differ, because the two parts are numbered separately ([D-175](DECISIONS.md)).
+| What you see | What helps |
+|---|---|
+| **Your own Ctrl+S or Plot is refused** ("Heron stopped QSAVE: ... while Publish is off") | Turn **Publish** on in Settings, save, and turn it off again. While it is on, a chat may save and plot too. The refusal comes back until you close AutoCAD and start it again. A new job, or Disconnect, does not clear it |
+| **Boxes you open yourself close at once** | Ask the chat for a small job, for example *"check the AutoCAD status"* |
+| **Another chat is kept out** | Press **Free this AutoCAD**, or disconnect and connect again |
 
-If it still says so after the update, Claude starts another copy of the server: its `autocad` entry points
-somewhere else, and the setup never replaces such an entry ([INSTALL, Connect Claude](INSTALL.md#5-connect-claude)).
+**From the next release**, Heron ends such a job by itself. If the chat says a question is still open, answer it in AutoCAD.
+[The limits of this](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)
 
-## "NOT published: ... is still the earlier PDF"
+## A PDF that takes more than 5 minutes
 
-The PDF was already there and was not replaced. Close it in the PDF viewer, or give another name. With a plug-in of
-1.10.0 or older, Heron never replaces a PDF at the same path: give a new name, or delete the old one first
-([D-167](DECISIONS.md)).
+**With Heron 1.10.0 or older**, the chat waits 5 minutes. Then it says "Outcome unknown", while AutoCAD may still be working on the
+PDF. From then on Heron watches nothing: a box may wait for you in AutoCAD, and a sheet may be missing.
 
-## "No running AutoCAD instance was found"
+1. Publish a big set to a **new file name**. Your old good PDF is then safe.
+2. Wait until AutoCAD is done.
+3. **Look at every sheet** before you send it.
 
-In order of likelihood:
+The next release waits up to 30 minutes and watches to the end.
 
-**AutoCAD is not open.** Open it, with a drawing.
+## NOT published: is still the earlier PDF
 
-**AutoCAD is still loading.** Wait for the drawing area to appear.
+*"NOT published: ... is still the earlier PDF"*. The old PDF was not replaced. Close it in your PDF viewer, or give another name.
 
-**One of the two is running as Administrator and the other is not.** Windows
-blocks COM between processes at different elevation levels, in both directions.
-Check Task Manager → Details → right-click the columns → add "Elevated". `acad.exe`
-and the process running this server must match. Either run both normally
-(recommended) or both elevated.
+With 1.10.0 or older, Heron never replaces a PDF that is already there. Give a new name, or delete the old one first.
 
-**You have AutoCAD LT.** LT ships without the Automation interface. Nothing can
-connect to it — this is a limitation of LT itself.
+## A drawing tool succeeded but nothing appeared
 
-**AutoCAD has never been run on this machine.** It registers its COM interface
-on first launch. Start it once normally.
+- **It is off the screen.** Say *"zoom to everything"*.
+- **You cannot see its layer.** It is off, or frozen, or it has the colour of the background. Ask Claude to check the layer it drew
+  on.
+- **It is in the other space.** Heron draws in model space, unless you ask for the sheet.
+- **It is a point.** A point is one dot on the screen. Set `PDMODE` to 3 or 34 to see it.
 
----
+## Hatch fails or fills the wrong area
 
-## "AutoCAD stayed busy and never accepted the request"
+The shape must be **closed**. Say *"close that polyline, then hatch it"*.
 
-AutoCAD refuses COM calls while it is not at an idle command prompt. The server
-retries for 10 seconds before giving up, so seeing this means something is
-genuinely waiting.
+**The hatch is one dark patch?** The pattern is too small for your units. In a millimetre drawing, ask for scale 20 or more.
 
-Switch to AutoCAD and look at the command line:
+## AutoCAD shows "Unsigned Executable File"
 
-- A dialog box open anywhere → close it.
-- A command prompting for input (`Specify first point:`) → press **Esc**.
-- A grip or editing operation in progress → press **Esc** twice.
+**At the first start after an install**, AutoCAD may ask about Heron's own plug-in. That is
+[normal](INSTALL.md#4-the-warnings-you-will-see-the-files-are-unsigned).
 
-The most common cause is a previous `autocad_send_command` whose argument
-string was incomplete, leaving the command waiting. That tool reports
-`command_active: true` when this happens.
+**For a `.lsp` file, it is not a Heron tool.** Heron never loads a `.lsp` file. An office routine does, or an AI that wrote its own
+file. Press **Do Not Load**, unless you know the file. Tell the AI to send its LISP as expressions.
 
----
+> [!CAUTION]
+> Do not set `SECURELOAD` to 0, and do not add the temp folder to Trusted Locations. Then any file there could run without asking.
 
-## "AutoCAD is in the middle of a command"
+## Ctrl+Z does nothing the first time after Claude reads the drawing
 
-Same fix: press Esc in AutoCAD. This is the early-warning version of the
-message above — the server checks `CMDACTIVE` before writing, rather than
-letting a half-finished command produce confusing results.
+This was corrected on 2026-10-27, and every release has the correction. It is not checked live yet (row A31). If you still see it,
+open an [Issue](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues) and say what Claude had read.
 
----
+The reason was: AutoCAD notes an undo step for every selection, and Heron has to select in order to read. The first Ctrl+Z took back
+only that selection.
 
-## "Lost the COM connection to AutoCAD", or "still running ... but did not answer Heron"
+## Performance is poor on a large drawing
 
-Two different things, and the message says which ([D-175](DECISIONS.md), #328):
+Reading thousands of objects takes time. Ask for less:
 
-- **"it is no longer running"**: AutoCAD closed or crashed. Start it, open the drawing, press Heron.
-- **"AutoCAD is still running ... but did not answer Heron"**: nothing is lost. The message names the
-  command AutoCAD is in, when the plug-in can say. Let it finish, or close the box that is open,
-  then try again.
-- **"cannot tell whether AutoCAD is still running"**: look at AutoCAD, then do one of the two above.
-
-The server connects again by itself on the next call: there is nothing to restart on this side.
+- *"Only count them first."*
+- *"Only the lines on layer M-PIPE."*
+- Select the objects yourself, and say *"only the selected ones"*.
 
 ---
 
-## Claude does not show the AutoCAD tools
+# For developers
 
-**Claude Desktop was not fully restarted.** Closing the window leaves the
-process running. Quit from the system tray icon, then reopen.
-
-**The path in the config is wrong.** It must point at
-`.venv\Scripts\autocad-mcp.exe`, and every backslash must be doubled in JSON:
-`"C:\\path\\to\\Heron-AutoCAD\\.venv\\Scripts\\autocad-mcp.exe"`. (Installed with the setup: the path in
-[INSTALL section 5](INSTALL.md#5-connect-claude).)
-
-**The config JSON is malformed.** A trailing comma or missing brace makes
-Claude Desktop skip the whole file silently. Paste it into a JSON validator.
-
-**The server itself is broken.** Run `.venv\Scripts\autocad-mcp.exe --list-tools` (installed with the setup:
-`%LOCALAPPDATA%\Heron\autocad\autocad-mcp.exe --list-tools`).
-If that errors, fix that first — Claude cannot start a server that will not run.
-
-Running the server directly with no arguments looks like it hangs. That is
-correct: a stdio server waits silently for a client on standard input.
-
----
+For people who run Heron from its source, or write steps, batches and AutoLISP.
 
 ## The server shows "failed" / "Server disconnected"
 
-That message only means the server exited before the handshake; it never says
-why. Run the executable yourself to see the real error:
+The server stopped before Claude could talk to it. Start it yourself to see the real error.
 
-```bash
-.venv\Scripts\autocad-mcp.exe
+Installed with the setup:
+
+```powershell
+& "$env:LOCALAPPDATA\Heron\autocad\autocad-mcp.exe" --list-tools
 ```
 
-A working server prints nothing and appears to hang — that is correct, it is
-waiting for a client on standard input. Press Ctrl+C. Anything else is the
-actual fault, usually a Python traceback naming the module at fault.
+From the source:
 
-**A half-installed package in the virtual environment** is the common cause when you run from source. An
-install interrupted partway leaves a package with some files missing, and the
-import fails at startup with `ModuleNotFoundError`. It has happened to
-`cryptography`, which the MCP library depends on.
+```powershell
+.venv\Scripts\autocad-mcp.exe --list-tools
+```
 
-The signature is a package folder whose `.dist-info` has no `RECORD` file. To
-find any:
+It should print the tools. Anything else is the fault. Without `--list-tools`, a good server prints nothing and seems to hang: it
+waits for Claude. Press Ctrl+C.
+
+After the repair, restart the server in Claude. A server that failed does not try again by itself.
+
+<details>
+<summary><b>The path or the JSON in Claude's settings is wrong</b></summary>
+
+<br>
+
+- From the source, the entry must point at `.venv\Scripts\autocad-mcp.exe`, with every backslash doubled:
+  `"C:\\path\\to\\Heron-AutoCAD\\.venv\\Scripts\\autocad-mcp.exe"`. Installed with the setup: the path is in
+  [INSTALL, section 5](INSTALL.md#5-connect-claude).
+- One comma too many, or a missing brace, and Claude Desktop skips the whole file without a word. Check it with a JSON validator.
+
+</details>
+
+<details>
+<summary><b>ModuleNotFoundError: a half-installed package in the virtual environment</b></summary>
+
+<br>
+
+An install that was broken off leaves a package with files missing. It has happened to `cryptography`, which the MCP library needs.
+The sign is a `.dist-info` folder without a `RECORD` file. Find them (Git Bash):
 
 ```bash
 for d in .venv/Lib/site-packages/*.dist-info; do [ -f "$d/RECORD" ] || echo "CORRUPT: $d"; done
 ```
 
-Reinstall whatever it names, forcing a clean copy:
+Install what it names again:
 
 ```bash
 uv pip install --python .venv/Scripts/python.exe --force-reinstall cryptography
 ```
 
-If uv warns it could not uninstall the old version because `RECORD` is missing,
-delete that stale `.dist-info` folder by hand afterwards — two `.dist-info`
-folders for one package confuse later installs.
-
-Then confirm the whole path works before going back to Claude:
+If uv warns that it could not uninstall the old version because `RECORD` is missing, delete that old `.dist-info` folder by hand
+afterwards. Two of them for one package confuse later installs. Then check the whole way:
 
 ```bash
-.venv\Scripts\python.exe tools\protocol_check.py
+.venv/Scripts/python.exe tools/protocol_check.py
 ```
 
-Reconnect the server in Claude afterwards. A server that failed at startup
-stays failed until it is restarted — it does not retry on its own.
+</details>
 
----
+## "Heron's padlock guard refused this step"
 
-## A drawing tool succeeded but nothing appeared
-
-**It is off screen.** Ask Claude to zoom extents (`autocad_zoom`).
-
-**The layer is off, frozen, or the colour matches the background.** Ask Claude
-to list the layers and check the state of the one it drew on.
-
-**It is in the other space.** Tools default to model space. If you are looking
-at a paper-space layout, either switch to model space or pass `space="paper"`.
-
-**Points specifically.** A point object renders as a single pixel by default.
-Set `PDMODE` to 3 or 34 via `autocad_set_variable` to make points visible.
-
----
-
-## Hatch fails or fills the wrong area
-
-The boundary must be a **closed** shape. An open polyline cannot bound a hatch,
-and the tool refuses it by name rather than letting AutoCAD fail obscurely.
-
-Close it with `autocad_modify_entity(handles=[...], closed=true)`, or draw it
-with `closed=true` in the first place.
-
-If the hatch appears as a solid smudge, the pattern scale is too small for the
-drawing's units. In a millimetre drawing, try `scale=20` or higher.
-
----
-
-## "That property does not exist on that entity type"
-
-`autocad_modify_entity` reports skipped properties rather than failing the whole
-call — asking for a new `radius` across a mixed selection changes the circles
-and skips the lines. The `skipped` list in the response says which.
-
----
-
-## Entity changes are refused
-
-The layer is locked or frozen. Either unlock it with `autocad_set_layer_state`,
-or pass `layer_lock_override=true` to `autocad_modify_entity`, which unlocks
-the layer for the change and locks it again afterwards.
-
----
-
-## Ctrl+Z does nothing the first time after Claude reads the drawing
-
-This was fixed on 2026-10-27: while Heron only reads, the plug-in now stops AutoCAD from noting undo
-steps ([D-34](DECISIONS.md); row A31 is NOT RUN). Every release has this. If you still see it, open an
-[Issue](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues) and say what Claude had read.
-
-The reason: AutoCAD notes an undo step for every selection, and a read has to select in order to filter. The
-first Ctrl+Z then takes back that selection, which looks like nothing, and the second takes back your edit.
-
-A job that changes the drawing is one undo step, however much it draws: a batch of 500 objects is one Ctrl+Z.
-A sequence is the exception: [each of its steps is one](09-sheets-and-coordinates.md).
-
----
+Claude Code, working in this repository, tried to write `heron-autocad.config` or the Heron policy key. The guard
+(`.claude/hooks/guard_padlocks.py`) stopped it, and nothing was written. A chat must never switch a padlock. If Claude only meant to
+read or name the file, ask it to do that without the writing part.
 
 ## `autocad_batch_draw` produces no output
 
-The batch is sent to AutoCAD as a series of short AutoLISP expressions, as if
-typed at the command line ([D-21](DECISIONS.md)). Nothing is written to a file
-and nothing is `(load ...)`ed, so AutoCAD's `SECURELOAD` never comes into it.
-When a batch draws nothing, look at these instead:
+The batch goes to AutoCAD as short AutoLISP expressions, as if you typed them ([D-21](DECISIONS.md)). No file is written or loaded,
+so `SECURELOAD` has no part in it. Look at these:
 
-- **AutoCAD is mid-command.** A prompt on the command line swallows the
-  expressions. Press Esc in AutoCAD and run the batch again.
-- **Heron is not connected, or the Changes padlock is off.** The tool says so
-  in its refusal; press Heron on the Heron tab, then turn on Changes in Settings (it is off
-  again after every AutoCAD restart).
-- **The target layer is locked or frozen.** See [Batch reports `failed`](#batch-reports-failed-for-some-operations).
+- **AutoCAD is in a command.** A prompt swallows the expressions. Press Esc and run it again.
+- **Heron is not connected, or Changes is off.** The refusal says so.
+- **The layer is locked or frozen.** See the next section.
 
-To confirm LISP evaluation works at all, ask Claude to run `autocad_run_lisp`
-with `(getvar "INSUNITS")`. If that returns a number, the LISP route is fine.
-
-### AutoCAD shows "Unsigned Executable File"
-
-Heron never loads a `.lsp` file, so this box does not come from a Heron tool.
-It means something loaded a LISP file from an untrusted folder: an office
-routine, or an AI that wrote its own `.lsp` and loaded it through
-`autocad_run_lisp`. Click **Do Not Load** unless you know the file, and tell the
-AI to send its LISP as expressions instead. Do not set `SECURELOAD` to 0 or add
-the temp folder to Trusted Locations to make the box go away: that would let
-any file there run unasked.
-
----
+To check that AutoLISP works at all, run `autocad_run_lisp` with `(getvar "INSUNITS")`. A number back means it works.
 
 ## Batch reports `failed` for some operations
 
-`entmake` rejected them. Usual causes, in order:
+AutoCAD's `entmake` refused them. The usual causes, in order:
 
-- **The target layer is locked or frozen.** Unlock it with
-  `autocad_set_layer_state`.
-- **Degenerate geometry** — a zero radius, or a rectangle whose corners share
-  an X or Y value. Most of these are caught in Python first, but not all.
-- **A text style or linetype the drawing does not have.**
+- **The layer is locked or frozen.** Unlock it with `autocad_set_layer_state`.
+- **The shape is nothing:** a zero radius, or a rectangle whose corners share an X or a Y. Most are caught before, not all.
+- **The drawing does not have that text style or linetype.**
 
-`created` reflects what actually landed, so a partial batch is reported
-honestly rather than counted as a success.
-
----
+`created` counts what is really in the drawing.
 
 ## `autocad_run_lisp` returns `timed_out`
 
-The expression did not finish in the time given. Usually one of:
+- It waits for input: press Esc in AutoCAD.
+- It still works: look at AutoCAD and wait. Next time send the job in smaller parts.
 
-- It is waiting for input. Press Esc in AutoCAD.
-- It is still working. Look at AutoCAD and wait until it is done; next time send the job in smaller parts.
+A mistake in the AutoLISP comes back at once as `lisp_error`, with AutoCAD's own words ([D-129](DECISIONS.md)). A result of `"nil"`
+is not a failure: it is LISP's empty value.
 
-A mistake in the AutoLISP itself comes back at once as `lisp_error`, with AutoCAD's own words
-([D-129](DECISIONS.md)).
+An `autocad_send_command` whose text was not complete leaves its command waiting. The answer then says `command_active: true`.
 
-Note that a result of `"nil"` is not a failure. `nil` is LISP's empty value —
-the expression ran and evaluated to nothing.
+## Options that help
 
----
-
-## Performance is poor on a large drawing
-
-COM is out-of-process, so every property read is a round trip. On drawings with
-tens of thousands of entities:
-
-- Use `summary_only=true` on `autocad_list_entities` before listing anything.
-- Filter by `layer` and `entity_type` — the filtering happens inside AutoCAD,
-  not in Python.
-- Pass `include_geometry=false` when you only need handles.
-- Avoid `include_entity_counts=true` on `autocad_list_layers`; it walks every
-  layer's contents.
+| You want | Use |
+|---|---|
+| a count before a list | `summary_only=true` on `autocad_list_entities` |
+| fewer objects | `layer` and `entity_type`: AutoCAD does the filtering |
+| only the handles | `include_geometry=false` |
+| a faster layer list | leave out `include_entity_counts=true` |
+| to change work on a locked layer | `layer_lock_override=true` on `autocad_modify_entity` |
+| a closed boundary for a hatch | `closed=true` on `autocad_modify_entity` |
+| to draw on the sheet | `space="paper"` |
 
 ---
 
-## Still stuck
+# Still stuck?
 
-Run the smoke test — it isolates which layer is broken:
+1. Ask Claude: *"What went wrong with Heron in the last days?"*
+2. Open an [Issue](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues). Write your AutoCAD version, what you asked, and the message
+   word for word. **Do not attach a client's drawing:** the page is public.
+3. From the source, the smoke test shows which part is broken:
 
-```bash
-.venv\Scripts\python.exe tools/smoke_test.py
-```
+   ```powershell
+   .venv\Scripts\python.exe tools\smoke_test.py
+   ```
 
-It labels each check, so the first failure points straight at the area with the
-problem.
+**Back to:** [All guides](README.md) · [Install](INSTALL.md)
