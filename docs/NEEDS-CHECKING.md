@@ -9,7 +9,7 @@
 `tools/install_plugin.py`), start AutoCAD, open a scratch drawing, and connect Claude Code in this
 folder.
 
-**Many rows run themselves** (groups D, E, F, M to Z, AA to BK, RV; D-118). With AutoCAD open,
+**Many rows run themselves** ([which groups do not](../tools/README.md#groups-to-run-by-hand); D-118). With AutoCAD open,
 Heron pressed, **Changes on in Settings** and Ask to Keep off:
 
 ```bash
@@ -1797,6 +1797,19 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 | CE4 | CE1 with coords="ucs" after `autocad_set_ucs` turned 30 degrees | The lines land where they did before this change, and the warning is the same | NOT RUN |
 | CE5 | `autocad_create_styles` with a text style that has `font_name` in place of `font`; then the same name again with every right option and replace=false | The style is made and `font_name` is named. The second says it is there already and names nothing | NOT RUN |
 | CE6 | `autocad_set_table_cells` with `"text_height": 5` beside a value | The cell's text changes, its height does not, and the warning says so | NOT RUN |
+
+## Group CF - Undo in the right drawing, and two kinds of old polyline (D-179) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-179](DECISIONS.md), #363, #369). Tested offline only. **Nothing here has run in AutoCAD.** Only
+the server changed: restart it. Use **copies** of drawings, never the originals. Ask to Keep off, except in CF2.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CF1 | Two drawings open. `autocad_explode` on a block, then press Undo the whole change | The block is back, the pieces are gone, the other drawing is untouched; the answer says NOTHING CHANGED | NOT RUN |
+| CF2 | Ask to Keep on, two drawings open. Draw a circle with Heron and press Discard; then the same as a dry run | Both times the circle is gone and nothing changed in the other drawing | NOT RUN |
+| CF3 | CF1 with the drawing pulled out into a floating window (AutoCAD 2022 or later) | The same as CF1, never "another drawing is in front" | NOT RUN |
+| CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
+| CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |
 
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 

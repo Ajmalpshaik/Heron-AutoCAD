@@ -22,7 +22,7 @@ reported skipped, and on CI, which sets it, they fail ([D-177](../docs/DECISIONS
 | `HeronApplication.cs` | Load / unload; starts disconnected |
 | `HeronActions.cs` | What the buttons and commands do; padlock confirmations |
 | `HeronRibbon.cs` | Tab Heron, panel AI Bridge, icons, rebuild on workspace change |
-| `HeronCommands.cs` | `HERON`, `HERONSTATUS`, `HERONPALETTE`, `HERONCHANGES`, `HERONPUBLISH`, `HERONADMIN`, `HERONASKTOKEEP`, `HERONASKERASE` |
+| `HeronCommands.cs` | `HERON`, `HERONSTATUS`, `HERONPALETTE`, `HERONFREE`, `HERONSTOP`, `HERONSETTINGS`, `HERONCHANGES`, `HERONPUBLISH`, `HERONADMIN`, `HERONASKTOKEEP`, `HERONASKERASE` |
 | `AcadJobHost.cs` | Bridge -> AutoCAD: banner, command-line line, select and zoom, Keep box, operations |
 | `PluginRunner.cs` | The plug-in's own operations ([D-40](../docs/DECISIONS.md)): right drawing, document lock, one transaction, refusals that say "Nothing was changed." |
 | `SolidOperations.cs` | Loft, fillet / chamfer edges, shell, press-pull, thicken, and the numbered faces and edges (Brep) |
@@ -46,7 +46,15 @@ reported skipped, and on CI, which sets it, they fail ([D-177](../docs/DECISIONS
 | `DrawingWatch.cs` | AutoCAD's document events (opened, came to the front, saved, closed) into the drawing events log, as they happen ([D-98](../docs/DECISIONS.md)) |
 | `UndoSwitch.cs` | Undo recording off while a read runs, back on after, with safety nets (rules: `Bridge/UndoPause.cs`, [D-34](../docs/DECISIONS.md)) |
 | `HeronActivityBanner.cs` | The READING / CHANGING / DONE / STOPPED card, on its own thread |
-| `HeronStatusWindow.cs`, `HeronKeepQuestion.cs`, `HeronWindowStyle.cs` | Bridge Status, Keep or Discard, and the look every Heron window shares |
+| `EntityReads.cs`, `BlockReads.cs` | Whole-drawing reads in one go: objects, extents, lengths, texts, blocks and their attributes (D-114, D-127, D-134, D-138) |
+| `BlockAttributes.cs`, `AttributeWrites.cs`, `ExcelTables.cs`, `LayerMerging.cs` | ATTSYNC (D-82); attribute values written all or none (D-148); tables linked to Excel (D-83); layers merged all or none (D-147) |
+| `Drafting.cs` | A closed multiline, a spline by control points, its fit points, a wipeout (D-97, D-156) |
+| `PublishPdf.cs`, `PackedCopies.cs` | Several sheets or drawings in one PDF (D-41, D-91, D-167); eTransmit's packed copy pointed at the files beside it (D-150) |
+| `ShowObjects.cs` | Select, zoom to and isolate the objects asked for |
+| `ChangeWatch.cs`, `CommandWatch.cs`, `TransactionWatch.cs` | What a job really changed (D-50, D-162), which command AutoCAD is in, and what stops an operation half-way |
+| `DialogGuard.cs`, `PublishVeto.cs` | A box AutoCAD opens during a job (D-66); a save or plot inside a job while Publish is off |
+| `HeronStatusWindow.cs`, `HeronKeepQuestion.cs`, `HeronEraseQuestion.cs`, `HeronWindowStyle.cs`, `HeronBrand.cs` | Bridge Status, Keep or Discard, the question after an erase, and the look every Heron window shares |
+| `HeronLog.cs`, `IconLoader.cs` | The add-in's log, one file a day; the icons |
 | `HeronSettingsWindow.cs`, `HeronSwitchWindow.cs`, `HeronWindowPlacer.cs` | Settings, the question a switch asks, and where a window opens ([D-170](../docs/DECISIONS.md)). Rules: words and states in `Bridge/SettingsRows.cs`, the place and its small file in `Bridge/WindowPlace.cs` |
 | `HeronPalette.cs` | The docked Heron palette ([D-68](../docs/DECISIONS.md)): Activity (Select, Zoom, Undo, with the drawing events live, D-98) and Saved commands (Run through the server). Rules: `Bridge/ActivityLog.cs`, `Bridge/PaletteRows.cs`, `Bridge/SavedCommandList.cs`, `Bridge/PaletteServer.cs`, words in `Bridge/PaletteTexts.cs` |
 | `Resources/*.png` | Icons copied from Heron AI for Revit |

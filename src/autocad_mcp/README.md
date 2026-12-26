@@ -65,10 +65,21 @@ The MCP server. Installed as the `autocad-mcp` command (`pyproject.toml` -> `ser
 | `tools/superhatch.py` | super hatch with a block, an image, an xref or a wipeout, done by the plug-in |
 | `tools/sections.py` | flat views of solids (FLATSHOT) and a section plane with its 2D section: done by the plug-in (D-95) |
 | `tools/surfaces.py` | planar and network surfaces, meshes: done by the plug-in (D-95) |
-| `tools/materials.py` | list, make (done by the plug-in) and apply materials; render |
-| `tools/lighting.py` | photometric lights, done by the plug-in |
+| `tools/materials.py` | list, make (done by the plug-in) and apply materials; never renders (D-87) |
+| `tools/lighting.py` | photometric lights, the sun, exposure: done by the plug-in |
 | `tools/publish.py` | several sheets in one PDF, done by the plug-in's publisher |
 | `tools/drawing_report.py` | one read of a whole received drawing: units, layers, blocks, xrefs, styles, sheets, counts |
+| `tools/sheet_set.py` | `autocad_sheet_set`: a drawing list made into sheets in one call (D-90) |
+| `tools/drawing_tools.py` | bring styles, layers and blocks in from another drawing; preview; manage layouts |
+| `tools/geometry_tools.py` | polyline info, live field labels, connected runs, segment lengths, blocks along a run or from a CSV, breaks at blocks |
+| `tools/labels.py` | labels: MTEXT with a leader (TLD), one or many |
+| `tools/text_tools.py` | attributes and text: fill, number, count, clean, find and replace, align |
+| `tools/takeoff.py` | count blocks, total lengths and areas, dynamic block properties |
+| `tools/attribute_sheet.py` | attributes out to Excel and back, only the changed cells (D-69) |
+| `tools/checklists.py`, `tools/check_folder.py` | check lists run before an issue (D-52, D-64), and over a folder of drawings, read only (D-70) |
+| `tools/activity.py` | what Heron did in this chat, and undoing its last change (D-54) |
+| `tools/saved_commands.py` | a job kept with named inputs and run again (D-55) |
+| `tools/project_notes.py`, `tools/companion.py` | the modeller's answers for this project (D-53); the Companion page (D-71) |
 | `tools/resources.py` | MCP resources and prompts |
 | `tools/_shared.py` | option types and helpers shared by the tool files, including the UCS funnel and `in_plugin` (the way to the plug-in's own operations) |
 

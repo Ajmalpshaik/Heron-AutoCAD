@@ -60,7 +60,7 @@ pinned by `tests/test_export.py`. The same route works for `PublishToWeb PNG.pc3
 
 ## 6. Plot styles on this PC
 
-There is **no `monochrome.ctb`**. Only the custom `TRG *.ctb` tables (`TRG MECH.CTB` and others).
+There is **no `monochrome.ctb`** on the PC Heron is made on, only the office's own `.ctb` tables.
 
 ## 7. AutoCAD LT
 
@@ -96,9 +96,10 @@ AutoCAD yet (NEEDS-CHECKING Z1, Z10).
 
 ## 13. Proven live on AutoCAD 2027 only
 
-The plug-in passed every live check on AutoCAD 2027 (2026-10-26). The 2020, 2021-2024 and 2025-2026
+Only AutoCAD 2027 has run Heron, and only the rows marked PASS in [NEEDS-CHECKING](NEEDS-CHECKING.md) are proven there;
+most rows are NOT RUN. The 2020, 2021-2024 and 2025-2026
 builds compile and pass their offline tests, but have not run in those AutoCADs
-([NEEDS-CHECKING](NEEDS-CHECKING.md) groups B, C and BN).
+(groups B, C and BN).
 
 ## 14. A read's undo pause is not yet proven live
 
@@ -203,8 +204,7 @@ AutoCAD measures ordinates from ([D-37](DECISIONS.md)). A datum elsewhere is ref
 
 ## 20. The tools from the ADN-DevTech study have their own limits
 
-- `autocad_publish_pdf` publishes the drawing **as last saved**: save first, or it is refused. It
-  publishes this drawing's own sheets only, not a folder of drawings. Each sheet uses its own page
+- `autocad_publish_pdf` publishes the drawing **as last saved**: save first, or it is refused. Each sheet uses its own page
   setup; a sheet whose page setup has no PDF-capable paper comes out on the publisher's default. It
   needs plug-in **1.3.0** or newer ([D-41](DECISIONS.md)).
 - Replacing a PDF (`overwrite=true`) needs a plug-in built from [D-167](DECISIONS.md): a plug-in built
@@ -787,7 +787,19 @@ NOT RUN.
 - **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
 - **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.
 
-## 41. What stops a layer from being deleted is not all seen beforehand
+## 41. Undo the whole change, and old-style polylines, have their own limits
+
+[D-179](DECISIONS.md); live rows CF1 to CF5 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **Undo the whole change works in one drawing**: the one with Heron's UNDO mark. What the job erased in another open
+  drawing stays erased, and the answer says Heron could not check it: the plug-in counts such an erase, but does not
+  tell the server in which drawing it was.
+- **At most 200 erased objects are looked for after the undo**, the ones the plug-in names. The answer says how many.
+- **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then UNDO > Back.
+- **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines: a
+  list, and a count where both kinds are there, first asks each one for its class over COM.
+
+## 42. What stops a layer from being deleted is not all seen beforehand
 
 `autocad_delete_layer` ([D-183](DECISIONS.md)). Tested offline only ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CJ).
 

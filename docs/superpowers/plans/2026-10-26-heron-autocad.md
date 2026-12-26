@@ -20,7 +20,7 @@
 - Hold text: `This AutoCAD is in use by another chat. Nothing was sent to AutoCAD.`
 - Banner texts: `Heron AI is reading your drawing` / `Heron AI is changing your drawing` / `Heron AI has finished` / `Heron AI stopped`; chips READING #2F9BE3, CHANGING #F0A32C, DONE #4CC38A, STOPPED #E5534B, card #232629; outcome held 1.4 s.
 - `Autodesk.AutoCAD` may be referenced only in `autocad/Heron.AutoCAD.Addin/`.
-- Never change files in `D:\06_Development\03_Heron\Heron Ai`.
+- Never change files in the Heron AI (Revit) repository.
 - Pipe call timeout 5 s for `ping/info/begin/end/release`; `ask_keep` 10 min.
 
 ## Review Focus
