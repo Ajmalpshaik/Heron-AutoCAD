@@ -20,6 +20,7 @@ The MCP server. Installed as the `autocad-mcp` command (`pyproject.toml` -> `ser
 | `tools/query.py` | list, get, selection, find text, extents, measure; answers are kept short enough for the chat by `acad/answer_size.py` (D-168) |
 | `tools/_placed_blocks.py` | Placed blocks by their real name, a dynamic block's changed copies included, read by the plug-in in one go; over COM `select_filtered(block_name=...)` does it (D-168) |
 | `tools/_block_insides.py` | What is inside a block definition: its parts counted, and which definitions are the drawing's own (D-173) |
+| `tools/_text_places.py` | Where `autocad_find_text` looks beside texts and attributes: labels, dimensions, tables, inside blocks; and what it says it left out (D-185) |
 | `tools/_erase_rule.py` | Erasing by a rule: what it picks, what it leaves alone, the count agreed to (D-174) |
 | `tools/modify.py` | move, copy, rotate, scale, mirror, offset, array, modify, delete |
 | `tools/arrays.py` | `autocad_associative_array`: ARRAY's editable path, grid and ring array, by the plug-in (D-110) |

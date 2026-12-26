@@ -1850,3 +1850,22 @@ Only the server changed: restart it. A scratch drawing, `autocad_status` first, 
 | CJ13 | `autocad_place_title_block` with the same sheet twice in `layouts` | One title block, and the warning names the sheet | NOT RUN |
 | CJ14 | A layer with 50 dimensions and nothing else on it: `autocad_delete_layer` with delete_contents and confirm. Time it | It goes, layer and all; note the seconds | NOT RUN |
 | CJ15 | CJ14 with about 1,500 dimensions | Refused with "on a guess", nothing erased. `autocad_delete_entities` for the layer, then delete the empty layer: it goes, or AutoCAD's reason is told | NOT RUN |
+
+## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-185](DECISIONS.md), #388). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+server changed: restart it. A scratch drawing with the word AHU-01 in: a text, a multileader, a dimension typed over
+as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CL1 | `autocad_find_text` query=AHU-01 | Four matches, `source` text, mleader, dimension and table, each at its place (the label at its arrow); `in_blocks` names the block | NOT RUN |
+| CL2 | CL1 with in_blocks=true | The text in the block is listed under `in_blocks`, with 2 copies | NOT RUN |
+| CL3 | Draw a line yourself, run CL1, press Ctrl+Z once | Your line goes: the search left no undo step | NOT RUN |
+| CL4 | CL1 on a server started with `--no-bridge` | The same matches (Ctrl+Z may need one press more) | NOT RUN |
+| CL5 | A multileader whose content is a block (a balloon) with the word in it, then CL1 | `not_searched` names one multileader with a block | NOT RUN |
+| CL6 | A real drawing with thousands of dimensions: time `autocad_find_text` query=zzz | Write the time; AutoCAD stays usable, no time-out in the chat | NOT RUN |
+| CL7 | AutoCAD MEP or Architecture, one duct or wall: `autocad_list_entities` summary_only=true, then again with entity_type set to the class name it gave, with and without summary_only | The same number each time, and only those objects | NOT RUN |
+| CL8 | CL7 with a letter wrong in the class name | 0, and `type_note` says the name must be written exactly | NOT RUN |
+| CL9 | A layer with two lines, a circle and a spline: `autocad_measure` layer=..., then `autocad_total_length` | measure gives the length of the two lines and names 1 circle and 1 spline; the other tool includes them | NOT RUN |
+| CL10 | Layers `M.DUCT` and `M-DUCT`, two lines on the first and three on the other: `autocad_list_entities` layer=M.DUCT, `autocad_measure` and `autocad_total_length` on it, then `autocad_delete_entities` layer=M.DUCT without confirm | 2 every time, and only on M.DUCT | NOT RUN |

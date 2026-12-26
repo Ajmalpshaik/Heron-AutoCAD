@@ -144,6 +144,8 @@ class Plugin:
                     if e.ObjectName == "AcDbBlockReference":
                         attributes = [[a.TagString, a.TextString, False, False] for a in e.GetAttributes()]
                         rows.append([e.Handle, e.Layer, None, list(e.InsertionPoint), e.Name, attributes])
+                    elif e.ObjectName not in ("AcDbText", "AcDbMText"):
+                        rows.append([e.Handle, e.Layer, None, None, None, None])  # EntityReads.cs: "Not text"
                     else:
                         rows.append([e.Handle, e.Layer, e.TextString, list(e.InsertionPoint), None, None])
                 groups.append(rows)

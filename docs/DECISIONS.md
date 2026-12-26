@@ -5,6 +5,37 @@
 
 ---
 
+## D-185 - Find text looks wherever words are drawn, and says where it did not
+
+**Decided:** 2026-12-26. From #388. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CL). Extends D-134, D-168, D-173 and D-179. No plug-in change.
+
+`autocad_find_text` said it searched all text, but read only text, mtext and block attributes. "0 found" for a word in
+a multileader was wrong, and nothing said so.
+
+1. **Multileaders, the typed words of a dimension and table cells are searched too**, after the texts, so the earlier
+   pages of a long answer stay as they were. `source` has three new values: `mleader`, `dimension`, `table`; a table
+   gives one match for each cell, with `cell` as "row,column" from 0.
+2. **No selection over COM for them when the plug-in is there.** A selection costs the modeller an undo step. The
+   plug-in's `entity_texts` (1.9.0 and later) already gives a handle for any object a filter picks; the words are then
+   read by handle. An older plug-in: a selection over COM, as for texts.
+3. **Text drawn inside a block is never in the list of matches**, since it belongs to the block. As in
+   `autocad_find_replace_text` (D-173), a quick look says whether blocks hold a match, and `in_blocks=true` gives them.
+4. **What was not searched is in the answer**: `searched` names the places, `not_searched` what was left out and why
+   (more than 20,000 reads, a balloon with a block in it, an object that would not be read).
+5. **`contains` also looks at the words without their formatting codes**, as wildcard and regex already did.
+6. **A class name an answer gives (`AecDbDuct`) works as `entity_type` in `autocad_list_entities`.** No DXF name for it is known,
+   so everything is selected and the class kept. Only there: erasing by a rule still refuses it. A class nobody has
+   gets `type_note`, never a plain 0.
+7. **`autocad_measure` keeps its total.** That a circle, an ellipse and a spline add no length was kept on purpose
+   (D-134), and people compare those numbers. The answer now counts them in `length_not_counted` and names
+   `autocad_total_length`, which measures them.
+8. **A layer or a block of exactly the name given is that one alone** in the list, the search, the measuring and the
+   counts (D-183 point 1; `block_pattern` does it for blocks). Layer M.DUCT was also M-DUCT there. A list and a delete by
+   a rule now mean the same objects.
+
+---
+
 ## D-183 - Deleting a layer touches only that layer, and an answer gives the true reason
 
 **Decided:** 2026-12-26 (#379 to #387). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
@@ -30,7 +61,7 @@
    `autocad_undo_last`.
 8. **Two tests read every tool file**, for a layer, block or sheet name given to a filter unescaped, and
    for undo advice. What is allowed is listed there with its reason.
-9. **Not done:** `layer_pattern` in convert, geometry_tools, text_tools, query and takeoff.
+9. **Not done:** `layer_pattern` in convert, geometry_tools and text_tools (query and takeoff have it since D-185).
 
 **Follow-up, 2026-12-26 (#402).** Tested offline only (rows CJ10 to CJ15).
 
