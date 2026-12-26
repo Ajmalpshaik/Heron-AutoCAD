@@ -123,6 +123,8 @@ job it cannot do says so.
   `not_replaced` (#392).
 - A batch draws the same shapes with a UCS set as without one (#393).
 - An old-style 2D polyline gives its right corners (#394).
+- Find text and count text find Ø50, 45° and ±5 as you see them, also when the drawing holds them as `%%c50`, `45%%d`
+  and `%%p5`. Count text says when one text is counted apart because its sign is written in two ways (#409).
 - Clean MText keeps braces and backslashes that you see, and no longer stops at the first locked text (PR #405).
 
 **Sheets and PDFs**

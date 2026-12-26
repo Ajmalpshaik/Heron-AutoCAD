@@ -23,7 +23,7 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 | #349, #350, #356, #361 | Preview, sheets and viewports, publish over an old PDF, lights, sun and render quality (D-163, D-166, D-167, D-169) |
 | #355, #367, #401 | The Settings window; a long prepared job played from a file, and steps that say what they left out (D-170, D-176, D-180) |
 | #395, #407 | Deleting a layer touches only that layer; no half-made object; answers give the true reason (D-183) |
-| #405, #406 | Flatten, break at blocks, make block, find and replace; find text looks everywhere (D-182, D-185) |
+| #405, #406, #410 | Flatten, break at blocks, make block, find and replace; find text looks everywhere (D-182, D-185) |
 | #403 | The palette's **Run**, the update check and the zip's installer work in an installed Heron, from the next release (D-181) |
 
 **Still being worked on:** #396 to #400 (a stopped chat, a safe "undo last", the first line of an answer).

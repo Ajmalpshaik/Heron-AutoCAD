@@ -2573,12 +2573,12 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"total", "distinct", "counts": {value: n}, "sum"?, "not_counted": [the places left out, in words]}`
+- Technical shape of the answer: `JSON: {"total", "distinct", "counts": {value: n}, "sum"?, "counted_apart"?: [{text, values, total}], one text whose sign is typed in two ways (Ø50 and %%c50), "not_counted": [the places left out, in words]}`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB7, BB8, BB9, CI11).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB7, BB8, BB9, CI11, CI13).
 
 ### `autocad_create_styles`
 
@@ -2680,7 +2680,7 @@ This is the fastest way to locate something described by its label — a room na
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6, CI11, CL1, CL6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6, CI11, CI13, CL1, CL6).
 
 ### `autocad_label_segment_lengths`
 

@@ -25,6 +25,7 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_install_files.py` | No (Windows; made-up user folders) | The real `Install.ps1`: install, update, go back, remove, a failure half-way put back, the update check ([D-181](../docs/DECISIONS.md)) |
 | `test_installed_server.py` | No | The installed server: the palette's Run from a new and an old plug-in, and the files a release must carry ([D-181](../docs/DECISIONS.md)) |
 | `test_step_names.py`, `test_step_outcomes.py`, `test_play_drawing.py` | No (faked bridge and COM) | What a step does not use is named, a step that did not finish counts as failed, a played job stays in its drawing ([D-180](../docs/DECISIONS.md)) |
+| `test_find_signs.py` | No (fake COM and plug-in) | A sign typed as a code (`%%c50`) is found as Ø50 and as typed, the answers keep the text as stored, a count says when one text is counted apart ([D-182](../docs/DECISIONS.md)) |
 | `test_find_text_places.py` | No (fake COM and plug-in) | The text search in labels, dimensions, tables and blocks, and what it says it left out; a class name as a type; what measure leaves out ([D-185](../docs/DECISIONS.md)) |
 | `test_layer_material.py` | No (fake COM) | A layer's material set and listed, the layer name filter, the refusal that names `solids_only` ([D-173](../docs/DECISIONS.md)) |
 | `test_block_insides.py` | No (fake COM) | What a block is made of, and its text found and changed ([D-173](../docs/DECISIONS.md)) |

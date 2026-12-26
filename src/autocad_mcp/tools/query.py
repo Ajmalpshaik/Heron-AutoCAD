@@ -41,7 +41,7 @@ from ..acad.selection import (
     unmapped_class,
     wildcard_match,
 )
-from ..acad.text import unformat
+from ..acad.text import seen, unformat
 from ..acad.units import unit_name
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError, raise_if_busy
@@ -683,20 +683,32 @@ async def autocad_get_selection(
 
 
 def _text_test(query: str, match: str) -> Callable[[str], bool]:
-    """Whether a text is one asked for, by autocad_find_text's 'match' (#304)."""
+    """Whether a text is one asked for, by autocad_find_text's 'match' (#304).
+
+    In the text as stored, without its formatting codes, or as it is seen: %%c50 is Ø50 (#409).
+    """
     if match == "wildcard":
-        return lambda value: wildcard_match(query.strip(), unformat(value)) or wildcard_match(query.strip(), value)
+        wanted = query.strip()
+        # With "~" (all but these) one more reading would let in what is to be left out.
+        shown = not any(part.lstrip().startswith("~") for part in wanted.split(","))
+        return lambda value: (
+            wildcard_match(wanted, unformat(value)) or wildcard_match(wanted, value) or (shown and wildcard_match(wanted, seen(value)))
+        )
     if match == "regex":
         try:
             pattern = re.compile(query, re.IGNORECASE)
         except re.error as exc:
             raise AutocadError(f"'{query}' is not a regular expression that can be read: {exc}.") from exc
-        return lambda value: bool(pattern.search(unformat(value)))
+        return lambda value: bool(pattern.search(unformat(value)) or pattern.search(seen(value)))
     needle = query.strip().lower()
 
     def contains(value: str) -> bool:
-        """In the text as stored, or as it is read: codes and line breaks can split a word."""
-        return needle in value.lower() or needle in " ".join(unformat(value).split()).lower()
+        """Codes and line breaks can split a word."""
+        return (
+            needle in value.lower()
+            or needle in " ".join(unformat(value).split()).lower()
+            or needle in " ".join(seen(value).split()).lower()
+        )
 
     return contains
 
@@ -825,7 +837,8 @@ async def autocad_find_text(
         limit (int): Maximum matches to return.
         layer (Optional[str]): Only this layer, wildcards allowed.
         match (str): "contains" (default), "wildcard" or "regex". The last two
-            read a text without its formatting codes.
+            read a text without its formatting codes. A sign typed as a code
+            (%%c50) is found as Ø50 and as %%c50.
         compact (bool): One short line per match, in "rows".
         offset (int): Matches to skip, for paging.
         in_blocks (bool): Also text drawn inside block definitions.
