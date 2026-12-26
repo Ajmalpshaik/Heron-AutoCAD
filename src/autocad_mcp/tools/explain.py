@@ -105,7 +105,8 @@ async def autocad_gaps(
     Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per
     call, every chat): calls per tool, how many failed or were refused, the
     failures grouped by their plain reason with what to do (a padlock off,
-    Heron not pressed, AutoCAD busy, an old plug-in), and the slowest jobs.
+    Heron not pressed, AutoCAD busy, an old plug-in, something not found,
+    broken AutoLISP, a wrong value, no ODA File Converter), and the slowest jobs.
     Drawings appear by file name only; the log holds no drawing contents, so
     neither does this.
 

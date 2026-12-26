@@ -5,6 +5,15 @@
 
 ---
 
+## D-172 - More reason words in the gaps report, added without moving old ones (2026-12-26, #307)
+
+- Most refusals were logged as `other`. Eight new words: `no_converter`, `bad_lisp`, `not_found`,
+  `file_unreadable`, `view_not_plan`, `not_written`, `command_refused`, `heron_error`; wrong values,
+  old plug-in and AutoCAD refusals reuse the words that exist.
+- New signs go after every older group, so no message changes the word it already had. A sign is a
+  fixed phrase Heron writes, never a short word a file name or COM text could hold.
+- Lines already in the log keep the word stored with them: only the word was kept, not the message.
+
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 
 **Decided:** 2026-12-26. From #301, #303, #304, #308, #311 and #312, seen in live sessions on 2026-12-21 to
