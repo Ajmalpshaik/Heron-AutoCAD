@@ -1892,7 +1892,7 @@ Only the server changed: restart it. A scratch drawing, `autocad_status` first, 
 
 ## Group CK - A stopped chat, and undo beside your own work (D-184) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-184](DECISIONS.md), #396 to #400; CK14 to CK23 #397, #413 to #419). Built and tested offline only.
+Added on 2026-12-26 ([D-184](DECISIONS.md), #396 to #400; CK14 to CK25 #397, #413 to #419). Built and tested offline only.
 **Nothing here has run in AutoCAD.** Do CK23 first, with the plug-in you have. The server and the plug-in both changed: install
 both for the other rows. A scratch drawing, `autocad_status` first, Changes on,
 **Publish off**. To stop a call: press Esc (or Stop) in the chat. "Free" means: the banner is gone and your own Ctrl+S saves.
@@ -1912,16 +1912,18 @@ both for the other rows. A scratch drawing, `autocad_status` first, Changes on,
 | CK11 | Start AutoCAD as Administrator and press Heron; the chat runs as usual. Read `autocad://diagnose`, then look in `%LOCALAPPDATA%\Heron\autocad\bridges` | The file with that AutoCAD's process number is still there | NOT RUN |
 | CK12 | One job longer than 20 minutes that is many small pieces of work, if you have one: `autocad_check_folder` on a folder of a few hundred drawings (a PDF is one piece, CK14) | It runs to its end: the banner stays and no other chat gets in while it works | NOT RUN |
 | CK13 | Ask to Keep off. `autocad_sequence` of three circles, then "undo that"; then the same with Ask to Keep on and Keep pressed | Off: refused, the three circles stay, Ctrl+Z takes them one at a time. On: all three go and `removed` names them | NOT RUN |
-| CK14 | Publish on. `autocad_publish_pdf` with overwrite of a set that takes more than 5 minutes, over a good older PDF. At minute 6 press Ctrl+S in AutoCAD, and ask another chat for a change | Your save and the other chat are still refused, the banner is there, and the chat gets the finished PDF. AutoCAD is free after it | NOT RUN |
+| CK14 | Publish on. `autocad_publish_pdf` with overwrite of a set that takes more than 5 minutes, over a good older PDF. At minute 6 press Ctrl+S in AutoCAD, and ask another chat for a change | The other chat is refused, the banner is there, and the chat gets the finished PDF. Your save is not refused: it waits until AutoCAD is free and is then done | NOT RUN |
 | CK15 | CK14, but stop the call in the chat at minute 1 and ask for `autocad_status` | The PDF is finished. Status says to wait. The list says the chat stopped it after it began to write | NOT RUN |
 | CK16 | Ask to Keep off. Heron draws a circle, then you make a layer by hand. "Undo that" twice, then **Undo** on the Heron palette. The same with another current layer, a new text style, a UCS, and a layer you only recolour | Refused each time with "your own work", and what you made is still there | NOT RUN |
 | CK17 | Ask to Keep on, Keep pressed: Heron draws a circle, you zoom, "undo that". Then the same with Ask to Keep off. Each once with the ZOOM command and once with the mouse wheel | On: the circle goes. Off: refused because of the zoom, use Ctrl+Z. With the wheel this is not known: if it is not refused, note whether the zoom or the circle went back | NOT RUN |
-| CK18 | One circle by Heron and nothing else, "undo that": Ask to Keep on and off, and after a layer Heron made instead of a circle | Undone each time. If one is refused, note which command or setting came between | NOT RUN |
+| CK18 | One circle by Heron and nothing else, "undo that": Ask to Keep on and off, after a layer Heron made instead of a circle, and with an `autocad_preview` in between | Undone each time. If one is refused, note which command or setting came between | NOT RUN |
 | CK19 | Publish on. Heron draws a circle, then saves. "Undo that". Then a circle, a new linetype with `autocad_create_linetype`, "undo that" | Refused both times, naming the save or the linetype | NOT RUN |
 | CK20 | Heron draws a circle. Start LINE by hand and leave it at its prompt. "Undo that", then press Esc and ask again | Refused: AutoCAD is in a command, and nothing was typed into LINE. After Esc it is refused as your own work: Ctrl+Z takes the circle | NOT RUN |
 | CK21 | Heron draws a circle; save it, close the drawing and open it again; `autocad_status`, "undo that" | Refused: it was closed since | NOT RUN |
 | CK22 | Ask to Keep on. Ask for two circles in one message, so the second call waits. Stop the chat while the first question is open | The second does not wait for minutes: after about 10 seconds it is refused with the reason. Answer the question: AutoCAD is free | NOT RUN |
 | CK23 | **Before the new plug-in is installed:** the new server with the plug-in you have (1.8.0 to 1.10.0). One circle by Heron and nothing else, "undo that": Ask to Keep on and off. Then a circle, a layer made by hand, "undo that" | The circle goes both times. After the layer it is refused, and the layer is still there | NOT RUN |
+| CK24 | Heron connected, one drawing open. **Open a second drawing by hand.** Heron draws a circle in it, you draw a line by hand, "undo that". The same in a new drawing (QNEW) | Refused with "your own work": the circle and your line are both still there | NOT RUN |
+| CK25 | Ask to Keep on, Keep pressed: Heron draws a circle, you click a sheet tab and then Model, press Ctrl+A and Esc, "undo that". Then the same with Ask to Keep off | On: the circle goes. Off: refused, use Ctrl+Z. If it says "your own work", note what you did last | NOT RUN |
 
 ## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
 

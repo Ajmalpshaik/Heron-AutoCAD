@@ -78,11 +78,13 @@ boxes were cancelled, other chats were kept out, for up to 20 minutes or until t
 8. **A new drawing is made once**: a busy AutoCAD is asked again only about the drawing it made.
 
 **Follow-up, 2026-12-26 (#397, #413 to #419).** Two second readings after the merge found what the title above still
-promised too much. Tested offline only (rows CK12 and CK14 to CK23).
+promised too much, and two more before the follow-up itself was merged. Tested offline only (rows CK12 and CK14 to
+CK25).
 
 - **An end came while the job's own work went on (#413).** The server waited 5 minutes for one operation, then said
-  Outcome unknown and sent the end: the save guard, the count and the dialog watch went off while AutoCAD still
-  published, and D-167's care for the good old PDF was lost. The plug-in now keeps the end until its operation is back,
+  Outcome unknown and sent the end: the count and the dialog watch went off while AutoCAD still published, and D-167's
+  care for the good old PDF was lost. For an operation that changes the drawing the guard on your save went off too;
+  during a PDF there is none, because Publish is on: your Ctrl+S waits until AutoCAD is free. The plug-in now keeps the end until its operation is back,
   whatever way it ends, and begins no other job until then ("AutoCAD is still busy with ..."). A PDF is waited for 30
   minutes instead of 5. That is safe: the plug-in has no time limit of its own on a running operation, and the server
   says every 4 minutes that the job goes on. An operation that never comes back is an AutoCAD that hangs.
@@ -93,11 +95,23 @@ promised too much. Tested offline only (rows CK12 and CK14 to CK23).
   setting, and any command or AutoLISP of yours. What only looks or writes a file (zoom, pan, regen, save, plot; the kinds
   Autodesk's help names under [UNDO](https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Core/files/GUID-2729A466-B199-4840-B92B-4D8A38A8ADB8.htm))
   is told apart: with Heron's UNDO mark it does not matter, without one the newest step may be that, so it is refused.
+  What you do while Heron only *reads* is yours too: no read tool types a command (a test follows the code of each). Only
+  what a preview makes AutoCAD run (a regen, a plot, another tab) is taken for Heron's.
+- **One drawing, one number.** The front drawing is remembered by its place in AutoCAD, not by the number it had when it
+  came to the front: a drawing just opened gets its number in the same moment, and which event comes first is not known.
+- **A command whose end AutoCAD never told** kept a lost job, and your save refused, for ever. When AutoCAD waits and its
+  own CMDACTIVE says that no command runs, the plug-in forgets it. Not while AutoLISP is followed: a routine that waits for
+  a point need not show there.
 - **Tools that wrote and did not say so (#417):** save, publish, eTransmit, both pattern tools, both check list files, the
   attribute sheet, open and new drawing. A stopped save was logged as "before anything was written", and "undo that"
-  after a save or a loaded linetype went through. A test now follows the code of every tool that may write.
-- **Undo looks once more before it types (#418):** AutoCAD in a command, another drawing in front, work since the job
-  began, the drawing closed and opened since. Discard looks for an open command too. A job told as NOTHING CHANGED is no
+  after a save or a loaded linetype went through. A test now follows the code of every tool that may write. A file job
+  that fails never says "press Ctrl+Z": nothing of it is in the drawing, and you would undo your own work. It is REFUSED
+  when Heron looked and there is no new file, else OUTCOME UNKNOWN: a file may have been written.
+- **A stop holds between two tries (#417).** A busy AutoCAD turned a save away, you stopped the call, and the next try
+  saved all the same: the first try counted as begun. It counts now only once AutoCAD took it.
+- **Undo looks once more before it types (#418):** another drawing in front, work since the job began, the drawing
+  closed and opened since, and, last of all, AutoCAD in a command. A busy AutoCAD is asked again there, and when it was
+  busy as the change ended there is nothing to compare with: then it is refused. Discard looks for an open command too. A job told as NOTHING CHANGED is no
   last change.
 - **A call that already waited (#419)** behind one that was then stopped hears why after the same 10 seconds; so does a
   job played from a file.

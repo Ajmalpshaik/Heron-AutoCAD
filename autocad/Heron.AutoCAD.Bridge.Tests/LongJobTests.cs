@@ -70,8 +70,8 @@ public class LongJobTests
     [Fact]
     public void An_end_that_comes_while_its_own_operation_goes_on_waits_for_it()
     {
-        // The server waits five minutes for a PDF and then ends the job. The save guard, the count and the
-        // dialog watch went off with it, while AutoCAD still published: PdfSwap then knew of no box and put a
+        // The server waits five minutes for a PDF and then ends the job. The count and the dialog watch (and for
+        // a change the save guard) went off with it, while AutoCAD still published: PdfSwap then knew of no box and put a
         // PDF with a sheet missing in place of the good one (#334).
         Begin("chat-a", "j1");
         var during = -1;

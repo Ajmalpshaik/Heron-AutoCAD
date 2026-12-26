@@ -858,7 +858,7 @@ NOT RUN.
 
 ## 46. A call you stop in the chat has its own limits
 
-[D-184](DECISIONS.md); live rows CK1 to CK23 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-184](DECISIONS.md); live rows CK1 to CK25 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **What AutoCAD has begun is not broken off.** The piece it works on is finished, and a command or AutoLISP already sent
   runs on. Nothing more is written after it.
@@ -866,14 +866,23 @@ NOT RUN.
   `autocad_activity` says so. With Ask to Keep on, UNDO > Back goes to before the job.
 - **Undo is refused more often.** After a setting, an audit, or an undo that was refused once, `autocad_undo_last` stays
   refused until Heron's next change: use Ctrl+Z. Drawing by hand and undoing it again counts as a change too, and so does a
-  command you left with Esc. After a save, a PDF or another file job it is refused as well. A zoom of yours is in the way
-  only with Ask to Keep off.
-  With Ask to Keep off, a sequence of several steps is not undone by Heron: Ctrl+Z takes its steps back one at a time.
+  command you left with Esc. After a save, a PDF or another file job it is refused as well, and after a change that ended
+  while AutoCAD was busy.
+- **Look and see what went back when Ask to Keep is off.** Heron then takes one step back, and a zoom of yours can be that
+  step. It refuses when it sees one: the ZOOM command, or a view that is not the one it left. Whether that finds every
+  zoom, by the mouse wheel too, is not checked in AutoCAD yet (row CK17). With Ask to Keep on, a zoom does not matter.
+  With it off, a sequence of several steps is not undone by Heron: Ctrl+Z takes its steps back one at a time.
 - **With a plug-in of 1.10.0 or older, "undo that" can still take work of yours that is no drawn object.** Heron sees a new
   or deleted layer, style, layout or UCS and another current layer or setting. It does not see a layer you renamed, froze or
   recoloured, a page setup or a draw order. Use Ctrl+Z after such work, and update the plug-in. A chat also cannot see that
   another chat's job came between your change and its undo. And when the chat's program closes, or a PDF takes longer than
-  the server waits for it (30 minutes), the guard ends at once, not when AutoCAD is done.
+  the server waits for it (30 minutes), Heron's watch over the job (its boxes, the count, the
+  banner, your own save while Publish is off) ends at once, not when AutoCAD is done.
+- **A page setup applied inside the Plot box is not seen, with any plug-in.** Heron takes Plot for a command that changes
+  nothing, so "undo that" can take that page setup with it. Use Ctrl+Z after it, or change the page setup with PAGESETUP,
+  which a plug-in newer than 1.10.0 sees.
+- **A half pack may stay.** When eTransmit to a folder fails half-way (no room, a file held open), Heron says how many files
+  are in it and where, and deletes nothing. Do not send it: delete it and pack again. A half zip goes by itself.
 - **An operation that never comes back keeps AutoCAD for itself.** Heron begins no other job until it does; if AutoCAD
   hangs, close it.
 - **A crashed AutoCAD's address file may stay** while its process number belongs to a Windows service. It is not counted as
