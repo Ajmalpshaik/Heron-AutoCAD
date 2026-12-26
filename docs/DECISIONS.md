@@ -12,8 +12,8 @@
 
 1. **A step of a sequence or saved command whose answer says `confirmed: false` is told apart, and stops nothing.** It
    counted as run, while the xref, the layer or the objects were still there. Now it is in neither `ran` nor `failed`:
-   its `ok` is null with a `why`, `only_looked` counts such steps, `hint` names them, and the palette's Run does not
-   call the command done. **The steps after it still run.** Stopping there, as the player of long jobs does, could break
+   its `ok` is null with a `why`, `only_looked` counts such steps, `hint` names them, and the palette's Run says "1 of 2
+   steps" with that hint, in red. **The steps after it still run.** Stopping there, as the player of long jobs does, could break
    a saved command that works today, so that is the owner's to decide. Both judge by `answers.only_looked`.
 2. **`autocad_overkill` with `confirm=true` and nothing to erase answers `confirmed: true`**, as `autocad_delete_entities`
    does. A clean drawing is no reason to stop a job, or to say that a step only looked.

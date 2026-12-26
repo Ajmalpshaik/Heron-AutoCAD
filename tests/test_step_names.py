@@ -286,7 +286,7 @@ class TestAStepThatOnlyLooked:
         assert gate._one_step(json.dumps({"ran": 1, "failed": 0}))
         assert not gate._one_step(json.dumps({"ran": 1, "failed": 0, "only_looked": 1}))
 
-    def test_the_palette_does_not_call_it_done(self, acad):
+    def test_the_palette_names_it_and_does_not_say_all_went_well(self, acad):
         acad.answer = {2: self.LOOKED}
         _, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE])
         said = palette.outcome("Tidy", json.dumps(out))
