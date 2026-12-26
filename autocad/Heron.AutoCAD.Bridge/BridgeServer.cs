@@ -353,7 +353,7 @@ namespace Heron.AutoCAD.Bridge
                 }
                 catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException)
                 {
-                    protocol.Unheard(line); // the chat stopped waiting
+                    protocol.Unheard(line, reply); // the chat stopped waiting
                     throw;
                 }
             }

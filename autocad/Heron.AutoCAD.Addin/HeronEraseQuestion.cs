@@ -117,6 +117,7 @@ namespace Heron.AutoCAD.Addin
             var result = new DrawingBack { Name = doc.Name };
             var db = doc.Database;
             var found = new List<ObjectId>();
+            var tried = new HashSet<ObjectId>();
             var refused = new Dictionary<ObjectId, string>();
             var working = HostApplicationServices.WorkingDatabase;
             using (doc.LockDocument())
@@ -142,7 +143,7 @@ namespace Heron.AutoCAD.Addin
                             foreach (var id in found)
                             {
                                 // Back already: with its block reference, as an attribute comes back with it.
-                                if (!id.IsErased || (refused.TryGetValue(id, out var why) && why != BringBack.OwnerErased)) continue;
+                                if (!id.IsErased || tried.Contains(id)) continue;
                                 try
                                 {
                                     var owner = tr.GetObject(id, OpenMode.ForRead, true).OwnerId;
@@ -151,12 +152,16 @@ namespace Heron.AutoCAD.Addin
                                         refused[id] = BringBack.OwnerErased;
                                         continue;
                                     }
+                                    // Once each, whatever AutoCAD says of it afterwards: this loop must end.
+                                    tried.Add(id);
+                                    refused.Remove(id);
                                     // On a locked layer too: it was there before the job.
                                     tr.GetObject(id, OpenMode.ForWrite, true, true).Erase(false);
                                     moved = true;
                                 }
                                 catch (Autodesk.AutoCAD.Runtime.Exception ex)
                                 {
+                                    tried.Add(id);
                                     refused[id] = BringBack.Refused(ex.ErrorStatus.ToString());
                                     HeronLog.Error("Bring back " + id.Handle, ex);
                                 }

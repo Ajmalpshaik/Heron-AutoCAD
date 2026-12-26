@@ -31,8 +31,12 @@ public class LogFileTests : IDisposable
         {
             var log = new LogFile(() => File1, process);
             for (var i = 0; i < Lines; i++) log.Write("line " + i);
-            // The last line may have met another one: it goes out with the next.
-            for (var i = 0; i < 50; i++) log.Write("done");
+            // A line kept because the file was in use goes out with a later one.
+            for (var i = 0; i < 20; i++)
+            {
+                Thread.Sleep(20);
+                log.Write("done");
+            }
         })).ToList();
         writers.ForEach(t => t.Start());
         writers.ForEach(t => t.Join());

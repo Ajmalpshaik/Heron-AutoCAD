@@ -430,17 +430,26 @@ public class LostChatTests
     {
         Begin("chat-a", "j1", A);
         Assert.Equal(0, _protocol.EndLostJobs()); // its chat is there, and as far as is known it works
-        _protocol.Unheard(JsonSerializer.Serialize(new { op = "begin", token = Token, conversation = "chat-a", job = "j1" }));
+        _protocol.Unheard(JsonSerializer.Serialize(new { op = "begin", token = Token, conversation = "chat-a", job = "j1" }), "{\"ok\":true}");
         Assert.Equal(1, _protocol.EndLostJobs());
         _now = _now.Add(HeronHold.Idle);
         Assert.Equal("free", Hold("chat-b"));
     }
 
     [Fact]
+    public void A_refused_begin_nobody_heard_does_not_touch_the_job_that_runs()
+    {
+        Begin("chat-a", "j1", A);
+        var line = JsonSerializer.Serialize(new { op = "begin", token = "wrong", conversation = "chat-a", job = "j1" });
+        _protocol.Unheard(line, _protocol.Handle(line, A));
+        Assert.Equal(0, _protocol.EndLostJobs());
+    }
+
+    [Fact]
     public void A_chat_that_goes_on_with_its_job_did_hear_the_begin()
     {
         Begin("chat-a", "j1", A);
-        _protocol.Unheard(JsonSerializer.Serialize(new { op = "begin", token = Token, conversation = "chat-a", job = "j1" }));
+        _protocol.Unheard(JsonSerializer.Serialize(new { op = "begin", token = Token, conversation = "chat-a", job = "j1" }), "{\"ok\":true}");
         Send(new { op = "changes", token = Token, conversation = "chat-a", job = "j1" }, A);
         Assert.Equal(0, _protocol.EndLostJobs());
     }

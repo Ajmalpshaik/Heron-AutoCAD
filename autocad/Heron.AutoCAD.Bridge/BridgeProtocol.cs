@@ -373,11 +373,14 @@ namespace Heron.AutoCAD.Bridge
         /// <summary>
         /// The reply to this line could not be delivered. A begin whose chat stopped waiting is a job that
         /// chat never starts and never ends (D-177): it is ended here, by <see cref="EndLostJobs"/>.
+        /// Only a begin that was accepted: a refused one can name a job that is running.
         /// </summary>
-        public void Unheard(string line)
+        public void Unheard(string line, string reply)
         {
             try
             {
+                using (var said = JsonDocument.Parse(reply))
+                    if (!said.RootElement.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True) return;
                 using (var doc = JsonDocument.Parse(line))
                 {
                     var root = doc.RootElement;
