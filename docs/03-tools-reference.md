@@ -352,8 +352,40 @@ nothing. A parameter the tool does not have is refused, in a step as in any call
 ([D-161](DECISIONS.md)). Steps at the Publish or Admin level, and a sequence inside a sequence, are refused: a
 sequence holds the **Changes** padlock only ([D-29](DECISIONS.md)). `stop_on_error` (default true)
 and `dry_run`. `quiet=true` gives each step's answer as counts and handles only, without every
-point and measurement; errors stay whole ([D-77](DECISIONS.md)). `autocad_batch_draw`,
-`autocad_dimension_run` and `autocad_add_centre_marks` take `quiet` too.
+point and measurement; errors, warnings and what was skipped stay, and a help sentence that
+repeats is given once, `said_in_step` naming the step that gave it ([D-77](DECISIONS.md),
+[D-176](DECISIONS.md)). `autocad_batch_draw`, `autocad_dimension_run` and
+`autocad_add_centre_marks` take `quiet` too.
+
+## A long prepared job from a file (each step its own padlock)
+
+`autocad_play_steps` plays a job of up to 5,000 steps from a `.json` file, or from a folder's own
+`.json` files in number order ([D-176](DECISIONS.md)). It needs no Python and no script.
+
+```json
+{"name": "Plant room", "drawing": "M-101.dwg", "steps": [
+  {"name": "post", "tool": "autocad_draw_circle", "args": {"center": [0, 0], "radius": 50}},
+  {"tool": "autocad_move_entities", "args": {"handles": ["{{post.handle}}"], "displacement": [100, 0]},
+   "expect": {"moved": 1}},
+  {"tool": "autocad_run_lisp", "args": {"expression": "(getvar \"CLAYER\")"}, "note": "needs Admin"}]}
+```
+
+- **Checked first.** Every step is checked against its tool with nothing sent, and everything wrong
+  is said together. `dry_run=true` does only that, with AutoCAD closed.
+- **Each step is a call of its own** through Heron's gate: its own padlock, its own line in the log,
+  its own undo steps. A step can do nothing the chat could not do itself.
+- **It stops** at the first error, refusal, unknown outcome or answer that is not what `expect` says
+  (`{"field": value}`, `{"rows.0.name": value}` or a text the answer must hold); when the answer
+  itself says `failed`, `lisp_error` or `confirmed: false` (name such a field in `expect` when the job
+  wants it); when the modeller does not keep a step's work; and when AutoCAD opens a box the step did
+  not ask for.
+- **Played in parts.** A part ends after `max_seconds` (45). While the answer says `paused`, call
+  again with the `start_at` it gives, a step's number or name. How far a job got is kept on this PC,
+  so a cancelled call can go on too, and a job is never played twice in a drawing by mistake.
+- **Handed on:** `{{post.handle}}`, `{{post.handles}}`, `{{post.handles.0}}`: handles and numbers only.
+- **Undo:** there is no single undo for a job. Save the drawing before it.
+- **Not as a step:** `autocad_status`, switching or opening drawings, undo, a sequence, a saved
+  command or another job.
 
 ## Shapes from a few numbers (Change)
 

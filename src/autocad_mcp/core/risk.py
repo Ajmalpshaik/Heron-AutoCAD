@@ -140,6 +140,7 @@ _LEVELS: dict[Risk, tuple[str, ...]] = {
         "remap_layers",
         "tidy_entities",
         "sequence",
+        "play_steps",
         "make_shape",
         "dimension_run",
         "add_centre_marks",

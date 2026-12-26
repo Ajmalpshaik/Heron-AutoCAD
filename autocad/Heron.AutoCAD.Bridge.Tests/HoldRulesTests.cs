@@ -350,6 +350,111 @@ public class LostChatTests
     }
 
     [Fact]
+    public void A_job_of_a_chat_Windows_did_not_name_is_ended_after_twenty_minutes()
+    {
+        // D-177: nobody can see that chat go, so before this its job blocked the modeller's save for good.
+        Begin("chat-c", "j3", null);
+        _now = _now.Add(HeronHold.MostJob).AddSeconds(-1);
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _now = _now.AddSeconds(1);
+        _command = "AutoLISP";
+        Assert.Equal(0, _protocol.EndLostJobs()); // still working
+        _command = null;
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void A_job_not_yet_with_the_add_in_is_not_ended()
+    {
+        // Killed while its begin waits for AutoCAD: an end before the begin would leave the add-in on for good.
+        _host.OnBegin = _ =>
+        {
+            _gone.Add(A);
+            Assert.Equal(0, _protocol.EndLostJobs());
+        };
+        Begin("chat-a", "j1", A);
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void After_a_disconnect_the_job_is_ended_once_AutoCAD_has_been_quiet_for_three_seconds()
+    {
+        Begin("chat-a", "j1", A);
+        Assert.True(_protocol.Close());
+        _command = "AutoLISP"; // what the chat had sent runs on: a QSAVE inside must still be stopped
+        _now = _now.AddMinutes(1);
+        Assert.False(_protocol.EndLeftJobs());
+        _command = null;
+        Assert.False(_protocol.EndLeftJobs());
+        _now = _now.AddSeconds(2);
+        _command = "AutoLISP"; // the next piece of it
+        Assert.False(_protocol.EndLeftJobs());
+        _command = null;
+        Assert.False(_protocol.EndLeftJobs());
+        _now = _now.Add(BridgeProtocol.LeftQuiet);
+        Assert.Empty(_host.Ended);
+        Assert.True(_protocol.EndLeftJobs());
+        var end = Assert.Single(_host.Ended);
+        Assert.Equal(("j1", false, "disconnected"), (end.Job, end.Ok, end.Outcome));
+        Assert.True(_protocol.EndLeftJobs()); // once
+        Assert.Single(_host.Ended);
+    }
+
+    [Fact]
+    public void After_a_disconnect_an_open_question_is_waited_for()
+    {
+        Begin("chat-a", "j1", A);
+        _host.Report = new ChangeReport { Erased = 1, AllErasedHandles = new[] { "A" } };
+        _host.OnAsk = () =>
+        {
+            Assert.True(_protocol.Close());
+            Assert.False(_protocol.EndLeftJobs());
+            _now = _now.AddMinutes(5);
+            Assert.False(_protocol.EndLeftJobs());
+        };
+        Send(new { op = "ask_erase", token = Token, conversation = "chat-a", job = "j1", summary = "Erase" }, A);
+        Assert.Empty(_host.Ended);
+    }
+
+    [Fact]
+    public void After_a_disconnect_no_job_begins_and_with_none_running_nothing_is_left()
+    {
+        Assert.False(_protocol.Close());
+        Assert.False(Begin("chat-a", "j1", A).GetProperty("ok").GetBoolean());
+        Assert.Empty(_host.Begun);
+        Assert.False(_protocol.Working);
+    }
+
+    [Fact]
+    public void A_begin_nobody_heard_is_ended_and_no_longer_holds_this_AutoCAD()
+    {
+        Begin("chat-a", "j1", A);
+        Assert.Equal(0, _protocol.EndLostJobs()); // its chat is there, and as far as is known it works
+        _protocol.Unheard(JsonSerializer.Serialize(new { op = "begin", token = Token, conversation = "chat-a", job = "j1" }), "{\"ok\":true}");
+        Assert.Equal(1, _protocol.EndLostJobs());
+        _now = _now.Add(HeronHold.Idle);
+        Assert.Equal("free", Hold("chat-b"));
+    }
+
+    [Fact]
+    public void A_refused_begin_nobody_heard_does_not_touch_the_job_that_runs()
+    {
+        Begin("chat-a", "j1", A);
+        var line = JsonSerializer.Serialize(new { op = "begin", token = "wrong", conversation = "chat-a", job = "j1" });
+        _protocol.Unheard(line, _protocol.Handle(line, A));
+        Assert.Equal(0, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void A_chat_that_goes_on_with_its_job_did_hear_the_begin()
+    {
+        Begin("chat-a", "j1", A);
+        _protocol.Unheard(JsonSerializer.Serialize(new { op = "begin", token = Token, conversation = "chat-a", job = "j1" }), "{\"ok\":true}");
+        Send(new { op = "changes", token = Token, conversation = "chat-a", job = "j1" }, A);
+        Assert.Equal(0, _protocol.EndLostJobs());
+    }
+
+    [Fact]
     public void The_next_begin_ends_what_the_killed_chat_left_before_it_starts()
     {
         Begin("chat-a", "j1", A);

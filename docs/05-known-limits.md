@@ -761,3 +761,28 @@ NOT RUN.
 - **A material on a layer reaches a part inside a block only if that part is ByLayer.** `contents` shows which are.
 - **Erasing by `text` is for text and mtext.** Attributes, multileader and table text go by handle.
 - **A rule is counted over COM**: thousands of objects take a while, twice (once to count, once to erase).
+
+## 39. Bringing objects back, disconnecting in a job, and the shared log have their own limits
+
+- **A drawing closed before you answer gets nothing back**, and one closed and opened again counts as another
+  drawing. The answer says so ([D-177](DECISIONS.md)). If the drawing was not saved after the erase, the file still
+  has the objects.
+- **A disconnect does not stop the chat.** Commands and AutoLISP it had already sent run on, and what it still sends
+  to AutoCAD after its job was ended (3 seconds in no command) is no longer counted, asked about or kept from saving.
+- **A chat Windows did not name** has its job ended by time only, after 20 minutes.
+- **An AutoCAD with a plug-in of 1.10.0 or older** can still lose its own log line when two write at once.
+- None of it is proven in AutoCAD yet ([NEEDS-CHECKING group CD](NEEDS-CHECKING.md)).
+
+## 40. A long job played from a file has its own limits
+
+`autocad_play_steps` ([D-176](DECISIONS.md)). Tested offline only ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CC).
+
+- **A job is not one unit.** Each step stays once it has run; there is no single undo. Between two steps the chat's own
+  other calls, and the modeller, can still change the drawing.
+- **One step can still be too long.** A part ends between two steps, never inside one. A step that takes longer than the
+  chat waits for a call ends without an answer, and the job then says it is not known.
+- **Handles kept from an earlier part are not looked at again.** If the drawing was closed without saving, or undone,
+  since that part, those handles are gone or belong to something else: play the job from step 1.
+- **One record for a job.** Playing it in a second drawing forgets how far it had got in the first; the answer says so.
+- **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
+- **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.

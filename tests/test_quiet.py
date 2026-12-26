@@ -7,14 +7,29 @@ sequence answers with the counts and the handles, and what failed.
 
 from __future__ import annotations
 
+import ast
 import asyncio
+import inspect
 import json
 
 import pytest
 
 from autocad_mcp.core import gate
-from autocad_mcp.core.quiet import LEFT_OUT, MOST_FAILURES, MOST_TEXT, quiet, quiet_text
-from autocad_mcp.tools import batch, dimensions, sequence
+from autocad_mcp.core.quiet import (
+    HELP_KEYS,
+    LEFT_OUT,
+    MOST_FAILURES,
+    MOST_TEXT,
+    SAID_IN_STEP,
+    quiet,
+    quiet_text,
+    say_once,
+)
+from autocad_mcp.core.registry import mcp
+from autocad_mcp.core.risk import RISK
+from autocad_mcp.tools import batch, dimensions, register_all, sequence
+
+register_all()
 
 RUN = {
     "mode": "chain",
@@ -210,3 +225,120 @@ def test_every_list_of_handles_stays_whatever_it_is_called():
     out = quiet({"copied": 12, "handles": ["A"], "new_handles": copies, "missing_handles": ["Z"]})
     assert out["new_handles"] == copies and out["missing_handles"] == ["Z"]
     assert LEFT_OUT not in out
+
+
+# --- a help sentence once in a quiet sequence, trouble always whole (#332, D-176) ------
+
+
+def names_in(module) -> set[str]:
+    """Every answer field a tool module can write: its dictionary keys and x["key"] = ... names."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(inspect.getsource(module))):
+        keys = list(node.keys) if isinstance(node, ast.Dict) else []
+        if isinstance(node, ast.Assign):
+            keys += [target.slice for target in node.targets if isinstance(target, ast.Subscript)]
+        found |= {key.value for key in keys if isinstance(key, ast.Constant) and isinstance(key.value, str)}
+    return found
+
+
+STEP_TOOLS = sorted(
+    name for name, level in RISK.items()
+    if level in sequence.ALLOWED and name not in sequence.NOT_A_STEP and name != sequence.SELF
+)
+SENTENCE = "The same words from every step, long enough to matter in a sequence of twenty of them."
+
+
+@pytest.mark.parametrize("name", STEP_TOOLS)
+def test_only_help_fields_are_ever_given_once(name):
+    """Every tool a sequence can run, every field its module can answer with: a new warning field is never swallowed."""
+    module = inspect.getmodule(inspect.unwrap(mcp._tool_manager.get_tool(name).fn))
+    fields = names_in(module) | set(HELP_KEYS) | {"warning", "some_new_warning", "hint", "error"}
+    for field in sorted(fields - {LEFT_OUT, SAID_IN_STEP}):
+        said: dict = {}
+        answers = [say_once(quiet({field: SENTENCE}), step, said, {}) for step in (1, 2, 3)]
+        assert answers[0] == {field: SENTENCE}, field
+        if field in HELP_KEYS:
+            assert answers[1] == answers[2] == {SAID_IN_STEP: {field: 1}}, field
+        else:
+            assert answers[1] == answers[2] == {field: SENTENCE}, field
+
+
+class TestHelpOnce:
+    NEXT = "Apply it with autocad_apply_material(material='{}', ...), then look at it."
+
+    def test_the_help_fields_are_these_three_and_no_other(self):
+        # hint is not one: it says why something failed (a locked layer, a rejected operation).
+        assert HELP_KEYS == ("next", "note", "tip")
+
+    def test_the_same_sentence_with_this_steps_own_name_in_it_is_the_same_sentence(self):
+        said: dict = {}
+        first = say_once({"name": "Brass", "next": self.NEXT.format("Brass")}, 1, said, {"name": "Brass"})
+        second = say_once({"name": "Steel", "next": self.NEXT.format("Steel")}, 2, said, {"name": "Steel"})
+        assert first["next"] == self.NEXT.format("Brass")
+        assert second == {"name": "Steel", SAID_IN_STEP: {"next": 1}}
+
+    def test_a_sentence_that_differs_stays_whole(self):
+        said: dict = {}
+        for step, count in enumerate((3, 4), 1):
+            answer = {"note": f"Only the first {count} of 90 objects were counted."}
+            assert say_once(answer, step, said, {}) == answer
+
+    @pytest.mark.parametrize("note", [
+        "NOTHING CHANGED: the vertex is already there.",
+        "Nothing had a point inside the window, so nothing changed.",
+        "Outcome unknown: AutoCAD went busy.",
+    ])  # fmt: skip
+    def test_a_note_that_says_how_the_step_ended_stays_in_every_step(self, note):
+        said: dict = {}
+        assert [say_once({"note": note}, step, said, {}) for step in (1, 2)] == [{"note": note}] * 2
+
+    @pytest.mark.parametrize("trouble", [{"failed": 1}, {"warning": "look"}, {"lisp_error": "bad"}, {"timed_out": True}])
+    def test_a_step_with_trouble_keeps_all_its_words(self, trouble):
+        said: dict = {}
+        answer = {**trouble, "note": SENTENCE}
+        assert [say_once(answer, step, said, {}) for step in (1, 2)] == [answer] * 2
+
+    def test_a_text_answer_is_left_alone(self):
+        assert say_once("Error: no", 2, {}, {}) == "Error: no"
+
+
+class TestTroubleIsNeverLeftOut:
+    def test_a_list_of_warnings_stays_whole_however_long(self):
+        warnings = [f"layer {n} is locked" for n in range(30)]
+        assert quiet({"warnings": warnings}) == {"warnings": warnings}
+        rows = [{"handle": "1F", "why": "too small"}] * 12
+        assert quiet({"size_warnings": rows}) == {"size_warnings": rows}
+
+    @pytest.mark.parametrize("key", ["refused", "skipped", "missing", "not_set", "unreadable", "unmatched_rows"])
+    def test_what_was_refused_or_skipped_is_named_with_its_reason(self, key):
+        rows = [{"handle": f"{n:X}", "why": "locked"} for n in range(7)]
+        out = quiet({"changed": 2, key: rows})
+        assert out[key] == rows[:MOST_FAILURES] and out[LEFT_OUT] == {key: 7}
+        assert "handles" not in out  # they are not what the step made
+
+    def test_a_short_list_of_missing_names_stays_whole(self):
+        names = [f"L-{n}" for n in range(8)]
+        assert quiet({"missing": names}) == {"missing": names}
+
+    def test_a_tools_own_left_out_sentence_is_kept(self):
+        out = quiet({"left_out": "3 more drawings were not checked.", "rows": [{"a": 1}] * 12})
+        assert out[LEFT_OUT] == {"said": "3 more drawings were not checked.", "rows": 12}
+        assert quiet(out) == out
+
+
+def test_a_quiet_sequence_of_materials_gives_the_advice_once(monkeypatch):
+    async def step(tool, args):
+        return json.dumps({"name": args["name"], "in_drawing": True, "next": TestHelpOnce.NEXT.format(args["name"])})
+
+    async def nothing():
+        return None
+
+    monkeypatch.setattr(sequence, "_call", step)
+    monkeypatch.setattr(sequence, "_close_undo_groups", nothing)
+    steps = [{"tool": "autocad_create_material", "args": {"name": n}} for n in ("Brass", "Steel", "Chrome")]
+    body = sequence.autocad_sequence.__wrapped__
+    hushed = json.loads(asyncio.run(body(steps=steps, quiet=True)))["steps"]
+    assert "next" in hushed[0]["result"]
+    assert [row["result"].get(SAID_IN_STEP) for row in hushed] == [None, {"next": 1}, {"next": 1}]
+    loud = json.loads(asyncio.run(body(steps=steps)))["steps"]
+    assert all("next" in row["result"] for row in loud)

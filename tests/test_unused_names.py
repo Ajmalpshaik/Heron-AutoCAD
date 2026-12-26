@@ -15,6 +15,7 @@ import re
 
 import pytest
 import test_drafting_plugin
+import test_play_steps
 import test_plugin_standards_reads
 import test_settings
 import test_sheets_plugin
@@ -25,7 +26,7 @@ from test_tables import FakeDoc, FakeTable
 from autocad_mcp.acad import checklist
 from autocad_mcp.acad import shapes as shape_library
 from autocad_mcp.acad.block_attributes import AttributeSpecError, plan_definitions
-from autocad_mcp.core import inputs, unused
+from autocad_mcp.core import connection, inputs, unused
 from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.core.quiet import quiet
 from autocad_mcp.core.registry import mcp
@@ -51,7 +52,25 @@ from autocad_mcp.tools import (
 register_all()
 cad = test_drafting_plugin.cad
 drawing = test_sheets_plugin.drawing
+acad = test_play_steps.acad
+gate_env = test_play_steps.gate_env
 standards_cad = pytest.fixture(name="standards_cad")(inspect.unwrap(test_plugin_standards_reads.cad))
+
+
+
+@pytest.fixture(autouse=True)
+def never_the_real_autocad(monkeypatch):
+    """A tool called here with a drawing nobody faked must not find the one open on this PC."""
+    reached = []
+
+    def get_app(*args, **kwargs):
+        reached.append(args)
+        raise AutocadError("offline test: no AutoCAD")
+
+    monkeypatch.setattr(connection, "get_app", get_app)
+    yield
+    assert not reached, "this test asked for the real AutoCAD"
+
 
 LINE = {"type": "line", "start": [0, 0], "end": [100, 0]}
 OUTLINE = [[0, 0], [100, 0], [100, 50], [0, 50]]
@@ -131,6 +150,24 @@ def test_every_tool_marked_named_reads_through_the_one_check():
         body = inspect.getsource(inspect.unwrap(mcp._tool_manager.get_tool(tool).fn))
         if what is NAMED:
             assert "unused.say(" in body, tool
+
+
+# Objects read from a file are not in a schema. Nothing drops them unseen: the player calls each step's own
+# tool, which names them itself; the other two read the file into the parameter tested below.
+FROM_A_FILE = {("autocad_play_steps", "path"), ("autocad_check_standards", "rules_path"), ("autocad_place_from_csv", "csv_path")}
+
+
+def test_the_tools_that_read_their_list_from_a_file_are_known():
+    for tool, name in FROM_A_FILE:
+        assert name in mcp._tool_manager.get_tool(tool).parameters["properties"]
+
+
+def test_a_played_job_goes_on_and_passes_on_what_was_not_used(acad):
+    told = unused.say({"created": True, "handle": "A1"}, [unused.Unused("operations", "linetype", 0, first=0)])
+    acad.answer = {1: told}
+    _, out = test_play_steps.play(acad.job(test_play_steps.CIRCLE, test_play_steps.CIRCLE))
+    assert out["status"] == "finished" and out["ran"]["count"] == 2
+    assert told["warning"] in json.dumps(out) and '"not_used"' in json.dumps(out)
 
 
 # ---- helpers -------------------------------------------------------------------
@@ -507,7 +544,8 @@ def said(coro):
 
 
 @pytest.mark.parametrize("which", [key for key, what in LISTS.items() if what is REFUSED], ids=".".join)
-def test_the_ones_that_refuse_still_name_it_and_do_nothing(drawing, which):
+def test_the_ones_that_refuse_still_name_it_and_do_nothing(drawing, monkeypatch, which):
+    now(monkeypatch, drawing_tools, drawing[0])
     with pytest.raises((ValueError, AutocadError, AttributeSpecError), match="nonsense|takes only|may only|Nothing else"):
         REFUSALS[which]()
 

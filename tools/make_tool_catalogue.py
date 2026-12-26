@@ -85,7 +85,7 @@ _G = {
         purge""",
     "files": """create_drawing open_drawing save_drawing switch_drawing list_drawings export etransmit
         read_file""",
-    "heron": """status why gaps activity undo_last use_autocad companion project_notes saved_command sequence
+    "heron": """status why gaps activity undo_last use_autocad companion project_notes saved_command sequence play_steps
         show preview zoom regen tiled_viewports get_selection get_variable set_variable run_lisp
         send_command""",
 }
@@ -223,6 +223,14 @@ def _plugin_text(row: dict[str, Any]) -> str:
     return "The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM."
 
 
+# What the result line says of a change tool, unless the tool is named below.
+ONE_UNDO = "It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark."
+OWN_UNDO = {
+    "autocad_play_steps": "There is no single undo: each step is a call of its own, with its own padlock. `dry_run=true` checks the file "
+    "and sends nothing to AutoCAD.",
+}
+
+
 def tool_section(row: dict[str, Any], description: str) -> list[str]:
     name = row["name"]
     body, parts = _sections(description)
@@ -242,11 +250,11 @@ def tool_section(row: dict[str, Any], description: str) -> list[str]:
     where = PADLOCK_LINE[level]
     if no_acad and level in ("read", "view"):
         where = "No padlock needed, and it answers even with AutoCAD closed."
-    lines += ["", "**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. " + where]
+    lines += ["", "**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. " + where]
     if name in HERON_TAB:
         lines.append(f"On the Heron tab: {HERON_TAB[name]}")
 
-    steps = ["Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange."]
+    steps = ["Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange."]
     if no_acad and level in ("read", "view"):
         steps = ["Nothing to prepare: AutoCAD may be closed. (With AutoCAD open, the drawing it names is the one Heron reads.)"]
     if level in ("change", "publish", "admin"):
@@ -254,7 +262,7 @@ def tool_section(row: dict[str, Any], description: str) -> list[str]:
         steps.append(f"In **Settings**, turn {padlocks} ON (each asks first). They are all OFF when AutoCAD starts.")
     steps.append(f"Ask Claude, for example: *\"{sample}\"*")
     if level in ("change", "publish", "admin"):
-        steps.append("Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.")
+        steps.append("Read the first line of the answer, then ask for a preview to look at the result.")
     else:
         steps.append("Read the answer Claude gives back.")
     lines += ["", "**How to use it.**"] + [f"{i}. {s}" for i, s in enumerate(steps, 1)]
@@ -266,7 +274,7 @@ def tool_section(row: dict[str, Any], description: str) -> list[str]:
     if level in ("change", "publish", "admin"):
         result.append("One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.")
         if not row["hints"]["read_only"]:
-            result.append("It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark." if level == "change" else "A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.")
+            result.append(OWN_UNDO.get(name, ONE_UNDO) if level == "change" else "A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.")
     else:
         result.append("Claude reads the answer back to you in words; nothing in the drawing changes.")
     if returns:

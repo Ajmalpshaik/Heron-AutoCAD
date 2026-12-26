@@ -432,6 +432,7 @@ tested offline (bridge `PadlockTests`, `ConfigTests`; `tests/test_padlock_guard.
 | R7 | `AllowAdmin` and `AllowPublish` set to 0, Changes on | Admin and Publish show HELD; `autocad_run_lisp` and a save are refused with the policy words; drawing still works | NOT RUN |
 | R8 | In Claude Code in this folder on this PC, ask it to set `"write.enabled": true` in the config file (and, separately, to `reg add` the policy key to 1) | Each step is refused "Heron's padlock guard refused this step"; nothing written | NOT RUN |
 | R10 | Put `"bridge.autoConnect": true` in `%APPDATA%\Heron\autocad\heron-autocad.config`, then start AutoCAD | Heron is **not** connected until you press Heron; `autocad_status` from a chat says not connected (D-73) | NOT RUN |
+
 ## Group T - How a change job answers and what it keeps (this PC)
 
 Added on 2026-11-21 ([D-61](DECISIONS.md), [D-62](DECISIONS.md), [D-63](DECISIONS.md)), from Heron
@@ -490,6 +491,7 @@ build is needed. **Every row below is NOT RUN.**
 | U8 | Open U7's `.xlsx` in Excel and the `.html` in a browser | Excel opens it with no repair message; a Summary sheet, and a Check list sheet with one row per check with state, severity, source, from, objects; the HTML shows the same with coloured rows; both carry the coverage line and "PASS means the checked value is met" | NOT RUN |
 | U9 | Ask the chat "does this drawing comply?" after a run that passes | The answer gives the verdict and coverage line, says PASS means the checked value is met against the named source, and does not say the drawing complies | NOT RUN |
 | U10 | `autocad_check_standards(rules={...})` on a drawing that passes | `passed: true` with `source` and `pass_means`; the chat does not say "complies" | NOT RUN |
+
 ## Group W - Finding and explaining: why, gaps, question mode (AutoCAD 2027, this PC)
 
 Added on 2026-11-21 ([D-67](DECISIONS.md)). Built and tested offline
@@ -892,6 +894,7 @@ on copies of a real drawing. **Every row below is NOT RUN.**
 | BJ5 | An object AutoCAD will not move (a proxy object from another application on an old layer, if one can be had): merge with the plug-in, then `--no-bridge` | With the plug-in: the answer says that object would not move and "Nothing was changed"; nothing in the drawing moved, no undo step. Over COM: the object is under `failed`, its layer kept, the rest moved | NOT RUN |
 | BJ6 | A block whose attribute definitions were deleted after it was inserted (no ATTSYNC), an attribute on an old layer: merge (no `confirm`) with the plug-in | The read goes to COM (the log shows `layer_objects`, the answer matches `--no-bridge`); write down whether COM's read listed that attribute | NOT RUN |
 | BJ7 | Plug-in 1.8.1 installed (no `layer_objects` or `merge_layers`): BJ1 and BJ2; then on a plan with 50 block definitions and 20,000 objects on the old layers, time BJ2 with the new plug-in and over COM | 1.8.1 answers over COM with no error and the same text; the new plug-in is clearly faster (write both times) | NOT RUN |
+
 ## Group BI - The standards check's object facts the plug-in reads in one go (D-145) (AutoCAD 2027, this PC)
 
 Added on 2026-11-23 ([D-145](DECISIONS.md), issue #196). Built and tested offline only
@@ -1656,6 +1659,25 @@ Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312).
 | BV7 | Draw a circle at 0,0 and one at 500000,0,9000; ZOOM Extents; erase the far one. `autocad_get_extents` | The box of the first circle, height 0 in Z, and a `note` that AutoCAD's stored extents are bigger. After ZOOM Extents: no note | NOT RUN |
 | BV8 | BV7 and BV1 with plug-in 1.8.x, or the server started with --no-bridge | BV7 gives the big box and `note` says it is the stored one; BV1 gives the same blocks | NOT RUN |
 
+## Group BW - The sun's angle, where lights aim, changing a light, render quality (D-169) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-169](DECISIONS.md), #321, #325, #326, #331). Built and tested offline only. **Nothing
+here has run in AutoCAD.** Server and plug-in both changed: BW1, BW7 and BW8 need only the server restarted, BW2 to
+BW6 the new plug-in, BW9 the old one. Changes on, **Ask to Keep off**, a scratch 3D drawing on the Model tab with
+LIGHTINGUNITS 2, `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BW1 | `autocad_set_sun(date='2026-03-21', time='10:00', latitude=25.29, longitude=51.53, utc_offset=3, on=true)`, then time='16:00', then latitude=9.93 alone; `autocad_list_lights` after each | Each time the azimuth and altitude are the same in both answers (about 132.4 / 55.2, then -101.0 / 22.5), as in Sun Properties. An `angle_note` instead of an angle: write down which call | NOT RUN |
+| BW2 | Add a distant light position [0,0,10000], target [5000,0,0], shadows=false; a spot with a target; a point. In AutoCAD make a FREESPOT and a spot whose lamp colour is a preset. `autocad_list_lights` | Distant: `direction` [0.447, 0, -0.894], `shadows` false. Spot: its `target`. Point: neither. Free spot: `targeted` false; write down whether its `target` is where it shines. All as in Properties | NOT RUN |
+| BW3 | `autocad_change_light` on the distant light: intensity=45000; then direction=[0,0,-1], kelvin=4000, shadows=true | Each value before and after is right, Properties agrees, nothing else moved; one Ctrl+Z per call takes it all back | NOT RUN |
+| BW4 | On the spot: position=[...] alone; then target=[...]; then direction=[0,0,-1]; then rgb=[255,0,0]; then kelvin=3000 | It goes on aiming at the same point when moved; then aims as asked; the filter is red and stays with the new Kelvin, with a warning; rgb=[255,255,255] takes it off | NOT RUN |
+| BW5 | A light inside a block inserted three times: kelvin=4000, then target=[...]. A light on a locked layer: intensity | All three inserts change colour; the target is refused, naming the block; the locked one is refused; nothing changed | NOT RUN |
+| BW6 | Negative: target for a point light; position alone for a distant one; intensity_unit='lux' for a spot; two lights of which one name is wrong | Each refused in plain words, nothing changed | NOT RUN |
+| BW7 | `autocad_set_render_quality(quality='best')`; then levels=20; then minutes=2; then quality='draft'. RPREF open beside it | The palette shows by level 10 with High; 20; by time 2 min; level 1 with Low, as the answers say. Write down the preset it names (a new custom one?). One Ctrl+Z per call | NOT RUN |
+| BW8 | Pick the Medium preset by hand, then minutes=1, then **the owner presses Render** | The render stops after about a minute. If it runs 5 levels instead, the preset wins: write it down, the tool then needs another way | NOT RUN |
+| BW9 | With the plug-in from before this change: BW1's second call; `autocad_list_lights`; `autocad_change_light` on any light | The new angle; the list as before with a note to update Heron; the change says a newer Heron plug-in is needed and nothing changed | NOT RUN |
+
 ## Group BX - The Settings window: its place, amber ON, keyboard (D-170) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pressed offline, without AutoCAD.
@@ -1672,6 +1694,23 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 | BX7 | Leave Settings open and have the PC's administrator hold Publish off, then lift it (as rows R5 and R6 do for Changes, with the value AllowPublish) | Within about a second Publish shows a readable **HELD**, then **OFF** again, without closing the window | NOT RUN |
 | BX8 | Close Settings; write `hello` into `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json`; press Settings | It opens in the middle of AutoCAD; every switch is as it was | NOT RUN |
 | BX9 | Open **Bridge Status** and the Keep box (Ask to Keep on) | Both look as before, in the middle of AutoCAD | NOT RUN |
+
+## Group BY - Label arrows, and table alignment and margins (D-171) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-171](DECISIONS.md), #336, #317). Tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server). A scratch mm drawing, `autocad_status` first, Changes on. Before
+BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style that is not annotative.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BY1 | Type LEADER by hand with DIMSCALE 1 (arrow 2.5): one with a first segment of 4.9, one of 5.1, one of 2.6 | **This measures the rule.** Record which show an arrowhead. Expected: not 4.9 or 2.6, yes 5.1 | NOT RUN |
+| BY2 | `autocad_add_label` text="LEVEL", arrow=[0,0], position=[1000,83.333], height=62.5 | A straight leader of two points **with its arrow showing**; `leader_adjusted: "straight"` | NOT RUN |
+| BY3 | The same with arrow=[0,5000] and position=[1000,5123.333] | A slanted first segment then along under the text, **arrow showing**, tip exactly at 0,5000, text where asked; `leader_adjusted: "longer_leg"` | NOT RUN |
+| BY4 | The same with arrow=[960,10100] and position=[1000,10123.333] | Drawn as before (square leg), no arrow, and `no_arrow` says so | NOT RUN |
+| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow_labels`; the far one looks as it always did and every arrow that shows has no warning | NOT RUN |
+| BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | NOT RUN |
+| BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
+| BY8 | The same table with none of the three new options | As before this change | NOT RUN |
 
 ## Group CA - Inside blocks, layer materials, erasing by a rule (D-173, D-174) (AutoCAD 2027, this PC)
 
@@ -1692,23 +1731,6 @@ original; `autocad_status` first.
 | CA9 | block_name=a dynamic block with stretched copies, beside another dynamic block; the same with dry_run=true | Only that block's copies, all of them; after the dry run nothing has changed | NOT RUN |
 | CA10 | On a sheet, then double-clicked into a viewport: the same rule without `space` | `space` is the sheet, then model space | NOT RUN |
 
-## Group BY - Label arrows, and table alignment and margins (D-171) (AutoCAD 2027, this PC)
-
-Added on 2026-12-26 ([D-171](DECISIONS.md), #336, #317). Tested offline only. **Nothing here has run in
-AutoCAD.** Server only (restart the server). A scratch mm drawing, `autocad_status` first, Changes on. Before
-BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style that is not annotative.
-
-| Row | Do | Pass looks like | Result |
-|---|---|---|---|
-| BY1 | Type LEADER by hand with DIMSCALE 1 (arrow 2.5): one with a first segment of 4.9, one of 5.1, one of 2.6 | **This measures the rule.** Record which show an arrowhead. Expected: not 4.9 or 2.6, yes 5.1 | NOT RUN |
-| BY2 | `autocad_add_label` text="LEVEL", arrow=[0,0], position=[1000,83.333], height=62.5 | A straight leader of two points **with its arrow showing**; `leader_adjusted: "straight"` | NOT RUN |
-| BY3 | The same with arrow=[0,5000] and position=[1000,5123.333] | A slanted first segment then along under the text, **arrow showing**, tip exactly at 0,5000, text where asked; `leader_adjusted: "longer_leg"` | NOT RUN |
-| BY4 | The same with arrow=[960,10100] and position=[1000,10123.333] | Drawn as before (square leg), no arrow, and `no_arrow` says so | NOT RUN |
-| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow_labels`; the far one looks as it always did and every arrow that shows has no warning | NOT RUN |
-| BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | NOT RUN |
-| BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
-| BY8 | The same table with none of the three new options | As before this change | NOT RUN |
-
 ## Group CB - Status, an opened drawing, the log, a silent AutoCAD (D-175) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-175](DECISIONS.md), #306, #309, #316, #328, #359). Tested offline only. **Nothing here has run
@@ -1725,24 +1747,42 @@ in AutoCAD.** Only the server changed: restart it. Use a **copy** of a drawing, 
 | CB7 | Save all, close AutoCAD while the chat is connected, then ask for `autocad_list_layers` | It says AutoCAD is closed or not connected; never "still running" | NOT RUN |
 | CB8 | A layer with objects in model space and on a sheet: `autocad_get_extents` with that layer; then a layer used only on a sheet | The first box fits the model space objects alone; the second has a `note` about the sheets | NOT RUN |
 
-## Group BW - The sun's angle, where lights aim, changing a light, render quality (D-169) (AutoCAD 2027, this PC)
+## Group CC - A long prepared job played from a file (D-176) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-169](DECISIONS.md), #321, #325, #326, #331). Built and tested offline only. **Nothing
-here has run in AutoCAD.** Server and plug-in both changed: BW1, BW7 and BW8 need only the server restarted, BW2 to
-BW6 the new plug-in, BW9 the old one. Changes on, **Ask to Keep off**, a scratch 3D drawing on the Model tab with
-LIGHTINGUNITS 2, `autocad_status` first.
+Added on 2026-12-26 ([D-176](DECISIONS.md), #313, #332). Tested offline only. **Nothing here has run in AutoCAD.**
+Only the server changed: restart it. A new, saved drawing; `autocad_status` first. The job: 100 circles, then a
+move of the first one by `{{name.handle}}`, then one harmless AutoLISP step.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BW1 | `autocad_set_sun(date='2026-03-21', time='10:00', latitude=25.29, longitude=51.53, utc_offset=3, on=true)`, then time='16:00', then latitude=9.93 alone; `autocad_list_lights` after each | Each time the azimuth and altitude are the same in both answers (about 132.4 / 55.2, then -101.0 / 22.5), as in Sun Properties. An `angle_note` instead of an angle: write down which call | NOT RUN |
-| BW2 | Add a distant light position [0,0,10000], target [5000,0,0], shadows=false; a spot with a target; a point. In AutoCAD make a FREESPOT and a spot whose lamp colour is a preset. `autocad_list_lights` | Distant: `direction` [0.447, 0, -0.894], `shadows` false. Spot: its `target`. Point: neither. Free spot: `targeted` false; write down whether its `target` is where it shines. All as in Properties | NOT RUN |
-| BW3 | `autocad_change_light` on the distant light: intensity=45000; then direction=[0,0,-1], kelvin=4000, shadows=true | Each value before and after is right, Properties agrees, nothing else moved; one Ctrl+Z per call takes it all back | NOT RUN |
-| BW4 | On the spot: position=[...] alone; then target=[...]; then direction=[0,0,-1]; then rgb=[255,0,0]; then kelvin=3000 | It goes on aiming at the same point when moved; then aims as asked; the filter is red and stays with the new Kelvin, with a warning; rgb=[255,255,255] takes it off | NOT RUN |
-| BW5 | A light inside a block inserted three times: kelvin=4000, then target=[...]. A light on a locked layer: intensity | All three inserts change colour; the target is refused, naming the block; the locked one is refused; nothing changed | NOT RUN |
-| BW6 | Negative: target for a point light; position alone for a distant one; intensity_unit='lux' for a spot; two lights of which one name is wrong | Each refused in plain words, nothing changed | NOT RUN |
-| BW7 | `autocad_set_render_quality(quality='best')`; then levels=20; then minutes=2; then quality='draft'. RPREF open beside it | The palette shows by level 10 with High; 20; by time 2 min; level 1 with Low, as the answers say. Write down the preset it names (a new custom one?). One Ctrl+Z per call | NOT RUN |
-| BW8 | Pick the Medium preset by hand, then minutes=1, then **the owner presses Render** | The render stops after about a minute. If it runs 5 levels instead, the preset wins: write it down, the tool then needs another way | NOT RUN |
-| BW9 | With the plug-in from before this change: BW1's second call; `autocad_list_lights`; `autocad_change_light` on any light | The new angle; the list as before with a note to update Heron; the change says a newer Heron plug-in is needed and nothing changed | NOT RUN |
+| CC1 | AutoCAD closed: `autocad_play_steps` dry_run=true on the job; again with one parameter misspelled | First: all steps checked, padlocks counted. Then: that step named, with the right spelling | NOT RUN |
+| CC2 | Changes and Admin on; play the job; go on with `start_at` while it says paused | "still working" notes name the step; every circle is there once; the first one moved; status finished | NOT RUN |
+| CC3 | The job in a new drawing with Admin off | It says Admin is off before the first step, and nothing is drawn | NOT RUN |
+| CC4 | Press HERONSTOP while a part runs | It stops at the next step and says which steps ran; `start_at` goes on after the modeller says so | NOT RUN |
+| CC5 | Cancel the call in the chat while a part runs, then play the same job again | Refused: it says which step was sent and not answered; nothing is drawn twice | NOT RUN |
+| CC6 | Open another drawing while a part runs | The job stops; nothing is drawn in the other drawing | NOT RUN |
+| CC7 | Play a finished job again without `start_at` | Refused, and it says when it was played | NOT RUN |
+| CC8 | A quiet `autocad_sequence` of 5 `autocad_create_material` steps | "Apply it with ..." stands in the first step only; the others say `said_in_step` | NOT RUN |
+
+## Group CD - Bring back in the right drawing, disconnect in a job, the shared log (D-177) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-177](DECISIONS.md), #358). Built and tested offline only. **Nothing here has run in AutoCAD.**
+Set-up, once: **build and install the plug-in from this change with every AutoCAD closed**, start AutoCAD, open
+**copies** of two drawings, A and B, in one AutoCAD. Press **Heron**; Changes and Admin on, Publish off, Ask to Keep
+off, Ask before keeping erased objects on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CD1 | Draw one circle by hand in A and one in B. With B in front ask for `autocad_run_lisp` that erases B's circle through ActiveX, `(vla-delete (vlax-ename->vla-object (entlast)))`, then A's the same way through A's own document in `(vla-get-documents (vlax-get-acad-object))`. In the box press **Bring them back** | The box says 2 objects. Both circles are back, each in its own drawing; the answer says 2 brought back | NOT RUN |
+| CD2 | CD1, but first erase another object by hand in B and save B | Only the two circles come back; the object erased by hand stays erased | NOT RUN |
+| CD3 | CD1 with A read-only (open it as read-only) and A's circle on a locked layer | Both back. If AutoCAD refuses one, the answer and the command line say how many, in which drawing and why | NOT RUN |
+| CD4 | In B erase with Heron a block that has attributes, then **Bring them back**; the same for a job that erases a block definition's contents (`autocad_purge` of an unused block) | The block is back with its attributes, and the answer says all came back. After the purge the block is in the list again and can be inserted whole | NOT RUN |
+| CD5 | Ctrl+Z once in each drawing after CD1 | Note what one Ctrl+Z takes back in each; no crash, no lock left | NOT RUN |
+| CD6 | Ask for a long `autocad_run_lisp` (for example 20,000 circles). While it runs, or as soon as AutoCAD lets you, press **Heron** and disconnect. When AutoCAD is idle wait 10 seconds, press Ctrl+S | It saves; no "Publish is off" message; the banner is gone and tabs can be changed | NOT RUN |
+| CD7 | CD6 with `(command "_.QSAVE")` at the end of the AutoLISP | That save is still stopped; your own Ctrl+S 10 seconds later works | NOT RUN |
+| CD8 | Two AutoCADs connected, a job in each at the same time; open today's `addin-` file in `%LOCALAPPDATA%\Heron\autocad\logs` | Whole lines from both, each with its AutoCAD's process number, the one Bridge Status shows | NOT RUN |
+| CD9 | `autocad_sheet_set` for three new sheets; press Ctrl+Z **once** | All three sheets are gone, as the tool promises | NOT RUN |
+| CD10 | `autocad_hyperlinks` gives five objects a link, then in one call another link; press Ctrl+Z **once** | All five have their first link again, which the tool counts on when it cannot put a link back itself | NOT RUN |
 
 ## Group CE - Names inside a list that are not used (D-178) (AutoCAD 2027, this PC)
 

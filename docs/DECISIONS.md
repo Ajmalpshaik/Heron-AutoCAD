@@ -33,6 +33,64 @@ check of a check list, a layer of the standards rules.
 
 ---
 
+## D-177 - Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
+
+**Decided:** 2026-12-26. From #358. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CD). Extends D-50, D-162 and D-165.
+
+1. **Each erased object comes back in the drawing it was erased from.** The handles were looked up in the drawing in
+   front, and every drawing uses the same handles: an object erased there long ago could come back instead. Drawing
+   and handle now stay together to the end, for all of them, not only the 200 the chat is told.
+2. **An open drawing has its own number, never given twice.** Not its name (two unsaved drawings, one file name in
+   two folders), and not its address in memory alone (AutoCAD may give a closed drawing's to the next one).
+3. **Never a guess.** A drawing closed meanwhile, or one AutoCAD did not name, gets nothing back, and the answer says
+   how many came back, how many did not, where and why. It goes in `message`, which every server already passes on.
+4. **A disconnect ends the job left running**, or with Publish off the modeller's own Ctrl+S stayed blocked: the end
+   had no pipe to come by. Only after AutoCAD has been in no command for 3 seconds, so a save inside what the chat
+   had already sent is still stopped. The same clean-up now ends a job whose chat Windows did not name, after 20
+   minutes, and a begin whose chat had stopped waiting for the answer.
+5. **The add-in log is written by one AutoCAD at a time.** A line that met another AutoCAD's was dropped without a
+   word. It now waits up to 0.1 s, then is kept and written with the next line. Each line has the process number:
+   `09:15:01.123 [12345:1] message`; older lines have the thread alone, `[1]`. The file name is the same.
+6. **A test that did not run is never shown as passed.** The tests of the real Python client against the plug-in's
+   server passed without running on CI. That job now has Python; elsewhere without it they show as skipped.
+
+---
+
+## D-176 - A long prepared job is played by one tool, each step a real call; quiet says help once
+
+**Decided:** 2026-12-26. From #313 and #332. **Status:** in force. Tested offline only; **nothing was run in
+AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CC).
+
+1. **A tool, not a script.** The release is one program with no Python and no `tools/` folder, so a script would
+   exist only for someone with the source. `autocad_play_steps` works for every user, in every chat.
+2. **It does not hold the gate; its steps do.** The gate takes one call at a time, so a player inside it would wait
+   for itself. It sends each step by the door a chat's call comes in by (`mcp.call_tool`): the step has its own
+   padlock, units check, hold, Keep or Discard, and line in the log. AutoLISP needs Admin as ever. It is the only
+   such tool (`calls_other_tools`), it may never touch AutoCAD itself, and tests hold it to both.
+3. **Everything is checked first, offline**, with the checks a sequence makes, and AutoLISP's brackets too.
+4. **The file is data.** Caps: 10 MB, 5,000 steps. Nothing in it is evaluated and an unknown field is refused. A
+   step may take only handles and numbers from an earlier answer, so a text in a drawing can never become AutoLISP.
+   `autocad_status` cannot be a step: the chat must look at the units itself.
+5. **Parts.** Chats give a call about a minute, so a part ends after 45 seconds between two steps. Each step is
+   written down before it is sent and after it answered (`%LOCALAPPDATA%\Heron\autocad\played`: numbers, names,
+   handles, never an answer). A step that never answered is "not known" and is never sent again by itself; a job
+   that ran in a drawing runs again there only with `start_at`.
+6. **It stops when in doubt.** Error, refusal, unknown outcome, an answer other than `expect`, an answer that says its
+   own work failed, work the modeller did not keep, and any AutoCAD box the step did not ask for. "Did not run" is
+   said only on proof; anything else is "not known: look at the drawing first". A job is not one unit: a step that
+   ran stays.
+7. **No single undo.** One mark over hundreds of calls, some of them commands and saves, could not be kept honestly.
+   The answer says so, and to save first.
+8. **`autocad_sequence` keeps its 60 steps and its Changes-only rule.** One thing is put right: a step now runs with
+   the values it was checked with (`"false"` was checked as no and ran as yes).
+9. **Quiet (#332).** Only `next`, `note` and `tip` are help. In a quiet sequence one that repeats is given once, a
+   step's own name inside it not counting as a difference. Every other field stays in every step, and so does a
+   `note` that says how the step ended or that stands beside a failure. Lists of warnings stay whole; what failed,
+   was refused, skipped or missing is named, no longer only counted.
+
+---
+
 ## D-175 - Status says what fits, an opened drawing is ready, and a failure is logged as one
 
 **Decided:** 2026-12-26. From #306, #309, #316, #328 and #359. **Status:** in force. Tested offline only;
@@ -104,6 +162,7 @@ check of a check list, a layer of the standards rules.
 7. **A refused material names the way out (#322)**: what the objects are, and `solids_only=false`.
 
 ---
+
 ## D-172 - More reason words in the gaps report, added without moving old ones (2026-12-26, #307)
 
 - Most refusals were logged as `other`. Eight new words: `no_converter`, `bad_lisp`, `not_found`,
@@ -227,6 +286,8 @@ only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group 
    (D-151). The plug-in's `entity_extents` over model space gives the box; a `note` says when AutoCAD's own
    differs. An older plug-in: the stored box as before, with a note saying it may be too big. A frozen layer's
    objects now count.
+
+---
 
 ## D-167 - A PDF published again is made beside the old one, checked, then swapped in
 

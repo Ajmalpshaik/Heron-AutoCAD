@@ -41,6 +41,7 @@ The MCP server. Installed as the `autocad-mcp` command (`pyproject.toml` -> `ser
 | `tools/settings.py` | drawing settings, text and dimension styles |
 | `tools/convert.py` | an import into a shop drawing: remap layers (also from a layer standard, D-120), tidy overrides |
 | `tools/sequence.py` | `autocad_sequence`: several tools in one call |
+| `tools/play_steps.py` | `autocad_play_steps`: a long prepared job from a file, each step a call of its own through the gate; it never touches AutoCAD itself (D-176). Reading the file is `acad/steps_file.py`, how far a job got `acad/play_record.py` |
 | `tools/shapes.py` | `autocad_make_shape`: 24 named shapes from their dimensions, and two 3D ones (duct run, pipe spool) |
 | `acad/shapes3d.py` | The 3D shapes as pieces in their own frames with the matrix that places each: pure, tested offline (D-94) |
 | `tools/_solid_pieces.py` | Makes those pieces as solids over COM and checks each landed where it should |
