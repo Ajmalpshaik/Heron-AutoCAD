@@ -82,9 +82,12 @@ def connected_autocads(folder: Path | None = None) -> list[dict[str, Any]]:
             pid = int(address.get("pid") or path.stem)
         except (OSError, ValueError, TypeError, AttributeError):
             continue
-        if not _alive(pid) or processes.is_another(pid, address):
+        alive = _alive(pid)
+        if alive is False or processes.is_another(pid, address):
             clear_left_over(path)
             continue
+        if not alive:
+            continue  # Windows does not let us look, and it has no pipe of Heron's: not connected, and not surely gone
         acad = {
             "pid": pid,
             "acad_version": address.get("acadVersion", ""),

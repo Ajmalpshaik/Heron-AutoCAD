@@ -73,6 +73,7 @@ namespace Heron.AutoCAD.Addin
                     BlockedBy = AcadJobHost.Activity.Blocking,
                     // A busy answer from the server names the command AutoCAD is in (#47).
                     CurrentCommand = () => CommandWatch.Current,
+                    Counted = () => AcadJobHost.Counter.Counted,
                     // The drawings opened, switched, saved and closed, as they happen (#48).
                     Drawings = AcadJobHost.Drawings,
                     // On connect, this very AutoCAD can be asked for by its process number, so a second

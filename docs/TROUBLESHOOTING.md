@@ -44,6 +44,25 @@ Another Claude session holds this AutoCAD; the message says how long ago it used
 AutoCAD** on the Heron tab (the arrow under Heron) or type `HERONFREE`, tell that chat to let go of it, or
 wait 3 quiet minutes. A chat that was closed lets go by itself.
 
+## After you stop a chat, your own save or plot is refused
+
+**With Heron 1.10.0 or older**, a chat stopped in the middle of a job (Esc or Stop) can leave that job open in
+AutoCAD. What you may see, and what helps:
+
+- **Your own Ctrl+S or Plot is refused** ("Heron stopped QSAVE: ... while Publish is off"). Turn **Publish** on in Heron's
+  Settings, save, and turn it off again. While it is on, a chat may save and plot too. The refusal comes back until you
+  close AutoCAD and start it again. A new job, or Disconnect, does not clear it.
+- **Boxes you open yourself close at once.** Ask the chat for any small Heron job, such as "check the AutoCAD status".
+- **Another chat is kept out.** Press **Free this AutoCAD**, or Disconnect and connect again.
+
+**From the next release on**, Heron ends such a job by itself. If the chat then says a question is still open, answer
+it in AutoCAD ([05 §46](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)).
+
+## "Undo that" is refused
+
+Heron is not sure that only its own last change would go. Press **Ctrl+Z** in AutoCAD, one step at a time, and look.
+**Do not ask the chat for the same undo again:** with Heron 1.10.0 or older, the second try can take your own work.
+
 ## "2 AutoCADs are connected to Heron"
 
 Heron never guesses which one you mean. The message names each by its year, the drawing in front and its

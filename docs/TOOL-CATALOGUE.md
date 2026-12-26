@@ -488,7 +488,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12).
+**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
 
 ### `autocad_convert_points`
 
@@ -3836,7 +3836,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype, lineweight or material AutoCAD does not have is refused before the layer is made. A later refusal takes back what was written, or says what it could not take back.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
 
 ### `autocad_create_linetype`
 
@@ -6432,7 +6432,7 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 ### `autocad_activity`
 
 **What it does.** List what Heron did in this chat, newest first: each change, its drawing and what it made.
-Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last, and if not, why.
+Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created (at most 200 of a job; "created_count" says how many, and older jobs of a long list say only that) and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last, and if not, why.
 
 **The problem it solves.**
 - "what have you done so far?" or "what did that last step make?"
@@ -6457,7 +6457,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity** lists the sam
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4, BO13, BQ6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4, BO13, BQ6, CK1).
 
 ### `autocad_companion`
 
@@ -6738,7 +6738,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9).
 
 ### `autocad_saved_command`
 
@@ -6844,7 +6844,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A step that fails while running is reported with its own error text; the steps after it are marked skipped unless stop_on_error=false.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1, CK13).
 
 ### `autocad_set_variable`
 
@@ -6876,7 +6876,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A point variable (LIMMAX, UCSORG) takes "x,y" or "x,y,z"; the wrong count of numbers is refused before anything is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5, BL3, BO2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, S5, BL3, BO2, CK8).
 
 ### `autocad_show`
 
@@ -6944,7 +6944,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8).
+**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8, CK3).
 
 ### `autocad_tiled_viewports`
 
@@ -7009,7 +7009,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Technical shape of the answer: `JSON: {"undone": str, "drawing": str, "removed": [handles]}`
 
 **Limits and versions.**
-- Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing or the AutoCAD is another one, when anything changed since ...
+- Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing or the AutoCAD is another one, when anything changed since or ...
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).

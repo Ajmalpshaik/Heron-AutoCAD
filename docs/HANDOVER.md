@@ -24,16 +24,14 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 | #355, #367, #401 | The Settings window; a long prepared job played from a file, and steps that say what they left out (D-170, D-176, D-180) |
 | #395, #407 | Deleting a layer touches only that layer; no half-made object; answers give the true reason (D-183) |
 | #405, #406, #410 | Flatten, break at blocks, make block, find and replace; find text looks everywhere (D-182, D-185) |
+| #412 | A stopped chat ends its job; "undo that" never takes your own work; REFUSED only when it is so (D-184) |
 | #403 | The palette's **Run**, the update check and the zip's installer work in an installed Heron, from the next release (D-181) |
-
-**Still being worked on:** #396 to #400 (a stopped chat, a safe "undo last", the first line of an answer).
 
 **Open issues, and why they are open:**
 
 | Issues | Why |
 |---|---|
 | #303, #310, #319, #321, #328, #338, #344, #346, #358, #369 | Done or explained in code; each waits for a live check in AutoCAD |
-| #396, #397, #398, #399, #400 | Found in the check of this work; being fixed |
 | #360 | **The owner decides:** should saving over another drawing be refused unless you say overwrite? Recommended: yes |
 | #263, #216, #75, #70 | Later. #263 waits for live row T7, #216 for group AQ, #75 for Heron AI, #70 for the owner's layer list |
 
@@ -42,17 +40,19 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 
 1. **BP4** first: an ordinary job from Claude Desktop and from Claude Code. If a client adds an option of its own,
    every call would now be refused.
-2. BS2 to BS4 (several AutoCADs), then CD1 to CD4 and CF1 to CF3 (bring back and undo in the right drawing). Run A8, A8b
-   and A8c again too: they passed in October, but the code behind Discard has changed (#371).
-3. **CJ3 and CJ14** early: they decide whether a layer with dimensions or attributes can be deleted at all. If AutoCAD does
+2. **CK1 and CK7**: stop the chat while the Keep box is open and then press Discard; ask "undo that" twice after a line of
+   your own.
+3. BS2 to BS4 (several AutoCADs), then CD1 to CD4 and CF1 to CF3 (bring back and undo in the right drawing). Run A8, A8b
+   and A8c again too: they passed in October, but the code behind Discard has changed (#371, #412).
+4. **CJ3 and CJ14** early: they decide whether a layer with dimensions or attributes can be deleted at all. If AutoCAD does
    not tell what an object inside a block belongs to, it is refused every time (nothing is lost, and the answer gives
    two other ways).
-4. BU1 (a PDF replaced), BW1 and BW8 (sun, render minutes), BQ3 to BQ5 (change counts), BR8 (preview speed).
-5. BV3 and BV4 (leaders), BT5 and BT7 (viewports), CA7 to CA9 (delete by rule), BY1 (label arrows), then CB and CC.
-6. CG5 to CG8 (a job stays in its drawing), CL3, CL6 and CL7 (find text: undo, speed, class names), CI1, CI5 and CI7
-   (flatten, break, formats). Group CH needs a real release.
+5. BU1 (a PDF replaced), BW1 and BW8 (sun, render minutes), BQ3 to BQ5 (change counts), BR8 (preview speed).
+6. BV3 and BV4 (leaders), BT5 and BT7 (viewports), CA7 to CA9 (delete by rule), BY1 (label arrows), then CB and CC.
+7. CG5 to CG8 (a job stays in its drawing), CL3, CL6 and CL7 (find text: undo, speed, class names), CI1, CI5 and CI7
+   (flatten, break, formats), then the rest of CK. Group CH needs a real release.
 
-**Next:** finish the fixes above; build the plug-in, install it with AutoCAD closed, run the rows above; then the owner
+**Next:** build the plug-in, install it with AutoCAD closed, run the rows above; then the owner
 decides on a release ([how](../CONTRIBUTING.md#a-release)). The rows need the new plug-in: v1.10.0 does not
 have these changes.
 

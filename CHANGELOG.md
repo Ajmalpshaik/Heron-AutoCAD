@@ -56,6 +56,11 @@ job it cannot do says so.
 ### Changed
 
 **Heron now stops, or leaves something alone, where it used to go on**
+- **"Undo that" is refused more often. Use Ctrl+Z then, and do not ask again.** Refused when Heron is not sure that
+  only its own last change would go: after a setting or an audit, after your own drawing, after one refusal (until
+  Heron's next change), and after a job of several steps with Ask to Keep off (#397, #398).
+- **After you stop a call in the chat, the next one may say that a question is still open.** Answer the question in
+  AutoCAD; then the chat can go on (#396).
 - **A saved command or a sequence stops at a step that did not finish**, such as a batch that drew only half. The next
   steps would build on what is missing. A step where only some objects failed (a locked layer) still goes on, and
   the answer and the palette name it (#370).
@@ -163,6 +168,13 @@ job it cannot do says so.
 - With two drawings open, "Undo the whole change", Discard and a dry run go back only in the drawing Heron changed.
   When another one is in front, nothing is undone and the answer says how to do it by hand (#369).
 - Disconnecting in the middle of a job no longer leaves your own Ctrl+S blocked (#358) **[plug-in]**.
+- Stopping a call in the chat (Esc or Stop) now ends its job: your own Ctrl+S and Plot work again and other chats can
+  get in. A question that was open stays yours: press Discard late, and the work is still taken back (#396). With the
+  new plug-in, a job it hears nothing of for 20 minutes is ended too, and the guard stays until AutoCAD is done when
+  the chat's program closes **[plug-in]**.
+- "Undo that" no longer takes your own work when it is asked a second time. It looks whether what Heron made is really
+  gone, and a job of several steps is no longer called undone after one step (#397). It also sees when another chat's job
+  came in between **[plug-in]**.
 - After an unknown outcome there is one undo instruction, not two that disagree (#337, #386), and a refused undo says which
   job came after (#327).
 
@@ -170,6 +182,11 @@ job it cannot do says so.
 - A played job stays in the drawing it began in, follows a Save As, and stops when you bring erased objects back (#370).
 
 **Connection and log**
+- The first line says OUTCOME UNKNOWN, not REFUSED, when a job failed after it had begun to change layers, styles or
+  settings, and when AutoLISP left a command open (#399).
+- A new drawing is made once, also when AutoCAD is busy just after it (#398).
+- An AutoCAD that Windows does not let Heron look at, such as one run as Administrator, is no longer taken for closed
+  (#400).
 - An AutoCAD that another chat is using is shown as connected and in use, not as missing (#306).
 - When AutoCAD runs but does not answer, the message says so instead of "gone" (#328, still open: the cause is not known).
 - Two AutoCADs no longer lose lines in the shared log (#358) **[plug-in]**.

@@ -19,6 +19,8 @@ from ..core.connection import get_doc, mark_writing, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 
+MOST_NAMED = 600  # handles in one list: more made the answer too long for a chat
+
 
 @mcp.tool(name="autocad_activity", **tool_meta("What Heron Did", read_only=True, idempotent=True))
 @tool_errors
@@ -28,10 +30,12 @@ async def autocad_activity(
     """List what Heron did in this chat, newest first: each change, its drawing and what it made.
 
     Each entry: when, the tool, what it was, the drawing, the outcome (done,
-    discarded, failed, refused), the handles it created and what the plug-in
-    counted (added, modified, erased). Reads are left out. Pass handles to
-    autocad_show to put a job's objects on screen. Says also whether Heron's
-    last change can still be undone with autocad_undo_last, and if not, why.
+    discarded, failed, refused), the handles it created (at most 200 of a job;
+    "created_count" says how many, and older jobs of a long list say only
+    that) and what the plug-in counted (added, modified, erased). Reads are
+    left out. Pass handles to autocad_show to put a job's objects on screen.
+    Says also whether Heron's last change can still be undone with
+    autocad_undo_last, and if not, why.
 
     Returns:
         str: JSON: {"jobs": [...], "undo_last": {"possible": bool, "what": str,
@@ -45,12 +49,29 @@ async def autocad_activity(
           AutoCAD's UNDO list, which includes their own work.
     """
     last = gate.last_change()
-    undo = {"possible": last is not None}
-    if last:
+    changed = last.get("changed_since") if last else None
+    undo = {"possible": last is not None and not changed}
+    if changed:
+        undo["what"] = f"{last['what']} ({last['at']}, {last['drawing']})"
+        undo["why"] = (
+            "The drawing changed after it, so one undo step back could be the modeller's own work."
+            if changed == "yes"
+            else "Heron cannot tell whether the drawing changed after it."
+        )
+    elif last:
         undo["what"] = f"{last['what']} ({last['at']}, {last['drawing']})"
     else:
         undo["why"] = f"Heron has no change of its own to undo in this chat: {gate.why_no_undo()}."
-    return dumps({"jobs": gate.activity(limit), "undo_last": undo})
+    return dumps({"jobs": _short(gate.activity(limit)), "undo_last": undo})
+
+
+def _short(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The jobs, newest first, with handles for the newest ones only: the others say how many (created_count)."""
+    named, shown = 0, []
+    for job in jobs:
+        named += len(job.get("created", []))
+        shown.append(job if named <= MOST_NAMED else {key: value for key, value in job.items() if key != "created"})
+    return shown
 
 
 @mcp.tool(name="autocad_undo_last", **tool_meta("Undo Heron's Last Change", destructive=True))
@@ -79,7 +100,9 @@ async def autocad_undo_last() -> str:
         - Refused when Heron made no change in this chat, when an AutoLISP
           call, a raw command or a save came after it (even one that changed
           nothing: Heron cannot tell), when the drawing or the AutoCAD is
-          another one, when anything changed since, when Heron zoomed or ran a
+          another one, when anything changed since or Heron cannot tell (it
+          stays refused however often it is asked), when it was a sequence of
+          several steps with Ask to Keep off, when Heron zoomed or ran a
           command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
     """
     last = gate.last_change()
@@ -108,8 +131,8 @@ async def autocad_undo_last() -> str:
     since = await asyncio.to_thread(gate.changed_by_modeller_since)
     if since is None:
         raise AutocadError(
-            "Heron's plug-in in AutoCAD cannot say whether the drawing changed since (it needs plug-in "
-            "1.5.0 or newer). Undo by hand with Ctrl+Z if you are sure. Nothing was changed."
+            "Heron cannot tell whether the drawing changed since its last change (the plug-in in AutoCAD did not say, "
+            "or is older than 1.5.0). Look at the drawing, and use Ctrl+Z yourself if you are sure. Nothing was changed."
         )
     if since:
         raise AutocadError(

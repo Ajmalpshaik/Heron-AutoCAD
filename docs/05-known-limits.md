@@ -769,7 +769,7 @@ NOT RUN.
   has the objects.
 - **A disconnect does not stop the chat.** Commands and AutoLISP it had already sent run on, and what it still sends
   to AutoCAD after its job was ended (3 seconds in no command) is no longer counted, asked about or kept from saving.
-- **A chat Windows did not name** has its job ended by time only, after 20 minutes.
+- **A chat Windows did not name** has its job ended by time only, after 20 minutes, or by its own next job.
 - **An AutoCAD with a plug-in of 1.10.0 or older** can still lose its own log line when two write at once.
 - None of it is proven in AutoCAD yet ([NEEDS-CHECKING group CD](NEEDS-CHECKING.md)).
 
@@ -856,3 +856,19 @@ NOT RUN.
 - **A sign typed as a code (`%%c50`) is found as Ø50, but the answer gives it as it is typed** (#409). A count keeps
   `%%C50` and Ø50 as two values and says so in `counted_apart`. Deleting by a rule goes by the text as typed, so
   with Ø50 it can erase fewer texts than the search found, never more.
+
+## 46. A call you stop in the chat has its own limits
+
+[D-184](DECISIONS.md); live rows CK1 to CK13 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **What AutoCAD has begun is not broken off.** The piece it works on is finished, and a command or AutoLISP already sent
+  runs on. Nothing more is written after it.
+- **A stopped job may be half done, and Heron does not ask Keep or Discard about it.** What it wrote stays, and
+  `autocad_activity` says so. With Ask to Keep on, UNDO > Back goes to before the job.
+- **Undo is refused more often.** After a setting, an audit, or an undo that was refused once, `autocad_undo_last` stays
+  refused until Heron's next change: use Ctrl+Z. Drawing by hand and undoing it again counts as a change too.
+  With Ask to Keep off, a sequence of several steps is not undone by Heron: Ctrl+Z takes its steps back one at a time.
+- **With a plug-in of 1.10.0 or older**, a chat still cannot see that another chat's job came between your change and its
+  undo. And when the chat's program closes while AutoCAD still works for it, the guard ends at once, not when AutoCAD is done.
+- **A crashed AutoCAD's address file may stay** while its process number belongs to a Windows service. It is not counted as
+  an AutoCAD, and it goes once the number is free.

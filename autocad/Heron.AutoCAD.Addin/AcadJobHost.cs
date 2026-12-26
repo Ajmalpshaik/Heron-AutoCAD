@@ -50,7 +50,7 @@ namespace Heron.AutoCAD.Addin
         {
             HeronLog.Write("begin " + job.Tool + " (" + job.Risk + ") on " + job.Drawing);
             Guard.Begin(job.Job, job.Risk);
-            Counter.Begin(job.Job, job.Risk);
+            Counter.Begin(job.Job, job.Risk, job.Conversation);
             _undo.Begin(job);
             // Every window open now is the modeller's: the watch never touches it (D-66).
             DialogGuard.Begin(job.Job);

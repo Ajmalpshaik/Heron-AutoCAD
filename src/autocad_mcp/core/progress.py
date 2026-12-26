@@ -50,6 +50,34 @@ def current() -> Any:
     return _request.get()
 
 
+def _caller() -> Any:
+    """The library's own record of the running call, or None when there is none to read.
+
+    It has no public way to ask "is that program still there?", so this reads
+    two of its private names, and takes anything it cannot read as "not known".
+    tests/test_stopped_call.py asks a real server, so a new library that names
+    them otherwise is seen there.
+    """
+    try:
+        outbound = current().request_context.session._request_outbound
+    except Exception:  # noqa: BLE001 - no call, or a context of another make
+        return None
+    return getattr(outbound, "_inner", outbound)
+
+
+def stopped_by_chat() -> bool:
+    """The chat stopped the running call (Esc, Stop, the host's time-out). False when it cannot tell."""
+    try:
+        return _caller().cancel_requested.is_set() is True
+    except Exception:  # noqa: BLE001 - not known
+        return False
+
+
+def client_gone() -> bool:
+    """The program the chat runs in has closed the connection. False when it cannot tell."""
+    return getattr(getattr(_caller(), "_dispatcher", None), "_closed", False) is True
+
+
 def note(what: str, seconds: float) -> str:
     return f"Still working: {what} ({int(seconds)} s so far)."
 

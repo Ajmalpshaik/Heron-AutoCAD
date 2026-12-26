@@ -6,6 +6,7 @@ import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 
+import anyio
 import pytest
 from test_gate import FakeBridge
 from test_gate import env as gate_env  # noqa: F401 - the gate's own fixture, used by name in acad
@@ -188,3 +189,59 @@ class TestASaveAsIsTheSameDrawing:
         out = play(acad.job({**SAVE, "args": {"path": B}}, CIRCLE, CIRCLE), max_seconds=5)[1]
         assert out["status"] == "paused" and out["next_step"] == 2
         assert any("b.dwg" in note and "autocad_status" in note for note in out["notes"])
+
+
+class TestAfterAStoppedCall:
+    """A call the chat stopped gives the gate back: the player waits for it before each step (#396, D-184)."""
+
+    @staticmethod
+    async def stopped(scope, began):
+        """A call that is stopped as the MCP library does it, while it works."""
+
+        async def work():
+            began.set()
+            await asyncio.sleep(60)
+
+        with scope:
+            await gate.guarded("autocad_draw_line", work)
+
+    def test_a_job_played_after_it_goes_on(self, acad, chat):  # noqa: F811
+        async def stop_one():
+            scope, began = anyio.CancelScope(), asyncio.Event()
+            running = asyncio.create_task(self.stopped(scope, began))
+            await began.wait()
+            scope.cancel()
+            await asyncio.wait_for(running, 5)
+
+        asyncio.run(stop_one())
+        assert not gate._lock.locked() and gate._closing is None
+        line, out = play(acad.job(CIRCLE, CIRCLE))
+        assert out["status"] == "finished" and acad.landed == [A, A]
+
+    def test_a_job_that_plays_when_it_is_stopped_goes_on(self, acad, chat):  # noqa: F811
+        began, seen = asyncio.Event(), []
+
+        async def another():
+            scope = anyio.CancelScope()
+            asyncio.get_running_loop().call_later(0.05, scope.cancel)
+            await self.stopped(scope, began)
+            seen.append(gate._lock.locked())
+
+        chat.at(1, another)
+        line, out = play(acad.job(CIRCLE, CIRCLE, CIRCLE))
+        assert out["status"] == "finished" and acad.landed == [A, A, A]
+        assert began.is_set() and len(seen) == 1
+        assert [call[3] for call in FakeBridge.calls if call[0] == "end"].count("cancelled") == 1
+
+    def test_a_played_job_that_is_stopped_finishes_its_step_and_can_go_on(self, acad, chat):  # noqa: F811
+        path = acad.job(CIRCLE, CIRCLE, CIRCLE)
+
+        async def stop_in_step_2():
+            with anyio.CancelScope() as scope:
+                chat.does[2] = [lambda: asyncio.sleep(0, scope.cancel())]
+                await play_steps.mcp.call_tool("autocad_play_steps", {"path": path})
+
+        asyncio.run(asyncio.wait_for(stop_in_step_2(), 10))
+        ended = [call[3] for call in FakeBridge.calls if call[0] == "end"]
+        assert len(ended) == len([call for call in FakeBridge.calls if call[0] == "begin"]) and not gate._lock.locked()
+        assert play(path, start_at=len(acad.landed) + 1)[1]["status"] == "finished" and acad.landed == [A, A, A]

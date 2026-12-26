@@ -155,6 +155,10 @@ chat used it and how to free it; `autocad_status` answers `connected: true` with
 Disconnect in the middle of a job and Heron ends that job by itself, once AutoCAD has been in no command
 for 3 seconds: the banner goes, and your own Ctrl+S saves again ([D-177](DECISIONS.md)).
 
+Stop a call in the chat (Esc or Stop) and its job ends too, once what AutoCAD had begun is finished. A question that is
+open stays yours to answer ([D-184](DECISIONS.md)). **Both are in no release yet.** With 1.10.0 or older your own save or
+plot can stay refused: [what helps](TROUBLESHOOTING.md#after-you-stop-a-chat-your-own-save-or-plot-is-refused).
+
 With several AutoCADs open, press Heron in each one a chat may work in. Each chat works in the one picked
 for it; Heron never guesses and never moves on by itself ([D-49](DECISIONS.md), [D-164](DECISIONS.md)).
 

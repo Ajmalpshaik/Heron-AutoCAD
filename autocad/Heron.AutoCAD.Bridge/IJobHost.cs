@@ -113,6 +113,12 @@ namespace Heron.AutoCAD.Bridge
         /// command or will not answer, and UNDO Back would then go past the job.
         /// </summary>
         public bool Marked { get; set; }
+
+        /// <summary>
+        /// No end came from the chat: the plug-in ended the job itself (D-165). Another job
+        /// may be running, and the banner must not say "stopped" over that one.
+        /// </summary>
+        public bool Lost { get; set; }
     }
 
     public sealed class KeepRequest

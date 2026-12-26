@@ -105,6 +105,8 @@ namespace Heron.AutoCAD.Addin
         public void End(JobEnd end)
         {
             _jobs.End(end.Job);
+            // An old job the plug-in ended itself: the card belongs to the job that is running now (D-184).
+            if (end.Lost && !_jobs.AllDone(DateTime.UtcNow)) return;
             Run(() =>
             {
                 ShowOutcome(end);

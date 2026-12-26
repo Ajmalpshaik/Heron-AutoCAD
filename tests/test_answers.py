@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 
+import pytest
 import test_gate
 from test_gate import FakeBridge, make_tool
 
@@ -63,10 +64,10 @@ def test_a_tool_that_lists_every_value_and_lists_none_changed_nothing():
 def test_a_new_layer_is_done_and_named_not_nothing_changed():
     # Seen live 2026-12-06: a new layer came back "created": true with NOTHING CHANGED,
     # since a layer is not a drawing object and the plug-in counts 0 (D-158).
-    made = {"layer": "TRG_ARC_GRID_BUBBLE", "property": "layer", "from": "not there", "to": "created"}
-    text = json.dumps({"name": "TRG_ARC_GRID_BUBBLE", "created": True, "before_after": [made]})
+    made = {"layer": "XYZ_ARC_GRID_BUBBLE", "property": "layer", "from": "not there", "to": "created"}
+    text = json.dumps({"name": "XYZ_ARC_GRID_BUBBLE", "created": True, "before_after": [made]})
     said = line(Facts(text, ok=True, outcome="done", counted=NONE, wrote=True))
-    assert said == "DONE - layer TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
+    assert said == "DONE - layer XYZ_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
 
 
 def test_a_changed_layer_property_is_done_and_named():
@@ -106,9 +107,39 @@ def test_admin_and_publish_jobs_are_never_called_nothing_changed():
     assert said.startswith("DONE - ")
 
 
-def test_a_tool_error_with_nothing_changed_is_refused():
-    said = line(Facts("Error: That layer is locked.", ok=False, outcome="failed", counted=NONE, wrote=True))
+def test_a_tool_error_with_nothing_written_is_refused():
+    said = line(Facts("Error: That layer is locked.", ok=False, outcome="failed", counted=NONE, wrote=False))
     assert said == "REFUSED - the tool turned the job down; nothing was changed."
+
+
+def test_a_failed_job_that_began_to_write_is_not_refused_on_a_count_of_nothing():
+    """Layers, styles and settings are never counted, so 0 objects does not prove that nothing changed (#399)."""
+    said = line(Facts("Error: No linetype NOPE.", ok=False, outcome="failed", counted=NONE, wrote=True, marked=True))
+    assert said.startswith("OUTCOME UNKNOWN - the job failed after it began to write. No drawing object was counted")
+    assert "layers, styles and settings are not counted, so one of them may have changed" in said
+    assert answers.MARK_HELD in said
+
+
+@pytest.mark.parametrize("text", [
+    "Error: No linetype NOPE. The layer was put back. Nothing was changed.",
+    "Error: It would not take that. Every render setting was put back as it was; nothing was changed.",
+    "Error: This needs Heron's plug-in 1.2.0 or newer in AutoCAD. Nothing was sent to AutoCAD.",
+])  # fmt: skip
+def test_a_failed_job_that_says_it_left_all_as_it_was_is_refused(text):
+    said = line(Facts(text, ok=False, outcome="failed", counted=NONE, wrote=True))
+    assert said == "REFUSED - the tool turned the job down; nothing was changed."
+
+
+@pytest.mark.parametrize(
+    ("counted", "so_far"), [(NONE, "counted no drawing object"), (COUNT, "after 2 added"), (None, "could not count")]
+)
+def test_code_that_left_a_command_open_is_not_done(counted, so_far):
+    """The answer's note said the command was cancelled, and the first line and the log said DONE (#399)."""
+    text = json.dumps({"result": "nil", "timed_out": False, "cancelled_command": "LINE", "note": "It was cancelled."})
+    facts = Facts(text, ok=True, outcome="done", counted=counted, wrote=True, can_count=False)
+    said = line(facts)
+    assert said.startswith("OUTCOME UNKNOWN - the code left the LINE command waiting at a prompt, and Heron cancelled it")
+    assert so_far in said and answers.failure(facts) == ("unknown", "Outcome unknown.")
 
 
 def test_an_error_after_objects_changed_is_outcome_unknown_and_says_the_mark():
@@ -159,11 +190,11 @@ def test_a_kept_job_that_changed_nothing_says_so(env):
 def test_a_new_layer_through_the_gate_is_done_with_its_name(env):
     # The answer autocad_create_layer gave live on 2026-12-06, now with its row (D-158).
     FakeBridge.counted = NONE
-    made = {"layer": "TRG_ARC_GRID_AXIS", "property": "layer", "from": "not there", "to": "created"}
-    tool, _ = make_tool("autocad_create_layer", json.dumps({"name": "TRG_ARC_GRID_AXIS", "created": True,
+    made = {"layer": "XYZ_ARC_GRID_AXIS", "property": "layer", "from": "not there", "to": "created"}
+    tool, _ = make_tool("autocad_create_layer", json.dumps({"name": "XYZ_ARC_GRID_AXIS", "created": True,
                                                             "before_after": [made]}))
     first = answers.split(call(tool))[0]
-    assert first == "DONE - layer TRG_ARC_GRID_AXIS created; no drawing object was added, changed or erased."
+    assert first == "DONE - layer XYZ_ARC_GRID_AXIS created; no drawing object was added, changed or erased."
 
 
 def test_a_layer_already_as_asked_through_the_gate_is_nothing_changed(env):
