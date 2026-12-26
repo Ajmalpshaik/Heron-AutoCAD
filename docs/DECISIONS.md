@@ -5,6 +5,34 @@
 
 ---
 
+## D-175 - Status says what fits, an opened drawing is ready, and a failure is logged as one
+
+**Decided:** 2026-12-26. From #306, #309, #316, #328 and #359. **Status:** in force. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CB).
+
+1. **Which versions belong together is written once**, in `core/releases.py`: one line per release. `autocad_status`
+   says it in `versions`: MATCH, DIFFERENT RELEASES (and which part to update), or NOT KNOWN. The two parts are
+   numbered separately, so different numbers alone mean nothing; a pair not in the list is "not known", never a
+   mismatch. `make_release.py` and `check_structure.py` stop when a version is raised without its line.
+2. **AutoCAD held by another chat is connected.** `autocad_status` then answers `connected: true` with
+   `in_use_by_another_chat: true` and how to free it. It reads nothing from the drawing, so the drawing stays unchecked.
+3. **A drawing `autocad_open_drawing` opened counts as checked**, when its units were read, it can be written to, and
+   the plug-in's events show this call opened it. `checked` says so. The guard (#48, D-98) is unchanged for a drawing
+   the modeller opens, the same one opened again by hand, a read-only one, and one that was already open.
+   `autocad_create_drawing` counted already. `autocad_switch_drawing` does **not**: it brings forward a drawing the
+   modeller opened, and reads no units.
+4. **The log agrees with the first line of the answer (#359).** A LISP error, a job of which nothing worked, and a
+   time-out come back as ordinary answers; they were logged as done. Now they are logged as failed or unknown, so
+   `autocad_gaps` counts them. A job that worked in part is still done. A command still waiting is OUTCOME UNKNOWN.
+5. **A change undone whole counts nothing.** The answer no longer shows the old erased count beside "undid the whole change".
+6. **Gone, or running and silent (#328).** When COM does not answer, Windows says whether that AutoCAD still runs and
+   the plug-in, over its own pipe, in which command it is; the message says only that. **Why COM went silent once with
+   AutoCAD running is not known**, so no cause is named and nothing is tried more often than before.
+7. **A layer's extents are model space's (`autocad_get_extents`)**, as the whole drawing's were. A layer that is only
+   on sheets is measured there, and `note` says so.
+
+---
+
 ## D-174 - Erasing by a rule: counted first, and only at the count that was agreed
 
 **Decided:** 2026-12-26. From #305. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**

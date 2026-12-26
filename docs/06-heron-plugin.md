@@ -142,7 +142,8 @@ chat is told so: nothing is ever undone on a guess.
 "Chat" here means one server connection: in Claude Code each chat starts its own server, so it is
 one chat; Claude Desktop and the HTTP transport serve several chats from one server, which then count
 as one. A second one is refused with *"This AutoCAD is in use by another chat."*, then how long ago that
-chat used it and how to free it. The hold is per AutoCAD and ends ([D-165](DECISIONS.md)):
+chat used it and how to free it; `autocad_status` answers `connected: true` with
+`in_use_by_another_chat: true`. The hold is per AutoCAD and ends ([D-165](DECISIONS.md)):
 
 - at once when that chat is closed or its process is gone;
 - when that chat lets go itself (`autocad_use_autocad` with `release`), or picks another AutoCAD;
@@ -166,7 +167,8 @@ for it; Heron never guesses and never moves on by itself ([D-49](DECISIONS.md), 
 **Units first ([D-19](DECISIONS.md)).** Nothing is changed in a drawing until Heron has run
 `autocad_status` on it, which reports its units. A switch to another drawing needs a new status check
 before the next change. So does the same drawing closed and opened again, or a restarted AutoCAD;
-a Save As of it does not (section 6b).
+a Save As of it does not (section 6b). A drawing Heron itself made or opened is ready when the answer
+says so: `autocad_open_drawing` reads its units and gives `checked: true` ([D-175](DECISIONS.md)).
 
 For each tool call the server ([`core/gate.py`](../src/autocad_mcp/core/gate.py)):
 
@@ -278,7 +280,7 @@ are kept, in this AutoCAD's memory only.
 
 | Who reads them | What for |
 |---|---|
-| The server, op `drawings {since}` | `autocad_status` notes where the list stands. A later change asks for what came after: the checked drawing **closed** (and perhaps opened again), the drawing in front **opened** since, or **another AutoCAD session** (a restart), means "call autocad_status first"; a **Save As** of it is followed with no new check |
+| The server, op `drawings {since}` | `autocad_status` notes where the list stands. A later change asks for what came after: the checked drawing **closed** (and perhaps opened again), the drawing in front **opened** since, or **another AutoCAD session** (a restart), means "call autocad_status first"; the opening `autocad_open_drawing` did itself does not ([D-175](DECISIONS.md)); a **Save As** of it is followed with no new check |
 | `send_quiet` | Once another drawing came to the front during the job (or its drawing closed), the batch input is refused and not typed: "The drawing in front changed while this job ran ... so Heron typed none of this input." The server never types it over COM instead. The plug-in waits up to 10 s for AutoCAD to get to the input, checks the drawing in front once more, and only then answers: typed, refused, or not started in time (never typed later) |
 | The palette's Activity tab | Drawn again at every event (section 10) |
 
