@@ -10,6 +10,10 @@
 
 ## Now - 2026-12-26 (most open issues fixed in code, in no release yet, nothing run in AutoCAD)
 
+**Not finished yet.** What is left, in this order: (1) the open issues that need no AutoCAD, (2) the live checks below, (3) building and
+installing the new plug-in, (4) a release, only on the owner's yes. The owner asked on 2026-12-26 to go on with the open issues, and
+offered to open AutoCAD for the checks.
+
 **In short:** the newest release is still v1.10.0 (plug-in 1.10.0, server 1.12.0). Since then most of the open
 issues were fixed on `main`, tested offline only. What a user notices, line by line: "Unreleased" in the
 [CHANGELOG](../CHANGELOG.md). Why each thing is as it is: D-161 to D-185 in [DECISIONS](DECISIONS.md).
@@ -27,6 +31,7 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 | #412, #420 | A stopped chat ends its job; a long PDF is watched to its end; "undo that" is refused when Heron sees work of yours since; REFUSED only when it is so (D-184) |
 | #403 | The palette's **Run**, the update check and the zip's installer work in an installed Heron, from the next release (D-181) |
 | #422 | The release workflow's own setup check no longer stops a release whose checks all passed |
+| #424 | The pages a modeller reads are written new: front page, install, seven short guides (`docs/guides/`), help |
 
 **Open issues, and why they are open:**
 
