@@ -12,10 +12,15 @@ Two kinds:
 
 Both are one undo step. The arrow is sized from DIMSCALE: a leader made over COM
 does not pick up the DIMSCALE override on its own (seen on dimensions, 2026-10-26).
+
+AutoCAD draws no arrowhead on a LEADER whose first segment is too short for it
+(#336), so a leader that would be too short is reshaped; see ``leader_points``.
 """
 
 from __future__ import annotations
 
+import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
@@ -31,6 +36,12 @@ from ._shared import COLOR_OPT, LAYER_OPT, point
 AC_LINE_WITH_ARROW = 2  # AcLeaderType: 0 line, 1 spline, 2 line + arrow, 3 spline + arrow
 AC_MTEXT_CONTENT = 2  # AcMLeaderContentType
 AC_ATTACH_TOP_RIGHT = 3  # AcAttachmentPoint
+
+# AutoCAD leaves the arrowhead off a leader whose first segment is under this many
+# arrow sizes. From Autodesk's forums, not its documentation; not measured here.
+MIN_LEG_ARROWS = 2.0
+NEW_LEG_ARROWS = 2.1  # what a lengthened segment is given, so rounding cannot put it under
+LEVEL_TEXT_HEIGHTS = 0.1  # an arrow this close to the line under the text (x text height) is level with it
 
 
 @dataclass(frozen=True)
@@ -50,10 +61,58 @@ def underline_level(frame: Frame) -> float:
     return frame.top - frame.height - (pitch - frame.height) / 2.0
 
 
+def arrow_shows(points: list[tuple[float, float]], arrow_size: float) -> bool:
+    """Whether the first segment is long enough for AutoCAD to draw the arrowhead."""
+    return math.dist(points[0], points[1]) >= MIN_LEG_ARROWS * arrow_size
+
+
+def _with_room_for_arrow(
+    points: list[tuple[float, float]], frame: Frame, arrow_size: float
+) -> list[tuple[float, float]] | None:
+    """Another leader from the same arrow point whose first segment holds the arrow.
+
+    The text does not move and nothing is drawn through its letters. None when
+    there is no such leader.
+    """
+    ax, ay = points[0]
+    far, yu = points[-1]
+    drop = abs(ay - yu)
+    # Level with the line under the text: one straight line at the arrow's height.
+    if drop <= LEVEL_TEXT_HEIGHTS * frame.height:
+        straight = [(ax, ay), (far, ay)]
+        if arrow_shows(straight, arrow_size):
+            return straight
+    # Beside the text: slant to the line under it, the knee stopping short of the letters.
+    if ax < frame.left or ax > frame.right:
+        edge = frame.left if ax < frame.left else frame.right
+        leg = NEW_LEG_ARROWS * arrow_size
+        if drop < leg:
+            run = math.sqrt(leg * leg - drop * drop)
+            if run <= abs(edge - ax):
+                return [(ax, ay), (ax + math.copysign(run, edge - ax), yu), (far, yu)]
+    # One straight line to the far end, when where it passes the text it is still
+    # inside the gap between line 1 and line 2.
+    near_edge = min(max(ax, frame.left), frame.right)
+    off = drop * abs(far - near_edge) / abs(far - ax) if far != ax else drop
+    straight = [(ax, ay), (far, yu)]
+    if off <= frame.top - frame.height - yu and arrow_shows(straight, arrow_size):
+        return straight
+    return None
+
+
 def leader_points(
-    frame: Frame, arrow: tuple[float, float], shape: str, extension: float
+    frame: Frame,
+    arrow: tuple[float, float],
+    shape: str,
+    extension: float,
+    arrow_size: float | None = None,
 ) -> list[tuple[float, float]]:
-    """TLD leader vertices, from the arrow point to the far end under the text."""
+    """TLD leader vertices, from the arrow point to the far end under the text.
+
+    With ``arrow_size`` (the arrowhead in drawing units), a leader whose first
+    segment is too short to show it is reshaped when that can be done without
+    moving or crossing the text; one that is long enough is left as it is.
+    """
     if shape not in ("L", "angled"):
         raise AutocadError(f"shape must be 'L' or 'angled', got {shape!r}.")
     ext = extension * frame.height
@@ -62,10 +121,14 @@ def leader_points(
     ax, ay = float(arrow[0]), float(arrow[1])
     near, far = sorted(ends, key=lambda x: abs(x - ax))
     if shape == "angled":
-        return [(ax, ay), (near, yu), (far, yu)]
-    if abs(ay - yu) < 1e-6:
-        return [(ax, ay), (far, yu)]
-    return [(ax, ay), (ax, yu), (far, yu)]
+        points = [(ax, ay), (near, yu), (far, yu)]
+    elif abs(ay - yu) < 1e-6:
+        points = [(ax, ay), (far, yu)]
+    else:
+        points = [(ax, ay), (ax, yu), (far, yu)]
+    if not arrow_size or arrow_shows(points, arrow_size):
+        return points
+    return _with_room_for_arrow(points, frame, arrow_size) or points
 
 
 def _flat(points: list[tuple[float, float]]) -> list[float]:
@@ -98,7 +161,43 @@ def leaders_crossing(leaders: list[list[tuple[float, float]]]) -> list[list[int]
     return found
 
 
-def _place(doc: Any, space: Any, spec: dict[str, Any], scale: float) -> dict[str, Any]:
+def _number(read: Callable[[], Any]) -> float | None:
+    """A number AutoCAD may not give; None when it does not."""
+    try:
+        return float(read())
+    except Exception as exc:  # noqa: BLE001 - only used to judge the arrowhead
+        raise_if_busy(exc)
+        return None
+
+
+def _arrow_notes(
+    lead: Any, pts: list[tuple[float, float]], plain: list[tuple[float, float]],
+    dimasz: float | None, scale: float,
+) -> dict[str, Any]:
+    """What to say about a drawn leader's arrowhead; {} when there is nothing to say."""
+    notes: dict[str, Any] = {}
+    if pts != plain:
+        notes["leader_adjusted"] = "straight" if len(pts) == 2 else "longer_leg"
+    made_with = _number(lambda: lead.ArrowheadSize)  # what the leader really got
+    size = dimasz if made_with is None else made_with
+    if size is None:
+        notes["arrow_note"] = (
+            "The arrow size (DIMASZ) could not be read, so this leader was not checked for its arrowhead."
+        )
+    elif size <= 0:
+        notes["no_arrow"] = "This label will show no arrowhead: the arrow size (DIMASZ) is 0."
+    elif not arrow_shows(pts, size * scale):
+        notes["no_arrow"] = (
+            f"This label will show no arrowhead: its first segment is {math.dist(pts[0], pts[1]):g}, "
+            f"and AutoCAD needs about {MIN_LEG_ARROWS * size * scale:g}. Move the text further from "
+            "the arrow point, or use a smaller arrow."
+        )
+    return notes
+
+
+def _place(
+    doc: Any, space: Any, spec: dict[str, Any], scale: float, dimasz: float | None
+) -> dict[str, Any]:
     """Draw one label (inside an open undo mark). Shared by the single and batch tools."""
     text, arrow, position, height = spec["text"], spec["arrow"], spec["position"], spec["height"]
     if spec["kind"] == "mleader":
@@ -130,14 +229,19 @@ def _place(doc: Any, space: Any, spec: dict[str, Any], scale: float) -> dict[str
         left=float(low[0]), right=float(high[0]), top=float(high[1]),
         height=float(height), spacing=float(getattr(label, "LineSpacingFactor", 1.0) or 1.0),
     )
-    pts = leader_points(frame, (float(arrow[0]), float(arrow[1])), spec["shape"], spec["extension"])
+    tip = (float(arrow[0]), float(arrow[1]))
+    plain = leader_points(frame, tip, spec["shape"], spec["extension"])
+    pts = leader_points(
+        frame, tip, spec["shape"], spec["extension"], None if dimasz is None else dimasz * scale
+    )
     lead = space.AddLeader(double_array(_flat(pts)), None, AC_LINE_WITH_ARROW)
     lead.Layer = label.Layer  # TLD: the leader lives on the text's layer
     lead.ScaleFactor = scale
     return {"created": True, "kind": "leader", "shape": spec["shape"],
             "handle": str(label.Handle), "text_handle": str(label.Handle),
             "leader_handle": str(lead.Handle), "handles": [str(label.Handle), str(lead.Handle)],
-            "points": [list(p) for p in pts], "arrow_scale": scale, **notes}
+            "points": [list(p) for p in pts], "arrow_scale": scale, **notes,
+            **_arrow_notes(lead, pts, plain, dimasz, scale)}
 
 
 def _arrow_scale(doc: Any, arrow_scale: float | None) -> float:
@@ -183,8 +287,14 @@ async def autocad_add_label(
     one MULTILEADER instead. Put the text where it is easy to read, clear of the
     drawing; the arrow goes on the object.
 
+    AutoCAD draws no arrowhead on a leader whose first segment is under about
+    twice the arrow size. Such a leader (kind='leader') is made straight or
+    given a longer slanted leg, with the text left where it is:
+    "leader_adjusted" says which, and "no_arrow" says when neither can be done.
+
     Returns:
-        JSON: {"created": true, "kind", "handle" (text or mleader), "handles", "points"}
+        JSON: {"created": true, "kind", "handle" (text or mleader), "handles", "points"},
+        with "leader_adjusted", "no_arrow" or "arrow_note" only when there is something to say
 
     Examples:
         - Use when: "point a label at that bracket saying 100x100x10 ANGLE".
@@ -200,8 +310,9 @@ async def autocad_add_label(
         doc = get_doc()
         require_idle(doc)
         space = get_space(doc, "model")
+        dimasz = _number(lambda: doc.GetVariable("DIMASZ"))
         with undo_mark(doc):
-            return _place(doc, space, spec, _arrow_scale(doc, None))
+            return _place(doc, space, spec, _arrow_scale(doc, None), dimasz)
 
     return dumps(await run(work))
 
@@ -280,9 +391,13 @@ async def autocad_batch_labels(
     drawn. Afterwards the leaders are checked against each other and any pair
     that crosses is listed in "crossing" (drafting rule 4: fix those).
 
+    A leader too short to show its arrowhead is reshaped as autocad_add_label
+    does it ("leader_adjusted" on that label). "no_arrow" lists the labels
+    (kind='leader') that will still show none: each says why.
+
     Returns:
         JSON: {"created": n, "labels": [per-label result, in order],
-               "crossing": [[i, j], ...], "arrow_scale": float}
+               "crossing": [[i, j], ...], "no_arrow": [i, ...], "arrow_scale": float}
 
     Examples:
         - Use when: "label all the parts of this detail in a column on the right".
@@ -299,9 +414,11 @@ async def autocad_batch_labels(
         require_idle(doc)
         space = get_space(doc, "model")
         scale = _arrow_scale(doc, arrow_scale)
+        dimasz = _number(lambda: doc.GetVariable("DIMASZ"))
         with undo_mark(doc):
-            done = [_place(doc, space, spec, scale) for spec in specs]
+            done = [_place(doc, space, spec, scale, dimasz) for spec in specs]
         return {"created": len(done), "labels": done, "arrow_scale": scale,
+                "no_arrow": [i for i, d in enumerate(done) if "no_arrow" in d],
                 "crossing": leaders_crossing([[tuple(p) for p in d["points"]] for d in done])}
 
     return dumps(await run(work))
