@@ -319,6 +319,7 @@ async def d21_the_scale_sets_everything_that_hangs_off_it(ctx: Context) -> str:
     ))
     got = {name: await variable(name) for name in ("DIMSCALE", "LTSCALE", "TEXTSIZE", "INSUNITS", "OSMODE")}
     canno = await variable("CANNOSCALE")
+    expect(str(canno) == "1:50", f"CANNOSCALE is {canno!r}, not '1:50'")
     expect(near(got["DIMSCALE"], 50.0, 1e-6), f"DIMSCALE is {got['DIMSCALE']}")
     expect(near(got["LTSCALE"], 50.0, 1e-6), f"LTSCALE is {got['LTSCALE']}")
     expect(near(got["TEXTSIZE"], 125.0, 1e-6), f"TEXTSIZE is {got['TEXTSIZE']}, not 2.5 x 50")
@@ -1032,7 +1033,7 @@ async def f9_a_clash_is_found_and_measured(ctx: Context) -> str:
         shape="box", base=[0, 78000, 0], length=4000, width=200, height=400, layer="LC-3D"
     ))
     duct = parse(await solids.autocad_add_solid(
-        shape="box", base=[2000, 78000, 100], length=300, width=2000, height=300, layer="LC-3D"
+        shape="box", base=[0, 78000, 100], length=300, width=2000, height=300, layer="LC-3D"
     ))
     out = parse(await solids.autocad_check_interference(
         handles=[duct["handle"]], against=[beam["handle"]]
@@ -1447,7 +1448,10 @@ async def scratch_drawing() -> tuple[str, str | None]:
     def make() -> tuple[str, str | None]:
         app = get_app()
         was = str(app.ActiveDocument.Name) if int(app.Documents.Count) else None
-        doc = app.Documents.Add()
+        try:
+            doc = app.Documents.Add("acadiso.dwt")  # metric: the inch template has no 1:50 in its scale list (D32)
+        except Exception:  # noqa: BLE001 - no such template on this PC: AutoCAD's own default
+            doc = app.Documents.Add()
         return str(doc.Name), was
 
     return await run(make)

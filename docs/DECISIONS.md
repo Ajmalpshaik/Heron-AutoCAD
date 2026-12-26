@@ -363,19 +363,25 @@ An entry can stand under more than one subject. Newest first.
 ## D-190 - The first run of the old check rows: the UCS, clash volumes and copies between drawings
 
 **Decided:** 2026-12-26, from groups D, E, F, AA, AB, AC, Y and part of AE in AutoCAD 2027. **Status:** in force. The faults were seen
-in AutoCAD; the fixes are tested offline only. What is not explained yet is in [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437).
+in AutoCAD. Points 1 to 5 were seen fixed there the same night, point 7 not yet. What is not explained yet is in [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437).
 
 1. **AutoCAD does not delete the current UCS**, so `autocad_set_ucs` failed the second time in a drawing. A spare UCS is now current
-   for a moment while the old one is replaced. When that fails, the old one is current again.
+   for a moment while the old one is replaced. When that fails, the old one is put back under its name and is current again.
 2. **The points that give a UCS its axes are 1,000,000 units out, not 1.** AutoCAD works the axes out from the points. At an origin of
    40,000 the last digits of a point 1 unit away are lost, and it refused the axes as "not perpendicular".
 3. **`UCS World` goes over COM, not through the plug-in's typing.** A typed line can stay unread ([D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed)):
    the answer read the old UCS, and the line would have turned the modeller's UCS much later.
 4. **A clash is always measured on the overlap solid**, which is erased again unless it is asked for. AutoCAD gives no volume without it.
+   When AutoCAD does not let one go (a locked layer), the answer names it in `left_in_drawing`.
 5. **Objects in a list inside a list come from pywin32 unwrapped.** `CopyObjects` answers so; the copies are now wrapped before they
    are moved.
 6. **A check types `-VPOINT`, not `VPOINT`.** The second opens a box in AutoCAD 2027. Heron never touches a box that was open before
    its own job, so the run stood still until somebody pressed Cancel.
+7. **A saved view's centre has two numbers, measured from the view's target.** Heron sent three, AutoCAD refused them, and nobody was
+   told: each view saved from corners had the middle of the screen as its middle. The target is now 0,0,0, and a refusal is in the
+   answer.
+8. **Heron does not add a missing annotation scale by itself**; it says that the scale is not in the drawing's list. Not chosen: typing
+   `-SCALELISTEDIT`. Tried once, its prompt stayed open and AutoCAD answered nothing until somebody pressed Esc.
 
 ## D-189 - The banner belongs to AutoCAD's window as in Revit, and a look takes only a read lock
 

@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **13** tools PASS, **55** PARTLY, **91** NOT RUN, **28** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **15** tools PASS, **64** PARTLY, **91** NOT RUN, **17** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -55,10 +55,10 @@ Lines, circles, polylines, hatches, standard shapes, and the coordinate system t
 | [`autocad_add_donut`](tools/drawing-and-coordinates.md#autocad_add_donut) | Draw donuts, or filled dots (inside 0), the same object AutoCAD's DONUT makes. | Changes | NOT RUN |
 | [`autocad_add_hatch`](tools/drawing-and-coordinates.md#autocad_add_hatch) | Fill a closed boundary with a solid fill or a hatch pattern. | Changes | NOT RUN |
 | [`autocad_add_region`](tools/drawing-and-coordinates.md#autocad_add_region) | Turn closed outlines into regions (REGION), each with its area, perimeter and centre. | Changes | NOT RUN |
-| [`autocad_add_revision_cloud`](tools/drawing-and-coordinates.md#autocad_add_revision_cloud) | Draw a revision cloud, as one polyline with its arcs bulging outward. | Changes | FAIL |
+| [`autocad_add_revision_cloud`](tools/drawing-and-coordinates.md#autocad_add_revision_cloud) | Draw a revision cloud, as one polyline with its arcs bulging outward. | Changes | PARTLY |
 | [`autocad_add_wipeout`](tools/drawing-and-coordinates.md#autocad_add_wipeout) | Mask an area with a wipeout, so what is behind it does not show or plot. | Changes | NOT RUN |
-| [`autocad_batch_draw`](tools/drawing-and-coordinates.md#autocad_batch_draw) | Create many entities at once, far faster than one call per entity. | Changes | FAIL |
-| [`autocad_convert_points`](tools/drawing-and-coordinates.md#autocad_convert_points) | Move points between the modeller's UCS and the world coordinates every tool takes. | none | FAIL |
+| [`autocad_batch_draw`](tools/drawing-and-coordinates.md#autocad_batch_draw) | Create many entities at once, far faster than one call per entity. | Changes | PARTLY |
+| [`autocad_convert_points`](tools/drawing-and-coordinates.md#autocad_convert_points) | Move points between the modeller's UCS and the world coordinates every tool takes. | none | PASS |
 | [`autocad_create_hatch_pattern`](tools/drawing-and-coordinates.md#autocad_create_hatch_pattern) | Make a custom hatch pattern - a .pat file AutoCAD can hatch with. | Changes + Publish | NOT RUN |
 | [`autocad_divide_curve`](tools/drawing-and-coordinates.md#autocad_divide_curve) | Mark a run like AutoCAD's DIVIDE (N equal parts) or MEASURE (every X), with points or a block. | Changes | NOT RUN |
 | [`autocad_draw_arc`](tools/drawing-and-coordinates.md#autocad_draw_arc) | Draw an arc from a centre, radius and angle range. | Changes | NOT RUN |
@@ -73,8 +73,8 @@ Lines, circles, polylines, hatches, standard shapes, and the coordinate system t
 | [`autocad_drawing_setup`](tools/drawing-and-coordinates.md#autocad_drawing_setup) | Set the drawing up the way a draftsman does before starting: units, scale, snaps, precision. | Changes | FAIL |
 | [`autocad_get_ucs`](tools/drawing-and-coordinates.md#autocad_get_ucs) | Report the drawing's current UCS: is it moved, turned or tilted? | none | PASS |
 | [`autocad_import_pdf`](tools/drawing-and-coordinates.md#autocad_import_pdf) | Turn one page of a PDF into real lines, text and hatches in the drawing (PDF Import, -PDFIMPORT). | Changes | NOT RUN |
-| [`autocad_make_shape`](tools/drawing-and-coordinates.md#autocad_make_shape) | Draw a shape from its name and its dimensions: flange, slot, stair, flat pattern, a 3D duct run or pipe spool. | Changes | FAIL |
-| [`autocad_set_ucs`](tools/drawing-and-coordinates.md#autocad_set_ucs) | Set the drawing's UCS: back to world, onto a saved one, or onto a wall or grid. | Changes | FAIL |
+| [`autocad_make_shape`](tools/drawing-and-coordinates.md#autocad_make_shape) | Draw a shape from its name and its dimensions: flange, slot, stair, flat pattern, a 3D duct run or pipe spool. | Changes | PARTLY |
+| [`autocad_set_ucs`](tools/drawing-and-coordinates.md#autocad_set_ucs) | Set the drawing's UCS: back to world, onto a saved one, or onto a wall or grid. | Changes | PARTLY |
 | [`autocad_super_hatch`](tools/drawing-and-coordinates.md#autocad_super_hatch) | Fill a closed outline with a block, an image, an xref or a wipeout repeated like a hatch (SUPERHATCH). | Changes | PARTLY |
 | [`autocad_trace_boundary`](tools/drawing-and-coordinates.md#autocad_trace_boundary) | Make a closed polyline (or region) from what is drawn round a point - BOUNDARY / BPOLY. | Changes | NOT RUN |
 
@@ -114,7 +114,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | [`autocad_rotate_entities`](tools/editing-and-reading-objects.md#autocad_rotate_entities) | Rotate entities about a base point. | Changes | NOT RUN |
 | [`autocad_scale_entities`](tools/editing-and-reading-objects.md#autocad_scale_entities) | Scale entities uniformly about a base point. | Changes | NO ROW |
 | [`autocad_select_connected`](tools/editing-and-reading-objects.md#autocad_select_connected) | Find a whole run: every line, polyline and arc joined end to end with the seed. | none | NO ROW |
-| [`autocad_stretch`](tools/editing-and-reading-objects.md#autocad_stretch) | Stretch objects: the vertices and line ends inside a window move, the rest stay. AutoCAD's STRETCH. | Changes | FAIL |
+| [`autocad_stretch`](tools/editing-and-reading-objects.md#autocad_stretch) | Stretch objects: the vertices and line ends inside a window move, the rest stay. AutoCAD's STRETCH. | Changes | PASS |
 | [`autocad_tidy_entities`](tools/editing-and-reading-objects.md#autocad_tidy_entities) | Clean up imported geometry: ByLayer overrides, one flat level, no leftovers. | Changes | PARTLY |
 | [`autocad_total_length`](tools/editing-and-reading-objects.md#autocad_total_length) | Total length (and area of closed shapes) for a run take-off: pipe, duct, cable. | none | PARTLY |
 | [`autocad_trim_extend`](tools/editing-and-reading-objects.md#autocad_trim_extend) | Trim objects back to cutting edges, or extend them to boundaries: AutoCAD's TRIM and EXTEND. | Changes | PARTLY |
@@ -170,7 +170,7 @@ Blocks and their attributes, dynamic blocks, xrefs, underlays, taking objects fr
 | [`autocad_attach_xref`](tools/blocks-attributes-and-references.md#autocad_attach_xref) | Reference another drawing into this one as an xref (XATTACH). | Changes | NOT RUN |
 | [`autocad_break_at_blocks`](tools/blocks-attributes-and-references.md#autocad_break_at_blocks) | Cut the lines and polylines that run through blocks, so a symbol sits in a clean gap. | Changes | PARTLY |
 | [`autocad_clip_reference`](tools/blocks-attributes-and-references.md#autocad_clip_reference) | Clip an xref, a raster image or a PDF / DWF / DGN underlay to a rectangle or a closed polyline (XCLIP, IMAGECLIP, PDFCLIP). | Changes | NOT RUN |
-| [`autocad_copy_from_drawing`](tools/blocks-attributes-and-references.md#autocad_copy_from_drawing) | Copy objects from another open drawing into this one, at a base point (Copy with Base Point, then Paste). | Changes | FAIL |
+| [`autocad_copy_from_drawing`](tools/blocks-attributes-and-references.md#autocad_copy_from_drawing) | Copy objects from another open drawing into this one, at a base point (Copy with Base Point, then Paste). | Changes | PARTLY |
 | [`autocad_count_blocks`](tools/blocks-attributes-and-references.md#autocad_count_blocks) | Count block references for a quantity take-off: fittings, valves, devices. | none | PARTLY |
 | [`autocad_export_attribute_sheet`](tools/blocks-attributes-and-references.md#autocad_export_attribute_sheet) | Write every block's attributes to a new Excel workbook next to the drawing, to edit and bring back. | Changes + Publish | NOT RUN |
 | [`autocad_extract_attributes`](tools/blocks-attributes-and-references.md#autocad_extract_attributes) | List every block reference's attributes as rows, for schedules. | none | NOT RUN |
@@ -239,11 +239,11 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_apply_material`](tools/3d-lights-and-rendering-set-up.md#autocad_apply_material) | Apply a material to objects, for rendering and shaded views. | Changes | PARTLY |
 | [`autocad_chamfer_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_chamfer_solid_edges) | Bevel edges of a 3D solid (CHAMFEREDGE), measured from one face. | Changes | NOT RUN |
 | [`autocad_change_light`](tools/3d-lights-and-rendering-set-up.md#autocad_change_light) | Change a light that is already there: brightness, colour, aim, place or shadows. | Changes | FAIL |
-| [`autocad_check_interference`](tools/3d-lights-and-rendering-set-up.md#autocad_check_interference) | Find where solids run through each other — a clash check. | Changes | FAIL |
+| [`autocad_check_interference`](tools/3d-lights-and-rendering-set-up.md#autocad_check_interference) | Find where solids run through each other — a clash check. | Changes | PARTLY |
 | [`autocad_create_material`](tools/3d-lights-and-rendering-set-up.md#autocad_create_material) | Make a material in this drawing from its look: colour, texture, gloss, glass, glow. | Changes | NOT RUN |
 | [`autocad_draw_3d_path`](tools/3d-lights-and-rendering-set-up.md#autocad_draw_3d_path) | Draw a 3D polyline: a pipe or cable route through a building, or a helix. | Changes | PARTLY |
 | [`autocad_edit_solid_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_edit_solid_faces) | Offset, taper, move or delete faces of a 3D solid (SOLIDEDIT Face). | Changes | NOT RUN |
-| [`autocad_extrude_profile`](tools/3d-lights-and-rendering-set-up.md#autocad_extrude_profile) | Turn a closed 2D profile into a solid: extrude it, revolve it, or sweep it along a path. | Changes | FAIL |
+| [`autocad_extrude_profile`](tools/3d-lights-and-rendering-set-up.md#autocad_extrude_profile) | Turn a closed 2D profile into a solid: extrude it, revolve it, or sweep it along a path. | Changes | PARTLY |
 | [`autocad_fillet_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_fillet_solid_edges) | Round edges of a 3D solid (FILLETEDGE). | Changes | PARTLY |
 | [`autocad_flatten_views`](tools/3d-lights-and-rendering-set-up.md#autocad_flatten_views) | Draw plan, front and side views of 3D solids as 2D linework for a shop drawing (FLATSHOT, SOLPROF). | Changes | PARTLY |
 | [`autocad_geo_location`](tools/3d-lights-and-rendering-set-up.md#autocad_geo_location) | Place the drawing on the Earth (GEOGRAPHICLOCATION): a drawing point at a latitude and longitude, with north. | Changes | NOT RUN |
@@ -266,7 +266,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_solid_properties`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_properties) | Volume, centroid, bounding box and moments for 3D solids — what a take-off needs. | none | PARTLY |
 | [`autocad_switch_lights`](tools/3d-lights-and-rendering-set-up.md#autocad_switch_lights) | Switch lights on or off, and the sun and AutoCAD's default lighting, like the Lights in Model palette. | Changes | NOT RUN |
 | [`autocad_thicken_surface`](tools/3d-lights-and-rendering-set-up.md#autocad_thicken_surface) | Make a solid from a surface by giving it a thickness (THICKEN). The surface is kept. | Changes | NOT RUN |
-| [`autocad_transform_3d`](tools/3d-lights-and-rendering-set-up.md#autocad_transform_3d) | Move, rotate, mirror or array in three dimensions. | Changes | FAIL |
+| [`autocad_transform_3d`](tools/3d-lights-and-rendering-set-up.md#autocad_transform_3d) | Move, rotate, mirror or array in three dimensions. | Changes | PARTLY |
 
 ## Checks and reports
 
@@ -319,7 +319,7 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 | [`autocad_sequence`](tools/heron-itself-looking-commands-and-settings.md#autocad_sequence) | Run several AutoCAD tools in one call, in order, checked before any of them starts. | Changes | FAIL |
 | [`autocad_set_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_set_variable) | Set one AutoCAD system variable on the active drawing. | Changes + Admin | NOT RUN |
 | [`autocad_show`](tools/heron-itself-looking-commands-and-settings.md#autocad_show) | Put objects, or a sheet tab, in front of the modeller. | none | NOT RUN |
-| [`autocad_status`](tools/heron-itself-looking-commands-and-settings.md#autocad_status) | Check the AutoCAD connection and report what is currently open. | none | FAIL |
+| [`autocad_status`](tools/heron-itself-looking-commands-and-settings.md#autocad_status) | Check the AutoCAD connection and report what is currently open. | none | PARTLY |
 | [`autocad_tiled_viewports`](tools/heron-itself-looking-commands-and-settings.md#autocad_tiled_viewports) | Tile the screen into 2, 3 or 4 viewports (VPORTS), back to one, or read the tiles as they are. | none | NOT RUN |
 | [`autocad_undo_last`](tools/heron-itself-looking-commands-and-settings.md#autocad_undo_last) | Undo Heron's own last change in this chat, only if nothing else changed the drawing since. | Changes | PARTLY |
 | [`autocad_use_autocad`](tools/heron-itself-looking-commands-and-settings.md#autocad_use_autocad) | List the AutoCADs connected to Heron, pick the one to work in, or let go of one. | none | NOT RUN |

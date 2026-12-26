@@ -217,7 +217,7 @@ The copies land in the active drawing, the one Heron checked with autocad_status
 - A source that is not open, is this drawing, or a handle that is not in it is refused before anything is copied; so is a handle that names a layer, a style or anything else that is not a drawn object there.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AC14, BD5, AV4). Do not rely on it.
+**Live proof.** **PARTLY**: rows AC14 passed in AutoCAD 2027; the rest are NOT RUN (rows AC14, BD5, AV4).
 
 ### `autocad_count_blocks`
 

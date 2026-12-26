@@ -508,11 +508,16 @@ async def autocad_extrude_profile(
             region = regions[0]
 
             try:
+                if path_handle is not None:
+                    path = resolve_handle(doc, path_handle)
+            except BaseException:  # a wrong handle says so itself; the region was ours
+                _try(lambda: region.Delete(), busy_ok=True)
+                raise
+            try:
                 if height is not None:
                     solid = target.AddExtrudedSolid(region, float(height), rad(taper) or 0.0)
                     operation = "extrude"
                 elif path_handle is not None:
-                    path = resolve_handle(doc, path_handle)
                     solid = target.AddExtrudedSolidAlongPath(region, path)
                     operation = "sweep"
                 else:
@@ -1406,6 +1411,7 @@ async def autocad_check_interference(
                 pairs.append((ha, ea, hb, eb))
 
         found: list[dict[str, Any]] = []
+        left: list[str] = []
         stopped = False
         with undo_mark(doc):
             for ha, ea, hb, eb in pairs:
@@ -1441,7 +1447,11 @@ async def autocad_check_interference(
                             row["bounding_box"] = {"min": point_to_list(low), "max": point_to_list(high)}
                     else:
                         # Not asked for, so it must not be left in the drawing.
-                        _try(lambda o=overlap: o.Delete())
+                        try:
+                            overlap.Delete()
+                        except BaseException as exc:  # noqa: BLE001 - said in the answer; the clash itself is true
+                            raise_if_busy(exc)
+                            left.append(_try(lambda o=overlap: str(o.Handle), "?"))
                 found.append(row)
 
         with_volume = [r for r in found if r.get("volume")]
@@ -1453,6 +1463,12 @@ async def autocad_check_interference(
             "worst": max(with_volume, key=lambda r: r["volume"]) if with_volume else None,
             "solids_drawn": bool(create_solids and found),
         }
+        if left:
+            payload["left_in_drawing"] = left
+            payload["left_note"] = (
+                "Heron draws each clash for a moment to measure it, and AutoCAD would not let it erase these again (a locked "
+                "current layer is the usual reason). They are still in the drawing: unlock the layer, then delete them."
+            )
         if stopped:
             payload["stopped_early"] = True
             payload["hint"] = (

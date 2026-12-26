@@ -59,6 +59,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "reads a DXF file with ezdxf, with AutoCAD closed; no AutoCAD call"),
     ("tools/_solid_pieces.py", "_try_delete"): (
         1, "takes scaffolding or a half-made shape out again, on the way to the real answer; a refusal there must not replace it"),
+    ("tools/coordinates.py", "_quiet"): (
+        1, "puts the old UCS back after a refusal that is already on its way up; a second refusal must not replace it"),
     ("tools/checklist_share.py", "who"): (
         1, "asks Windows for the user name; no AutoCAD call"),
     ("tools/_shared.py", "created_payload"): (

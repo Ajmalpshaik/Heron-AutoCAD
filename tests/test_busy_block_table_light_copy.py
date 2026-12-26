@@ -400,6 +400,24 @@ class TestCopyFromDrawingBusy:
         text = self.copy()
         assert says_busy(text) and "has nothing with the handle" not in text and source.copies == []
 
+    def test_a_copy_that_may_not_move_is_named_and_the_others_go_to_their_place(self, copy_env, monkeypatch):
+        """A locked layer in this drawing: the copy is in, at the coordinates it had in the source drawing."""
+        copy_env()
+        moved, move = [], dc.Entity.Move
+
+        def locked_once(entity, start, end):
+            if not moved:
+                moved.append(None)
+                raise RuntimeError("Object is on a locked layer")
+            moved.append(entity.Handle)
+            return move(entity, start, end)
+
+        monkeypatch.setattr(dc.Entity, "Move", locked_once)
+        out = json.loads(self.copy())
+        assert out["copied"] == 2 and len(moved) == 2
+        assert [row["handle"] for row in out["failed"]] == [h for h in out["handles"] if h not in moved]
+        assert "could not be moved" in out["failed_note"]
+
     def test_a_handle_that_is_really_not_there_is_still_named(self, copy_env):
         copy_env()
         text = self.copy(("1A", "FFF"))

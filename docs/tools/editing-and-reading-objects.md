@@ -1017,7 +1017,7 @@ Lines and polylines are reshaped (arcs in a polyline keep their bulge). A circle
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AA12). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA12).
 
 ### `autocad_tidy_entities`
 

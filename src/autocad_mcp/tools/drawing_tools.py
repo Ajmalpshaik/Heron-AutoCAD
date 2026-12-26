@@ -19,6 +19,7 @@ from ..core.connection import get_app, get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import object_array
+from .between_drawings import _copied
 
 Kind = Literal["blocks", "layers", "linetypes", "text_styles", "dim_styles"]
 _COLLECTION = {"blocks": "Blocks", "layers": "Layers", "linetypes": "Linetypes",
@@ -247,7 +248,7 @@ async def autocad_manage_layouts(
                         raise AutocadError(f"No layout named '{target}'.")
                     own = [o for o in objects if str(doc.ObjectIdToObject(o.OwnerID).ObjectID) != str(lay.Block.ObjectID)]
                     if own:
-                        made = doc.CopyObjects(object_array(own), lay.Block)
+                        made = _copied(doc.CopyObjects(object_array(own), lay.Block))
                         copied[str(lay.Name)] = [str(m.Handle) for m in made]
                 result["copied"] = copied
         return result

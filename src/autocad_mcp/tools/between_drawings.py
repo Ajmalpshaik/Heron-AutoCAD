@@ -266,14 +266,27 @@ async def autocad_copy_from_drawing(
                     made = source_copy(from_doc, group, owner_space)
                 except Exception as exc:  # noqa: BLE001
                     raise_if_busy(exc)
-                    raise AutocadError(f"AutoCAD would not copy them ({com_message(exc)}).") from exc
+                    before = f" Copied before that, and in this drawing now: {', '.join(str(o.Handle) for o in new[:20])}." if new else ""
+                    raise AutocadError(f"AutoCAD would not copy them ({com_message(exc)}).{before}") from exc
                 new.extend(made)
+            stayed = []
             if any(abs(v) > 1e-12 for v in move):
                 base = [float(v) for v in (list(base_point) + [0.0, 0.0])[:3]]
                 start, end = apoint(*base), apoint(*[base[i] + move[i] for i in range(3)])
                 for obj in new:
-                    obj.Move(start, end)
+                    try:
+                        obj.Move(start, end)
+                    except Exception as exc:  # noqa: BLE001 - a locked layer: the others still go to their place
+                        raise_if_busy(exc)
+                        stayed.append({"handle": str(obj.Handle), "layer": _read(obj, "Layer"), "reason": com_message(exc)})
         handles_new = [str(obj.Handle) for obj in new]
+        if stayed:
+            result["failed"] = stayed
+            result["failed_note"] = (
+                f"{len(stayed)} of the copies are in this drawing but could not be moved: they stand at the coordinates they "
+                "have in the source drawing. A locked layer is the usual reason: unlock it, then move them by "
+                f"{move} with autocad_move_entities."
+            )
         return {**result, "dry_run": False, "copied": len(new), "handles": handles_new}
 
     return dumps(await run(work))

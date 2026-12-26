@@ -411,7 +411,7 @@ The question every coordination meeting asks: does the duct hit the beam? This p
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows F9, F11, F12, F13, W8). Do not rely on it.
+**Live proof.** **PARTLY**: rows F9, F11, F12, F13 passed in AutoCAD 2027; the rest are NOT RUN (rows F9, F11, F12, F13, W8).
 
 ### `autocad_create_material`
 
@@ -559,7 +559,7 @@ This is how every real part gets modelled — draw the section flat, then give i
 - More than one region from the curves is reported, with the count: that means the profile closed more than one loop, which is rarely meant.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows E24, E26, E27, F4, S7). Do not rely on it.
+**Live proof.** **PARTLY**: rows E24, E26, F4 passed in AutoCAD 2027; the rest are NOT RUN (rows E24, E26, E27, F4, S7).
 
 ### `autocad_fillet_solid_edges`
 
@@ -1353,4 +1353,4 @@ The ordinary modify tools work on the flat: they move in XY and rotate about Z. 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows F4, F14, F15, F16, F17, AH22, S7). Do not rely on it.
+**Live proof.** **PARTLY**: rows F4, F14, F15, F16, F17, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows F4, F14, F15, F16, F17, AH22, S7).

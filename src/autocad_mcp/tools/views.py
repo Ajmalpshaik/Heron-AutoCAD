@@ -33,7 +33,7 @@ from ..acad.tables import validate_name
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
-from ..core.variants import apoint
+from ..core.variants import apoint, double_array
 from ._shared import COORDS_OPT, in_plugin, plugin_read, ucs_for, world_coords
 
 # How long -VIEW gets to finish saving before a prompt still open means it did
@@ -96,9 +96,19 @@ def _refuse_a_layouts_view(doc: Any, existing: Any, name: str) -> None:
     )
 
 
+def view_middle(view: Any) -> list[float]:
+    """The middle of a saved view. AutoCAD keeps a plan view's centre measured from its target point."""
+    centre = [float(v) for v in (_read(view, "Center", (0.0, 0.0)) or (0.0, 0.0))][:2]
+    direction = _read(view, "Direction")
+    if direction is not None and [round(float(v), 6) for v in direction] == [0.0, 0.0, 1.0]:
+        target = [float(v) for v in (_read(view, "Target", (0.0, 0.0, 0.0)) or (0.0, 0.0, 0.0))]
+        centre = [centre[0] + target[0], centre[1] + target[1]]
+    return centre
+
+
 def _describe(view: Any) -> dict[str, Any]:
     """One saved view as a location: its middle, its size and its corners."""
-    centre = [float(v) for v in (_read(view, "Center", (0.0, 0.0, 0.0)) or (0.0, 0.0, 0.0))][:3]
+    centre = view_middle(view)
     width = float(_read(view, "Width", 0.0) or 0.0)
     height = float(_read(view, "Height", 0.0) or 0.0)
     row: dict[str, Any] = {
@@ -322,17 +332,21 @@ async def autocad_save_view(
                 raise AutocadError(f"AutoCAD would not save the view '{clean}': {com_message(exc)}") from exc
             # Views.Add copies whatever is on screen, so the area asked for is
             # written over it: a plan view of exactly this rectangle.
+            # The centre is a point of two numbers, measured from the target: AutoCAD refused one of three,
+            # and the view kept the middle of the screen (live check D18, 2026-12-26).
+            refused = []
             for prop, value in (
                 ("Direction", apoint(0.0, 0.0, 1.0)),
-                ("Center", apoint(middle[0], middle[1], 0.0)),
-                ("Target", apoint(middle[0], middle[1], 0.0)),
+                ("Target", apoint(0.0, 0.0, 0.0)),
+                ("Center", double_array(middle)),
                 ("Width", width),
                 ("Height", height),
             ):
                 try:
                     setattr(view, prop, value)
-                except BaseException as exc:  # noqa: BLE001 - reported by reading it back below
+                except BaseException as exc:  # noqa: BLE001 - said in the warning below
                     raise_if_busy(exc)
+                    refused.append(f"{prop} ({com_message(exc)})")
             if zoom_to:
                 try:
                     doc.Application.ZoomWindow(
@@ -353,6 +367,11 @@ async def autocad_save_view(
                 f"The view '{clean}' was created but AutoCAD did not keep its size, so it "
                 "cannot be fitted to a viewport. Save it from AutoCAD's own VIEW command, "
                 "or pass the corners straight to autocad_add_viewport instead."
+            )
+        elif refused:
+            result["warning"] = (
+                f"The view '{clean}' was saved, but AutoCAD refused its {', '.join(refused)}, so it does not show the "
+                "area asked for. Pass the corners straight to autocad_add_viewport instead."
             )
         return result
 

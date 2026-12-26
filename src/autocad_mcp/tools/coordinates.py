@@ -15,6 +15,7 @@ The arithmetic is in ``acad/coords.py`` and tested without AutoCAD.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
@@ -298,26 +299,51 @@ def _store(doc: Any, ucs: Ucs, name: str) -> Any:
         raise AutocadError("A UCS name cannot be empty.")
     saved = _named_ucs(doc)
     old = next((item for key, item in saved.items() if key.lower() == clean.lower()), None)
+    left = next((item for key, item in saved.items() if key.lower() == SPARE_UCS.lower()), None)
+    now = _ucs_name(doc).lower()
+    if left is not None and now != SPARE_UCS.lower():  # from a time AutoCAD stopped half-way
+        _delete_saved(left, SPARE_UCS)
     if old is None:
         return _add(doc, ucs, clean)
-    if _ucs_name(doc).lower() != clean.lower():
-        _delete_saved(old, clean)
-        return _add(doc, ucs, clean)
-    left = next((item for key, item in saved.items() if key.lower() == SPARE_UCS.lower()), None)
-    if left is not None:
-        _delete_saved(left, SPARE_UCS)
-    spare = _add(doc, ucs, SPARE_UCS)
+    was = Ucs.build(as_vec3(old.Origin), as_vec3(old.XVector), as_vec3(old.YVector))
+    spare = None
+    if now == clean.lower():
+        spare = _add(doc, ucs, SPARE_UCS)
     try:
-        doc.ActiveUCS = spare
+        if spare is not None:
+            doc.ActiveUCS = spare
         _delete_saved(old, clean)
-    except BaseException:  # as it was: the old one is still there and current again
-        doc.ActiveUCS = old
-        spare.Delete()
+    except BaseException:  # as it was: the old one is still there, and current again
+        if spare is not None:
+            _back(doc, old, spare)
         raise
-    made = _add(doc, ucs, clean)
-    doc.ActiveUCS = made
-    spare.Delete()
+    try:
+        made = _add(doc, ucs, clean)
+        if spare is not None:
+            doc.ActiveUCS = made
+    except BaseException:  # the old one is gone already: put it back under its name
+        _back(doc, _quiet(lambda: _add(doc, was, clean)), spare)
+        raise
+    if spare is not None:
+        _quiet(spare.Delete)  # if it stays, the next call clears it
     return made
+
+
+def _quiet(step: Callable[[], Any]) -> Any:
+    """One step of putting things back: a second refusal must not hide the first one."""
+    try:
+        return step()
+    except BaseException:  # noqa: BLE001 - the first error is the one that is told
+        return None
+
+
+def _back(doc: Any, old: Any, spare: Any) -> None:
+    """The old UCS current again, and the spare one gone. Nothing to do when no spare was made."""
+    if spare is None:
+        return
+    if old is not None:
+        _quiet(lambda: setattr(doc, "ActiveUCS", old))
+    _quiet(spare.Delete)
 
 
 def _delete_saved(item: Any, name: str) -> None:

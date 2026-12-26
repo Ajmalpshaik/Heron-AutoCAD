@@ -9,8 +9,9 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 ## Now - 2026-12-26
 
-**In short:** the plug-in from `main` was installed on 2026-12-26 and run in AutoCAD 2027 that night. 108 rows passed. 32 failed; what
-was clear is fixed since, but the fixes were not run again yet. Nothing of it is in a release. The next step needs the owner at the PC.
+**In short:** the plug-in from `main` was installed on 2026-12-26 and run in AutoCAD 2027 that night. 120 rows passed. 20 failed:
+most of those wait for the next plug-in or a metric drawing, 8 are not explained yet. Nothing of it is in a release. The next step needs
+the owner at the PC.
 
 | | |
 |---|---|
@@ -21,12 +22,12 @@ was clear is fixed since, but the fixes were not run again yet. Nothing of it is
 
 ## What is left, in this order
 
-1. **At the PC:** press Cancel in the box "Viewpoint Presets" in AutoCAD, close the scratch drawings without saving, and close AutoCAD.
-   A check opened that box, and Heron never touches a box it did not open. The check is corrected.
+1. **At the PC:** click in the AutoCAD drawing and press Esc twice (a trial left a prompt open in a scratch drawing), close the scratch
+   drawings without saving, and close AutoCAD.
 2. **Build the plug-in from `main` and install it again** ([SETUP](SETUP.md)). The one that is in has no D-189 (the banner that goes along
    with the window, and a look that leaves no undo step).
 3. **Run the rows** in [the order below](#the-live-rows-to-run-first).
-4. **Close the issues** whose rows passed. Fix what failed, and find the cause of the 16 in
+4. **Close the issues** whose rows passed. Fix what failed, and find the cause of the 8 in
    [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437).
 5. **Make a release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Group CH can only be checked after it.
 6. **Then the rest:** the small list in [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421), and the [ROADMAP](ROADMAP.md).
@@ -55,7 +56,7 @@ was clear is fixed since, but the fixes were not run again yet. Nothing of it is
 | [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360) | Saving over another drawing | The owner |
 | [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | Smaller things left for later. Done: unused values of a saved command, a step that only looked, public names of the gate, read steps of a played job ([#426](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/426)), the split catalogue ([#425](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/425)), and 35 new rows in the live script ([#427](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/427)) | Time |
 | [#263](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/263) | An empty undo step | T7 passed with Ask to Keep off. The same with it on |
-| [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437) | 16 old rows that failed on 2026-12-26 | Their cause, with AutoCAD open |
+| [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437) | Old rows that failed on 2026-12-26 without a clear cause | Their cause, with AutoCAD open |
 | [#216](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/216) | Turned array grids, DWFx, coordinate systems in feet | Group AQ |
 | [#75](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/75) | Heron AI's AutoCAD side | Heron AI's own list of tools ([14](14-heron-ai-adapter.md)) |
 | [#70](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/70) | The office layer standard | The owner |
@@ -71,7 +72,7 @@ Which it does not: [groups to run by hand](../tools/README.md#groups-to-run-by-h
 1. What failed and is fixed since, one line:
 
    ```powershell
-   .venv\Scripts\python.exe tools/live_check.py --row CL3 --row BT6 --row BW3 --row D5 --row D6 --row D7 --row E9 --row E10 --row E20 --row F4 --row F9 --row F11 --row F12 --row AA12 --row AA19 --row AC14 --write
+   .venv\Scripts\python.exe tools/live_check.py --row CL3 --row BT6 --row BW3 --row AE5 --row AE7 --row D18 --row D21 --row D32 --row D8 --row D9 --row D10 --row AB1 --row AB9 --row AB10 --row AB11 --write
    ```
 
 2. The groups that were not run yet: AE, AP, AM, AH, AN, AL, AQ, AD, AS, AF, AI, AR, AT, AV, AZ, BC, AW, BA, BF, BD, BH, M, O, P, T, U, V, W,
