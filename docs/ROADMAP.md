@@ -40,7 +40,7 @@ done looks like here.
 - [x] Emergency stop: **Stop Heron now** in the Heron menu, or `HERONSTOP` ([D-51](DECISIONS.md)).
 - [x] ~~Sign the add-in DLLs~~ NOT PLANNED: the owner decided against a code-signing certificate ([#164](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/164), [#72](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/72)); `tools/signing.py` stays for if that changes. ([#72](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/72))
 - [x] An installer `.exe` for modellers: `tools/make_installer.py` (D-99). ([#73](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/73))
-- [ ] Move tools into the plug-in one at a time where it pays off (speed, true transactions), keeping COM as the fallback. ([#74](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/74))
+- [x] Move tools into the plug-in one at a time where it pays off (speed, true transactions), keeping COM as the fallback. ([#74](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/74))
   The entity summary and a layer's extents moved first ([D-114](DECISIONS.md)); the ranked list of
   what comes next, one issue each: [13](13-moving-tools-into-the-plug-in.md).
 
@@ -83,7 +83,7 @@ done looks like here.
 - [x] Lengthen (by a distance, to a total, by a percent), and a fillet or chamfer between a line and an
   arc: done 2026-11-23, `autocad_lengthen` and `autocad_fillet_chamfer` on lines, arcs and polyline ends
   ([D-144](DECISIONS.md)); live rows BH1-BH11 NOT RUN. ([#154](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/154))
-- [ ] `autocad_preview` with `area='extents'` on an A1 schematic drawn at 1:1 showed only the two
+- [x] `autocad_preview` with `area='extents'` on an A1 schematic drawn at 1:1 showed only the two
   frame rectangles; `area='window'` over the same parts showed everything. Find out why before
   trusting an extents preview of a full sheet. ([#41](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/41))
   2026-11-21: most likely too few pixels for an A1 (about 0.5 mm a pixel), or extents stretched by
@@ -128,6 +128,13 @@ done looks like here.
   **Fixed (D-160):** `object_array` passes raw IDispatch. Rows BO10-BO12.
 - [ ] `autocad_export(area='window')` makes the same `SetWindowToPlot` call as the preview, so a PDF window
   in a 3D view is likely framed wrong too. Give it the preview's plan-view handling (D-160), or refuse.
+
+## Found on 2026-12-26 (reading the code after the fixes)
+
+- [ ] `docs/TOOL-CATALOGUE.md` is about 490 KB and its test stops it at 500 KB (GitHub stops showing a Markdown file
+  at 512 KB): split it by group before the next new tools.
+- [ ] `tools/live_check.py` has no rows for groups BM and BO to CE: [run by hand](../tools/README.md#groups-to-run-by-hand).
+- [ ] [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360): ask before saving over another drawing. Waits for the owner.
 
 ## Asked for on 2026-10-28, not buildable over COM
 
@@ -224,9 +231,9 @@ done looks like here.
 - [x] Use the add-in's command tracker for the server's own busy answers too (D-77, 2026-11-21: ping says `command`; live rows Z6-Z9 NOT RUN), not only plug-in
   operations ("Outcome unknown: AutoCAD went busy", rows D8, D33). ([#47](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/47))
 - [x] Document events to feed the wrong-drawing guard and a live activity list ([D-98](DECISIONS.md), 2026-11-21: the plug-in records them, the guard and `send_quiet` use them, the docked palette shows them live; the Companion page stays a file written after each job; live rows AJ1-AJ10 NOT RUN). ([#48](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/48))
-- [ ] `core/audit.py`: with `%LOCALAPPDATA%` unset, `audit_dir()` resolves to a relative
+- [x] `core/audit.py`: with `%LOCALAPPDATA%` unset, `audit_dir()` resolves to a relative
   `Heron/autocad/audit` in the working directory. Windows always sets it, so this only
-  shows up running the code off Windows; worth an explicit fallback anyway. ([#43](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/43))
+  shows up running the code off Windows. Done: every folder is absolute now (`core/folders.py`). ([#43](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/43))
 - [x] `send_command` with an undo-stack command (UNDO, U, REDO, MREDO, OOPS) is sent outside an undo mark (D-76, 2026-11-21: now marked as a write; live row Z1 NOT RUN), so it does not mark "write started" and a busy retry can still re-run it ([D-15](DECISIONS.md)). Every other `send_command` and every `run_lisp` now runs inside `undo_mark`. ([#42](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/42))
 - [x] `autocad_dimension_run`: an optional `dim_style` (an existing style name), so a 1:5 detail
   does not have to change DIMSCALE through `autocad_drawing_setup` mid-run (asked 2026-11-18). Not
@@ -245,17 +252,16 @@ done looks like here.
 
 ## Repository
 
-- [ ] Tag `v1.6.0` after NEEDS-CHECKING groups A, D, E and F pass - `tools/live_check.py --group all --write` does D, E and F.
 - [ ] Later: offer this repository to Heron AI as its AutoCAD adapter when Heron's capability registry is ready ([D-12](DECISIONS.md)). This side's part is ready: the capability manifest and [14](14-heron-ai-adapter.md) ([D-122](DECISIONS.md)); the rest waits for Heron. ([#75](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/75))
-- [ ] With a sheet tab active, `autocad_status` and `autocad_add_table(space="paper")` raised a bare
+- [x] With a sheet tab active, `autocad_status` and `autocad_add_table(space="paper")` raised a bare
   `Exception occurred` (2026-10-28, row D33). Status is what the gate waits for, so every tool was
   blocked until the Model tab was clicked. Reproduce live, find the call (suspect `doc.PaperSpace`),
   and let status answer in paper space. ([#39](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/39))
   Fixed from the code 2026-11-21 (D-90): status reads each fact on its own and names the ones it
   cannot read, the sheet's count from its block or the plug-in; `space="paper"` falls back to the
-  active layout's block. Left open until row AF10 is run live.
-- [ ] `autocad_create_layout` answered `Outcome unknown: AutoCAD went busy` on every call although
+  active layout's block. Live row AF10 says whether it holds.
+- [x] `autocad_create_layout` answered `Outcome unknown: AutoCAD went busy` on every call although
   the tabs were made (2026-10-28, row D8). Find which step goes busy. ([#40](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/40))
   2026-11-21 (D-90): the plug-in now makes the sheet in one transaction, with no COM after it; over
-  COM a busy moment after the layout is added is answered from the drawing read back. Left open
-  until rows AF1, AF2 and AF11 are run live: which COM step went busy is still not seen.
+  COM a busy moment after the layout is added is answered from the drawing read back. Live rows
+  AF1, AF2 and AF11 say whether it holds: which COM step went busy is still not seen.

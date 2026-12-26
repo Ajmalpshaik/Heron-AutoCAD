@@ -8,7 +8,53 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-26 (eleven issues from setting up a render; nothing was fixed)
+## Now - 2026-12-26 (most open issues fixed in code, in no release yet, nothing run in AutoCAD)
+
+**In short:** the newest release is still v1.10.0 (plug-in 1.10.0, server 1.12.0). Since then most of the open
+issues were fixed on `main`, tested offline only. What a user notices, line by line: "Unreleased" in the
+[CHANGELOG](../CHANGELOG.md). Why each thing is as it is: D-161 to D-178 in [DECISIONS](DECISIONS.md).
+
+| Merged | What |
+|---|---|
+| #348, #368 | An option a tool does not have is refused; a name not used inside a list is told (D-161, D-178) |
+| #351, #364 | Several AutoCADs at once, a chat can let go of one, "Bring them back" in the right drawing (D-164, D-165, D-177) |
+| #352, #354, #365 | Honest change counts and undo advice, failure reasons, a clearer status (D-162, D-175) |
+| #347, #357, #362 | Finding and listing, inside blocks, layer materials, delete by rule, labels and tables (D-168, D-171, D-173, D-174) |
+| #349, #350, #356, #361 | Preview, sheets and viewports, publish over an old PDF, lights, sun and render quality (D-163, D-166, D-167, D-169) |
+| #355, #367 | The Settings window; a long prepared job played from a file (D-170, D-176) |
+
+**Found by reading the code again the same day, being fixed next:** "Check for a newer Heron" and the palette's
+**Run** do not work in the installed releases ([INSTALL section 8](INSTALL.md#8-update),
+[06 section 10](06-heron-plugin.md#saved-commands)).
+
+**Open issues, and why they are open:**
+
+| Issues | Why |
+|---|---|
+| #303, #310, #319, #321, #328, #338, #344, #346, #358 | Done or explained in code; each waits for a live check in AutoCAD |
+| #363, #369, #370 | Found in the check of this work; being fixed |
+| #360 | **The owner decides:** should saving over another drawing be refused unless you say overwrite? Recommended: yes |
+| #263, #216, #75, #70 | Later. #263 waits for live row T7, #216 for group AQ, #75 for Heron AI, #70 for the owner's layer list |
+
+**Live rows that matter most** ([NEEDS-CHECKING](NEEDS-CHECKING.md); all by hand,
+[no script runs them](../tools/README.md#groups-to-run-by-hand)):
+
+1. **BP4** first: an ordinary job from Claude Desktop and from Claude Code. If a client adds an option of its own,
+   every call would now be refused.
+2. BS2 to BS4 (several AutoCADs), then CD1 to CD4 (erased objects brought back in the right drawing).
+3. BU1 (a PDF replaced), BW1 and BW8 (sun, render minutes), BQ3 to BQ5 (change counts), BR8 (preview speed).
+4. BV3 and BV4 (leaders), BT5 and BT7 (viewports), CA7 to CA9 (delete by rule), BY1 (label arrows), then CB and CC.
+
+**Next:** finish the fixes above; build the plug-in, install it with AutoCAD closed, run the rows above; then the owner
+decides on a release ([how](../CONTRIBUTING.md#a-release)). The rows need the new plug-in: v1.10.0 does not
+have these changes.
+
+---
+
+> **Everything below is history,** newest first: what each session did and what was next *then*. Counts, versions
+> and "Next" lines are of their day.
+
+## Earlier - 2026-12-26 (eleven issues from setting up a render; nothing was fixed)
 
 A session of 2026-12-15 set up the camera, sun, lights, exposure and materials for a render on AutoCAD 2027
 (plug-in 1.9.2, server 1.11.1). It was closed on the owner's word. What went wrong was read from the session
@@ -1080,7 +1126,7 @@ their side. All gates green (2319 Python, 145 C#, 3 add-in builds). **Next:** cl
 `tools/build_plugin.py` + `tools/install_plugin.py`, restart the chat's server, then run
 [NEEDS-CHECKING group J](NEEDS-CHECKING.md) J1-J6.
 
-## Where things stand - 2026-10-26
+## Where things stood - 2026-10-26 (history)
 
 | Area | State | Evidence |
 |---|---|---|
@@ -1097,7 +1143,7 @@ their side. All gates green (2319 Python, 145 C#, 3 add-in builds). **Next:** cl
 | CI | Two jobs on Windows: Python (ruff, tests, structure) and plug-in (3 builds + bridge tests) | `.github/workflows/ci.yml` |
 | Drawing packages | AHU-01, CCTV 42 sheets, pole enclosure: on this PC only. Their generator scripts were removed ([D-23](DECISIONS.md)) | `drawings/` |
 
-## Next, in order
+## What was next, in October and November 2026 (history)
 
 0. **2026-11-05: lights, materials and a saved 3D view, for the villa model** (plug-in **1.4.0**,
    D-42; 2 new tools, 128 in all): `autocad_add_light` (point, spot, web, distant; lm / cd / lux,
@@ -1220,5 +1266,5 @@ their side. All gates green (2319 Python, 145 C#, 3 add-in builds). **Next:** cl
 
 ## Before you stop
 
-Update the table above, add decisions to [DECISIONS.md](DECISIONS.md), a line to
+Update "Now" at the top, add decisions to [DECISIONS.md](DECISIONS.md), a line to
 [CHANGELOG.md](../CHANGELOG.md), run the gates, commit and push.

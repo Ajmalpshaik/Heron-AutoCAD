@@ -96,9 +96,10 @@ AutoCAD yet (NEEDS-CHECKING Z1, Z10).
 
 ## 13. Proven live on AutoCAD 2027 only
 
-The plug-in passed every live check on AutoCAD 2027 (2026-10-26). The 2020, 2021-2024 and 2025-2026
+Only AutoCAD 2027 has run Heron, and only the rows marked PASS in [NEEDS-CHECKING](NEEDS-CHECKING.md) are proven there;
+most rows are NOT RUN. The 2020, 2021-2024 and 2025-2026
 builds compile and pass their offline tests, but have not run in those AutoCADs
-([NEEDS-CHECKING](NEEDS-CHECKING.md) groups B, C and BN).
+(groups B, C and BN).
 
 ## 14. A read's undo pause is not yet proven live
 
@@ -203,8 +204,7 @@ AutoCAD measures ordinates from ([D-37](DECISIONS.md)). A datum elsewhere is ref
 
 ## 20. The tools from the ADN-DevTech study have their own limits
 
-- `autocad_publish_pdf` publishes the drawing **as last saved**: save first, or it is refused. It
-  publishes this drawing's own sheets only, not a folder of drawings. Each sheet uses its own page
+- `autocad_publish_pdf` publishes the drawing **as last saved**: save first, or it is refused. Each sheet uses its own page
   setup; a sheet whose page setup has no PDF-capable paper comes out on the publisher's default. It
   needs plug-in **1.3.0** or newer ([D-41](DECISIONS.md)).
 - Replacing a PDF (`overwrite=true`) needs a plug-in built from [D-167](DECISIONS.md): a plug-in built

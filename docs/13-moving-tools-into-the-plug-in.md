@@ -80,8 +80,8 @@ and modify tools.
 
 Already in the plug-in for another reason ([D-40](DECISIONS.md)): solid edges and faces, super
 hatch, layer states, annotation scales, dimension line spacing, ATTSYNC, Excel tables, lights,
-camera views. Multileader, table and plot style creation is tracked as its own issue
-([#68](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/68)), in the styles area.
+camera views. Multileader and table styles are made by the plug-in ([D-104](DECISIONS.md)); a plot style table cannot be ([D-105](DECISIONS.md),
+[#68](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/68)).
 
 ## Not worth moving
 
