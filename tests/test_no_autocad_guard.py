@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -82,7 +83,7 @@ def test_the_address_files_of_the_real_profile_are_closed(caught):
         with pytest.raises(ReachedForAutoCAD):
             Path(folder, "bridges", "1234.json").read_text(encoding="utf-8")
         with pytest.raises(ReachedForAutoCAD):
-            list(Path(folder, "bridges").glob("*.json"))
+            os.listdir(Path(folder, "bridges"))  # asks also where Heron was never installed; glob would not
         assert len(caught()) == 2
 
 
