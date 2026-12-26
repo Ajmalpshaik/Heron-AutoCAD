@@ -261,6 +261,23 @@ class TestStopping:
         assert out["status"] == "stopped" and len(acad.ran) == 1
         assert out["stopped_at"]["did_its_work"] is did
 
+    @pytest.mark.parametrize(("moved", "counted", "did", "word"), [
+        (0, 0, False, "NOTHING CHANGED"),  # every part failed and the plug-in counted nothing (D-175)
+        (2, 2, True, "DONE"),
+    ])  # fmt: skip
+    def test_a_step_whose_every_part_failed_did_not_do_its_work(self, acad, moved, counted, did, word):
+        FakeBridge.counted = {"added": 0, "modified": counted, "erased": 0, "objects": []}
+        acad.answer = {1: {"moved": moved, "failed": [{"handle": "1F", "reason": "locked"}]}}
+        line, out = play(acad.job(CIRCLE, CIRCLE))
+        assert out["status"] == "stopped" and len(acad.ran) == 1
+        assert out["stopped_at"]["did_its_work"] is did and "locked" in out["stopped_at"]["why"]
+        assert line.startswith(word)
+
+    def test_a_command_left_waiting_for_input_is_not_known(self, acad):
+        acad.answer = {1: {"command_active": True, "completed": False}}
+        line, out = play(acad.job(LISP, CIRCLE))
+        assert len(acad.ran) == 1 and out["stopped_at"]["did_its_work"] is None and line.startswith("OUTCOME UNKNOWN")
+
     def test_a_job_that_expects_exactly_that_goes_on(self, acad):
         acad.answer = {1: {"confirmed": False, "would_delete": 9}}
         _, out = play(acad.job({**LISP, "expect": {"confirmed": False, "would_delete": 9}}, CIRCLE))

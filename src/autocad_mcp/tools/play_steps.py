@@ -370,7 +370,7 @@ def _judge(checked: Checked, said: Said) -> tuple[str, str | None]:
     if any(sign in said.text for sign in _BOX):
         return UNKNOWN, f"AutoCAD opened a box this step did not ask for: {_short(_boxes(said))}"
     if isinstance(said.data, dict) and checked.level in gate.WATCHED:  # a read's 'failures' are its findings
-        found = _says_it_went_wrong(said.data, step.expect if isinstance(step.expect, dict) else {})
+        found = _says_it_went_wrong(said, step.expect if isinstance(step.expect, dict) else {})
         if found:
             return found
     if step.expect:
@@ -392,8 +392,9 @@ def _boxes(said: Said) -> str:
     return said.text.partition("heron_dialog: ")[2]
 
 
-def _says_it_went_wrong(answer: dict[str, Any], expected: dict[str, Any]) -> tuple[str, str] | None:
+def _says_it_went_wrong(said: Said, expected: dict[str, Any]) -> tuple[str, str] | None:
     """A step whose own answer says it did not go right, unless the job expects exactly that field."""
+    answer = said.data
     for key in _PART_WAY:
         if answer.get(key) and key not in expected:
             return UNKNOWN, f"Its answer says {key}: {_short(answer[key])}."
@@ -406,6 +407,8 @@ def _says_it_went_wrong(answer: dict[str, Any], expected: dict[str, Any]) -> tup
         return NOT_RUN, "It only looked and changed nothing: its answer says it is not confirmed."
     for key in _FAILED:
         if answer.get(key) and key not in expected:
+            if said.word == answers.NOTHING_CHANGED:  # the gate's word when no part of it worked (D-175)
+                return NOT_RUN, f"Every part of it failed: its answer says {key}: {_short(answer[key])}."
             return RAN, f"Part of it failed: its answer says {key}: {_short(answer[key])}."
     return None
 
