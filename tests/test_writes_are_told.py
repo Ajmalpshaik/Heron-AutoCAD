@@ -19,8 +19,9 @@ import test_stopped_call
 from test_gate import audit_lines
 
 import autocad_mcp
-from autocad_mcp.core import connection, gate
-from autocad_mcp.core.errors import AutocadError, CalledOff
+from autocad_mcp.acad import checklist_report
+from autocad_mcp.core import answers, bridge, connection, gate
+from autocad_mcp.core.errors import AutocadError, CalledOff, OutcomeUnknown
 from autocad_mcp.core.risk import RISK, Risk
 from autocad_mcp.tools import (
     _shared,
@@ -314,10 +315,11 @@ def plugin(doc, monkeypatch, tmp_path):
         said = asked_for["answer"]
         if isinstance(said, Exception):
             raise said
-        (tmp_path / "set.pdf").write_bytes(b"%PDF-1.7 new")
+        if asked_for["writes"] is not None:
+            (tmp_path / "set.pdf").write_bytes(asked_for["writes"])
         return {"published": True, "path": args["path"], "count": 1, "sheets": ["M-101"]}
 
-    asked_for = {"answer": None, "asked": asked}
+    asked_for = {"answer": None, "asked": asked, "writes": b"%PDF-1.7 new"}
     monkeypatch.setattr(_shared, "plugin_runner", lambda: runner)
     monkeypatch.setattr(publish, "boxes_so_far", list)
     return asked_for
@@ -345,6 +347,144 @@ def test_a_pdf_is_told_and_waited_for_longer(plugin, tmp_path):
 def test_a_pdf_that_may_be_there_is_told_and_one_refused_is_not(plugin, tmp_path, said, count):
     plugin["answer"] = AutocadError(said)
     assert published(tmp_path) == count
+
+
+def test_a_file_that_failed_half_way_leaves_no_half_of_it(tmp_path, monkeypatch):
+    """It said "nothing was changed" with an empty workbook beside the drawing."""
+    real = open
+
+    class Full:
+        def __init__(self, handle):
+            self.handle = handle
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            self.handle.close()
+
+        def write(self, content):
+            self.handle.write(content[:2])
+            raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(checklist_report, "open", lambda *args: Full(real(*args)), raising=False)
+    with pytest.raises(OSError, match="No space"):
+        checklist_report.write_new(tmp_path / "a.xlsx", b"xlsx")
+    assert list(tmp_path.iterdir()) == []
+    (tmp_path / "his.xlsx").write_bytes(b"his")
+    with pytest.raises(FileExistsError):
+        checklist_report.write_new(tmp_path / "his.xlsx", b"xlsx")
+    assert (tmp_path / "his.xlsx").read_bytes() == b"his"
+
+
+# --- a file job that fails: nothing to undo, and no word that says so ----------------
+
+# What the plug-in counts while a file job runs is never that job's work.
+COUNTS = pytest.mark.parametrize("found", [
+    None, {"added": 0, "modified": 0, "erased": 0, "erased_handles": []}, {"added": 0, "modified": 3, "erased": 0, "erased_handles": []},
+], ids=["not counted", "nothing counted", "he moved three objects"])  # fmt: skip
+
+
+def first_line(job, found=None) -> tuple[str, str]:
+    test_gate.FakeBridge.counted = found
+    said = asyncio.run(job)
+    first, rest = answers.split(said)[0], answers.body(said)
+    assert "Ctrl+Z" not in first and "UNDO" not in first, f"he would undo his own work: {first}"
+    return first, rest
+
+
+@COUNTS
+@pytest.mark.parametrize("earlier", [True, False], ids=["the earlier PDF is still there", "no file"])
+def test_a_pdf_that_did_not_come_is_refused(env, plugin, tmp_path, earlier, found):
+    """The plug-in said published; the server looked, and there is no new file (#334)."""
+    plugin["writes"] = None
+    if earlier:
+        (tmp_path / "set.pdf").write_bytes(b"%PDF-1.7 old")
+    first, rest = first_line(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf"), overwrite=True), found)
+    assert first.startswith("REFUSED - no new file was written") and "NOT published" in rest
+
+
+@COUNTS
+@pytest.mark.parametrize("said", ["not a PDF", "no answer", "a broken pipe", "busy"])
+def test_a_pdf_that_may_be_there_is_not_known(env, plugin, tmp_path, said, found):
+    if said == "not a PDF":
+        plugin["writes"] = b""
+    else:
+        plugin["answer"] = AutocadError({
+            "no answer": bridge.RUN_UNKNOWN.format(seconds=1800, details="no answer"),
+            "a broken pipe": "Outcome unknown: the connection broke.",
+            "busy": str(OutcomeUnknown()),
+        }[said])
+    first, _ = first_line(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")), found)
+    assert first.startswith("OUTCOME UNKNOWN") and "a file may have been written" in first
+    assert "drawing object was counted" not in first and "in the drawing" not in first
+
+
+@COUNTS
+def test_a_file_job_that_never_began_to_write_is_refused(env, doc, tmp_path, found):
+    first, _ = first_line(document.autocad_save_drawing(path=str(tmp_path / "no folder" / "b.dwg")), found)
+    assert first.startswith("REFUSED")
+    assert (answers.ASKS_NO_EDIT in first) is bool(found and found["modified"])
+
+
+@COUNTS
+@pytest.mark.parametrize("there", [False, True, None], ids=["not loaded", "loaded all the same", "cannot be told"])
+def test_a_linetype_that_would_not_load_says_what_is_where(env, doc, monkeypatch, tmp_path, there, found):
+    """The one file job that can leave something in the drawing: its own words say whether it did."""
+    class Loaded:
+        Name = "CHWS"
+
+    class Linetypes:
+        Count = 0
+
+        def Load(self, name, path):
+            self.Count = 1
+            raise RuntimeError("bad definition")
+
+        def Item(self, index):
+            if there is None:
+                raise RuntimeError("no answer")
+            return Loaded() if there else type("Other", (), {"Name": "Continuous"})()
+
+    doc.Linetypes = Linetypes()
+    first, rest = first_line(patterns.autocad_create_linetype(name="CHWS", dashes=[12.0, -3.0]), found)
+    assert first.startswith("OUTCOME UNKNOWN") and "a file may have been written" in first
+    assert "is written to" in rest and str(tmp_path / "support") in rest
+    assert {False: "the drawing does not have it", True: "the drawing has it now", None: "look in the LINETYPE list"}[there] in rest
+
+
+@COUNTS
+def test_a_pattern_whose_folder_autocad_would_not_take_names_its_file(env, doc, monkeypatch, tmp_path, found):
+    async def busy(work):
+        raise AutocadError("AutoCAD stayed busy for 10s and never accepted the request.")
+
+    monkeypatch.setattr(patterns, "run", busy)
+    first, rest = first_line(patterns.autocad_create_hatch_pattern(name="INS"), found)
+    assert first.startswith("OUTCOME UNKNOWN") and "a file may have been written" in first
+    assert "The pattern is written to" in rest and "INS.pat" in rest and "stayed busy" in rest
+
+
+@COUNTS
+@pytest.mark.parametrize("plots", [False, True])
+def test_an_export_that_failed_looks_whether_a_file_came(env, doc, monkeypatch, tmp_path, plots, found):
+    """An unknown paper size is turned down inside the undo group, so it counts as a write that began."""
+    def plot(*_):
+        if plots:
+            (tmp_path / "a.pdf").write_bytes(b"%PDF")
+        raise AutocadError("There is no paper size 'A9'.")
+
+    monkeypatch.setattr(document, "_plot_pdf", plot)
+    monkeypatch.setattr(doc, "StartUndoMark", lambda: None, raising=False)
+    monkeypatch.setattr(doc, "EndUndoMark", lambda: None, raising=False)
+    first, rest = first_line(document.autocad_export(path=str(tmp_path / "a.pdf"), paper_size="A9"), found)
+    assert first.startswith("OUTCOME UNKNOWN - the job failed after it began" if plots else "REFUSED - no new file was written")
+    assert "A9" in rest
+
+
+def test_a_command_still_says_how_to_take_it_back():
+    """What a command or AutoLISP did is in the drawing: there the sentence is right."""
+    raw = answers.line(answers.Facts("Error: boom", ok=False, outcome="failed", wrote=True, can_count=False))
+    assert answers.BY_HAND in raw and "or a save" not in raw
 
 
 # --- through the gate: the log, the first line and the undo ------------------------

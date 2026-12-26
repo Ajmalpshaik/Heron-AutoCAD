@@ -520,6 +520,7 @@ async def _let_waiting_calls_through() -> str:
         if earlier is not None:
             return gate._still_closing(earlier)
         turn.release()
+        await asyncio.sleep(0)  # a waiter that was stopped leaves the queue only when it gets a turn on the loop
     return ""
 
 

@@ -185,6 +185,14 @@ def report_text(drawing: str, when: str, result: dict[str, Any], paths: dict[str
 REPORT_NAME = "transmittal report.txt"
 
 
+class HalfWritten(OSError):
+    """The packing failed and left a part of the pack behind: where it is, and how many files are whole."""
+
+    def __init__(self, target: Path, whole: int, why: OSError) -> None:
+        super().__init__(str(why))
+        self.target, self.whole = target, whole
+
+
 def write(
     result: dict[str, Any], target: Path, as_zip: bool, report: str, sources: dict[str, str] | None = None
 ) -> list[str]:
@@ -192,6 +200,9 @@ def write(
 
     ``sources`` gives, by name in the pack, a file to take in place of the
     original: a packed drawing whose paths were rewritten in its copy.
+
+    When it fails, a zip goes again. A folder stays, and HalfWritten says so: it
+    lies beside the drawing, and somebody may have put something in it meanwhile.
     """
     sources = sources or {}
     if target.exists():
@@ -208,16 +219,23 @@ def write(
                     pack.write(sources.get(row["to"], row["from"]), row["to"])
                     written.append(row["to"])
                 pack.writestr(REPORT_NAME, report)
-        except BaseException:
-            target.unlink(missing_ok=True)
+        except BaseException as exc:
+            try:
+                target.unlink(missing_ok=True)
+            except OSError:
+                if isinstance(exc, OSError):
+                    raise HalfWritten(target, len(written), exc) from exc
             raise
     else:
         target.mkdir(parents=True)
-        for row in result["packed"]:
-            destination = target / row["to"]
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(sources.get(row["to"], row["from"]), destination)
-            written.append(row["to"])
-        (target / REPORT_NAME).write_text(report, encoding="utf-8")
+        try:
+            for row in result["packed"]:
+                destination = target / row["to"]
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(sources.get(row["to"], row["from"]), destination)
+                written.append(row["to"])
+            (target / REPORT_NAME).write_text(report, encoding="utf-8")
+        except OSError as exc:
+            raise HalfWritten(target, len(written), exc) from exc
     written.append(REPORT_NAME)
     return written

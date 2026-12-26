@@ -127,6 +127,10 @@ RUN_UNKNOWN = (
     "Outcome unknown: Heron in AutoCAD did not answer within {seconds:.0f} s, so the operation may "
     "still have run. Look at the drawing before trying again. (details: {details})"
 )
+RUN_BROKEN = (
+    "Outcome unknown: the connection to Heron in AutoCAD broke before it answered, so the operation may "
+    "still have run. Look whether AutoCAD is still there, and at the drawing, before trying again. (details: {details})"
+)
 
 
 # How an "in use" refusal starts (Texts.InUseStart in the plug-in), and what the server adds to one from a
@@ -605,7 +609,7 @@ class Bridge:
                 + NOTHING_SENT
             ) from exc
         except (pywintypes.error, OSError, ValueError) as exc:
-            raise AutocadError(RUN_UNKNOWN.format(seconds=timeout, details=exc)) from exc
+            raise AutocadError(RUN_BROKEN.format(details=exc)) from exc
         if reply.get("ok") is True:
             result = reply.get("result")
             return result if isinstance(result, dict) else {}

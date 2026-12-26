@@ -1,4 +1,4 @@
-"""What a drawing shows over COM of work that is not Heron's, for a plug-in that does not see it (#397, D-184).
+"""What a drawing shows over COM of work that is not Heron's, where the plug-in does not see it (#397, D-184).
 
 A plug-in of 1.10.0 or older tells the server of drawn objects only. A layer, a
 style or a setting the modeller changed after Heron's job went unseen, and
@@ -9,8 +9,9 @@ UNDO marks there are, and the view. All are in Autodesk's own reference: the
 Count of a collection, and system variables that can be read at any time.
 
 It is a second look, never a proof: a layer that was only renamed, frozen or
-recoloured shows in none of them. A newer plug-in sees that, and this is not
-asked for.
+recoloured shows in none of them. A newer plug-in sees that. It is still held
+against the view when Heron put no UNDO mark down: whether a turn of the mouse
+wheel raises a command's events is not known (NEEDS-CHECKING CK17).
 """
 
 from __future__ import annotations
@@ -28,8 +29,8 @@ MARKS = "UNDOMARKS"  # the marks put down with UNDO Mark that are still in the u
 WINDOW = "HWND"  # one file can be open twice, under one name
 
 
-def read(doc: Any) -> dict[str, Any] | None:
-    """The facts now; one that cannot be read is left out. None when AutoCAD is busy: nothing is compared then."""
+def read(doc: Any) -> dict[str, Any]:
+    """The facts now; one that cannot be read is left out. A busy AutoCAD goes up as busy: nothing is known then."""
     found: dict[str, Any] = {}
     for name in (WINDOW, *TABLES, *SETTINGS, *OF_THE_TAB, *VIEW, MARKS):
         try:
@@ -39,7 +40,7 @@ def read(doc: Any) -> dict[str, Any] | None:
                 value = getattr(doc, name).Count if name in TABLES else doc.GetVariable(name)
         except Exception as exc:  # noqa: BLE001 - one fact less
             if is_retryable(exc):
-                return None
+                raise
             continue
         found[name] = list(value) if isinstance(value, (tuple, list)) else value
     return found

@@ -45,9 +45,16 @@ def free_names(folder: Path, stem: str) -> tuple[Path, Path]:
 
 
 def write_new(path: Path, content: bytes) -> None:
-    """Write a file that must not be there yet; FileExistsError if it is."""
-    with open(path, "xb") as handle:
-        handle.write(content)
+    """Write a file that must not be there yet; FileExistsError if it is. A failed one leaves no half file."""
+    made = False
+    try:
+        with open(path, "xb") as handle:
+            made = True  # by this very call: "x" opens no file that was there
+            handle.write(content)
+    except OSError:
+        if made:
+            path.unlink(missing_ok=True)
+        raise
 
 
 def _cells(row: dict[str, Any]) -> list[Any]:

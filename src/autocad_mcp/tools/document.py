@@ -22,6 +22,7 @@ from ..acad import sheets as sheet_plan
 from ..acad.coords import advice as ucs_advice
 from ..acad.units import unit_name
 from ..core import gate
+from ..core.answers import NO_NEW_FILE
 from ..core.connection import (
     get_app,
     get_doc,
@@ -1817,7 +1818,13 @@ async def autocad_export(
         return result
 
     before = _mtime(target)
-    result = await run(work)
+    try:
+        result = await run(work)
+    except AutocadError as exc:
+        # The undo group counts as a write that began. An unknown end may still bring a file.
+        if "Outcome unknown" in str(exc) or _mtime(target) != before:
+            raise
+        raise AutocadError(f"{exc} {NO_NEW_FILE}") from exc
     written = _mtime(target)
     if written is None or written == before:
         stale = (
@@ -1829,7 +1836,7 @@ async def autocad_export(
             f"AutoCAD reported success but did not write '{target}'.{stale} "
             "For PDF or DWF, check the file is not open in a viewer (which locks "
             f"it) and that the '{PLOTTERS.get(ext, PDF_PLOTTER)}' plotter is installed; for other "
-            "formats, confirm the folder is writable."
+            f"formats, confirm the folder is writable. {NO_NEW_FILE}"
         )
     result["size_bytes"] = os.path.getsize(target)
     return dumps(result)

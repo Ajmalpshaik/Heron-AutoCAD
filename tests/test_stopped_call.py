@@ -25,7 +25,7 @@ from autocad_mcp.core import connection, gate, progress
 from autocad_mcp.core.errors import CalledOff
 from autocad_mcp.core.own_thread import own_thread
 from autocad_mcp.core.registry import tool_errors
-from autocad_mcp.tools import draw
+from autocad_mcp.tools import document, draw
 
 env = test_gate.env  # the gate with the bridge and COM faked
 FOUND = {"added": 1, "modified": 0, "erased": 0, "erased_handles": []}
@@ -315,6 +315,62 @@ def test_a_busy_autocad_is_not_asked_again_for_a_stopped_call(at_gate):
     tool.__name__ = "autocad_draw_line"
     assert stopped(tool_errors(tool), asked) < connection.RETRY_WINDOW / 2
     assert len(tries) <= 2
+
+
+@pytest.mark.parametrize("what", ["a save", "a new drawing", "a setting"])
+def test_stopped_between_two_tries_of_a_busy_autocad_nothing_is_written(at_gate, monkeypatch, what):
+    """The first try only asked, and AutoCAD turned it away: it had not begun, and the stop holds (#417)."""
+    asked, tries, wrote = threading.Event(), [], []
+
+    def write(*_):
+        tries.append(1)
+        asked.set()
+        if len(tries) < 6:  # over a second: the stop comes in between
+            raise test_gate.BUSY
+        wrote.append(what)
+        return Doc()
+
+    class Doc:
+        Name, FullName = "a.dwg", r"C:\a.dwg"
+        Save = SetVariable = write
+        Documents = type("Documents", (), {"Add": write})()
+
+        def GetVariable(self, name):
+            return 1.0
+
+    monkeypatch.setattr(document, "get_doc", Doc)
+    monkeypatch.setattr(document, "get_app", lambda **_: Doc())
+    monkeypatch.setattr(document, "_units_of", lambda _: "millimetres")
+    tool, args = {
+        "a save": (document.autocad_save_drawing, {}),
+        "a new drawing": (document.autocad_create_drawing, {}),
+        "a setting": (document.autocad_set_variable, {"name": "LTSCALE", "value": "2"}),
+    }[what]
+    stopped(tool, asked, **args)
+    assert wrote == [] and len(tries) < 6, "the stopped write went ahead on a later try"
+    assert audit_lines()[-1]["stopped"] == gate.STOPPED_BEFORE
+
+
+def test_what_has_begun_stays_begun_when_a_later_write_meets_a_busy_autocad(monkeypatch):
+    """The pattern file is there, the support path is busy: the job is finished, not left half done."""
+    ticket = connection.Ticket()
+    monkeypatch.setattr(connection._attempt, "ticket", ticket, raising=False)
+
+    def turned_away():
+        with pytest.raises(type(test_gate.BUSY)), connection.one_write():
+            raise test_gate.BUSY
+
+    turned_away()
+    with connection.one_write():
+        pass
+    turned_away()
+    ticket.call_off()
+    assert not ticket.off() and ticket.may_write()
+    fresh = connection.Ticket()
+    monkeypatch.setattr(connection._attempt, "ticket", fresh)
+    turned_away()
+    fresh.call_off()
+    assert fresh.off() and not fresh.may_write()
 
 
 def test_what_a_tool_puts_back_when_it_is_stopped_is_done(at_gate):

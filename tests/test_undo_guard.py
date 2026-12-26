@@ -41,6 +41,7 @@ class Drawing:
             "CECOLOR": "BYLAYER", "CELTYPE": "ByLayer", "LTSCALE": 1.0, "TEXTSTYLE": "Standard", "DIMSTYLE": "ISO-25",
             "UCSORG": (0.0, 0.0, 0.0),
         }  # fmt: skip
+        self.busy = 0  # so many readings are turned away, as by a busy AutoCAD
         self.tables = dict.fromkeys(("Layers", "Linetypes", "TextStyles", "DimStyles", "Layouts", "Views", "UserCoordinateSystems"), 2)
 
     def __getattr__(self, name):
@@ -50,6 +51,9 @@ class Drawing:
         raise AttributeError(name)
 
     def GetVariable(self, name):
+        if self.busy and name != "CMDACTIVE":
+            self.busy -= 1
+            raise test_gate.BUSY
         return self.values[name]
 
     def SendCommand(self, text):
@@ -185,6 +189,11 @@ class Modeller:
         self._drawing.values["VIEWSIZE"] /= 2
         self._did("a zoom", "look")
 
+    def turns_the_wheel(self):
+        """Whether AutoCAD raises a command's events for it is not known (row CK17): here it raises none."""
+        self._drawing.values["VIEWSIZE"] /= 2
+        self._drawing.steps.append(("modeller", "a zoom"))
+
     def closes_it_and_opens_it_again(self):
         self._plugin.happened += [("closed", HERE), ("opened", HERE), ("activated", HERE)]
         self._drawing.steps.clear()
@@ -211,8 +220,9 @@ def heron_draws(drawing: Drawing, name: str = "autocad_draw_line", handle: str =
 def at_work(env, monkeypatch):
     """Heron draws one line with this plug-in: the drawing, with its modeller."""
 
-    def begin(plugin: type[OldPlugin] = OldPlugin, ask_to_keep: bool = False) -> Drawing:
+    def begin(plugin: type[OldPlugin] = OldPlugin, ask_to_keep: bool = False, busy_at_its_end: int = 0) -> Drawing:
         drawing = Drawing()
+        drawing.busy = busy_at_its_end
         app = type("App", (), {"ActiveDocument": drawing})()
 
         async def mark():
@@ -236,6 +246,7 @@ def at_work(env, monkeypatch):
         asyncio.run(heron_draws(drawing)())
         assert gate.last_change() is not None
         drawing.sent.clear()
+        drawing.busy = 0
         drawing.app, drawing.modeller = app, Modeller(drawing, plugin)
         return drawing
 
@@ -299,17 +310,23 @@ def test_what_he_did_himself_stays_however_often_it_is_asked(at_work, plugin, ma
     assert not [sent for sent in cad.sent if "_Mark" not in sent]
 
 
+ZOOM = pytest.mark.parametrize("zoom", ["zooms", "turns_the_wheel"])
+
+
+@ZOOM
 @EITHER
-def test_with_a_mark_a_zoom_does_not_stand_in_the_way(at_work, plugin):
+def test_with_a_mark_a_zoom_does_not_stand_in_the_way(at_work, plugin, zoom):
     cad = at_work(plugin, ask_to_keep=True)
-    cad.modeller.zooms()
+    getattr(cad.modeller, zoom)()
     assert '"undone"' in undo() and cad.sent == ["_.UNDO _Back "] and cad.of("heron") == []
 
 
+@ZOOM
 @EITHER
-def test_with_no_mark_one_step_back_may_be_his_zoom(at_work, plugin):
+def test_with_no_mark_one_step_back_may_be_his_zoom(at_work, plugin, zoom):
+    """A zoom that raised no command's events is seen by the view itself, with a newer plug-in too."""
     cad = at_work(plugin)
-    cad.modeller.zooms()
+    getattr(cad.modeller, zoom)()
     for _ in range(2):
         said = undo()
         assert said.startswith("REFUSED") and "zoom" in said and "Ctrl+Z" in said
@@ -361,6 +378,71 @@ def test_in_the_middle_of_a_command_nothing_is_typed(at_work, plugin):
     else:
         plugin.saw("command")  # it ended with Esc, and may have changed something before that
         assert "your own work" in undo() and cad.sent == []
+
+
+@EITHER
+def test_a_command_he_starts_during_the_last_look_gets_no_undo_typed_into_it(at_work, plugin, monkeypatch):
+    """The look for an open command came first, and the plug-in was asked after it: time enough to start LINE."""
+    cad = at_work(plugin)
+
+    def he_starts_one(self, job):
+        cad.values["CMDACTIVE"] = 1
+
+    monkeypatch.setattr(test_gate.FakeBridge, "changes", he_starts_one)
+    said = undo()
+    assert said.startswith("REFUSED") and "Esc" in said and cad.sent == []
+
+
+@pytest.fixture
+def asked_again(monkeypatch):
+    """AutoCAD's thread as it is: a busy AutoCAD is asked again, here without the wait."""
+    async def run(work):
+        return connection._with_retry(work)
+
+    def begin(tries: int) -> None:
+        monkeypatch.setattr(activity, "run", run)
+        monkeypatch.setattr(connection, "RETRY_DELAY", 0)
+        monkeypatch.setattr(connection, "RETRY_ATTEMPTS", tries)
+
+    return begin
+
+
+@MARKED
+def test_a_busy_autocad_in_the_last_look_is_asked_again(at_work, asked_again, marked):
+    """The comparison was dropped without a word, and his new layer went with "undo that" (plug-in 1.10.0)."""
+    cad = at_work(ask_to_keep=marked)
+    cad.modeller.makes_a_layer()
+    cad.busy = 2
+    asked_again(5)
+    said = undo()
+    assert said.startswith("REFUSED") and "your own work" in said and cad.sent == [] and cad.of("modeller") == ["a layer"]
+
+
+@MARKED
+def test_an_autocad_that_stays_busy_in_the_last_look_gets_no_undo(at_work, asked_again, marked):
+    cad = at_work(ask_to_keep=marked)
+    cad.busy = 1000
+    asked_again(3)
+    said = undo()
+    assert said.startswith("REFUSED") and "stayed busy" in said and cad.sent == []
+    cad.busy = 0
+    assert '"undone"' in undo()  # nothing speaks against it once AutoCAD answers
+
+
+@MARKED
+@EITHER
+def test_a_change_whose_end_met_a_busy_autocad_is_not_undone_on_a_guess(at_work, plugin, marked):
+    """There is nothing to compare with then. A newer plug-in sees his work by itself, and a mark does not mind his zoom."""
+    cad = at_work(plugin, ask_to_keep=marked, busy_at_its_end=1)
+    if plugin is NewPlugin and marked:
+        assert '"undone"' in undo()
+        return
+    cad.modeller.turns_the_wheel()
+    for _ in range(2):
+        said = undo()
+        assert said.startswith("REFUSED") and "AutoCAD was busy as that change ended" in said and "Ctrl+Z" in said
+    assert cad.sent == [] and cad.of("heron") == ["2A"]
+    assert json.loads(asyncio.run(activity.autocad_activity()))["undo_last"]["possible"] is False
 
 
 @EITHER

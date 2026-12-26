@@ -1133,7 +1133,8 @@ async def _in_turn(
             # the plug-in decides that and says so, never the server.
             result, counted, said, brought_back = await _ask_erase(job, result, counted, risk)
 
-        if risk is Risk.CHANGE and wrote and ok and outcome == "done" and stop is None and job and not job.sees_all:
+        if risk is Risk.CHANGE and wrote and ok and outcome == "done" and stop is None and job and not (job.sees_all and marked):
+            # A plug-in that sees his work may still miss a zoom by the mouse wheel; only with no mark is that in the way.
             trace = await _traced()
 
         if risk in WATCHED and stop is None:
@@ -1231,13 +1232,17 @@ async def _ask(job: Job, ask: Callable[..., Any], *args: Any) -> Any:
 
 
 async def _traced() -> dict[str, Any] | None:
-    """What the drawing shows of itself as Heron's change ends, for a plug-in that would not see his next one."""
+    """What the drawing shows of itself as Heron's change ends, for what the plug-in would not see of his next step.
 
-    def look() -> dict[str, Any] | None:
+    {} when it could not be read. A busy AutoCAD is not asked again: what he did meanwhile would then pass for
+    Heron's. With nothing to compare, that change is not undone by Heron (why_not_safe).
+    """
+
+    def look() -> dict[str, Any]:
         try:
             return undo_trace.read(get_app().ActiveDocument)
-        except Exception:  # noqa: BLE001 - the change is done; without it the plug-in alone is asked, as before
-            return None
+        except Exception:  # noqa: BLE001 - the change itself is done, whatever this says
+            return {}
 
     return await run(look)
 
@@ -1784,6 +1789,7 @@ def _remember(
                 _last_change["pid"] = getattr(job.bridge, "pid", None)
                 _last_change["since_event"] = getattr(job.bridge, "drawing_seq_at_begin", None)
             _last_change["trace"] = trace
+            _last_change["no_trace"] = trace is not None and not trace
         elif outcome == "discarded":
             # Discard, or Undo the whole change (D-136): either way Heron went back to its mark.
             _nothing_to_undo(f"its last change, {this}, was taken back at the question in AutoCAD, so it is already gone")
@@ -1885,6 +1891,10 @@ NOT_KNOWN = (
     "Heron cannot tell whether the drawing changed since its last change (the plug-in in AutoCAD did not say, or is "
     "older than 1.5.0)."
 )
+NO_TRACE = (
+    "AutoCAD was busy as that change ended, so Heron could not note how the drawing looked then and cannot tell whether "
+    "you changed or zoomed something since."
+)
 NO_MARK_AND_A_VIEW = (
     "Heron zoomed or showed objects since its last change (the Keep or Discard question zooms too), and Heron put no "
     "UNDO mark down before it, so one step back would undo the zoom instead."
@@ -1899,6 +1909,8 @@ def why_not_safe(last: dict[str, Any]) -> str | None:
     """Why undoing this last change could take something else, from what the gate has seen. None: nothing speaks against it."""
     if last.get("changed_since"):
         return HIS_WORK if last["changed_since"] == "yes" else NOT_KNOWN
+    if last.get("no_trace"):
+        return NO_TRACE
     if last["marked"]:
         return None
     if last["views_since"]:
@@ -1922,8 +1934,9 @@ def closed_since_last_change() -> bool:
 def check_before_undo(doc: Any) -> None:
     """On AutoCAD's thread, just before an UNDO is typed: the last look for work that is not Heron's (#418).
 
-    What an older plug-in did not see but the drawing shows, and what was counted since this job began, in
-    which Heron has done nothing yet. It is kept: the next "undo that" refuses too.
+    What the plug-in did not see but the drawing shows, and what was counted since this job began, in which
+    Heron has done nothing yet. It is kept: the next "undo that" refuses too. A busy AutoCAD goes up as busy
+    and is asked again: nothing is typed yet.
     """
     last, job = _last_change, _current
     if last is None:

@@ -22,6 +22,7 @@ from pydantic import Field
 
 from ..acad.publish_files import pdf_drawings, unsaved_among
 from ..core import releases
+from ..core.answers import NO_NEW_FILE
 from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_app, get_doc, one_write, require_idle, run
 from ..core.errors import AutocadError
@@ -58,14 +59,14 @@ def _not_published(target: str, before: tuple[int, int] | None) -> str | None:
     if after is None:
         return (
             f"NOT published: Heron in AutoCAD said it was, but no file is there at '{target}'. "
-            "Look in AutoCAD's publish log before publishing again."
+            f"Look in AutoCAD's publish log before publishing again. {NO_NEW_FILE}"
         )
     if after == before:
         return (
             f"NOT published: '{target}' is still the earlier PDF, unchanged, so it does not show the "
             "drawing as it is now. The Heron plug-in in AutoCAD is an older one, which cannot replace a "
             "PDF that is already there. Update the Heron plug-in; until then, publish to another name, or "
-            "have the modeller move the earlier PDF away first."
+            f"have the modeller move the earlier PDF away first. {NO_NEW_FILE}"
         )
     try:
         with open(target, "rb") as file:

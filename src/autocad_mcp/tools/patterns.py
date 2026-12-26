@@ -56,6 +56,17 @@ def _named(collection: Any, name: str) -> bool:
     return _find(collection, name) is not None
 
 
+def _whether_loaded(doc: Any, name: str) -> str:
+    """What a failed load left in the drawing, asked of the drawing itself."""
+    try:
+        there = _named(doc.Linetypes, name)
+    except BaseException as exc:  # noqa: BLE001 - said, not guessed
+        return f"Heron could not see whether the drawing has it ({com_message(exc)}): look in the LINETYPE list."
+    if there:
+        return "Yet the drawing has it now: PURGE takes it out as long as nothing uses it."
+    return "So the drawing does not have it."
+
+
 def _on_support_path(doc: Any, folder: Path) -> bool:
     """Put folder on AutoCAD's support search path; True when it had to be added."""
     files = doc.Application.Preferences.Files
@@ -156,7 +167,12 @@ async def autocad_create_hatch_pattern(
                     "Search Path."
                 ) from exc
 
-        added = await run(work)
+        try:
+            added = await run(work)
+        except AutocadError as exc:
+            if str(path) in str(exc):
+                raise
+            raise AutocadError(f"The pattern is written to '{path}', but its folder is not on AutoCAD's support path. {exc}") from exc
     return dumps(unused.say({"file": str(path), "file_text": content, "support_path_added": added, "hint": hint}, not_used))
 
 
@@ -271,7 +287,8 @@ async def autocad_create_linetype(
                 doc.Linetypes.Load(clean, str(path))
         except BaseException as exc:  # noqa: BLE001
             raise AutocadError(
-                f"The linetype is written to '{path}', but AutoCAD would not load it ({com_message(exc)})."
+                f"The linetype is written to '{path}', but AutoCAD would not load it ({com_message(exc)}). "
+                + _whether_loaded(doc, clean)
             ) from exc
         return {"file": str(path), "file_text": final, "loaded": True, "hint": hint}
 

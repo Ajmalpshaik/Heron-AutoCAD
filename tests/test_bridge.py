@@ -26,6 +26,7 @@ from autocad_mcp.core.bridge import (
     Bridge,
     BridgeRefused,
 )
+from autocad_mcp.core.errors import AutocadError
 
 needs_pipes = pytest.mark.skipif(sys.platform != "win32", reason="a real Windows named pipe to a fake plug-in")
 
@@ -39,10 +40,11 @@ def home(tmp_path, monkeypatch):
 class FakePlugin:
     """One-connection pipe server; records the request, sends ``reply``."""
 
-    def __init__(self, reply: dict | None, *, answer: bool = True) -> None:
+    def __init__(self, reply: dict | None, *, answer: bool = True, hang_up: bool = False) -> None:
         self.name = f"heron.autocad.test.{uuid.uuid4().hex[:8]}"
         self.reply = reply
         self.answer = answer
+        self.hang_up = hang_up  # it closes the pipe in place of an answer, as when AutoCAD goes
         self.requests: list[dict] = []
         self._ready = threading.Event()
         self._release = threading.Event()
@@ -79,7 +81,8 @@ class FakePlugin:
             if self.answer:
                 win32file.WriteFile(handle, (json.dumps(self.reply) + "\n").encode())
                 win32file.FlushFileBuffers(handle)
-            self._release.wait(10)
+            if not self.hang_up:
+                self._release.wait(10)
         except pywintypes.error:
             pass
         finally:
@@ -103,6 +106,19 @@ def write_address(home, pid: int, pipe_name: str, token: str = "tok") -> None:
             }
         )
     )
+
+
+@pytest.mark.parametrize("hang_up", [True, False], ids=["the pipe broke", "no answer in time"])
+def test_a_pipe_that_broke_is_not_told_as_a_long_wait(home, hang_up):
+    """Two seconds after AutoCAD had gone it said "did not answer within 1800 s"."""
+    with FakePlugin(None, answer=False, hang_up=hang_up) as plugin:
+        write_address(home, os.getpid(), plugin.name)
+        with pytest.raises(AutocadError) as err:
+            Bridge(os.getpid()).run("j1", "publish_pdf", {"path": "a.pdf"}, timeout=1800 if hang_up else 0.3)
+    said = str(err.value)
+    assert said.startswith("Outcome unknown: ") and "may still have run" in said and not isinstance(err.value, BridgeRefused)
+    assert ("did not answer within" in said) is not hang_up and "1800" not in said
+    assert ("the connection to Heron in AutoCAD broke" in said) is hang_up
 
 
 def test_no_address_file_means_not_connected(home):

@@ -92,7 +92,7 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
     ("tools/sheet_set.py", "autocad_sheet_set._make_one"): (
         1, "the sheet's layout is made: it is listed as unfinished and the run stops, so a retry is never told its name is taken"),
     ("core/gate.py", "_traced.look"): (
-        1, "a second look at the drawing after the change is done (D-184); a refusal there must not replace the change's own answer"),
+        1, "a look at the drawing after the change is done (D-184); a refusal there must not replace the change's own answer, and the change is then not undone by Heron"),
     ("core/gate.py", "_command_of"): (
         1, "asks the plug-in's pipe, not COM; the busy answer stands without it"),
     ("core/registry.py", "undo_mark.__enter__"): (
@@ -154,6 +154,8 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "locks again the layers it unlocked, after the work; a refusal there must not hide the answer"),
     ("tools/patterns.py", "autocad_create_linetype.work"): (
         1, "the .lin file is written just before the load, so the run asked again would find its own file and refuse it; the message already says AutoCAD was busy"),
+    ("tools/patterns.py", "_whether_loaded"): (
+        1, "looks after a load that failed, inside that error's own words; asked again, the run would find its own .lin file, and it says that it could not see"),
     ("tools/sequence.py", "step_args"): (
         1, "checks a step's arguments with pydantic; no AutoCAD call"),
     ("tools/sequence.py", "_close_undo_groups.close"): (
