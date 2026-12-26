@@ -78,10 +78,11 @@ autocad_list_views()                                              # read the cor
 
 | Tool | Level | What it does |
 |---|---|---|
-| `autocad_create_layout` | Change | The sheet: layout, paper size, orientation, plotter, plot style table. Optionally copied from an existing layout. Returns the sheet's arithmetic — frame, drawing space, where the title block goes |
+| `autocad_create_layout` | Change | The sheet: layout, paper size, orientation, plotter, plot style table. Optionally copied from an existing layout, whose page setup it keeps; the copy's tab goes last, or `after` a sheet, or at a `position`. Returns the sheet's arithmetic — frame, drawing space, where the title block goes |
 | `autocad_page_setup` | Change | AutoCAD's Page Setup on one sheet or `all_layouts`: plotter, paper, plot area, scale, `monochrome.ctb`, lineweights. Only what you pass is written |
 | `autocad_place_title_block` | Change | The title block in the corner of one sheet or every sheet, with its attributes filled — including `per_layout_attributes` for sheet numbers |
 | `autocad_add_viewport` | Change | A viewport at a real scale, looking where you say, twisted if the plan is on a slant, clipped to a shape if asked, with its annotation scale, and locked |
+| `autocad_change_viewport` | Change | A viewport already on a sheet: resized, moved, rescaled, aimed again, turned, locked or unlocked, by its handle |
 | `autocad_sheet_set` | Change | A whole drawing list (number, title, scale, view) made into sheets, viewports and filled title blocks in one call and one undo step ([§8](#8-a-whole-drawing-list-in-one-call)) |
 
 ### Made by the plug-in
@@ -97,6 +98,19 @@ its page setup.
 
 A new sheet gets no viewport of AutoCAD's own (LAYOUTCREATEVIEWPORT is off while it first opens):
 the viewports are cut by `autocad_add_viewport`, at a real scale.
+
+### Changing a viewport
+
+```python
+autocad_change_viewport(handle="2F1", paper_height=160, handles=["1A0", "1A4"])   # taller, centred on the detail, same scale
+autocad_change_viewport(handle="2F1", scale="1:20")                               # same place, same middle, new scale
+```
+
+Only what you pass changes, and a locked viewport is locked again afterwards. The answer is read from
+the drawing after the change; if the view is not where it was asked to be, it says "Outcome unknown"
+instead of DONE. An area without a scale keeps the scale and says when it does not all show;
+`scale="fit"` takes the largest standard scale that shows it. A clipped viewport's size comes from its
+outline, so change the outline. Done by the plug-in only ([D-166](DECISIONS.md)).
 
 ### Clipped viewports and annotation scale
 

@@ -108,6 +108,48 @@ public class SheetMathTests
     }
 
     [Theory]
+    [InlineData(0, 0, 0)]
+    [InlineData(23, 0, 0)]
+    [InlineData(337, 1500, -800)]
+    public void What_a_viewport_looks_at_is_its_view_centre_turned_back_from_its_target(double twist, double targetX, double targetY)
+    {
+        // #342: a viewport whose target is not 0,0 (a view panned by hand) is aimed from that target.
+        SheetMath.ViewCentre(6000, 7000, twist, targetX, targetY, out var dx, out var dy);
+        SheetMath.LookingAt(dx, dy, twist, targetX, targetY, out var x, out var y);
+        Assert.Equal(6000, x, 6);
+        Assert.Equal(7000, y, 6);
+        if (twist == 0) Assert.Equal(6000 - targetX, dx, 9);
+    }
+
+    [Fact]
+    public void A_target_off_the_origin_is_taken_off_before_the_turn()
+    {
+        SheetMath.ViewCentre(200, 100, 90, 100, 100, out var dx, out var dy);
+        Assert.Equal(0, dx, 9);
+        Assert.Equal(100, dy, 9);
+    }
+
+    [Theory]
+    [InlineData(0.05, 100, 2000, 0.05)]
+    [InlineData(0.05, 100, 5000, 0.02)] // what it shows wins over a custom scale that did not follow
+    [InlineData(0.05, 100, 0, 0.05)]
+    public void A_viewports_scale_is_what_it_shows(double custom, double paper, double view, double scale)
+    {
+        Assert.Equal(scale, SheetMath.ViewportScale(custom, paper, view), 9);
+    }
+
+    [Theory]
+    [InlineData(null, "A,B,C,NEW")]
+    [InlineData(1, "NEW,A,B,C")]
+    [InlineData(3, "A,B,NEW,C")]
+    [InlineData(99, "A,B,C,NEW")]
+    public void A_copied_sheets_tab_goes_last_or_where_asked(int? place, string order)
+    {
+        // #340: AutoCAD put each copy at the second tab, ahead of the one made before it.
+        Assert.Equal(order, string.Join(",", SheetMath.TabsWith(new[] { "A", "B", "C" }, "NEW", place)));
+    }
+
+    [Theory]
     [InlineData(0.02, "1:50")]
     [InlineData(0.01, "1:100")]
     [InlineData(1.0, "1:1")]
