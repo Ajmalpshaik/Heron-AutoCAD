@@ -107,9 +107,10 @@ their own, not in yours:
 3. Write `Examples:` in its docstring with at least one `Use when:` line, in the words a draftsman would use, and a
    `Don't use when:` line where another tool is better. `tests/test_tool_index.py` checks it.
 4. Keep the layer rule: `tools` -> `acad` -> `core`, never upward.
-5. Add offline tests in `tests/` (a file of its own is fine), and rows in [docs/NEEDS-CHECKING.md](docs/NEEDS-CHECKING.md) for what
-   only AutoCAD can prove.
-6. Add it to [docs/03-tools-reference.md](docs/03-tools-reference.md). Change the tool count in the README, in
+5. Add offline tests in `tests/` (a file of its own is fine; name it in [tests/README.md](tests/README.md)), and rows in
+   [docs/NEEDS-CHECKING.md](docs/NEEDS-CHECKING.md) for what only AutoCAD can prove.
+6. Add it to [docs/03-tools-reference.md](docs/03-tools-reference.md) and to the
+   [server's folder page](src/autocad_mcp/README.md). Change the tool count in the README, in
    [docs/SETUP.md](docs/SETUP.md) (`tools/check_structure.py` checks that one) and in `tests/test_offline.py`.
 7. Name its group in `_G` in [`tools/make_tool_catalogue.py`](tools/make_tool_catalogue.py), then run it:
 
@@ -147,7 +148,7 @@ release**, also when only one of them changed ([D-181](docs/DECISIONS.md)).
    list to say whether a plug-in and a server belong together ([D-175](docs/DECISIONS.md)).
    `tools/check_structure.py` (so also CI) and `tools/make_release.py` stop until the line is there and both numbers are up.
    A new file the server reads that is not Python goes into `core/shipped.py`, or the release does not have it.
-3. In [CHANGELOG.md](CHANGELOG.md), turn "Unreleased" into the version and its date. Name the new version in
+3. In [CHANGELOG.md](CHANGELOG.md), turn "Unreleased" into the version and its date, and give it a line in the table on top. Name the new version in
    the README, [docs/README.md](docs/README.md) and [docs/INSTALL.md](docs/INSTALL.md). Then search all pages for "next release"
    and "or older", and correct what the release makes untrue (the guides, Help and SECURITY have such lines).
 4. Run `tools/make_tool_catalogue.py` and the gates, and merge.

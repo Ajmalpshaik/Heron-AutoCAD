@@ -20,8 +20,8 @@ Nothing, until you press **Heron** in AutoCAD. After that, your padlocks decide:
 > **A chat with all three padlocks on is like a person sitting at your AutoCAD.** Turn on what the job needs, and turn it off
 > after. Ctrl+Z cannot take back a saved file.
 
-What Heron reads, such as names, texts and pictures of the drawing, goes to the Claude chat that asked for it. Heron has no online
-service of its own. Only **Check for a newer Heron** goes online: it asks GitHub for the list of releases.
+What Heron reads, such as names, texts and pictures of the drawing, goes to the Claude chat that asked for it, so it
+leaves your PC like everything else you give to Claude. Heron has no online service of its own. Only **Check for a newer Heron** goes online: it asks GitHub for the list of releases.
 
 ## What keeps you safe
 
@@ -30,7 +30,7 @@ service of its own. Only **Check for a newer Heron** goes online: it asks GitHub
 - **All padlocks are off at every AutoCAD start.** Only your click turns one on. No file and no chat can do it.
 - **Your office can hold a padlock off** with a Windows policy. No chat can lift that.
 - **Only your own Windows user can reach Heron's connection**, and only one chat at a time.
-- **Heron refuses to change a drawing it has not looked at.** Switch drawings, and it looks again first.
+- **Heron refuses to change a drawing it has not looked at.** Switch drawings, and it must look again first.
 - **You can take a change back.** One change is one Ctrl+Z. A job of several steps takes one for each step. With **Ask to Keep** on,
   Heron asks after each change.
 - **Erasing is not silent.** Before it deletes objects or a layer, Heron says what would go. After a job that erased something,
