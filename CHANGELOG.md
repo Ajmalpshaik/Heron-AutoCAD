@@ -669,6 +669,8 @@ left between 1.7.0 and that), and an older plug-in refuses the newer tools. So t
   release, which skips pre-releases, so for as long as every release is one it would say "no release
   has been published". It now reads the release list and takes the newest that is not a draft
   (`tools/release_files/Install.ps1`; `tests/test_installer.py`). Group AK row AK8 stays NOT RUN.
+  *(Found 2026-12-26: this works only while there is one release. With two or more, 1.8.0 to 1.10.0 say there is
+  none: look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself.)*
 
 
 - **The office layer standard (2026-11-22, #70).** One new tool, **199** in all (with the other sessions' tools).
@@ -1074,6 +1076,8 @@ left between 1.7.0 and that), and an older plug-in refuses the newer tools. So t
   saved in a chat (a new one shows within 2 s), fills their inputs and **Run**s one through the same
   gate, hold, padlocks and Keep or Discard as a chat. The server takes `--run-saved` for this, and
   writes `server.json` at start so the palette can find it. Live rows X1-X21 NOT RUN.
+  *(Found 2026-12-26: **Run** works only with Heron run from its source folder, not in an installed release up to
+  1.10.0.)*
 - **Why a job cannot run, what failed and was slow, and questions get a read tool (2026-11-21,
   PR #120).** `autocad_why` takes one job in plain words and says the real reason it cannot run,
   worst first, with what to do: no tool, the plug-in not installed, nothing connected, two

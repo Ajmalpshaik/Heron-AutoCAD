@@ -17,7 +17,7 @@ flowchart TD
     P["<b>autocad/Heron.AutoCAD.Bridge</b><br/>token, hold, padlocks"]
     H["<b>autocad/Heron.AutoCAD.Addin</b><br/>banner, command line, Keep or Discard"]
     K["<b>core/connection.py</b><br/>one COM worker thread"]
-    D(["<b>The open drawing</b><br/>one call = one undo step"])
+    D(["<b>The open drawing</b><br/>one call = one undo step<br/>(a sequence: one per step)"])
 
     U --> C -->|"MCP (stdio)"| T --> G
     G -->|"begin / end / ask_keep"| B -->|"named pipe, this user only"| P --> H

@@ -229,7 +229,8 @@ as AutoCAD has not been run for this page.)
    If it names your drawing, its units and its layer count, the connection works. Then ask it to look
    (`List the layers`), and only when you are ready turn **Changes** on and ask it to draw.
 4. While Heron works, a card slides down at the top of AutoCAD: **Heron AI - Reading** or **Heron AI -
-   Changing**, then **Done** or **Needs attention**. Every change is **one undo step**: one Ctrl+Z takes it back.
+   Changing**, then **Done** or **Needs attention**. Every change is **one undo step**: one Ctrl+Z takes it back
+   (a sequence, or a job played from a file, is one step at a time).
 
 What to ask for, tool by tool: [TOOL-CATALOGUE](TOOL-CATALOGUE.md). What each button does:
 [06 - the plug-in](06-heron-plugin.md).
@@ -279,10 +280,12 @@ install the versions in between.
 The setup works over a zip install, and the zip over a setup install. AutoCAD may ask once more whether to load
 the unsigned plug-in ([section 4](#4-the-warnings-you-will-see-the-files-are-unsigned)).
 
-**Is a newer one out?** Start menu > **Heron AI for AutoCAD** > **Check for a newer Heron** (or
-`CheckForUpdate.bat` from the zip). It shows the installed version and says whether a newer release
-exists. It never installs anything by itself. The [CHANGELOG](../CHANGELOG.md) says what is new; its
-"Unreleased" part is not in any download yet.
+**Is a newer one out?** Look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases): the
+newest is on top. Your own version is in **Settings > Apps** in Windows. The
+[CHANGELOG](../CHANGELOG.md) says what is new; its "Unreleased" part is not in any download yet.
+
+> **Do not trust "Check for a newer Heron" in 1.8.0 to 1.10.0** (Start menu, or `CheckForUpdate.bat` from the zip).
+> It says "No Heron release has been published on GitHub yet" even when a newer one is out. It installs and changes nothing.
 
 **Go back.** Close AutoCAD and Claude first.
 

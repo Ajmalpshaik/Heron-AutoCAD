@@ -1,5 +1,7 @@
 # tests
 
+The main files. There are many more, about one for each tool or fix: the first lines of each say what it covers.
+
 | File | Needs AutoCAD | Covers |
 |---|---|---|
 | `test_offline.py` | No | Tool registration, input checks, LISP generation, VARIANT and unit helpers |
@@ -42,7 +44,7 @@ The C# tests are in [`autocad/Heron.AutoCAD.Bridge.Tests`](../autocad/README.md)
 dotnet test autocad/Heron.AutoCAD.Bridge.Tests
 ```
 
-On Linux the same suites run with `PYTHONPATH=src python -m pytest -m "not live"`; 19 tests that
+On Linux the same suites run with `PYTHONPATH=src python -m pytest -m "not live"`; the tests that
 need Windows itself are reported skipped with the reason, and the bridge's named-pipe test is
 skipped the same way (`[WindowsFact]`). Windows CI runs them all.
 

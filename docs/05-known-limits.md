@@ -60,7 +60,7 @@ pinned by `tests/test_export.py`. The same route works for `PublishToWeb PNG.pc3
 
 ## 6. Plot styles on this PC
 
-There is **no `monochrome.ctb`**. Only the custom `TRG *.ctb` tables (`TRG MECH.CTB` and others).
+There is **no `monochrome.ctb`** on the PC Heron is made on, only the office's own `.ctb` tables.
 
 ## 7. AutoCAD LT
 

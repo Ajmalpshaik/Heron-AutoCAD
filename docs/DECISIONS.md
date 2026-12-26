@@ -579,7 +579,7 @@ build's and one project cannot build it twice; 2020 needs only 4.7.
 ## D-158 - A layer or layer state a tool makes is listed, so the plain line says DONE and names it
 
 **Decided:** 2026-12-06, from a live run on plug-in 1.9.2 / server 1.11.1: three new layers
-(TRG_ARC_GRID_BUBBLE, _TEXT, _AXIS) each came back `"created": true` under **NOTHING CHANGED**, with
+(XYZ_ARC_GRID_BUBBLE, _TEXT, _AXIS) each came back `"created": true` under **NOTHING CHANGED**, with
 `heron_changes` all 0 and `before_after` empty; `autocad_list_layers` showed all three there (61 -> 64).
 **Status:** in force. **Tested offline only; row BM1 is NOT RUN.**
 
@@ -597,7 +597,7 @@ but a new layer added no row, so its list was empty after a real write.
 2. `autocad_create_layer` on an existing layer it could not read first leaves `before_after` out: what
    it changed is unknown, and an empty list would claim nothing.
 3. The plain line names what the tool listed when the plug-in counted no drawing object: "DONE - layer
-   TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased." At most three rows,
+   XYZ_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased." At most three rows,
    then "and N more". Without a list it says what it said before.
 
 NOTHING CHANGED still comes when the layer was already exactly as asked: then nothing is written.

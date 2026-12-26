@@ -44,7 +44,7 @@ You describe the work in plain language; Claude does it in the AutoCAD you alrea
 "Show me what you drew."
 ```
 
-Geometry appears live, every change is **one undo step**, and nothing reaches AutoCAD until you
+Geometry appears live, every change is **one undo step** (a sequence and a played job are one step at a time), and nothing reaches AutoCAD until you
 press **Heron** on the ribbon.
 
 ## What you see in AutoCAD
@@ -53,7 +53,7 @@ Ribbon tab **Heron**, panel **AI Bridge**, laid out as in Heron for Revit:
 
 | Button | What it does |
 |---|---|
-| **Heron** | black heron: no chat can see this AutoCAD; orange heron: a chat can reach it. The arrow holds **Bridge Status**, **Heron palette** (recent changes with Select, Zoom and Undo, and your saved commands), **Free this AutoCAD** and **Stop Heron now** |
+| **Heron** | black heron: no chat can see this AutoCAD; orange heron: a chat can reach it. The arrow holds **Bridge Status**, **Heron palette** (recent changes with Select, Zoom and Undo, and your saved commands; running one from the palette does not work in the installed releases yet, ask Claude to run it), **Free this AutoCAD** and **Stop Heron now** |
 | **Settings** | one window with the five switches below, each with its padlock picture and an ON / OFF button |
 
 | Switch in Settings | Off (safe) | On |
@@ -117,7 +117,7 @@ Named shapes, dimension runs, annotation and 3D:
 - **Padlocks off at every AutoCAD start,** kept only in that AutoCAD's memory: no file can turn
   one on, only your click ([D-59](docs/DECISIONS.md)). An office can hold one off with a Windows
   policy ([D-60](docs/DECISIONS.md)).
-- **One undo step per call.** Optional **Keep or Discard** after each change.
+- **One undo step per call**, except `autocad_sequence` and `autocad_play_steps`: there each of their steps is one. Optional **Keep or Discard** after each change.
 - **Wrong-drawing guard.** If you switch drawings mid-job, a change is refused until Heron looks again.
 - **No double drawing.** If AutoCAD goes busy half-way through a change, Heron does not retry; it
   says "outcome unknown, read the drawing back first".
