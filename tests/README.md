@@ -17,6 +17,7 @@
 | `test_change_counts.py` | No (faked bridge and COM) | What was counted is named by type and never pinned on the job, the one reason an undo is refused, one undo instruction ([D-162](../docs/DECISIONS.md)) |
 | `test_undo_in_the_right_drawing.py` | No (fake drawings, faked bridge) | UNDO Back and the look after it, only in the drawing with Heron's mark; what is not proven is said ([D-179](../docs/DECISIONS.md)) |
 | `test_polyline_kinds.py` | No (fake COM and plug-in) | `polyline2d` and `polyline3d` told apart: lists, pages, counts, lengths ([D-179](../docs/DECISIONS.md)) |
+| `test_no_autocad_guard.py` | No | The guard in `no_autocad.py`: each road to a real AutoCAD is closed, and a test that swallows the error still fails ([D-179](../docs/DECISIONS.md)) |
 | `test_socketpair_guard.py` | No (Windows only) | The limit in `conftest.py`: a lost local connection is made again and said, never hidden ([D-179](../docs/DECISIONS.md)) |
 | `test_find_and_list.py` | No (fake COM and plug-in) | Blocks by real name, type names, leaders, answers that fit the chat, the text search, extents after an erase ([D-168](../docs/DECISIONS.md)) |
 | `test_layer_material.py` | No (fake COM) | A layer's material set and listed, the layer name filter, the refusal that names `solids_only` ([D-173](../docs/DECISIONS.md)) |
@@ -32,6 +33,7 @@
 | `test_padlocks_from_plugin.py` | No (faked bridge) | The padlocks read from the connected AutoCAD's ping, not a file; `autocad_why` naming a Windows policy hold ([D-59, D-60](../docs/DECISIONS.md)) |
 | `test_structure.py` | No | `tools/check_structure.py` |
 | `test_live.py` | **Yes**, marked `live` | Real drawing round trips |
+| `no_autocad.py`, `childguard/` | | No offline test, and no Python script it starts, can reach a real AutoCAD that is open: fake the drawing, or mark the test `live`. `childguard/sitecustomize.py` is the part for scripts ([D-179](../docs/DECISIONS.md)) |
 | `conftest.py` | | Switches the bridge off and moves `%LOCALAPPDATA%` to a temp folder for every test; off Windows, puts the pywin32 stand-ins in `winstubs/` on the path; on Windows, a limit on the wait in Python's own `socketpair`, where full runs stood still ([D-179](../docs/DECISIONS.md)) |
 | `winstubs/` | | Stand-ins for pywin32, used **only** where it is not installed (Linux): just enough to import and to fake COM ([README](winstubs/README.md), [D-72](../docs/DECISIONS.md)) |
 

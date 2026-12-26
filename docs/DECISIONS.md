@@ -5,7 +5,7 @@
 
 ---
 
-## D-179 - Undo and check in the drawing with the mark; two kinds of old polyline; a limit on Python's socketpair
+## D-179 - Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 
 **Decided:** 2026-12-26. From #369 and #363. **Status:** in force. Tested offline only; **nothing was run in
 AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CF). Extends D-63, D-136 and D-177. No plug-in change.
@@ -25,6 +25,10 @@ AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CF). Extends D-63, D-136 an
    more than the kind asked for, the count is made over COM: slower, but its layers are then right.
 5. **Only the tests have a limit on Python's `socketpair`** (`tests/conftest.py`): 10 s, then a new pair and a
    warning, three times. Full runs stood still in it for ever. **Why Windows lost the connection is not proven.**
+6. **No offline test can reach a real AutoCAD** (`tests/no_autocad.py`). One had asked the owner's open AutoCAD: it only
+   read, and was refused before the UNDO mark. Every road is closed where Windows is asked: COM by name, its list of
+   running objects, the plug-in's pipe and address files, starting the program, also in a Python script a test starts.
+   A test that tries fails at its end, even when the tool made an ordinary answer of the error. Only `live` lifts it.
 
 ---
 
