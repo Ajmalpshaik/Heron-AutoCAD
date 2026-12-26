@@ -264,13 +264,13 @@ For setting-out: grid and centre references, a line at an angle to work from. Th
 - "a ray from the pump outlet towards the tank" -> kind='ray', base at the outlet, through at the tank.
 - *Not for:* the line should stop somewhere - autocad_draw_line.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a vertical setting-out line through the riser at 4500,2200"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `base`: A point the line runs through, as [x, y] or [x, y, z]. A ray starts here.
@@ -296,13 +296,13 @@ Each is a closed polyline of two half circles with one width: the line runs midw
 - "a ring 150 outside, 100 inside at each sleeve" -> outside_diameter=150, inside_diameter=100.
 - *Not for:* you want a plain unfilled circle - autocad_draw_circle; a hatched circle - autocad_add_hatch.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a filled 3 mm dot at every pipe junction on the schematic"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `centers`: One or more centres, each [x, y] or [x, y, z]. DONUT asks for centres again and again; give them all here.
@@ -330,13 +330,13 @@ The boundary must already exist and be closed — draw it first with autocad_dra
 - "fill these four wall pieces" - pass all their outlines; each piece gets its own hatch in one call.
 - "hatch the slab but not the shaft openings" - the slab outline and the openings' outlines together; the openings stay empty.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"hatch that slab as concrete"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `boundary_handles`: Handles of the CLOSED entities forming the hatch boundary — closed polylines, circles or ellipses. Several separate pieces each get their own hatch;
@@ -364,13 +364,13 @@ A region is a flat face: its area and centre can be read, it can be extruded, an
 - "turn the plant room walls (lines meeting end to end) into one face" -> handles=all the lines.
 - *Not for:* you only want an area - autocad_polyline_info or autocad_measure. To cut shafts out of a region afterwards: autocad_solid_boolean subtract (it takes regions). For a hatch: autocad_add_hatch.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make that slab outline a region so I can take its area and centre"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The closed outlines: closed polylines, circles, ellipses, closed splines, or lines and arcs that meet end to end in a closed loop.
@@ -396,13 +396,13 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 - "cloud the area I just changed" — corner1/corner2.
 - *Not for:* you want the revision note too — add that with autocad_add_multileader or the 'revision_tag' shape.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"cloud this detail, revision B"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `points`, `corner1`, `corner2`, `handle`, `handles`, `arc_length`, `margin`, `closed`, `layer`, `color`, and 2 more.
@@ -430,13 +430,13 @@ A WIPEOUT, in the space that is current (model or the active layout). Typical: c
 - "hide the wipeout frames" — frames='hide' (or 'show_no_plot' to see them on screen only).
 - *Not for:* it is only a text background — autocad_add_label and MText have a background mask of their own.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"mask the hatch behind this tag"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `points`, `boundary_handle`, `erase_boundary`, `frames`, `layer`, `color`.
@@ -466,13 +466,13 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - A border, a key plan or a stamp goes on the sheet itself - space="paper" with that sheet's tab in front.
 - *Not for:* creating one or two entities, or when you need the richer validation and per-entity feedback of autocad_draw_* tools.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"draw this 20 x 15 m grid at 1 m spacing"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `operations`: Entities to create, in order. Each is an object with a 'type' and that type's fields, plus optional 'layer' and 'color'. Angles are DEGREES;
@@ -500,10 +500,10 @@ This is AutoLISP's ``trans``. Use it whenever the modeller gives you coordinates
 - Reporting a picked world point back in the modeller's own numbers.
 - *Not for:* the UCS is the world one; "unchanged" tells you it was.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"the pump is at 2400,1800 on my rotated plan"*
 3. Read the answer Claude gives back.
 
@@ -530,13 +530,13 @@ For a hatch acad.pat does not have: an insulation or sleeve pattern, an office-s
 - "a 5 mm square grid hatch" — preset='cross', angle=0, spacing=5.
 - *Not for:* the pattern is a standard one (ANSI31, AR-CONC, EARTH...) — autocad_add_hatch uses those straight away.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make a hatch of 45 degree lines 3 apart for the insulation"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: Pattern name, also the file name: letters, digits, '-' or '_', up to 31, e.g. 'CHW-INS'.
@@ -564,13 +564,13 @@ DIVIDE leaves the ends of an open run free (N parts give N - 1 marks); on a clos
 - "a support block every 1500 from the start of that pipe" -> interval=1500, block_name='SUPPORT'.
 - *Not for:* the blocks should be centred with equal ends - autocad_place_along; positions from a schedule - autocad_place_from_csv.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"divide that duct run into 6 equal parts with points so I can snap the diffusers"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path_handle`: The line, polyline, arc or circle to mark along.
@@ -594,13 +594,13 @@ Angles are degrees counter-clockwise from East, matching how AutoCAD displays th
 **The problem it solves.**
 - "the top half of a circle" -> start_angle=0, end_angle=180.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the top half of a circle"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `center`: Centre point as [x, y].
@@ -628,13 +628,13 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 - "a 300 dia hole at 2000,1500" -> center=[2000,1500], diameter=300.
 - *Not for:* you want the hole and its centre lines - draw it, then autocad_add_centre_marks.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a 300 dia hole at 2000,1500"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `center`: Centre point as [x, y].
@@ -658,13 +658,13 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 **The problem it solves.**
 - "an oval access panel 600 by 400" -> major_axis=300, minor_axis=200 (they are half-axes).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"an oval access panel 600 by 400"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `center`: Centre point as [x, y].
@@ -693,13 +693,13 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 - "a line along the grid" on a turned UCS -> the points as read off the screen, coords="ucs".
 - *Not for:* you need several connected segments — use autocad_draw_polyline so they stay one object.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"draw a 5 m line along X from the origin"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `start`: Start point as [x, y] or [x, y, z], e.g. [0, 0].
@@ -727,13 +727,13 @@ One object for a run of wall, a double-line duct or a road in plan, with its sty
 - "draw a double-line duct 400 wide" — scale=400.
 - *Not for:* you need a solid wall to cut, hatch or quantify — a closed polyline (autocad_draw_polyline) or autocad_make_shape.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"draw a 200 mm wall along these points"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `points`: The vertices, in order, as [[x, y], ...]: a wall's centre line, or its face line with justification 'top' or 'bottom'.
@@ -761,13 +761,13 @@ Points render as a bare dot by default and can be effectively invisible. Set PDM
 - "mark the survey points from this list" -> one call each, after autocad_drawing_setup sets a point style you can see.
 - *Not for:* you want a visible symbol - insert a block instead.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"mark the survey points from this list"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `position`: Location as [x, y] or [x, y, z].
@@ -793,13 +793,13 @@ A polyline is one object, so it can be offset, filleted and area-measured as a u
 - The room is square to a turned grid UCS -> its corners as read on screen, coords="ucs".
 - *Not for:* the shape is a plain rectangle — autocad_draw_rectangle takes just two corners.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"outline a 10 x 5 m room"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `points`: Vertices in order, each [x, y], e.g. [[0,0],[1000,0],[1000,500]]. At least two are required.
@@ -823,13 +823,13 @@ A polyline is one object, so it can be offset, filleted and area-measured as a u
 - "draw a 2400 x 1200 panel at the origin" -> corner1=[0,0], corner2=[2400,1200].
 - The panel sits square to a turned grid UCS -> coords="ucs", and it comes out turned with the grid.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"draw a 2400 x 1200 panel at the origin"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `corner1`: One corner as [x, y].
@@ -858,13 +858,13 @@ By fit points (the SPLINE command's default): the curve goes through every point
 - *Not for:* the curve is made of arcs and straights — that is a polyline (autocad_draw_polyline or autocad_batch_draw with bulges).
 - *Not for:* the spline is drawn and only its points move — autocad_edit_spline.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"draw a flexible duct from the grille to the diffuser"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `points`: In order, as [[x, y], ...] or [[x, y, z], ...]. With method 'fit_points' (the default) the curve passes through every one;
@@ -895,13 +895,13 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 - Dashed lines look solid — scale sets LTSCALE too.
 - *Not for:* you need a variable outside the drafting list; that is autocad_set_variable, which needs the Admin padlock.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"set DIMSCALE and LTSCALE for 1:50"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `units`, `scale`, `ltscale_from_scale`, `paper_text_height`, `linear_format`, `linear_precision`, `angle_format`, `angle_precision`, `osnaps`, `point_style`, and 14 more.
@@ -928,10 +928,10 @@ Call this before giving coordinates read off the modeller's screen. Every coordi
 - Picking up a drawing someone else set up.
 - *Not for:* you only need the units (autocad_status gives both).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"my UCS is rotated"*
 3. Read the answer Claude gives back.
 
@@ -960,13 +960,13 @@ For the vendor's general arrangement, the consultant's layout or an old drawing 
 - *Not for:* you only need to see the PDF behind your drawing — attach it as a PDF underlay (autocad_attach_underlay, or PDFATTACH): nothing is copied in and it stays light.
 - *Not for:* the file is a .dwg — autocad_attach_xref or autocad_copy_from_drawing.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"bring the AHU vendor drawing in as lines at 0,0"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: The PDF file, the whole path, e.g. 'D:\Project\Vendor\AHU-01 GA.pdf'.
@@ -998,13 +998,13 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - *Not for:* the thing is a one-off outline you can give as points (autocad_batch_draw), or it is already a block in the drawing (autocad_insert_block).
 - *Not for:* one profile runs along a curve you already drew — autocad_extrude_profile with path_handle sweeps it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"draw a 200 flange with 8 x M16 holes on a 160 PCD"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `shape`: Which shape to draw. Each line below is the name and the settings it must be given;
@@ -1034,13 +1034,13 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - A drawing arrives with a rotated UCS and you want world coordinates back: mode='world'.
 - *Not for:* you only need to convert a few points (autocad_convert_points leaves the drawing alone).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put the origin on grid A1 and turn it to the wall"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `mode`: 'world' goes back to the World Coordinate System. 'named' makes a saved UCS current. 'origin' moves to a point and optionally turns by an angle.
@@ -1070,13 +1070,13 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - "fill the plaza with this stone photo, 600 wide" — image='C:/Textures/stone.jpg', image_size=[600].
 - *Not for:* a normal hatch pattern does it - autocad_add_hatch, or make the pattern with autocad_create_hatch_pattern.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"fill the terrace outline with the 600 x 300 paver block"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `boundary`: The closed outline to fill (polyline, circle, ellipse or spline), drawn flat in plan.
@@ -1107,13 +1107,13 @@ For a room or zone outline to measure its area, hatch it or label it. Done by th
 - *Not for:* you have the corners - autocad_draw_polyline or autocad_draw_rectangle draw it straight.
 - *Not for:* you only want the area of a closed polyline that is already there - autocad_polyline_info gives it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make a boundary round the plant room so I can get its area"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `point_inside`: A point inside the room or zone, [x, y] (or [x, y, z]). Like picking inside it at BOUNDARY's prompt.
@@ -1146,13 +1146,13 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 - "8 bolts evenly round that circle" -> polar, count=8, center=the circle centre.
 - "a grid of lights square to the turned wing" -> rectangular with coords="ucs", so the rows follow the wing.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"5 columns of holes 200 apart, 3 rows 150 apart"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1182,13 +1182,13 @@ The array stays associative: in AutoCAD the modeller clicks it and edits the cou
 - *Not for:* plain loose copies are wanted (each one moved or edited on its own) — autocad_array_entities.
 - *Not for:* each copy along a run must stay separate, with its own tag — autocad_place_along.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put a hanger every 1500 along this duct line"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1219,13 +1219,13 @@ A closed polyline broken at one point opens there; a circle needs two points and
 - "take 300 out of that line either side of the door" -> point and second_point.
 - *Not for:* the gap is round blocks sitting on the line - use autocad_break_at_blocks; a dimension crosses it - use autocad_break_dimensions; or you want it shorter at an end - use autocad_trim_extend.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"split that pipe at the tee so I can put it on another layer"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The line, arc, circle or polyline to break.
@@ -1251,13 +1251,13 @@ A closed polyline broken at one point opens there; a circle needs two points and
 - "space 5 of them 1200 apart along X" -> displacement=[1200, 0], count=5.
 - *Not for:* you want a grid or a ring — use autocad_array_entities.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put a copy 600 below"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1286,13 +1286,13 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 - *Not for:* you only want to hide things — freeze the layer with autocad_set_layer_state instead.
 - *Not for:* the layer itself should go too - autocad_delete_layer.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"delete all the pipe size texts"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `handles`, `confirm`, `layer`, `entity_type`, `text`, `block_name`, `space`, `expected_count`.
@@ -1317,13 +1317,13 @@ Written to the space's draw order table (ACAD_SORTENTS), as DRAWORDER does. The 
 - "the wipeout should hide the lines but not the text" -> the wipeout order='above' a line, or the text order='front'.
 - "bring the duct above the grid" -> order='above', reference=the grid line.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"send the hatch behind the pipes"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1352,13 +1352,13 @@ SPLINEDIT's Fit data: the spline keeps its handle, layer and end tangents and is
 - *Not for:* the spline was drawn by control points - it has no fit points; redraw it with autocad_draw_spline.
 - *Not for:* the whole curve moves - autocad_move_entities.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"move the third point of that duct spline to 4200,1800"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The spline to change.
@@ -1389,13 +1389,13 @@ An arc next to a moved vertex stays an arc (its bulge is kept, as when you drag 
 - "put a kink in the cable tray at x=4500" -> operation='add'.
 - *Not for:* the whole object should move - use autocad_move_entities; or several vertices move together - use autocad_stretch.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"that box is drawn 200 too tall, pull its top corners down"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The polyline or line to change.
@@ -1421,13 +1421,13 @@ The pieces are new objects; the original is erased, so Heron asks the modeller "
 - "break that polyline into separate lines and arcs".
 - *Not for:* you want to change one segment's shape - use autocad_edit_vertex or autocad_break_curve, which keep it one object. Parts should stay blocks (drafting rule 2).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"explode that imported block so I can fix one line in it"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1455,13 +1455,13 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 - "chamfer that corner 50 by 30" -> operation='chamfer', distance=50, distance2=30.
 - *Not for:* the corner is a 3D solid's edge - use autocad_fillet_solid_edges or autocad_chamfer_solid_edges.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put a 150 radius on that duct corner"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `operation`: 'fillet' rounds the corner with an arc; 'chamfer' cuts it with a straight line.
@@ -1487,10 +1487,10 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 - "which text does this leader point from?"
 - *Not for:* you want many entities (use autocad_list_entities).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"which text does this leader point from?"*
 3. Read the answer Claude gives back.
 
@@ -1515,10 +1515,10 @@ Use this to size a sheet, place a title block clear of the drawing, or work out 
 - "how big is this drawing" before choosing a sheet size or a viewport scale.
 - Something plots tiny: a stray object far from the rest shows up here.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"how big is this drawing"*
 3. Read the answer Claude gives back.
 
@@ -1547,13 +1547,13 @@ A group is a set of objects picked together; unlike a block, each stays its own 
 - "add the strainer to the pump group" -> operation='add'.
 - *Not for:* the set is a repeated part - make it a block with autocad_make_block (drafting rule 2).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"group the pump, its valves and its base so I can move them together"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `operation`: 'make' a named group from the objects; 'ungroup' (the group goes, its objects stay); 'add' objects to a group; 'remove' objects from it.
@@ -1581,13 +1581,13 @@ In AutoCAD, Ctrl+click on the object opens the link: a supplier's data sheet on 
 - *Not for:* you only want to see the links — autocad_list_hyperlinks.
 - *Not for:* the text should show on the drawing — autocad_add_label.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"link the AHU block to its data sheet"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1616,13 +1616,13 @@ Lines in one straight line become one line; arcs of one circle one arc; anything
 - "close up the room outline" -> its four lines (comes back closed).
 - *Not for:* you only need the total length - use autocad_total_length; or the pieces branch - join each branch.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make that pipe run one polyline so I can measure it"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The lines, arcs and open polylines to join end to end, in any order and direction. The first one gives the result its layer, colour and linetype.
@@ -1650,13 +1650,13 @@ The end runs on along its own line (a straight end) or round its own circle (an 
 - "lengthen the arc by 25 percent" -> mode='percent', value=125.
 - *Not for:* the end has to reach a wall or another line - use autocad_trim_extend; or to a point - use autocad_edit_vertex.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make that pipe 500 longer at the north end"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The lines, arcs or open polylines to make longer or shorter.
@@ -1686,10 +1686,10 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 - "which leaders have lost their text?" -> entity_type="leader", compact=true: rows ending "no text attached". That is not proof the text was erased; check with the modeller before deleting any.
 - *Not for:* you already have a handle (use autocad_get_entity).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what's in this drawing?"*
 3. Read the answer Claude gives back.
 
@@ -1715,10 +1715,10 @@ Unnamed groups (AutoCAD names them *A1, *A2 ...) are listed too, marked.
 - "is that pump in a group?" -> handle=the pump.
 - *Not for:* you want blocks - use autocad_list_blocks.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what groups are in this drawing?"*
 3. Read the answer Claude gives back.
 
@@ -1744,10 +1744,10 @@ Each object's handle, type and layer, with its link: the address or file it open
 - "what does this fan link to?" — handles=[the fan].
 - *Not for:* you want to add or remove one — autocad_hyperlinks.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"which objects have hyperlinks in this drawing?"*
 3. Read the answer Claude gives back.
 
@@ -1776,13 +1776,13 @@ AutoCAD's MATCHPROP, with the properties named. Only values that differ are writ
 - "these dimensions should match that one" -> properties=['all'].
 - *Not for:* you know the values - use autocad_modify_entity.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make these pipes look like that one"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `source`: The handle of the object to copy the properties from.
@@ -1808,10 +1808,10 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - "how far is it from 0,0 to 3000,4000?" -> point1/point2.
 - "total length of everything on layer PIPE-CWS" -> layer.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"how far is it from 0,0 to 3000,4000?"*
 3. Read the answer Claude gives back.
 
@@ -1835,13 +1835,13 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 **The problem it solves.**
 - "mirror this about the vertical centreline at x=5000" -> axis_point1=[5000,0], axis_point2=[5000,1000].
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"mirror this about the vertical centreline at x=5000"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1870,13 +1870,13 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 - "make the existing services 0.18 lineweight and 50% see-through" -> lineweight=0.18, transparency=50.
 - *Not for:* the values should come from another object - use autocad_match_properties.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put those on layer A-WALL and make them red"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1902,13 +1902,13 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 - "move it from the corner to the centre" -> from_point and to_point.
 - "slide it 600 along the grid" on a turned UCS -> displacement=[600, 0], coords="ucs".
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"shift those 3 m to the right"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1933,13 +1933,13 @@ This is how wall thicknesses, kerbs, setbacks and pipe runs get drawn from a sin
 - "give me the inside face of that wall, 200 in" -> distance=200, side towards the point you name.
 - "a kerb line 150 either side" -> both_sides=true.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"give me the inside face of that wall, 200 in"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -1970,13 +1970,13 @@ An import from Revit or IFC often draws every wall line twice, or in pieces lyin
 - *Not for:* you want to delete objects you already picked - autocad_delete_entities.
 - *Not for:* you want overlapping objects listed for a check - autocad_checklist's overlap check reports without changing.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the architect's import has doubled lines, clean them up"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `layers`, `handles`, `tolerance`, `ignore_layer`, `join_end_to_end`, `tidy_polylines`, `space`, `confirm`, `plan_id`.
@@ -2003,10 +2003,10 @@ The centroid (closed shapes) is the place for a room or zone tag.
 - "is that slot one object, and what is its perimeter" -> segment count, which are arcs, radii, total length.
 - Checking a flat pattern: each arc must be as long as the girth it rolls onto (pi x diameter).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"is that slot one object, and what is its perimeter"*
 3. Read the answer Claude gives back.
 
@@ -2029,13 +2029,13 @@ The centroid (closed shapes) is the place for a room or zone tag.
 **The problem it solves.**
 - "turn that 90 degrees about the origin" -> base_point=[0,0], angle=90.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"turn that 90 degrees about the origin"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -2061,13 +2061,13 @@ The centroid (closed shapes) is the place for a room or zone tag.
 - "this detail came in at 1:10, make it full size" -> scale_factor=10 about a base point you can check afterwards.
 - *Not for:* you only want the plot bigger - that is the viewport scale, autocad_change_viewport.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"this detail came in at 1:10, make it full size"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
@@ -2094,10 +2094,10 @@ Returns its handles, total length and open ends (where the run stops), e.g. one 
 - "select that whole pipe run" from one line you can point at, then total it or move it as one.
 - *Not for:* the run is all on its own layer - a layer filter is simpler.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"select that whole pipe run"*
 3. Read the answer Claude gives back.
 
@@ -2124,13 +2124,13 @@ Lines and polylines are reshaped (arcs in a polyline keep their bulge). A circle
 - "stretch the plant room 600 east, walls, door and all" -> the walls and the door, a window round the east side.
 - *Not for:* one vertex moves alone - use autocad_edit_vertex; or everything moves - use autocad_move_entities.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"that box is drawn 200 too tall"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The objects to stretch; only their points inside the window move.
@@ -2159,13 +2159,13 @@ The second half of turning an export into a shop drawing. An IFC or Revit drawin
 - After autocad_remap_layers, to finish the job.
 - *Not for:* the overrides are deliberate; this clears them all within the scope you give, so narrow it with layer or entity_type.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"I changed the layer colour and nothing happened"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `color_bylayer`, `linetype_bylayer`, `lineweight_bylayer`, `flatten_z`, `zero_thickness`, `off_layer_0`, `delete_empty`, `layer`, `entity_type`, `handles`, and 1 more.
@@ -2191,10 +2191,10 @@ Lengths are in drawing units (check autocad_status). Splines and ellipses are me
 - "how many metres of DN50 pipe on this layer" -> layer="M-PIPE-DN50".
 - Cable, duct, kerb, skirting - anything bought by the metre.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"how many metres of DN50 pipe on this layer"*
 3. Read the answer Claude gives back.
 
@@ -2221,13 +2221,13 @@ Works in plan on lines, arcs and polylines (a polyline arc is cut on its arc; a 
 - "extend those branch lines to the main" -> operation='extend', edges=[the main], handles=[the branches], no points.
 - *Not for:* you want a gap round a valve or symbol on the line - use autocad_break_at_blocks; or a gap between two points - use autocad_break_curve.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"trim the pipe back to the wall"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `operation`: 'trim' cuts an object back to the cutting edges, removing the part you point at; 'extend' runs an object's end on until it meets a boundary.
@@ -2259,13 +2259,13 @@ Edit the run and the label updates on the next regen. Several objects give their
 - "label that duct with its length, and keep it right if I stretch it" -> handles=[the duct], kind="length".
 - *Not for:* a fixed number is fine - autocad_label_segment_lengths does a whole run in one call.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"label that duct with its length, and keep it right if I stretch it"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The object(s) to measure; several are added up.
@@ -2290,13 +2290,13 @@ Use for every label on a drawing. Default is Ajmal's TLD style: MTEXT, and a LEA
 - "point a label at that bracket saying 100x100x10 ANGLE".
 - *Not for:* one note serves several parts - one autocad_add_multileader with three arrows reads better than three labels.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"point a label at that bracket saying 100x100x10 ANGLE"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `text`: Label text. Use \P for a new line (MTEXT).
@@ -2324,13 +2324,13 @@ Use this for general notes, specification blocks and any text longer than a few 
 - "put these four notes in a 3000 wide block of text".
 - *Not for:* it is one short line - autocad_add_text is lighter.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put these four notes in a 3000 wide block of text"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `text`: Text content. Use \P for a hard line break, e.g. 'NOTE 1\PNOTE 2'.
@@ -2358,13 +2358,13 @@ Use it when a single note serves several things — "4 No. M16 BOLTS" with an ar
 - "tag this pipe with our tag block on a leader" — block=.
 - *Not for:* one label in the TLD house style (autocad_add_label), or a dimension (autocad_add_dimension).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"label these four holes with one note"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `landing`: Where the note sits, as [x, y]: the end of the first leader line.
@@ -2396,13 +2396,13 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 - Stacking a legend or notes under a schedule: the answer's extents.min[1] is where the table really ends.
 - *Not for:* you want the data back as text or CSV (autocad_extract_attributes already does that).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make a camera schedule from the CAM blocks"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `position`: Top-left corner of the table, as [x, y]. A table grows downward from here.
@@ -2431,13 +2431,13 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 - "write GROUND FLOOR at 0,5000, 200 high".
 - *Not for:* the note has to wrap or carry formatting - use autocad_add_mtext.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"write GROUND FLOOR at 0,5000, 200 high"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `text`: The text to place, e.g. 'GROUND FLOOR'.
@@ -2462,13 +2462,13 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 - "tidy that column of labels so they line up left" and the leaders stop crossing.
 - "space these notes evenly" -> the even-spacing mode.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"tidy that column of labels so they line up left"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Texts, mtexts or any objects to line up.
@@ -2497,13 +2497,13 @@ An annotative note carries one size per scale: give it 1:50 and 1:100 and it rea
 - "this detail is 1:25 and the drawing has no 1:25" — add=['1:25'], add_missing_to_drawing=true.
 - *Not for:* you are adding new text or dimensions — give annotative=true on autocad_add_text, autocad_add_mtext, autocad_add_dimension, autocad_dimension_run or autocad_add_multileader.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make these notes annotative"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The text, mtext, dimensions, multileaders, hatches or blocks to change, by handle.
@@ -2531,13 +2531,13 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 - "put the 15 labels on the pole elevation at 1:25".
 - *Not for:* one or two labels - autocad_add_label is enough.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"label all the parts of this detail in a column on the right"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `labels`: The labels, in column order. Each needs text, arrow [x, y] and position [x, y] (top-left, or top-right with text_align 'right').
@@ -2561,10 +2561,10 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 - "how many DN50 on this drawing" -> the tag values counted and grouped.
 - *Not for:* you are counting symbols - autocad_count_blocks.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"how many DN50 on this drawing"*
 3. Read the answer Claude gives back.
 
@@ -2593,13 +2593,13 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 - *Not for:* your office standards drawing already has them — autocad_import_from_drawing copies them across as they are.
 - *Not for:* you want a plot style table (.ctb / .stb); AutoCAD's .NET API cannot make one. Set an existing one with autocad_page_setup.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make our ROMANS text style and a 1:50 dim style"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `text_styles`, `dim_styles`, `multileader_styles`, `table_styles`, `replace`.
@@ -2627,13 +2627,13 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 - A client renames a room or a system and it appears in thirty places.
 - "change this wording everywhere, in the blocks too" (a bill of material or a legend made as a block) -> in_blocks=true.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"change every REV A to REV B across the whole sheet set"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `find`: Text (or regular expression) to find.
@@ -2661,10 +2661,10 @@ This is the fastest way to locate something described by its label — a room na
 - "find every pipe size text" -> query="DN*", match="wildcard", compact=true, limit=500.
 - *Not for:* only how many of each value there are is wanted (use autocad_count_text).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"where does it say FFL on this drawing?"*
 3. Read the answer Claude gives back.
 
@@ -2690,13 +2690,13 @@ Optionally between crossings with another layer (lengths between tees and branch
 - "write the length on every leg of that run", above the line and the right way up.
 - *Not for:* the numbers must update if the run is stretched - autocad_add_field_label.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"write the length on every leg of that run"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Lines, polylines or arcs to label.
@@ -2724,10 +2724,10 @@ An annotative object shows only in a viewport whose scale it carries (with ANNOA
 - "what is the current annotation scale?" — "cannoscale".
 - *Not for:* you want to change an object's scales — autocad_annotation_scales; or to set the drawing's scale, DIMSCALE or LTSCALE — autocad_drawing_setup(scale=...).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"is this note annotative, and at which scales?"*
 3. Read the answer Claude gives back.
 
@@ -2752,10 +2752,10 @@ Read this before adding annotation so new text and dimensions match what the dra
 - A text or dimension style is named in a standard and you need to know whether this drawing has it.
 - Before autocad_create_styles, so you do not replace one that is already right.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"List the drawing's text styles, dimension styles and loaded linetypes."*
 3. Read the answer Claude gives back.
 
@@ -2780,13 +2780,13 @@ Sorted by rows, columns or along a run, so the numbering follows the drawing. On
 - "number these cameras CAM-001 upwards, left to right".
 - A schedule needs tags that match the drawing: number them here first, then autocad_extract_attributes for the table.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"number these cameras CAM-001 upwards, left to right"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `prefix`, `start`, `step`, `suffix`, `pad`, `handles`, `tag`, `positions`, `height`, `sort`, and 3 more.
@@ -2812,13 +2812,13 @@ For a schedule on the sheet that needs a few values corrected or a row added, wi
 - *Not for:* the table is linked to Excel - change the sheet, then autocad_update_table_links.
 - *Not for:* making a new table - autocad_add_table or autocad_table_from_excel.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"in the pump schedule change P-02's flow in C4 to 12.5"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The table, e.g. from autocad_list_entities (type 'table') or the tool that made it.
@@ -2847,13 +2847,13 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 - *Not for:* the rows come from the drawing's own blocks - autocad_extract_attributes, then autocad_add_table.
 - *Not for:* the table is already there and the sheet changed - autocad_update_table_links.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put the pump schedule from the Excel file on the sheet as a table"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: The .xlsx (or .csv) file: a full path, or a file name in the drawing's folder.
@@ -2879,13 +2879,13 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 - Text pasted from Word or Excel keeps its own font, colour or height and ignores the drawing's style.
 - An import's notes plot the wrong size for no clear reason.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Remove pasted formatting from MText (fonts, colours, heights, underline) so it follows its style."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `handles`, `layer`, `keep_paragraphs`.
@@ -2910,13 +2910,13 @@ After the workbook behind a linked table was edited and saved, this reads it aga
 - "refresh all the Excel tables before we issue".
 - *Not for:* the table was filled, not linked - run autocad_table_from_excel again, or autocad_set_table_cells.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the sheet changed in Excel, update the linked table"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `handles`.
@@ -2946,13 +2946,13 @@ Give the handles, or a layer and every circle and arc on it is marked. ``extend`
 - A fabricator asks for hole centres to be marked.
 - *Not for:* you want a radius or diameter dimension (autocad_add_dimension).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put centre lines on all the holes"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `handles`, `layer_filter`, `size`, `extend`, `layer`, `color`, `min_radius`, `quiet`.
@@ -2977,13 +2977,13 @@ The dimension takes the drawing's current dimension style, so it follows the she
 - "dimension the wall from 0,0 to 5000,0" -> dimension_type="horizontal", point1=[0,0], point2=[5000,0], text_position=[2500,-500].
 - "show that circle's diameter" -> dimension_type="diametric" with two opposite points on it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"dimension the wall from 0,0 to 5000,0"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `dimension_type`, `point1`, `point2`, `point3`, `text_position`, `text_override`, `layer`, `space`, `coords`, `annotative`.
@@ -3009,13 +3009,13 @@ Each dimension gets a gap in its dimension and extension lines wherever another 
 - "take the dimension breaks off" — remove=true.
 - *Not for:* you want the dimension text clear of hatch — use a background mask, or autocad_add_wipeout behind it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"break the dimensions where the pipes cross them"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The dimensions to break, by handle. Each is broken wherever another object crosses its dimension or extension lines.
@@ -3045,13 +3045,13 @@ This is the dimensioning a drawing actually needs. Give the feature points along
 - "dimension the 1:5 detail with the DIM-1-5 style" — dim_style='DIM-1-5'; no need to change DIMSCALE part-way through.
 - *Not for:* it is one dimension (autocad_add_dimension), or a radius, diameter or angle (same tool).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"dimension the grid lines along this wall"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `points`: The feature points to dimension between, each [x, y] — grid lines, wall faces, hole centres, duct branches.
@@ -3081,13 +3081,13 @@ The base dimension stays put. Every other one keeps the side of it that it is on
 - "line these dimensions up" — spacing=0.
 - *Not for:* you are dimensioning a run from scratch — autocad_dimension_run spaces a baseline set as it draws it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"space these baseline dimensions 400 apart"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The stacked, parallel dimensions to space, by handle — the base first unless you name it in 'base'.
@@ -3122,13 +3122,13 @@ Each row is matched to its block by the Handle column. A cell is written only wh
 - The modeller edited the revision columns of the title block sheet and wants only those written.
 - *Not for:* the values are in the chat, not a file - autocad_set_attributes takes them as rows.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"I filled in the tags in the Excel, put them back in the drawing"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: The edited workbook (.xlsx, or a .csv with a Handle column). A bare file name is looked for next to the drawing.
@@ -3159,13 +3159,13 @@ The consultant's background as a PDF, a scanned survey, a site photo: it shows i
 - *Not for:* the file is a .dwg - autocad_attach_xref.
 - *Not for:* you want the PDF's lines as real objects - type PDFIMPORT in AutoCAD.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"attach the architect's PDF as a background at 0,0"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: The file: a PDF, DWF, DWFx or DGN, or a raster image (PNG, JPG, TIF, BMP, GIF...).
@@ -3193,13 +3193,13 @@ The architect's plan under the services, a survey under the site plan: the other
 - "overlay the survey as a background" — overlay=true.
 - *Not for:* you want the other drawing's objects copied in for good - that is autocad_insert_block with the .dwg (or bind the xref afterwards with autocad_manage_xref).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"xref the architect's plan in at 0,0"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: The .dwg to reference, e.g. 'D:\\Project\\Arch\\A-101.dwg'. Forward slashes are fine.
@@ -3227,13 +3227,13 @@ Uses each block's extents (square to the drawing), plus 'gap'. A polyline with a
 - An import has wiring or pipework running straight through its devices.
 - The run bends through the fitting on an arc - the arc is cut too, and stays an arc.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Cut the lines and polylines that run through blocks, so a symbol sits in a clean gap."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `block_handles`: The blocks sitting on the lines: valves, fittings, symbols.
@@ -3261,13 +3261,13 @@ Show only the part of the architect's plan, the survey or the PDF that the sheet
 - *Not for:* you want objects cut and erased at a line - that is TRIM, not a clip.
 - *Not for:* the reference is not attached yet - autocad_attach_xref or autocad_attach_underlay first.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"clip the architect's xref to the plant room area"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The xref, block, raster image or PDF / DWF / DGN underlay to clip.
@@ -3297,13 +3297,13 @@ The copies land in the active drawing, the one Heron checked with autocad_status
 - *Not for:* only blocks, layers or styles are wanted from a file that is not open - autocad_import_from_drawing.
 - *Not for:* copying inside the same drawing - autocad_copy_entities.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"copy the pump skid from pump-room.dwg into this plan at 5000,2000"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `source`: The open drawing to copy from, e.g. 'pump-room.dwg' (or its full path when two open files share a name). autocad_list_drawings names them.
@@ -3331,10 +3331,10 @@ Dynamic blocks are counted by their real name, not the *U names AutoCAD gives th
 - "how many diffusers on this floor" -> grouped by block name, optionally per layer.
 - Pricing or ordering: this is the take-off count.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"how many diffusers on this floor"*
 3. Read the answer Claude gives back.
 
@@ -3362,13 +3362,13 @@ One row per block reference, one column per tag, with the block's handle, name a
 - *Not for:* one value goes to every block (REV B everywhere) - autocad_set_attributes does it in one call.
 - *Not for:* the sheet is already filled in and must go back into the drawing - autocad_apply_attribute_sheet puts the edited values back.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"give me the equipment tags in Excel so I can fill them in"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `block_name`, `layer`.
@@ -3394,10 +3394,10 @@ Use for "make a camera schedule", "list all equipment tags", or to check tag val
 - "give me the camera schedule from the drawing" -> rows of tag values you can hand to autocad_add_table.
 - Checking an import: it shows which tags are empty.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"give me the camera schedule from the drawing"*
 3. Read the answer Claude gives back.
 
@@ -3421,10 +3421,10 @@ Use before autocad_set_dynamic_properties to see the names and choices (visibili
 - A dynamic block is not showing what you expect and you need its real property names and allowed values first.
 - Before autocad_set_dynamic_properties, so you pass a value the block will accept.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"List a dynamic block's properties: value, allowed choices, read-only."*
 3. Read the answer Claude gives back.
 
@@ -3449,13 +3449,13 @@ Use to load company standard symbols and layers in one call. The source file is 
 - "bring the title block and the layer standard in from our template" -> the blocks, layers and styles, not the geometry.
 - Starting a drawing that must match an existing set.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"bring the title block and the layer standard in from our template"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: The standards or library .dwg to copy from.
@@ -3480,13 +3480,13 @@ Use to load company standard symbols and layers in one call. The source file is 
 - "put a CAM-DOME at 4500,2300 turned 90" -> block_name="CAM-DOME", position=[4500,2300], rotation=90.
 - The block is not in the drawing yet: pass the .dwg path as block_name and it is brought in.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put a CAM-DOME at 4500,2300 turned 90"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `block_name`: Name of a block already defined in the drawing, or a full path to an external .dwg to insert as a new block.
@@ -3515,10 +3515,10 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 - "how many door blocks are in this drawing?"
 - "what is this block made of?" or "will a layer colour or material reach the parts inside?" -> contents='PUMP'.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what blocks can I insert?"*
 3. Read the answer Claude gives back.
 
@@ -3545,13 +3545,13 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 - "make a tag block with a TAG attribute": a new block with attribute definitions (ATTDEF), e.g. a valve tag block with a TAG attribute and an invisible SIZE attribute -> attributes=[{"tag": "TAG", ...}, {"tag": "SIZE", "invisible": true}].
 - *Not for:* the block is already in the drawing - autocad_insert_block places more of it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make these lines into a block called BASE PLATE 250x250x12"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: New block name, e.g. 'SHS 100x100x5 POST'.
@@ -3582,13 +3582,13 @@ Reload after the other consultant issues a new revision; unload to hide one with
 - *Not for:* you want to see which xrefs there are - autocad_list_blocks lists them with their paths.
 - *Not for:* the drawing is not referenced in yet - attach it with autocad_attach_xref.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the architect issued a new plan, update the xref"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: The xref's name, as autocad_list_blocks shows it.
@@ -3616,13 +3616,13 @@ For sprinklers, lights, diffusers, supports and cameras along a corridor. Number
 - "hangers every 2 m along that duct, ends matching" -> spacing=2000; it centres the run so both ends are equal.
 - *Not for:* the positions come from a schedule - autocad_place_from_csv.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"hangers every 2 m along that duct, ends matching"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path_handle`: The line, polyline, arc or circle to place along.
@@ -3648,13 +3648,13 @@ For device, pole and camera schedules, or setting-out points from a survey.
 - "place all 42 cameras from this schedule, with their tags filled in" -> the csv carries x, y and the attribute columns.
 - A surveyor hands you coordinates.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"place all 42 cameras from this schedule, with their tags filled in"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `csv_path`, `rows`, `block_name`, `scale`, `layer`.
@@ -3678,13 +3678,13 @@ Same values for all, or one row per block from a list or CSV, matched by a tag o
 - "fill the title block on every sheet with this drawing number and date".
 - *Not for:* you are placing the title block for the first time - autocad_place_title_block fills it as it goes.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"fill the title block on every sheet with this drawing number and date"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `block_name`, `values`, `rows`, `csv_path`, `key`, `layer`.
@@ -3708,13 +3708,13 @@ Names are matched without regard to case. Each value is converted to the propert
 - "switch those doors to the 900 leaf" -> the width property, or the visibility state.
 - *Not for:* you do not know the property names - read them with autocad_get_dynamic_properties first.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"switch those doors to the 900 leaf"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: Handle of a dynamic block reference.
@@ -3742,13 +3742,13 @@ After a block's definition changed (an attribute added, removed, moved or resize
 - "the valve tags inside the skid blocks too" -> nested=true.
 - *Not for:* only the values change - autocad_set_attributes, or autocad_apply_attribute_sheet from Excel.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"I added a SIZE attribute to the valve tag block, update all the valves"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `block`: The block whose inserts to bring in step, e.g. 'VALVE TAG'. autocad_list_blocks names them.
@@ -3778,10 +3778,10 @@ For each xref: its name, the path saved in the drawing, the file it points to on
 - *Not for:* you only want the names and instance counts - autocad_list_blocks lists every xref with its saved path.
 - *Not for:* you want to fix one - autocad_manage_xref reloads, unloads, detaches or binds it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"which xrefs are broken before I issue this?"*
 3. Read the answer Claude gives back.
 
@@ -3814,13 +3814,13 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - "give everything on this layer the painted metal material, the equipment blocks too" -> name=<the layer>, material=<its name>. Parts with a material of their own keep it (autocad_list_blocks contents=<block> shows which); autocad_apply_material sets objects.
 - *Not for:* you are sorting out a whole import - the layers come out of autocad_remap_layers already.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make a layer M-HVAC-DUCT, cyan, dashed"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: Layer name, e.g. 'A-WALL' or 'M-DUCT-SUPPLY'. Cannot contain < > / \ " : ; ? * | , = `
@@ -3846,13 +3846,13 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - "a dash-dot line, 12 dash, 3 gap" — dashes=[12, -3, 0, -3].
 - *Not for:* the linetype exists in acad.lin / acadiso.lin (HIDDEN, CENTER, DASHED...) — the draw tools load those themselves.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make a CHWS linetype with the text in the line"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: Linetype name, also the file name, e.g. 'CHWS'.
@@ -3879,13 +3879,13 @@ AutoCAD will not delete layer 0, the current layer, or a layer that still holds 
 - An import left empty layers behind and you are tidying up.
 - *Not for:* you only want it out of the way - freeze or turn it off with autocad_set_layer_state. Deleting takes the geometry too if you ask it to.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Delete a layer, optionally deleting the geometry on it."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: Layer to delete.
@@ -3912,13 +3912,13 @@ AutoCAD's LAYISO and LAYUNISO. Before the first isolate, Heron saves the layers 
 - "bring all the layers back" — action='unisolate'.
 - *Not for:* you want a named set-up to come back to later — save it with autocad_layer_states.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"show me only the duct layers"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `action`, `handles`, `layers`, `others`.
@@ -3949,10 +3949,10 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 - *Not for:* checking a drawing against the standard - autocad_check_standards(layer_standard='office'); putting objects on its layers - autocad_remap_layers(layer_standard='office').
 - *Not for:* the standard is an office .dws or template drawing - autocad_check_standards(reference=...).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"set up our office layer standard"*
 3. Read the answer Claude gives back.
 
@@ -3979,13 +3979,13 @@ A layer state remembers which layers are on, frozen and locked (and, unless you 
 - *Not for:* "which layer states does this drawing have?" — that is autocad_list_layers, which lists them.
 - *Not for:* you only want to hide a few layers for a moment — autocad_isolate_layers, or autocad_set_layer_state for one layer.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"save the layers as they are now as COORDINATION"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `action`: 'save' the layers as they are now under a name, 'restore' a saved one, or 'delete' one.
@@ -4015,10 +4015,10 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 - "which layer states are saved in this drawing?" — they come back in "layer_states"; autocad_layer_states saves and restores them.
 - "show me only the electrical layers" -> name="E-*".
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what layers does this drawing use?"*
 3. Read the answer Claude gives back.
 
@@ -4044,13 +4044,13 @@ AutoCAD's LAYMERGE. Objects move from the old layers in model space, on every la
 - An import came with three names for the same layer.
 - *Not for:* you are sorting out a whole import by rules — autocad_remap_layers moves objects layer by layer from a table.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"merge DUCT and M-DUCT-OLD into M-DUCT-SUPPLY"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `layers`: The layers to merge away, by exact name, e.g. ['M-DUCT-OLD', 'DUCT'].
@@ -4080,13 +4080,13 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 - An office standard written as rules must be applied — rules_path.
 - *Not for:* you only want to know what is wrong (autocad_check_standards reports without changing anything).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"this IFC came in on IfcWall, IfcDoor... make it a shop drawing"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `rules`, `rules_path`, `layer_standard`, `preset`, `layer`, `entity_type`, `handles`, `unmatched_layer`, `set_bylayer`, `max_entities`.
@@ -4112,13 +4112,13 @@ Only needed when drawing several things onto one layer — the drawing tools all
 - You are about to draw several things by hand and want them on the right layer without saying so each time.
 - *Not for:* you are drawing through these tools - every draw tool takes its own layer, which is safer.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Set the layer that new geometry goes on by default."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: Layer to make current. Created if it does not exist.
@@ -4142,13 +4142,13 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 - "hide all the MEP layers" -> name="M-*", on=false.
 - "unlock A-WALL so I can edit it" -> name="A-WALL", locked=false.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"hide all the MEP layers"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: Layer name, or a wildcard such as 'A-*' to act on every layer starting with A-.
@@ -4183,13 +4183,13 @@ Say where to look — a point, a window, a saved view, or a set of objects — a
 - *Not for:* you want the whole sheet plotted (autocad_export).
 - *Not for:* making a whole drawing list of sheets — autocad_sheet_set.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put the ground floor on this A1 at 1:100"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `layout`, `scale`, `centre`, `corner1`, `corner2`, `view_name`, `handles`, `paper_centre`, `paper_width`, `paper_height`, and 12 more.
@@ -4217,13 +4217,13 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 - *Not for:* the sheet has no such viewport yet — autocad_add_viewport.
 - *Not for:* the shape of a clipped viewport is wrong — change its clip outline with the ordinary edit tools.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the detail grew: make its viewport taller and centre it on the detail again, still at 1:20"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The viewport's handle, as autocad_add_viewport or autocad_list_entities gives it.
@@ -4253,13 +4253,13 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - "put the copy straight after E-101" — after='E-101'.
 - *Not for:* renaming or reordering existing sheets (autocad_manage_layouts).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"add sheet E-102, A1 landscape, mono"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: The new sheet's name, e.g. 'E-101'.
@@ -4286,10 +4286,10 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - Before a sheet-set job, to see which sheets are set up wrong.
 - *Not for:* a sheet should come to the front on screen - give its name to autocad_show(layout=...).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what sheets are in this drawing"*
 3. Read the answer Claude gives back.
 
@@ -4314,10 +4314,10 @@ Use this to find a location someone already named — a detail area, a plotted r
 - "plot the same area as last time" — find the view, then autocad_export(area='view', view_name=...).
 - *Not for:* you want the sheets (autocad_list_layouts).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"plot the same area as last time"*
 3. Read the answer Claude gives back.
 
@@ -4342,13 +4342,13 @@ Order runs first, then renumbering (in the new tab order), then renames, then co
 - "put the sheets in order and renumber them" across a package.
 - "copy this north arrow onto every sheet".
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put the sheets in order and renumber them"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `rename`, `order`, `renumber_prefix`, `renumber_start`, `renumber_pad`, `renumber_suffix`, `copy_handles`, `copy_to`.
@@ -4373,13 +4373,13 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - A sheet plots the wrong size because its paper is still A4.
 - *Not for:* you want the PDF itself — that is autocad_export.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"set all 42 sheets to A1, DWG To PDF, monochrome, 1:1"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `layouts`, `all_layouts`, `plotter`, `paper_size`, `orientation`, `plot_area`, `corner1`, `corner2`, `view_name`, `scale`, and 5 more.
@@ -4408,13 +4408,13 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 - *Not for:* only the text needs changing — autocad_set_attributes fills title blocks already on the sheets.
 - *Not for:* the title block should only be brought in from the template, not placed yet — autocad_import_from_drawing.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put our A1 title block on all 42 sheets and number them"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `block`: A block already in the drawing, or the full path to a title-block .dwg.
@@ -4445,13 +4445,13 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - *Not for:* you want one area or one layout fitted to a sheet - autocad_export with a .pdf path.
 - *Not for:* you only need a picture to check the drawing - autocad_preview.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"publish all the sheets to one PDF for issue"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: Full path of the PDF to write, e.g. 'D:\\Issue\\M-100 set.pdf'.
@@ -4481,13 +4481,13 @@ Give two corners, or the objects the area should cover, and it is saved as an Au
 - "save this 3D angle of the villa as a camera view for the render" — from_screen=true.
 - *Not for:* you only need the numbers once (autocad_get_extents gives them without saving anything).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"remember this area, I'll plot it and also want a viewport on it"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: What to call the location, e.g. 'DETAIL-A', 'ZONE-3', 'PLOT-AREA-1'.
@@ -4518,13 +4518,13 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 - *Not for:* one sheet — autocad_create_layout, then autocad_add_viewport and autocad_place_title_block.
 - *Not for:* the sheets exist and only the title block text needs changing — autocad_set_attributes.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make sheets M-101 to M-112 from this drawing list, A1, our title block, each viewport on its saved view at 1:100"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `sheets`: The drawing list, one row per sheet: {"number": "M-101" (the layout name), "title": "GROUND FLOOR HVAC", "scale": "1:100" (omit to fit), and where ...
@@ -4560,13 +4560,13 @@ The view for a render, as AutoCAD's CAMERA command makes one: perspective on, th
 - *Not for:* you only want an isometric look — autocad_set_3d_view(direction='sw_iso').
 - *Not for:* it is a CCTV camera symbol or camera block to place at a point — autocad_insert_block; this is a view, not a block.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a camera in the living room corner looking at the kitchen, wide angle"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: What to call the camera view, e.g. 'LIVING-CAM-1'. Spaces are fine.
@@ -4601,13 +4601,13 @@ The lamp is set as a lighting designer would: brightness in lumens or candela, c
 - *Not for:* the light is there and must be brighter, warmer or aimed elsewhere — autocad_change_light.
 - *Not for:* the light is already drawn and only needs copying — autocad_copy_entities, or make the fitting a block and autocad_insert_block.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put a 10 W warm white LED downlight over the dining table"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `position`: Where the lamp is, [x, y, z]. Give z: a downlight sits at ceiling height, e.g. [2400, 1800, 2950].
@@ -4638,13 +4638,13 @@ A mesh is faces and vertices that can be smoothed, which a render, an export to 
 - "a 12-sided mesh cylinder" — shape='cylinder', divisions=12.
 - *Not for:* you want a solid to model with (booleans, volume, fillets) - autocad_add_solid.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a mesh box 1000 x 600 x 400 at the origin, smoothness 2"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `shape`, `base`, `length`, `width`, `height`, `radius`, `top_radius`, `tube_radius`, `sides`, `divisions`, and 5 more.
@@ -4674,13 +4674,13 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 - *Not for:* the section is not a plain rectangle, or the route climbs — autocad_extrude_profile sweeps any section along any route.
 - *Not for:* it is one straight block — autocad_add_solid box.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a 200 thick, 1200 high bund wall round the tank area"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `width`: The wall's thickness.
@@ -4712,13 +4712,13 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 - *Not for:* the shape is a box, cylinder, cone or wedge — autocad_add_solid.
 - *Not for:* the shape changes from one outline to another (square to round) — autocad_loft.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a 600 x 600 pyramid 900 high on the roof"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `base`: The centre of the pyramid's base (where it stands), as [x, y] or [x, y, z].
@@ -4749,13 +4749,13 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - "a 400 x 200 oval duct, 2 m long, standing up" — shape='elliptical_cylinder', length=400, width=200, height=2000. Length and width are the overall sizes, not the half axes.
 - *Not for:* the part is really a 2D section to be extruded — draw the profile and use autocad_extrude_profile, which gets the real shape rather than a box that is nearly it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a 2400 x 1200 x 200 concrete pad at the origin"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `shape`: 'box' and 'wedge' need length, width and height. 'cylinder' and 'cone' need radius (or diameter) and height. 'sphere' needs radius.
@@ -4786,13 +4786,13 @@ Planar: a flat surface filling each closed outline or region, or a rectangle fro
 - *Not for:* the outlines are in order along a run (a transition, a canopy edge to edge) - autocad_loft(surface=true).
 - *Not for:* you want a solid - autocad_extrude_profile, or autocad_thicken_surface on the surface.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"a flat surface over this closed ceiling outline"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `kind`: 'planar' (PLANESURF): flat, from closed outlines or two corners. 'network' (SURFNETWORK): through a net of curves.
@@ -4822,13 +4822,13 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 - *Not for:* the material is not in the drawing yet — make it with autocad_create_material first; autocad_list_materials shows what is available.
 - *Not for:* the parts inside blocks should follow their layer - give the layer the material with autocad_create_layer(material=...).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make those beams look like steel"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `material`: The material's name, exactly as it is in the drawing — autocad_list_materials gives the spellings.
@@ -4854,13 +4854,13 @@ AutoCAD chamfers the edges of one face: name the face, and by default every edge
 - "bevel the front edge only" — face='front' and the edge's number.
 - *Not for:* the corner is on a flat 2D outline - draw the bevel into the polyline instead.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"chamfer the top edges of the base plate 3 mm"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The 3D solid, by handle.
@@ -4894,13 +4894,13 @@ Only what you pass changes. The lights are named as in autocad_switch_lights, an
 - *Not for:* there is no such light yet — autocad_add_light.
 - *Not for:* the whole picture is too dark — autocad_set_render_exposure.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make the south-west light stronger"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `lights`: The lights to change, by name or handle from autocad_list_lights. A name that is in several blocks changes all of them.
@@ -4930,13 +4930,13 @@ The question every coordination meeting asks: does the duct hit the beam? This p
 - Before issuing a model: an empty 'found' with "clear": true is the answer you want.
 - *Not for:* the parts are 2D lines, not solids — this reads nothing from them. Clash checking needs a model.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"does this ductwork hit the steel"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The first set of solids — say, the ductwork.
@@ -4965,13 +4965,13 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - *Not for:* the material is already in the drawing — apply it with autocad_apply_material (autocad_list_materials lists them).
 - *Not for:* the room must actually be lit — a glowing material lights little around it; add lights with autocad_add_light.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make a laterite stone material for the boundary wall"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: The material's name, e.g. 'Laterite Stone', 'Teak Veneer', 'LED Strip 3000K'.
@@ -5000,13 +5000,13 @@ One object, so it moves and selects as one thing, and it can be used as a path l
 - "a handrail up the spiral stair" — helix_radius, helix_turns, helix_height.
 - *Not for:* the route is flat (autocad_draw_polyline, which can carry arcs for the bends).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"route this drain from the gully up to the stack"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `points`, `helix_radius`, `helix_turns`, `helix_height`, `helix_top_radius`, `helix_centre`, `per_turn`, `closed`, `layer`, `color`, and 1 more.
@@ -5036,13 +5036,13 @@ Faces are picked by a word ('top', 'front'...) or by the numbers autocad_list_so
 - *Not for:* pulling a flat face straight out or in — autocad_press_pull_faces.
 - *Not for:* hollowing the solid — autocad_shell_solid.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make the 100 hole in the plate 10 bigger all round"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The 3D solid, by handle.
@@ -5075,13 +5075,13 @@ This is how every real part gets modelled — draw the section flat, then give i
 - "run that duct section along the route I drew" — path_handle=the route polyline. That is a sweep, and it is how a duct, a pipe, a cable tray or a handrail follows a path.
 - *Not for:* a plain box or cylinder will do (autocad_add_solid).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"extrude this outline 200 up"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The curves making the closed profile: lines, arcs, circles, polylines, ellipses or splines, all on one plane and joined end to end.
@@ -5111,13 +5111,13 @@ One undo step.
 - "round just these two edges" — numbers from autocad_list_solid_faces_and_edges.
 - *Not for:* the corner is on a flat 2D outline - draw it rounded (autocad_make_shape's rounded_rectangle, or a polyline with bulges).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"round the upright corners of this plinth by 25"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The 3D solid, by handle.
@@ -5149,13 +5149,13 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - *Not for:* the drawing should show a cut through the model - autocad_section_plane.
 - *Not for:* you only want to look at the model in 3D - autocad_set_3d_view.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"flatten this bracket to plan, front and side for the shop drawing"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The 3D solids to draw, by handle: one part, or a whole spool or assembly.
@@ -5187,13 +5187,13 @@ AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows 
 - *Not for:* you only want to know where it is — autocad_get_geo_location.
 - *Not for:* only the sun's date and time are wanted — autocad_set_sun.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the site is in Doha, grid A/1 is at 0,0, north is 12 degrees to the right"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `action`, `latitude`, `longitude`, `point`, `north_angle`, `elevation`, `coordinate_system`, `coords`.
@@ -5220,10 +5220,10 @@ The drawing point that is placed, its latitude, longitude and height, the north 
 - Before a daylight render, to check the sun's place is the site.
 - *Not for:* you want to set or change it — autocad_geo_location.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"is this drawing geo-located?"*
 3. Read the answer Claude gives back.
 
@@ -5251,13 +5251,13 @@ A face split this way can then be pulled, offset or coloured on its own: a plint
 - "split the wall face along this line".
 - *Not for:* you want the lines cut right through the solid — autocad_slice_solid or autocad_solid_boolean.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"imprint this rectangle on the top of the plinth so I can pull a pad up"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The 3D solid, by handle.
@@ -5289,10 +5289,10 @@ Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name
 - *Not for:* you want a new light — autocad_add_light.
 - *Not for:* you want one brighter or aimed elsewhere — autocad_change_light.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"which lights are on in the villa?"*
 3. Read the answer Claude gives back.
 
@@ -5320,10 +5320,10 @@ Worth running before you try to apply one: only a material already in the drawin
 - A material name was refused and you need the real spelling.
 - *Not for:* you want the weight of something — a material carries no density. Use autocad_solid_properties for the volume and multiply by a density you state.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what materials does this drawing have"*
 3. Read the answer Claude gives back.
 
@@ -5350,10 +5350,10 @@ Each face: its kind (plane, cylinder...), area, centre, which way a flat one fac
 - *Not for:* a word says it already ('top', 'vertical'): the edit tools take the word straight.
 - *Not for:* you want the volume or centroid - autocad_solid_properties.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"which edges of this plinth are along the top"*
 3. Read the answer Claude gives back.
 
@@ -5384,13 +5384,13 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 - *Not for:* one outline goes straight up or along a route - autocad_extrude_profile (extrude, revolve or sweep).
 - *Not for:* the surface is flat, or spans a net of curves - autocad_add_surface (planar or network).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make a transition from the rectangular duct to the round duct"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `sections`: The closed outlines, by handle, IN ORDER along the loft (bottom to top, start to end).
@@ -5419,13 +5419,13 @@ Raise a plinth, deepen a recess, stretch a box to a new length. One undo step.
 - "push that face in 20".
 - *Not for:* the shape is still a flat outline - autocad_extrude_profile turns it into a solid.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"pull the top of the plinth up another 150"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The 3D solid, by handle.
@@ -5458,13 +5458,13 @@ A section plane is put through the points and kept in the model; the 2D section 
 - *Not for:* you want views of a part from outside, not a cut - autocad_flatten_views.
 - *Not for:* the solid itself should be cut in two - autocad_slice_solid.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"cut a section A-A through the plant room along this line and put it on the right"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `points`: Two points: a vertical cut along the line between them, as a section line on a plan.
@@ -5494,13 +5494,13 @@ The solid keeps one piece; each other piece becomes a new solid on the same laye
 - "after the slice this is two lumps in one solid, separate them".
 - *Not for:* you want to cut a solid in two — autocad_slice_solid.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the union made one solid of the two pump skids, split them apart again"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The 3D solid, by handle.
@@ -5527,10 +5527,10 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - *Not for:* you want a viewport on a sheet (autocad_add_viewport).
 - *Not for:* the view is for a render for the client — autocad_add_camera_view sets the camera up; Heron does not render, the modeller presses Render.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"show me the model in 3D"*
 3. Read the answer Claude gives back.
 
@@ -5559,13 +5559,13 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 - *Not for:* the lights themselves are wrong — autocad_change_light or autocad_switch_lights.
 - *Not for:* the picture is grainy — autocad_set_render_quality.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"the render is too dark"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `exposure`, `white_balance`.
@@ -5595,13 +5595,13 @@ Written to the variables behind AutoCAD's Render Presets Manager (RENDERTARGET, 
 - *Not for:* the picture is too dark or too bright — autocad_set_render_exposure.
 - *Not for:* a glass or metal look is wrong — its material may be; autocad_create_material.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"set up the best render quality"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `quality`, `levels`, `minutes`, `light_accuracy`.
@@ -5631,13 +5631,13 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - *Not for:* you only want to know what it is set to — autocad_list_lights reads the sun too.
 - *Not for:* it is a night render — autocad_switch_lights(sun=false).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"set the sun for Doha, 21 June at 10 in the morning"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `date`, `time`, `latitude`, `longitude`, `utc_offset`, `daylight_saving`, `on`.
@@ -5665,13 +5665,13 @@ A tank, a tray, a sump, a box section: model the outside, then shell it. One und
 - "hollow the column, 5 mm wall".
 - *Not for:* you want a pipe or duct from a route - autocad_extrude_profile sweeps a ring along it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"make this box an open-top tank with 10 mm walls"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The 3D solid, by handle.
@@ -5699,13 +5699,13 @@ This is how a 3D model becomes a section drawing: slice it at the level or on th
 - "cut this fitting in half so I can see the bore" — plane='vertical_y', keep='both'.
 - *Not for:* you want a 2D section to dimension — slice it, then look at the cut face with autocad_set_3d_view, or take the outline off it.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"section that model at 1500 above floor level"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The solids to cut. Each is cut by the same plane.
@@ -5732,13 +5732,13 @@ The first solid is the one that remains and is modified; the others are **consum
 - "join the base and the upstand".
 - *Not for:* the objects are 2D (regions boolean the same way, but a 2D outline is usually better edited directly).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"cut these four bolt holes out of the plate"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `operation`: 'union' joins them into one. 'subtract' cuts the others out of the first — a plate with holes is a box minus some cylinders.
@@ -5767,10 +5767,10 @@ Give a density and the volume becomes a weight: that is the number a fabricator 
 - "where is the centre of gravity of this frame" — centroid.
 - *Not for:* you want a length or an area of 2D linework (autocad_measure, autocad_total_length).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"how much concrete is in these pads"*
 3. Read the answer Claude gives back.
 
@@ -5799,13 +5799,13 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 - *Not for:* the light is too bright, the wrong colour or badly aimed — autocad_change_light changes it; this only switches.
 - *Not for:* you want the sun's date and time — autocad_set_sun.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"night render: sun off, default lighting off, all the downlights on"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `turn_on`, `turn_off`, `all_lights`, `sun`, `default_lighting`.
@@ -5833,13 +5833,13 @@ One undo step.
 - "give the lofted canopy surface a 3 mm skin".
 - *Not for:* the shape is a flat closed outline or a region - autocad_extrude_profile makes it a solid directly.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"thicken this roof surface 200"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The surface, by handle.
@@ -5870,13 +5870,13 @@ The ordinary modify tools work on the flat: they move in XY and rotate about Z. 
 - "copy this floor up 12 times at 3600" — array, levels=13, level_spacing=3600.
 - *Not for:* everything stays flat — autocad_move_entities, autocad_rotate_entities and autocad_mirror_entities are simpler and read better for 2D work.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"lift that whole frame 3500 up"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: What to move. Any entities, not only solids.
@@ -5907,13 +5907,13 @@ Run this when a drawing behaves oddly — entities that will not select, command
 - A drawing came in from outside and behaves oddly, or AutoCAD has reported an error in it.
 - Before handing a cleaned-up import on. It needs Admin, because repairing changes the database itself.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Check the drawing database for errors and optionally repair them."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `fix_errors`.
@@ -5939,10 +5939,10 @@ The same check list as autocad_checklist, with each drawing's own project change
 - "which sheets in this folder still have things on layer 0?"
 - *Not for:* only the open drawing - autocad_checklist is faster.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"check every drawing in the issue folder before we send it"*
 3. Read the answer Claude gives back.
 
@@ -5976,10 +5976,10 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 - *Not for:* the modeller's own check list is wanted - autocad_checklist.
 - *Not for:* loading or showing the office layer standard - autocad_layer_standard.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"does this drawing follow our layer standard"*
 3. Read the answer Claude gives back.
 
@@ -6009,10 +6009,10 @@ The modeller says the checks in their own words ("nothing on layer 0", "every A1
 - *Not for:* the layers should be put right, not reported - autocad_remap_layers / autocad_tidy_entities.
 - *Not for:* a layer table standard with colours and linetypes per layer is wanted - autocad_check_standards takes that.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"check this drawing before I issue it"*
 3. Read the answer Claude gives back.
 
@@ -6041,13 +6041,13 @@ The same run as autocad_checklist (office list plus this project's changes), sav
 - "make an Excel of the checks for this issue".
 - *Not for:* the modeller only wants to see the results in the chat - autocad_checklist(action='run') changes and writes nothing.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"save the check list results so I can send them with the drawings"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `name`, `max_entities`.
@@ -6076,10 +6076,10 @@ The check before working on a consultant's or client's DWG: which units it is in
 - *Not for:* you need one list in detail - autocad_list_layers, autocad_list_blocks, autocad_list_styles or autocad_list_layouts.
 - *Not for:* you are checking against a rules file - autocad_check_standards.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what is in this drawing the consultant sent?"*
 3. Read the answer Claude gives back.
 
@@ -6104,13 +6104,13 @@ Purging only removes definitions nothing references, so it cannot delete visible
 **The problem it solves.**
 - "clean this drawing up before I send it".
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"clean this drawing up before I send it"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `target`.
@@ -6137,13 +6137,13 @@ office_list writes '<office folder>\<list>.json' (the office folder is set once 
 - *Not for:* the list is only for this PC - autocad_checklist(action='save').
 - *Not for:* the run's results should be sent with the drawings - autocad_checklist_report.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"put our 'before issue' list on the shared drive for everyone"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `share`: 'office_list': put the check list 'name' in the office folder, for every PC. 'project_changes': put this project's changes to the list in the ...
@@ -6176,10 +6176,10 @@ The new drawing becomes active immediately, so later drawing tools target it wit
 - "start a new metric drawing" -> template="acadiso.dwt".
 - *Not for:* a drawing is already open and you only want to draw in it; the drawing tools already target the active drawing.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"start a new metric drawing"*
 3. Read the answer Claude gives back.
 
@@ -6207,13 +6207,13 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 - *Not for:* you want a PDF of the sheets - autocad_publish_pdf.
 - *Not for:* you only want the xref tree and broken paths - autocad_xref_tree.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"eTransmit this drawing to send to the consultant"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `as_zip`, `folder`, `name`, `list_only`.
@@ -6243,13 +6243,13 @@ The format comes from the file extension. DXF, WMF, SAT, BMP, EPS and STL are wr
 - "the consultant wants a DWF of this sheet" -> path ending in .dwf, area="layout", scale="1:1".
 - *Not for:* you want to save the .dwg itself (use autocad_save_drawing).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"give me this drawing as a DXF"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: Output file path including extension, e.g. 'D:\out\plan.dxf', 'D:\out\plan.pdf' or 'D:\out\plan.dwf'. The extension selects the format.
@@ -6276,10 +6276,10 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 - "which drawings are open" before switching between them.
 - A change was refused because the active drawing is not the one you meant.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"which drawings are open"*
 3. Read the answer Claude gives back.
 
@@ -6303,10 +6303,10 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 - "open the architectural background" so you can reference or copy from it.
 - *Not for:* you only want its blocks or layers - autocad_import_from_drawing leaves the file closed.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"open the architectural background"*
 3. Read the answer Claude gives back.
 
@@ -6337,7 +6337,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - *Not for:* the drawing is open in AutoCAD - autocad_list_layers, autocad_list_blocks, autocad_find_text and autocad_extract_attributes read it there, with the changes not yet saved.
 - *Not for:* a whole folder should be checked against a check list - autocad_check_folder.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed, and it answers even with AutoCAD closed.
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed, and it answers even with AutoCAD closed.
 
 **How to use it.**
 1. Nothing to prepare: AutoCAD may be closed. (With AutoCAD open, the drawing it names is the one Heron reads.)
@@ -6368,13 +6368,13 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - The work is finished and checked. It needs the Publish padlock, because it writes a file.
 - *Not for:* you are mid-job - leave it unsaved so one Ctrl+Z still gets you out.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Publish** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Save the active drawing, optionally to a new path."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `path`.
@@ -6398,10 +6398,10 @@ All other tools act on the active drawing, so switch before working on a second 
 **The problem it solves.**
 - You have the wrong drawing active. Call autocad_status afterwards: the gate checks the units of the drawing it is about to change.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"Make a different open drawing the active one."*
 3. Read the answer Claude gives back.
 
@@ -6433,11 +6433,11 @@ Each entry: when, the tool, what it was, the drawing, the outcome (done, discard
 - "show me what you drew ten minutes ago" -> then autocad_show its created handles.
 - *Not for:* the modeller wants AutoCAD's own undo history - that is AutoCAD's UNDO list, which includes their own work.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 On the Heron tab: **Heron tab > Heron > Heron palette > Activity** lists the same changes, newest first, with Select, Zoom and Undo where they can act.
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what have you done so far?"*
 3. Read the answer Claude gives back.
 
@@ -6463,10 +6463,10 @@ The page is one HTML file on this PC (one per chat). This call reads the drawing
 - "open the companion page" or "refresh the companion page".
 - *Not for:* the modeller wants the list in the chat - autocad_activity answers there.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"show me what you are doing in a window beside AutoCAD"*
 3. Read the answer Claude gives back.
 
@@ -6493,7 +6493,7 @@ Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call
 - Before reporting a problem, to see how often it happens.
 - *Not for:* the modeller wants what Heron did in this chat - that is autocad_activity. For one job that cannot run now, use autocad_why.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed, and it answers even with AutoCAD closed.
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed, and it answers even with AutoCAD closed.
 
 **How to use it.**
 1. Nothing to prepare: AutoCAD may be closed. (With AutoCAD open, the drawing it names is the one Heron reads.)
@@ -6521,10 +6521,10 @@ This is how a request like "move what I've selected" or "what did I just pick?" 
 - "change the colour of what I've selected".
 - *Not for:* you can identify the entities by filter instead (use autocad_list_entities).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"change the colour of what I've selected"*
 3. Read the answer Claude gives back.
 
@@ -6549,10 +6549,10 @@ System variables carry drawing settings no other tool exposes — dimension scal
 - "what is DIMSCALE set to" - or checking that a setting really landed.
 - *Not for:* you want the usual drawing settings - autocad_status and autocad_drawing_setup report them together.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"what is DIMSCALE set to"*
 3. Read the answer Claude gives back.
 
@@ -6579,13 +6579,13 @@ Every step is checked first with nothing sent: unknown tools, unknown, missing o
 - A job stopped half-way and must go on from step 58 - start_at=58.
 - *Not for:* the steps are few and only draw or change (autocad_sequence: one call, no file), or it is one big batch of geometry (autocad_batch_draw).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"play the prepared job in this folder"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `path`: Full path of the job: a .json file, or a folder whose own .json files are played in number order (2-doors before 10-walls).
@@ -6593,7 +6593,7 @@ Every step is checked first with nothing sent: unknown tools, unknown, missing o
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
-- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
+- There is no single undo: each step is a call of its own, with its own padlock. `dry_run=true` checks the file and sends nothing to AutoCAD.
 - Technical shape of the answer: `JSON: { "status": "finished" | "paused" | "stopped" | "checked", "steps_in_job": int, "ran": {"first", "last", "count"} | null, "next_step": int, "go_on": "what to call next", "stopped_at": {"step", "name", "tool", "why", "did_its_work" ...`
 
 **Limits and versions.**
@@ -6616,10 +6616,10 @@ Use after drawing something, to check it looks right before reporting it done. P
 - A sheet is on screen but the model is to be checked: layout='Model' (or a sheet's name to see that sheet).
 - *Not for:* a PDF to keep or send is wanted: autocad_export.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"check the whole sheet"*
 3. Read the answer Claude gives back.
 
@@ -6650,10 +6650,10 @@ A project is the folder the drawing is saved in: every drawing in that folder sh
 - *Not for:* the value is your own estimate - ask the modeller first.
 - *Not for:* the answer belongs in the drawing (title block text) - autocad_set_attributes writes that.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"the scale is 1:50 for this job"*
 3. Read the answer Claude gives back.
 
@@ -6679,10 +6679,10 @@ Worth calling after bulk edits, or when the screen no longer matches the data �
 - The screen looks wrong after a settings change - linetypes not showing their pattern, text the wrong size.
 - After autocad_drawing_setup changes LTSCALE.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"Regenerate the drawing display."*
 3. Read the answer Claude gives back.
 
@@ -6709,13 +6709,13 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Loading a routine of several defuns and calling it — send them together; they are cut between the defuns.
 - *Not for:* a typed tool covers it — those return structured data instead of a string.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"what's the current dimension scale?"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `expression`: AutoLISP to evaluate, e.g. '(getvar "DIMSCALE")' or '(length (vlax-safearray->list (vla-get-coordinates obj)))'.
@@ -6746,14 +6746,14 @@ Once a job is right ("a pipe support at this size"), save its steps with the val
 - *Not for:* the job is new - work it out with the tools first, then save it.
 - *Not for:* a step saves, exports or runs a command - those are refused, call them on their own.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 On the Heron tab: **Heron tab > Heron > Heron palette > Saved commands** lists the commands saved with this tool.
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"save that as 'pipe support' so I can do it again with another size"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Optional: `action`, `name`, `steps`, `inputs`, `description`.
@@ -6780,13 +6780,13 @@ This is the escape hatch for anything the typed tools do not cover — BOUNDARY,
 - A command asks a question in a box and the modeller has said the answer - expect_box='Purge - Confirm Purge', press='Yes'.
 - *Not for:* a typed tool exists — autocad_draw_circle beats sending '_CIRCLE', and autocad_fillet_chamfer, autocad_trim_extend and autocad_join_curves beat typing FILLET, TRIM or JOIN.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Run any AutoCAD command by sending it to the command line."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `command`: The command string, exactly as typed at AutoCAD's command line. Use \n for Enter between arguments, e.g. '_CIRCLE\n0,0\n50\n'.
@@ -6816,13 +6816,13 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - Eight dimension runs or a dozen batches in one go — quiet=true, so the answer is counts and handles, not every point.
 - *Not for:* you are drawing hundreds of entities (autocad_batch_draw is far faster), or you need a save, an export, a command or AutoLISP — those are refused here by design.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"set up sheet E-101 on A1 with our title block and the ground floor at 1:100"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `steps`: The steps, in order. Each is an object: {"tool": "autocad_create_layout", "args": {"name": "E-101", "paper_size": "A1"}, "label": "make the sheet"} ...
@@ -6848,13 +6848,13 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A variable is needed that autocad_drawing_setup does not cover. It needs the Admin padlock, because it can set anything.
 - *Not for:* autocad_drawing_setup can do it - that needs only Changes, and it works from a fixed list. That includes LAYOUTCREATEVIEWPORT (new_layout_viewport), DIMSCALE, LTSCALE, OSMODE, PDMODE, ATTDIA and the units.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"Set one AutoCAD system variable on the active drawing."*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: System variable name, e.g. 'DIMSCALE'.
@@ -6886,11 +6886,11 @@ The answer to "which ones?" given in the drawing, not as a list of handles. The 
 - *Not for:* the objects should be changed - use the editing tool; this only shows them.
 - *Not for:* only a picture of another tab is wanted - autocad_preview(layout=...), which puts the first tab back.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 On the Heron tab: **Heron tab > Heron > Heron palette > Activity**: Select and Zoom beside a change do the same for that change.
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"show me the blocks with no tag"*
 3. Read the answer Claude gives back.
 
@@ -6920,11 +6920,11 @@ Call this first in any AutoCAD session. It confirms the COM link works and retur
 - You are about to draw — "ucs_advice" warns you when the modeller's coordinates are not world coordinates.
 - *Not for:* you want the entity list (use autocad_list_entities).
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is connected to this AutoCAD, and the padlocks. It is a window for you; this tool is the same check for Claude.
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"ucs_advice"*
 3. Read the answer Claude gives back.
 
@@ -6953,10 +6953,10 @@ Each new viewport starts from the view on screen now; click in one to make it cu
 - *Not for:* the viewport is on a sheet — autocad_add_viewport.
 - *Not for:* you only want to look somewhere else — autocad_zoom or autocad_set_3d_view.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"split the screen in two viewports side by side"*
 3. Read the answer Claude gives back.
 
@@ -6985,14 +6985,14 @@ The guard is the point: Ctrl+Z undoes whatever came last, which may be the model
 - *Not for:* the modeller wants their own last step undone - they press Ctrl+Z; Heron does not undo their work.
 - *Not for:* one object should go - autocad_delete_entities.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo button beside a change, does the same for that change.
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
 3. Ask Claude, for example: *"undo what you just did"*
-4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Nothing: it takes no inputs.
@@ -7020,11 +7020,11 @@ With one AutoCAD connected, Heron works in it and this is not needed. With two o
 - *Not for:* only one AutoCAD is connected - Heron already works in it.
 - *Not for:* switching drawings inside one AutoCAD - autocad_switch_drawing.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once, whichever chat holds it. **Bridge Status** there shows this AutoCAD's process number.
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"2 AutoCADs are connected to Heron"*
 3. Read the answer Claude gives back.
 
@@ -7052,7 +7052,7 @@ Works with AutoCAD closed. Finds the tool for the job, then checks what is in th
 - "is there a tool to draw a cable tray?" and the modeller wants to know what stops it, not only its name.
 - *Not for:* Heron as a whole seems broken - read autocad://diagnose. To only find a tool's name, read autocad://tools/find/{phrase}.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed, and it answers even with AutoCAD closed.
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed, and it answers even with AutoCAD closed.
 
 **How to use it.**
 1. Nothing to prepare: AutoCAD may be closed. (With AutoCAD open, the drawing it names is the one Heron reads.)
@@ -7080,10 +7080,10 @@ Worth calling after drawing something so the user can see the result, and before
 - "show me that corner" before a preview, so the picture is of the right thing.
 - Zooming to a saved view or an object's extents.
 
-**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
 **How to use it.**
-1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. Ask Claude, for example: *"show me that corner"*
 3. Read the answer Claude gives back.
 
