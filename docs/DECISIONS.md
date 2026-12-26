@@ -386,7 +386,8 @@ The run failed 9 of 32 rows. Three were faults of the check itself. The rest had
    write one, with nothing in it. So "undo Heron's last change" with one `UNDO 1` undid an empty step and said it was
    done. Now Heron goes back past its own looks, at most two steps a look and 12 in all, and stops at the first step
    where something comes back. It does so only when the plug-in would have told that the modeller did something since, and
-   counts what comes back. When it cannot tell, it takes one step only and says **OUTCOME UNKNOWN**. Not chosen: more
+   when the change shows for certain once it is undone: its new objects are gone, its erased ones are there again, or its changed
+   ones are counted. When it cannot tell, it takes one step only and says **OUTCOME UNKNOWN**. Not chosen: more
    steps whenever nothing seems to come back, because one step too many is the modeller's own work.
 2. **After one `SendCommand`, AutoCAD leaves what the plug-in types in that drawing unread** until somebody uses the mouse or
    the keyboard there. This is the cause D-157 did not know. Posted window messages and settings do not wake it. A
@@ -400,8 +401,9 @@ The run failed 9 of 32 rows. Three were faults of the check itself. The rest had
    `angle_from` says so.
 5. **An error after `(command ...)` does not reach `vl-catch-all-apply`.** The code stops and nil comes back, which read as done. The
    value now comes back in a pair, and a missing pair is an error.
-6. **An erased dimension leaves its hidden `*D` block**, with lines on the dimension's layer. Deleting a layer now takes those
-   blocks along, only when everything in one is on that layer (or on Defpoints), and only after AutoCAD refused.
+6. **An erased dimension leaves its hidden `*D` block**, with lines on the dimension's layer, and that keeps the layer. The block
+   follows its dimension to another layer, so Heron puts each dimension on layer 0 just before it erases it. Not chosen:
+   deleting the `*D` blocks, because AutoCAD also deletes the block of a dimension that is still there.
 
 ## D-187 - The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 

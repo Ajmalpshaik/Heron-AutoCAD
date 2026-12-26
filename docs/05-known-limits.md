@@ -930,7 +930,8 @@ For `autocad_delete_layer`. That it looks first is in no release yet ([D-183](DE
 
 - **Seen before anything is erased:** a locked layer, the current one, layer 0, an xref's layer, and any use inside a
   block definition or by an attribute of a block on another layer.
-- **Taken along:** the hidden `*D` blocks that erased dimensions leave on the layer ([D-188](DECISIONS.md)).
+- **Dimensions go to layer 0 just before they are erased,** or their hidden `*D` blocks would keep the layer
+  ([D-188](DECISIONS.md)). When layer 0 is locked that is left out, and AutoCAD may keep the layer.
 - **Not seen:** the hidden `*U` definitions AutoCAD makes itself (arrays, dynamic blocks), and a
   setting or a viewport that holds on to the layer. AutoCAD then refuses **after the objects are gone**. The answer
   says how many were erased and that the layer is still there.

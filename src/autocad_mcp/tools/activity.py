@@ -174,14 +174,15 @@ async def autocad_undo_last() -> str:
         # Further than one step only past Heron's own looks: when the plug-in would have said that he did
         # something since (his commands too), and when it counts what comes back, so the steps end there.
         looks = 0 if last["marked"] else last.get("looks_since", 0)
-        sure = looks and gate.sees_his_commands() and any((last.get("changes") or {}).values())
+        shows = gate.as_it_stands(last, doc) if looks else last
+        sure = looks and gate.sees_his_commands() and gate.can_see_it_undone(shows)
         most = min(1 + EMPTY_STEPS_A_LOOK * looks, MOST_STEPS_BACK) if sure else 1
         mark_writing()
         steps, back = 0, False
         while steps < most and back is False:  # not when it cannot tell: one step too many is the modeller's work
             doc.SendCommand("_.UNDO _Back " if last["marked"] else "_.UNDO 1 ")
             steps += 1
-            back = gate.came_back(last, before, doc)
+            back = gate.came_back(shows, before, doc)
         left = []
         for handle in last.get("created", []):
             try:

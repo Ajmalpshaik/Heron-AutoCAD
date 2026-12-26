@@ -746,9 +746,11 @@ async def autocad_delete_layer(
                     entity = sel.Item(i)
                     handle = str(entity.Handle)
                     try:
+                        _off_the_layer(doc, entity)
                         entity.Delete()
                     except BaseException as exc:  # noqa: BLE001 - counted and said below
                         raise_if_busy(exc)
+                        _back_on_the_layer(entity, target)
                         stayed.append(f"{handle} ({com_message(exc)})")
                 gone = entity_count - len(stayed)
                 erased = f"{gone} object(s) that were on it are erased." if gone else "Nothing was changed."
@@ -758,7 +760,7 @@ async def autocad_delete_layer(
                         f"would not go: {', '.join(stayed[:10])}{' and more' if len(stayed) > 10 else ''}. {erased}"
                     )
                 try:
-                    _delete_emptied(doc, layer, target, entity_count)
+                    layer.Delete()
                 except BaseException as exc:  # noqa: BLE001 - said, with what is gone already
                     raise_if_busy(exc)
                     used = "" if entity_count else _used_in_blocks(doc, target)  # looked at above when it held objects
@@ -787,38 +789,30 @@ MOST_USES_LOOKED = 5000  # and when none is found: three calls to AutoCAD each, 
 MOST_BLOCKS_NAMED = 5
 
 
-def _delete_emptied(doc: Any, layer: Any, name: str, erased: int) -> None:
-    """Delete the layer; when it held objects and AutoCAD says it is still used, first the lines its dimensions left.
+def _off_the_layer(doc: Any, entity: Any) -> None:
+    """Put a dimension on layer 0 just before it is erased, so that nothing hidden of it keeps its old layer.
 
-    AutoCAD draws a dimension as a hidden block of its own (*D1, *D2 ...) with the lines on the
-    dimension's layer, and keeps that block after the dimension is erased, so the layer stays "referenced"
-    (live check CJ14, 2026-12-26). Everything on the layer is erased by now, and what sits on it inside other
-    blocks was looked for before (_used_in_blocks), so such a block drawn on this layer belongs to nothing.
+    AutoCAD draws a dimension as a hidden block of its own (*D1, *D2 ...) with the lines on the dimension's
+    layer, and keeps that block after the dimension is erased, so the layer stayed "referenced" (live check CJ14,
+    2026-12-26). The block follows its dimension to another layer. Such a block is never deleted here: AutoCAD
+    deletes one of a living dimension too when it is asked.
     """
-    try:
-        layer.Delete()
+    if "Dimension" not in str(entity.ObjectName):
         return
-    except BaseException as exc:  # noqa: BLE001 - busy goes up, a real refusal is looked into
+    try:
+        if not bool(doc.Layers.Item("0").Lock):  # it could not be erased from there
+            entity.Layer = "0"
+    except BaseException as exc:  # noqa: BLE001 - then the layer may stay, and that is said
         raise_if_busy(exc)
-        left = _left_by_dimensions(doc, name) if erased else []
-        if not left:
-            raise
-    for block in left:
-        block.Delete()
-    layer.Delete()
 
 
-def _left_by_dimensions(doc: Any, layer: str) -> list[Any]:
-    """The hidden *D blocks whose lines are on this layer, apart from AutoCAD's own Defpoints."""
-    found = []
-    for i in range(int(doc.Blocks.Count)):
-        block = doc.Blocks.Item(i)
-        if not str(block.Name).upper().startswith("*D"):
-            continue
-        on = {str(block.Item(k).Layer).lower() for k in range(int(block.Count))} - {"defpoints"}
-        if on == {layer.lower()}:
-            found.append(block)
-    return found
+def _back_on_the_layer(entity: Any, name: str) -> None:
+    """An object that would not go is left as it was."""
+    try:
+        if str(entity.Layer).lower() != name.lower():
+            entity.Layer = name
+    except BaseException as exc:  # noqa: BLE001 - it is named as not gone either way
+        raise_if_busy(exc)
 
 
 def _used_in_blocks(doc: Any, layer: str) -> str:
