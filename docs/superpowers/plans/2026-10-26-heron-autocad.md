@@ -1,5 +1,11 @@
 # Heron AI for AutoCAD Implementation Plan
 
+> [!IMPORTANT]
+> **This page is history: the first plan of 2026-10-26, kept as it was. Do not carry it out and do not take facts from it.**
+> Names, versions, counts and file places changed since. What Heron is today: [the documentation](../../README.md),
+> [02 - Architecture](../../02-architecture.md), [06 - The Heron plug-in](../../06-heron-plugin.md). Why it is so:
+> [DECISIONS](../../DECISIONS.md). What is left: [HANDOVER](../../HANDOVER.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Gate the existing AutoCAD MCP server behind a Heron plug-in inside AutoCAD (connect toggle, padlocks, activity banner, Keep or Discard) and add the safety and preview upgrades from the research.
