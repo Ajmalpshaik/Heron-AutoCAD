@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -257,6 +258,8 @@ class TestWildcards:
 
 
 class Obj:
+    OwnerID, Layer = 1, "0"
+
     def __init__(self, handle):
         self.Handle, self.deleted = handle, False
 
@@ -352,6 +355,8 @@ class Layers:
 
 
 class Space:
+    IsLayout, Layout = True, SimpleNamespace(Name="Model")
+
     def __init__(self):
         self.inserts = []
 
@@ -374,6 +379,10 @@ class Doc:
 
     def HandleToObject(self, h):
         return self.objs[h]
+
+    def ObjectIdToObject(self, number):
+        assert number == Obj.OwnerID
+        return self.ModelSpace
 
     def CopyObjects(self, objects, owner):
         pass
@@ -406,7 +415,6 @@ def drawing(monkeypatch):
         monkeypatch.setattr(blocks, "run", run)
         monkeypatch.setattr(blocks, "get_doc", lambda: doc)
         monkeypatch.setattr(blocks, "require_idle", lambda d: None)
-        monkeypatch.setattr(blocks, "get_space", lambda d, s: d.ModelSpace)
         monkeypatch.setattr(blocks, "apply_properties", lambda d, e, layer, aci, lt: {})
         monkeypatch.setattr(blocks, "resolve_handles", lambda d, hs: [d.HandleToObject(h) for h in hs])
         monkeypatch.setattr(blocks, "select_filtered", select)

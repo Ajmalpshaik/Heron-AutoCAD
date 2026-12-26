@@ -27,7 +27,7 @@ from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, double_array, group_coordinates
-from ._shared import LAYER_OPT, point
+from ._shared import LAYER_OPT, locked_layer, point, space_of
 
 AC_EXTEND_NONE = 0
 AC_ALIGN_BOTTOM_CENTER = 13
@@ -335,14 +335,14 @@ async def autocad_label_segment_lengths(
         doc = get_doc()
         require_idle(doc)
         targets = resolve_handles(doc, handles)
+        spaces = [space_of(doc, [e])[0] for e in targets]  # each label where its line is (D-182)
         cutters = _gather_curves(doc, split_at_layer) if split_at_layer else []
-        space = get_space(doc, "model")
         items = []
         with undo_mark(doc):
-            for e in targets:
+            for e, space in zip(targets, spaces, strict=True):
                 cuts = []
                 for other in cutters:
-                    if str(other.Handle) == str(e.Handle):
+                    if str(other.Handle) == str(e.Handle) or str(other.OwnerID) != str(e.OwnerID):
                         continue
                     try:
                         hits = e.IntersectWith(other, AC_EXTEND_NONE)
@@ -397,7 +397,8 @@ async def autocad_place_along(
     Number them afterwards with autocad_number_tags (sort='path').
 
     Returns:
-        JSON: {"placed": n, "handles", "spacing", "run_length"}
+        JSON: {"placed": n, "handles", "space", "spacing", "run_length"}; the
+        blocks go into the space the run is in: "model", or its sheet
 
     Examples:
         - Use when: "hangers every 2 m along that duct, ends matching" ->
@@ -416,9 +417,10 @@ async def autocad_place_along(
         except BaseException as exc:  # noqa: BLE001
             raise_if_busy(exc)
             raise AutocadError(f"No block named '{block_name}' in this drawing; see autocad_list_blocks.") from None
-        path = read_path(resolve_handle(doc, path_handle))
+        run_curve = resolve_handle(doc, path_handle)
+        path = read_path(run_curve)
         spots = places_along(path, spacing, count, align)
-        space = get_space(doc, "model")
+        space, where = space_of(doc, [run_curve])  # the blocks go where the run is (D-182)
         handles, missing = [], set()
         with undo_mark(doc):
             for s in spots:
@@ -428,7 +430,7 @@ async def autocad_place_along(
                 missing.update(_fill(ref, attributes or {}))
                 handles.append(str(ref.Handle))
         total = sum(seg.length for seg in geometry.segments(path["vertices"], path["bulges"], path["closed"]))
-        out: dict[str, Any] = {"placed": len(handles), "handles": handles, "run_length": total,
+        out: dict[str, Any] = {"placed": len(handles), "handles": handles, "space": where, "run_length": total,
                                "spacing": spacing or (total / count if count else None)}
         if missing:
             out["attributes_not_found"] = sorted(missing)

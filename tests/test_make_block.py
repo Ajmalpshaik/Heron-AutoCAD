@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -15,10 +16,14 @@ from autocad_mcp.tools import blocks
 
 
 class Obj:
-    def __init__(self, handle):
-        self.Handle, self.deleted = handle, False
+    """As COM has it: every object knows its owner, and none on a locked layer can be erased."""
+
+    def __init__(self, handle, doc, owner=1, layer="0"):
+        self.Handle, self.deleted, self.doc, self.OwnerID, self.Layer = handle, False, doc, owner, layer
 
     def Delete(self):
+        if self.doc.layers.get(self.Layer):
+            raise RuntimeError("on a locked layer")
         self.deleted = True
 
 
@@ -29,8 +34,11 @@ class Insert:
 
 
 class Block:
-    def __init__(self, name):
-        self.Name = name
+    def __init__(self, name, blocks=None):
+        self.Name, self.blocks = name, blocks
+
+    def Delete(self):
+        del self.blocks.items[self.Name]
 
 
 class Blocks:
@@ -41,27 +49,38 @@ class Blocks:
         return self.items[name]
 
     def Add(self, base, name):
-        self.items[name] = Block(name)
+        self.items[name] = Block(name, self)
         self.items[name].base = base
         return self.items[name]
 
 
 class Space:
-    def __init__(self):
-        self.inserts = []
+    IsLayout = True
+
+    def __init__(self, layout, doc):
+        self.inserts, self.Layout, self.doc = [], SimpleNamespace(Name=layout), doc
 
     def InsertBlock(self, at, name, sx, sy, sz, rot):
+        if self.doc.no_insert:
+            raise RuntimeError("AutoCAD would not insert it")
         ref = Insert(name, at)
+        ref.originals_there = not any(o.deleted for o in self.doc.objs.values())
+        ref.Delete = lambda: self.inserts.remove(ref)
         self.inserts.append(ref)
         return ref
 
 
 class Doc:
     def __init__(self, existing=()):
-        self.objs = {h: Obj(h) for h in ("1A", "1B", "1C")}
+        self.layers, self.no_insert = {}, False
+        self.objs = {h: Obj(h, self) for h in ("1A", "1B", "1C")}
         self.Blocks = Blocks(existing)
-        self.ModelSpace = Space()
+        self.ModelSpace, self.sheet = Space("Model", self), Space("M-101", self)
+        self.Layers = SimpleNamespace(Item=lambda name: SimpleNamespace(Lock=self.layers.get(name, False)))
         self.copied = None
+
+    def ObjectIdToObject(self, number):
+        return {1: self.ModelSpace, 2: self.sheet}[number]
 
     def HandleToObject(self, h):
         return self.objs[h]
@@ -90,7 +109,6 @@ def setup(monkeypatch):
         monkeypatch.setattr(blocks, "run", run)
         monkeypatch.setattr(blocks, "get_doc", lambda: doc)
         monkeypatch.setattr(blocks, "require_idle", lambda d: None)
-        monkeypatch.setattr(blocks, "get_space", lambda d, s: d.ModelSpace)
         monkeypatch.setattr(blocks, "apply_properties", lambda d, e, layer, aci, lt: {})
         monkeypatch.setattr(blocks, "resolve_handles", lambda d, hs: [d.HandleToObject(h) for h in hs])
         return doc
@@ -144,3 +162,71 @@ def test_a_light_goes_into_the_block_with_its_fitting(setup):
     call(name="DL-01 DOWNLIGHT", handles=["1A", "1B"], base_point=[0, 0, 2950])
     assert doc.copied == (["1A", "1B"], "DL-01 DOWNLIGHT")
     assert doc.objs["1B"].deleted
+
+
+# ---- where the insert goes, and never a half job (#391, D-182) ---------------------
+
+
+def refused(**kw) -> str:
+    said = asyncio.run(blocks.autocad_make_block(**kw))
+    assert said.startswith("Error:"), said
+    return said
+
+
+def untouched(doc) -> bool:
+    return not doc.Blocks.items and not any(o.deleted for o in doc.objs.values()) and not (
+        doc.ModelSpace.inserts or doc.sheet.inserts)
+
+
+def test_objects_on_a_sheet_become_a_block_on_that_sheet(setup):
+    doc = setup()
+    doc.objs["1A"].OwnerID = doc.objs["1B"].OwnerID = 2
+    result = call(name="STAMP", handles=["1A", "1B"], base_point=[400, 20])
+    assert doc.ModelSpace.inserts == [] and len(doc.sheet.inserts) == 1 and result["space"] == "M-101"
+
+
+def test_the_insert_is_in_before_an_original_goes(setup):
+    doc = setup()
+    assert call(name="POST", handles=["1A", "1A", "1B"], base_point=[0, 0])["objects"] == 2
+    assert doc.ModelSpace.inserts[0].originals_there
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_objects_from_two_spaces_are_refused_before_anything_is_written(setup, keep):
+    doc = setup()
+    doc.objs["1B"].OwnerID = 2
+    said = refused(name="POST", handles=["1A", "1B"], base_point=[0, 0], keep_originals=keep)
+    assert "one space" in said and "Nothing was made" in said and untouched(doc) and doc.copied is None
+
+
+def test_a_locked_original_is_refused_before_anything_is_written(setup):
+    doc = setup()
+    doc.objs["1B"].Layer = "M-LOCKED"
+    doc.layers["M-LOCKED"] = True
+    said = refused(name="POST", handles=["1A", "1B"], base_point=[0, 0])
+    assert "M-LOCKED" in said and "keep_originals" in said and untouched(doc) and doc.copied is None
+    # Only defining the block erases nothing, so a locked layer is no reason to refuse it.
+    assert call(name="POST", handles=["1A", "1B"], base_point=[0, 0], keep_originals=True)["created"] is True
+
+
+def test_a_failed_insert_leaves_no_definition_and_every_original(setup):
+    doc = setup()
+    doc.no_insert = True
+    refused(name="POST", handles=["1A"], base_point=[0, 0])
+    assert untouched(doc)
+    doc.no_insert = False
+    assert call(name="POST", handles=["1A"], base_point=[0, 0])["created"] is True  # its name is free again
+
+
+def test_an_original_that_will_not_go_is_named(setup):
+    doc = setup()
+
+    def stuck():
+        raise RuntimeError("in use")
+
+    doc.objs["1B"].Delete = stuck
+    result = call(name="POST", handles=["1A", "1B"], base_point=[0, 0])
+    assert [row["handle"] for row in result["not_erased"]] == ["1B"] and "lie under it" in result["warning"]
+    doc = setup()
+    doc.objs["1A"].Delete = stuck
+    assert "Nothing was made" in refused(name="POST", handles=["1A"], base_point=[0, 0]) and untouched(doc)
