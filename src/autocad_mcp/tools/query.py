@@ -29,6 +29,7 @@ from ..acad.entities import (
 )
 from ..acad.selection import (
     ENTITY_TYPE_ALIASES,
+    class_asked_for,
     discard_selection_set,
     dxf_type_for,
     filter_pairs,
@@ -184,6 +185,19 @@ def _layer_empty(layer: str) -> AutocadError:
         f"Layer '{layer}' has no geometry, so it has no extents. "
         "Check the layer name with autocad_list_layers."
     )
+
+
+def _of_one_class(counted: dict[str, Any], wanted: str | None) -> dict[str, Any] | None:
+    """The plug-in's count when it is of the class asked for alone; None: count over COM (#363).
+
+    The plug-in's filter takes 2D and 3D polylines together and gives the
+    layers of all of them, so a mixed count cannot be taken apart here.
+    """
+    if wanted is None:
+        return counted
+    total = int(counted.get("total", 0))
+    of_it = sum(int(count) for name, count in counted.get("by_class", []) if name == wanted)
+    return counted if of_it == total else None
 
 
 ONLY_ON_SHEETS = (
@@ -439,6 +453,8 @@ async def autocad_list_entities(
             # Every object in the drawing is looked at: the plug-in counts them
             # in one go; COM, three round trips each, only for an older one.
             counted = faster_read("count_entities", _filter_args(resolved_type, layer, block_name, aci))
+            if counted is not None:
+                counted = _of_one_class(counted, class_asked_for(resolved_type))
             if counted is not None:
                 return cut_to_fit(
                     entity_summary(counted.get("total", 0), counted.get("by_class", []), counted.get("by_layer", []))

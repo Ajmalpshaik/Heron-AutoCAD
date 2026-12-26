@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "autocad": {
-      "command": "D:\\06_Development\\09_Autocad MCP\\Autocad MCP\\.venv\\Scripts\\autocad-mcp.exe"
+      "command": "C:\\path\\to\\Heron-AutoCAD\\.venv\\Scripts\\autocad-mcp.exe"
     }
   }
 }

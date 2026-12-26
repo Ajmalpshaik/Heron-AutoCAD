@@ -21,6 +21,7 @@ from pydantic import Field
 from ..acad.curves import curve_length
 from ..acad.entities import resolve_handle
 from ..acad.selection import (
+    class_asked_for,
     discard_selection_set,
     filter_pairs,
     iter_selection,
@@ -503,7 +504,8 @@ async def autocad_total_length(
         # Every curve is read: the plug-in in one go, COM 7-10 round trips each, only for an older one.
         entities = plugin_lengths(filter_pairs(entity_type, layer), _CURVES)
         if entities is not None:
-            return _length_items(entities)
+            one = class_asked_for(entity_type)  # its filter takes 2D and 3D polylines together (#363)
+            return _length_items(e for e in entities if one is None or str(e.ObjectName) == one)
         doc = get_doc()
         sel = select_filtered(doc, entity_type=entity_type, layer=layer)
         try:
