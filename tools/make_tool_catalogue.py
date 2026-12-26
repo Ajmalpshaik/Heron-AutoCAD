@@ -72,7 +72,7 @@ _G = {
         clip_reference import_from_drawing copy_from_drawing break_at_blocks""",
     "layers": """create_layer delete_layer list_layers set_current_layer set_layer_state layer_states
         isolate_layers merge_layers remap_layers layer_standard create_linetype""",
-    "sheets": """create_layout add_viewport manage_layouts list_layouts page_setup place_title_block sheet_set
+    "sheets": """create_layout add_viewport change_viewport manage_layouts list_layouts page_setup place_title_block sheet_set
         publish_pdf save_view list_views""",
     "solids": """add_solid add_pyramid add_polysolid add_surface add_mesh extrude_profile loft solid_boolean
         shell_solid slice_solid section_plane fillet_solid_edges chamfer_solid_edges edit_solid_faces

@@ -47,7 +47,15 @@ from ..core.errors import (
 )
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint
-from ._shared import COORDS_OPT, current_ucs, in_plugin, ucs_for, world_coords
+from ._shared import (
+    COORDS_OPT,
+    before_after,
+    current_ucs,
+    in_plugin,
+    plugin_read,
+    ucs_for,
+    world_coords,
+)
 
 # The media-name matching is already proven and tested in document.py (the PDF
 # export path); a sheet picks its paper the same way rather than a second way.
@@ -55,6 +63,7 @@ from .document import (  # noqa: PLC2701
     _MEDIA_NAME,
     _match_media,
     _normalize_media,
+    _point2d,
     layout_on_screen,
     set_custom_scale,
 )
@@ -69,14 +78,26 @@ AC_VP_CUSTOM_SCALE = 1
 # AcPlotType: acDisplay = 0, acExtents = 1, acLimits = 2, acView = 3,
 # acWindow = 4, acLayout = 5.
 PLOT_AREAS = {"display": 0, "extents": 1, "limits": 2, "view": 3, "window": 4, "layout": 5}
-# AcPlotScale: acScaleToFit = 0.
+# AcPlotScale: acScaleToFit = 0, ac1_1 = 16. The others are read as they are, never named.
 AC_SCALE_TO_FIT = 0
+AC_SCALE_1_1 = 16
 # AcPlotRotation: ac0degrees = 0, ac90degrees = 1, ac180degrees = 2, ac270degrees = 3.
 PLOT_ROTATIONS = {0: 0, 90: 1, 180: 2, 270: 3}
 # AcPlotPaperUnits: acInches = 0, acMillimeters = 1, acPixels = 2.
 PAPER_UNITS = {"inches": 0, "mm": 1, "millimeters": 1}
 
 PDF_PLOTTER = "DWG To PDF.pc3"
+
+
+class _DefaultPlotter(str):
+    """The plotter a new sheet gets when the call names none.
+
+    Told apart from the same name typed by the caller: a copied sheet keeps its
+    source's plotter unless the call asks for one (#339, D-166).
+    """
+
+
+DEFAULT_PLOTTER = _DefaultPlotter(PDF_PLOTTER)
 # Setting a plotter on a sheet AutoCAD is still building: tries, and the wait between.
 PLOTTER_TRIES = 3
 PLOTTER_RETRY_DELAY = 0.4
@@ -331,11 +352,17 @@ def _set_page(
     lineweights: bool | None,
     plot_styles: bool | None,
     paper_units: str | None,
+    keep_media: bool = True,
 ) -> dict[str, Any]:
-    """Apply a page setup to one layout. Returns what was actually written."""
+    """Apply a page setup to one layout. Returns what was actually written.
+
+    keep_media: another plotter named without a paper size keeps the sheet's own
+    size when it offers it. AutoCAD drops to the plotter's default size instead.
+    """
     written: dict[str, Any] = {}
 
     if plotter:
+        media_was = str(_try(lambda: layout.CanonicalMediaName, "") or "")
         # Right after Layouts.Add AutoCAD is still building the sheet, and
         # pywin32 reports that busy moment as "Property 'Add.ConfigName' can
         # not be set" (2026-11-05). A short retry gets past it; a plotter that
@@ -360,6 +387,10 @@ def _set_page(
         # to be asked what it does offer before the media name is chosen.
         _try(lambda: layout.RefreshPlotDeviceInfo())
         written["plotter"] = str(plotter).strip()
+        if keep_media and media_was and not str(paper_size or "").strip():
+            now = str(_try(lambda: layout.CanonicalMediaName, "") or "")
+            if now != media_was and media_was in tuple(_try(lambda: layout.GetCanonicalMediaNames(), ()) or ()):
+                _write(layout, "CanonicalMediaName", media_was)
 
     key = str(orientation or "").strip().lower()
     if key and key not in ("portrait", "landscape"):
@@ -414,6 +445,7 @@ def _set_page(
         if key == "window":
             if not window:
                 raise AutocadError("plot_area='window' needs corner1 and corner2.")
+            # The window before the type: AutoCAD plots a window only once it has one.
             layout.SetWindowToPlot(window[0], window[1])
         if key == "view":
             if not view_name:
@@ -478,6 +510,81 @@ def _set_page(
         written["paper_units"] = "mm" if PAPER_UNITS[key] == 1 else "inches"
 
     return written
+
+
+def _plot_window(corner1: Any, corner2: Any) -> list[list[float]] | None:
+    """The window to plot as lower left and upper right, or None when no corners are given."""
+    if not (corner1 and corner2):
+        return None
+    if len(corner1) < 2 or len(corner2) < 2:
+        raise AutocadError("corner1 and corner2 each need [x, y] in paper units.")
+    xs, ys = sorted((float(corner1[0]), float(corner2[0]))), sorted((float(corner1[1]), float(corner2[1])))
+    if xs[0] == xs[1] or ys[0] == ys[1]:
+        raise AutocadError("The plot window has no area: corner1 and corner2 are to be opposite corners.")
+    return [[xs[0], ys[0]], [xs[1], ys[1]]]
+
+
+def _check_page_request(plot_area: str | None, window: Any, view_name: str | None, scale: Any) -> None:
+    """Refuse a page setup that cannot work before any of it is written (#335)."""
+    key = str(plot_area or "").strip().lower()
+    if plot_area and key not in PLOT_AREAS:
+        raise AutocadError(f"'{plot_area}' is not a plot area. Use one of: {', '.join(sorted(PLOT_AREAS))}.")
+    if key == "window" and not window:
+        raise AutocadError("plot_area='window' needs corner1 and corner2.")
+    if key == "view" and not str(view_name or "").strip():
+        raise AutocadError("plot_area='view' needs view_name, a saved view in this drawing.")
+    if scale is not None and str(scale).strip().lower() not in ("fit", "scaletofit", "scale to fit"):
+        plan.parse_typed_scale(scale)
+
+
+KEPT_PAGE = "HERON_PAGE_RESTORE"
+
+
+def _keep_page(doc: Any, layout: Any, index: int) -> Any:
+    """A temporary named page setup holding a sheet's own, to put back if a later step is refused.
+
+    The way autocad_export keeps a sheet's page setup (document.py). None when
+    AutoCAD will not make one: then a failure says what may have changed.
+    """
+    name = f"{KEPT_PAGE}_{index}"
+    try:
+        configs = doc.PlotConfigurations
+        _try(lambda: configs.Item(name).Delete())
+        kept = configs.Add(name, False)
+    except BaseException as exc:  # noqa: BLE001 - the safety net is not the job
+        raise_if_busy(exc)
+        return None
+    try:
+        kept.CopyFrom(layout)
+        return kept
+    except BaseException as exc:  # noqa: BLE001 - an empty one must never be put back
+        _write_delete(kept)
+        raise_if_busy(exc)
+        return None
+
+
+def _put_pages_back(kept: list[tuple[str, Any, Any]]) -> list[str]:
+    """Give each sheet its own page setup again. Returns the sheets that would not take it. Never raises."""
+    failed = []
+    for name, layout, page in kept:
+        try:
+            layout.CopyFrom(page)
+        except BaseException:  # noqa: BLE001 - None (nothing kept) or refused: said by the caller
+            failed.append(name)
+    return failed
+
+
+def _pages_failed(exc: Exception, kept: list[tuple[str, Any, Any]]) -> AutocadError:
+    """The answer when a page setup stopped part-way: all put back, or which sheets were not (#335)."""
+    why = str(exc) if isinstance(exc, (AutocadError, ValueError)) else com_message(exc)
+    failed = _put_pages_back(kept)
+    if not failed:
+        return AutocadError(f"{why.rstrip('.')}. Every sheet's page setup was put back as it was.")
+    return OutcomeUnknown(
+        f"Outcome unknown: the page setup stopped part-way ({why.rstrip('.')}), and AutoCAD would not "
+        f"put these sheets back as they were: {', '.join(repr(n) for n in failed)}. Their plotter, paper "
+        "size or plot area may have changed. Look at Page Setup, or press Ctrl+Z once."
+    )
 
 
 @mcp.tool(name="autocad_page_setup", **tool_meta("Set Up The Sheet For Plotting"))
@@ -562,12 +669,13 @@ async def autocad_page_setup(
           with the sizes that plotter does offer.
         - The plotter is set before the sheet size, because a device only
           offers its own sizes.
+        - If AutoCAD refuses a step part-way, every sheet gets its page setup
+          back; a sheet that could not be put back is named.
     """
-    window = None
-    if corner1 and corner2:
-        if len(corner1) < 2 or len(corner2) < 2:
-            raise AutocadError("corner1 and corner2 each need [x, y] in paper units.")
-        window = (apoint(float(corner1[0]), float(corner1[1])), apoint(float(corner2[0]), float(corner2[1])))
+    corners = _plot_window(corner1, corner2)
+    _check_page_request(plot_area, corners, view_name, scale)
+    # Two numbers a corner: SetWindowToPlot turns a three-number point down (#335).
+    window = tuple(_point2d(c, n) for c, n in zip(corners, ("corner1", "corner2"), strict=True)) if corners else None
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -583,14 +691,26 @@ async def autocad_page_setup(
             targets = [_pick_layout(doc, None)]
 
         rows = []
+        kept: list[tuple[str, Any, Any]] = []
         with undo_mark(doc):
-            for layout in targets:
-                written = _set_page(
-                    layout, plotter, paper_size, orientation, plot_area, window,
-                    view_name, scale, centred, plot_style_table,
-                    plot_with_lineweights, plot_with_plot_styles, paper_units,
-                )
-                rows.append({"name": str(layout.Name), "written": written, "paper": _paper_of(layout)})
+            try:
+                for index, layout in enumerate(targets, start=1):
+                    label = str(layout.Name)
+                    kept.append((label, layout, _keep_page(doc, layout, index)))
+                    written = _set_page(
+                        layout, plotter, paper_size, orientation, plot_area, window,
+                        view_name, scale, centred, plot_style_table,
+                        plot_with_lineweights, plot_with_plot_styles, paper_units,
+                    )
+                    if written.get("plot_area") == "window":
+                        written["window"] = corners
+                    rows.append({"name": label, "written": written, "paper": _paper_of(layout)})
+            except Exception as exc:
+                raise _pages_failed(exc, kept) from exc
+            finally:
+                for _, _, page in kept:
+                    if page is not None:
+                        _write_delete(page)
         return {"count": len(rows), "layouts": rows}
 
     return dumps(await run(work))
@@ -615,15 +735,15 @@ async def autocad_create_layout(
     ] = "landscape",
     plotter: Annotated[
         str | None,
-        Field(default=PDF_PLOTTER, description=f"Plotter for the sheet. Defaults to '{PDF_PLOTTER}'; pass null to leave it."),
-    ] = PDF_PLOTTER,
+        Field(default=DEFAULT_PLOTTER, description=f"Plotter for the sheet. Defaults to '{PDF_PLOTTER}' for a new sheet; pass null to leave it. With copy_from the copy keeps its source's plotter unless you name one."),
+    ] = DEFAULT_PLOTTER,
     plot_style_table: Annotated[
         str | None,
         Field(default=None, description="Plot style table, e.g. 'monochrome.ctb'."),
     ] = None,
     copy_from: Annotated[
         str | None,
-        Field(default=None, description="Copy an existing layout as the template, title block and all, instead of starting empty. (With a Heron plug-in older than this, over COM, only its page setup is copied.)"),
+        Field(default=None, description="Copy an existing layout as the template, title block and all, instead of starting empty. The copy keeps the source's page setup (plotter, paper, plot area, scale, centring) except what this call names. (With a Heron plug-in older than this, over COM, only its page setup is copied.)"),
     ] = None,
     margins: Annotated[
         list[float] | None,
@@ -634,6 +754,14 @@ async def autocad_create_layout(
         Field(default=None, description="Width of the strip on the right the title block occupies, so the drawing space stops clear of it."),
     ] = None,
     activate: Annotated[bool, Field(default=True, description="Switch to the new sheet when it is made.")] = True,
+    after: Annotated[
+        str | None,
+        Field(default=None, description="Put the new tab straight after this sheet. Without it (and position) the sheet goes last."),
+    ] = None,
+    position: Annotated[
+        int | None,
+        Field(default=None, ge=1, description="Instead of after: the new tab's place among the sheets, 1 for the first."),
+    ] = None,
 ) -> str:
     """Make a new sheet: the layout, its paper and plotter, and the space left to draw in.
 
@@ -655,6 +783,8 @@ async def autocad_create_layout(
         margins (Optional[list[float]]): frame margins.
         title_block_width (Optional[float]): strip reserved on the right.
         activate (bool): switch to it.
+        after (Optional[str]) / position (Optional[int]): where its tab goes;
+            last when neither is given.
 
     Returns:
         str: JSON: {
@@ -667,6 +797,7 @@ async def autocad_create_layout(
     Examples:
         - Use when: "add sheet E-102, A1 landscape, mono".
         - Use when: "copy sheet E-101 for the next level" — copy_from='E-101'.
+        - Use when: "put the copy straight after E-101" — after='E-101'.
         - Don't use when: renaming or reordering existing sheets
           (autocad_manage_layouts).
 
@@ -675,6 +806,10 @@ async def autocad_create_layout(
         - copy_from naming a layout that is not there lists the ones that are.
     """
     clean = validate_name(name, "layout")
+    if after and position:
+        raise AutocadError("Say where the new tab goes with after or with position, not both.")
+    if isinstance(plotter, _DefaultPlotter):
+        plotter = None if copy_from else PDF_PLOTTER
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -682,14 +817,50 @@ async def autocad_create_layout(
         _free_name(doc, clean)
         if copy_from:
             _pick_layout(doc, copy_from)
+        place = position
+        if after:
+            place = _tab_names(doc).index(str(_pick_layout(doc, after).Name)) + 2
         with undo_mark(doc):
             return make_layout(
                 doc, clean, paper_size=paper_size, orientation=orientation, plotter=plotter,
                 plot_style_table=plot_style_table, copy_from=copy_from, margins=margins,
-                title_block_width=title_block_width, activate=activate,
+                title_block_width=title_block_width, activate=activate, position=place,
             )  # fmt: skip
 
     return dumps(await run(work))
+
+
+def _tabs(doc: Any) -> list[Any]:
+    """The sheets in the order of their tabs, model space left out."""
+    papers = [layout for name, layout in _layouts(doc).items() if name != "Model"]
+    return sorted(papers, key=lambda layout: int(layout.TabOrder))
+
+
+def _tab_names(doc: Any) -> list[str]:
+    return [str(layout.Name) for layout in _tabs(doc)]
+
+
+def _place_tab(doc: Any, made: str, position: int | None, result: dict[str, Any]) -> None:
+    """Put a sheet's tab at a place among the sheets, last when none is given (#340).
+
+    Over COM, for a sheet the plug-in did not place itself (an older one, or
+    none). AutoCAD puts each copy at the second tab, ahead of the copy made
+    before it. Never raises: the sheet is made.
+    """
+    try:
+        order = _tabs(doc)
+        own = next(layout for layout in order if str(layout.Name).lower() == made.lower())
+        order.remove(own)
+        order.insert(min(position or len(order) + 1, len(order) + 1) - 1, own)
+        for number, layout in enumerate(order, start=1):
+            if int(layout.TabOrder) != number:
+                layout.TabOrder = number
+        result["tab_order"] = int(own.TabOrder)
+    except BaseException:  # noqa: BLE001 - busy or refused: the sheet is made, so it is said, never raised
+        result["tab_order_note"] = (
+            "AutoCAD would not put the new tab in its place just now. Put the sheets in order with "
+            "autocad_manage_layouts(order=[...])."
+        )
 
 
 def _free_name(doc: Any, clean: str) -> None:
@@ -713,18 +884,21 @@ def make_layout(
     margins: Any,
     title_block_width: float | None,
     activate: bool,
+    position: int | None = None,
 ) -> dict[str, Any]:
     """One new sheet, by the plug-in when it can (#64, D-90), else over COM.
 
     On the worker thread, inside the caller's undo mark: autocad_sheet_set
-    makes many sheets in one undo step, so this opens none of its own.
+    makes many sheets in one undo step, so this opens none of its own. A copy
+    keeps its source's page setup except what is asked (#339), and its tab goes
+    last unless a position is given (#340).
     """
     report, why_not = by_plugin(
         "create_layout",
         {
             "name": clean, "copy_from": copy_from, "plotter": plotter, "paper_size": paper_size,
             "orientation": orientation if paper_size else None,
-            "plot_style_table": plot_style_table, "activate": bool(activate),
+            "plot_style_table": plot_style_table, "activate": bool(activate), "position": position,
         },
         "Making the sheet",
     )  # fmt: skip
@@ -738,6 +912,10 @@ def make_layout(
             "page_setup": page,
             "made_by": "plugin",
         }
+        if copy_from and not page.get("kept_from"):
+            _keep_source_page(doc, made, copy_from, plotter, paper_size, orientation, plot_style_table, page)
+        if (copy_from or position) and not report.get("tab_placed"):
+            _place_tab(doc, made, position, result)
         # The sheet is made: from here nothing raises, or a retry would only
         # be told the name is taken. A paper the answer lacks is read over COM.
         try:
@@ -768,7 +946,69 @@ def make_layout(
     )  # fmt: skip
     result["made_by"] = "com"
     result["plugin_note"] = why_not
+    if copy_from or position:
+        _place_tab(doc, clean, position, result)
     return _say_orientation(result, orientation if paper_size else None)
+
+
+def _page_of(layout: Any) -> dict[str, Any]:
+    """What a sheet's page setup is, read off it: plotter, plot area, scale, centring, plot style table.
+
+    A fact AutoCAD does not give is left out, never guessed.
+    """
+    page: dict[str, Any] = {}
+    plotter = str(_read(layout, "ConfigName", "") or "")
+    if plotter:
+        page["plotter"] = plotter
+    media = str(_read(layout, "CanonicalMediaName", "") or "")
+    if media:
+        page["paper_size"] = str(_try(lambda: layout.GetLocaleMediaName(media), media) or media)
+    kind = _read(layout, "PlotType", None)
+    area = next((name for name, code in PLOT_AREAS.items() if code == kind), None)
+    if area:
+        page["plot_area"] = area
+    if _read(layout, "UseStandardScale", False):
+        standard = _read(layout, "StandardScale", None)
+        scale = {AC_SCALE_TO_FIT: "fit", AC_SCALE_1_1: "1:1"}.get(standard)
+    else:
+        parts = _try(lambda: tuple(float(v) for v in layout.GetCustomScale()))
+        usable = parts and len(parts) == 2 and parts[0] > 0 and parts[1] > 0
+        scale = plan.scale_text(parts[0] / parts[1]) if usable else None
+    if scale:
+        page["scale"] = scale
+    centred = _read(layout, "CenterPlot", None)
+    if centred is not None:
+        page["centred"] = bool(centred)
+    table = _read(layout, "StyleSheet", None)
+    if table:
+        page["plot_style_table"] = str(table)
+    return page
+
+
+def _keep_source_page(
+    doc: Any, made: str, source: str, plotter: str | None, paper_size: str | None,
+    orientation: str | None, plot_style_table: str | None, page: dict[str, Any],
+) -> None:  # fmt: skip
+    """Give a copy its source's page setup again, after a plug-in that reset it (#339).
+
+    Plug-ins up to 1.10.0 set every copy to plot the layout at 1:1. The source's
+    page is written back over COM, then only what the call asked for, and
+    ``page`` becomes what is read off the sheet. Never raises: the sheet is made.
+    """
+    try:
+        layout = _pick_layout(doc, made)
+        layout.CopyFrom(_pick_layout(doc, source))
+        written = _set_page(
+            layout, plotter, paper_size, orientation if paper_size else None, None, None, None,
+            None, None, plot_style_table, None, None, None,
+        )  # fmt: skip
+        page.update({**written, **_page_of(layout), "kept_from": source})
+    except BaseException:  # noqa: BLE001 - busy (#40) or refused: said, never raised
+        page["kept_note"] = (
+            f"This Heron plug-in sets a copied sheet to plot its layout at 1:1, and the page setup of "
+            f"'{source}' could not be put back just now. Check Page Setup, or set it with "
+            "autocad_page_setup. Update Heron in AutoCAD and copies keep their page setup."
+        )
 
 
 def _say_orientation(result: dict[str, Any], asked: str | None) -> dict[str, Any]:
@@ -859,10 +1099,18 @@ def _make_layout_com(
         # Fetched again from the collection: the object Add returned is
         # the one pywin32 could not set the plotter on.
         layout = _pick_layout(doc, clean)
-        page = _set_page(
-            layout, plotter, paper_size, orientation, "layout", None, None,
-            "1:1", True, plot_style_table, None, None, None,
-        )
+        if copy_from:
+            # A copy keeps its source's plot area, scale and centring (#339).
+            page = _set_page(
+                layout, plotter, paper_size, orientation, None, None, None,
+                None, None, plot_style_table, None, None, None,
+            )  # fmt: skip
+            page.update({**_page_of(layout), "kept_from": str(copy_from)})
+        else:
+            page = _set_page(
+                layout, plotter, paper_size, orientation, "layout", None, None,
+                "1:1", True, plot_style_table, None, None, None, keep_media=False,
+            )  # fmt: skip
     except BaseException as exc:
         if is_retryable(exc):
             return _made_but_busy(doc, clean, "while its page setup was being written", margins, title_block_width)
@@ -1350,6 +1598,291 @@ async def autocad_add_viewport(
             )  # fmt: skip
 
     return dumps(await run(work))
+
+
+@mcp.tool(name="autocad_change_viewport", **tool_meta("Change A Viewport On A Sheet"))
+@tool_errors
+async def autocad_change_viewport(
+    handle: Annotated[str, Field(min_length=1, description="The viewport's handle, as autocad_add_viewport or autocad_list_entities gives it.")],
+    paper_centre: Annotated[list[float] | None, Field(default=None, description="New middle of the viewport on the paper, as [x, y].")] = None,
+    paper_width: Annotated[float | None, Field(default=None, gt=0, description="New width on the paper.")] = None,
+    paper_height: Annotated[float | None, Field(default=None, gt=0, description="New height on the paper.")] = None,
+    scale: Annotated[
+        str | float | None,
+        Field(default=None, description="New scale, e.g. '1:20'. Omit to keep the scale it has. 'fit' takes the largest standard scale that shows the area given."),
+    ] = None,
+    centre: Annotated[list[float] | None, Field(default=None, description="The drawing-space point to look at, as [x, y].")] = None,
+    corner1: Annotated[list[float] | None, Field(default=None, description="Instead of centre: one corner of the drawing-space area to centre on.")] = None,
+    corner2: Annotated[list[float] | None, Field(default=None, description="The opposite corner of that area.")] = None,
+    view_name: Annotated[str | None, Field(default=None, description="Instead of a point or a window: a saved view.")] = None,
+    handles: Annotated[list[str] | None, Field(default=None, description="Instead of the above: centre on exactly these objects.")] = None,
+    twist: Annotated[float | None, Field(default=None, description="New view twist, in degrees anticlockwise on the sheet; 0 for a view that is not turned.")] = None,
+    locked: Annotated[bool | None, Field(default=None, description="Lock (true) or unlock (false) it. Omit and it is left locked or unlocked, as it was.")] = None,
+    coords: Annotated[str, COORDS_OPT] = "world",
+    annotation_scale: Annotated[
+        str | None,
+        Field(default="match", description="Used only with a new scale: 'match' (the default) gives the viewport that scale as its annotation scale too, a scale name uses that one, 'none' leaves it."),
+    ] = "match",
+) -> str:
+    """Resize, move, rescale, re-aim, turn or lock a viewport that is already on a sheet.
+
+    Only what you pass changes. A new size or place keeps the scale and what the
+    viewport looks at; a new centre keeps the scale. A locked viewport is
+    unlocked for the change and locked again. The answer is read back from the
+    drawing afterwards. Its sheet is put on screen. One undo step.
+
+    Args:
+        handle (str): the viewport.
+        paper_centre / paper_width / paper_height (Optional): its place on the paper.
+        scale (Optional[str | float]): '1:20', or 'fit' with an area.
+        centre (Optional[list[float]]): the drawing point to look at.
+        corner1 / corner2 (Optional[list[float]]), view_name (Optional[str]),
+            handles (Optional[list[str]]): an area to centre on instead.
+        twist (Optional[float]): the view twist, in degrees.
+        locked (Optional[bool]): lock or unlock it.
+        coords (str): 'world' or 'ucs' for the drawing-space points.
+        annotation_scale (Optional[str]): 'match', a scale name, or 'none'.
+
+    Returns:
+        str: JSON: {
+          "changed": true, "handle": str, "layout": str, "layer": str,
+          "scale": "1:20", "scale_ratio": float,
+          "paper_rect": [x1, y1, x2, y2], "model_window": [x1, y1, x2, y2],
+          "looking_at": [x, y], "twist_degrees": float, "locked": bool,
+          "clipped": bool, "annotation_scale": str,
+          "before_after": [{"handle", "property", "from", "to"}]
+        }
+
+    Examples:
+        - Use when: "the detail grew: make its viewport taller and centre it on
+          the detail again, still at 1:20" — paper_height and handles.
+        - Use when: "change this viewport to 1:50" or "unlock that viewport".
+        - Don't use when: the sheet has no such viewport yet — autocad_add_viewport.
+        - Don't use when: the shape of a clipped viewport is wrong — change its
+          clip outline with the ordinary edit tools.
+
+    Error Handling:
+        - The sheet's own main viewport, and a handle that is not a viewport,
+          are refused, and so are a new size or place for a clipped viewport and
+          a new centre or twist for one that shows a 3D view.
+        - If the view reads back different from what was asked, the answer is
+          "Outcome unknown" and says both.
+        - Done by Heron's plug-in in AutoCAD; an older one is told to update.
+    """
+    aims = sum(v is not None for v in (centre, corner1 if corner1 is not None else corner2, view_name, handles))
+    if aims > 1:
+        raise AutocadError(
+            "Give only one of centre, corner1/corner2, view_name or handles — they are "
+            "four ways of saying the same thing."
+        )
+    if paper_centre is not None and len(paper_centre) < 2:
+        raise AutocadError("paper_centre needs [x, y] in paper units.")
+    placed = any(v is not None for v in (paper_centre, paper_width, paper_height))
+    if not (placed or aims or scale is not None or twist is not None or locked is not None):
+        raise AutocadError(
+            "Say what to change: paper_centre, paper_width, paper_height, scale, centre (or an area), "
+            "twist or locked."
+        )
+    fit = str(scale or "").strip().lower() == "fit"
+    if fit and (not aims or centre is not None):
+        raise AutocadError("scale='fit' needs the area to show: corner1/corner2, view_name or handles.")
+    ratio = None if scale is None or fit else plan.parse_typed_scale(scale)
+
+    def work() -> dict[str, Any]:
+        doc = get_doc()
+        require_idle(doc)
+        was = _read_viewport(handle)
+        _refuse_viewport_change(was, placed, bool(aims), twist is not None, scale is not None)
+
+        asked: dict[str, Any] = {"handle": handle.strip()}
+        if paper_centre is not None:
+            asked["paper_centre"] = [float(paper_centre[0]), float(paper_centre[1])]
+        if paper_width is not None:
+            asked["paper_width"] = float(paper_width)
+        if paper_height is not None:
+            asked["paper_height"] = float(paper_height)
+        if twist is not None:
+            asked["twist"] = float(twist) % 360.0
+        if locked is not None:
+            asked["locked"] = bool(locked)
+        box = None
+        if aims:
+            area, look_at = _target_area(doc, centre, corner1, corner2, view_name, handles, ucs_for(doc, coords))
+            asked["look_at"] = [look_at[0], look_at[1]]
+            turn = asked.get("twist", float(was["twist_degrees"]))
+            box = rotated_box(area, turn) if area and turn else area
+        size = [asked.get(key, float(was[key])) for key in ("paper_width", "paper_height")]
+        new = ratio
+        if fit:
+            new = plan.fit_scale(box, *size)[1]
+        if new is not None:
+            asked["scale_ratio"] = new
+            name = _annotation_name(annotation_scale, plan.scale_text(new))
+            if name:
+                asked["annotation_scale"] = name
+
+        with undo_mark(doc):
+            report = in_plugin("change_viewport", asked, "Changing the viewport")
+        now, why_not = plugin_read("read_viewport", {"handle": handle.strip()})
+        if now is not None:
+            _refuse_unmoved(asked, now, was)
+        result = _viewport_answer(now or report)
+        for key in ("annotation_scale_added", "annotation_scale_note", "space_note"):
+            if key in report:
+                result[key] = report[key]
+        if now is None:
+            result["warning"] = (
+                f"The viewport was changed, but it could not be read back afterwards ({why_not}). "
+                "Check it with autocad_preview."
+            )
+        if box and any(have > room / result["scale_ratio"] * (1 + 1e-6) for have, room in zip(plan.size_of(box), size, strict=True)):
+            result["area_note"] = (
+                f"At {result['scale']} the area asked for does not all show: the viewport is centred on "
+                "it. Make the viewport bigger, or pass scale='fit'."
+            )
+        result.update(before_after(_viewport_rows(handle.strip(), was, now or report)))
+        return result
+
+    return dumps(await run(work))
+
+
+def _read_viewport(handle: str) -> dict[str, Any]:
+    """The viewport as the plug-in reads it, before anything is changed."""
+    try:
+        return in_plugin("read_viewport", {"handle": handle.strip()}, "Changing a viewport", changes=False)
+    except AutocadError as exc:
+        text = str(exc)
+        if text == OLD_PLUGIN or "does not have the operation" in text:
+            raise AutocadError(
+                "Changing a viewport that is already on a sheet needs a newer Heron plug-in than the one "
+                "in this AutoCAD. Update Heron and restart AutoCAD, then try again. Nothing was changed."
+            ) from exc
+        raise
+
+
+def _refuse_viewport_change(was: dict[str, Any], placed: bool, aimed: bool, twisted: bool, scaled: bool) -> None:
+    """What a viewport cannot be given, said before anything is written."""
+    label = f"{was.get('handle')} on sheet '{was.get('layout')}'"
+    if was.get("main"):
+        raise AutocadError(
+            f"{label} is the sheet's own main viewport (the sheet itself, which AutoCAD keeps), not one "
+            "showing the drawing. Pick a viewport you see as a frame on the sheet. Nothing was changed."
+        )
+    if placed and was.get("clipped"):
+        raise AutocadError(
+            f"{label} is clipped to the outline {was.get('clip_handle') or '(not named)'}, so its size and "
+            "place come from that outline. Change the outline instead; the scale, the centre, the twist "
+            "and the lock can be changed here. Nothing was changed."
+        )
+    if (aimed or twisted) and not was.get("plan", True):
+        raise AutocadError(
+            f"{label} shows a 3D view, not a plan, so a drawing point or a twist cannot aim it. Its "
+            "place, size and lock can be changed here; turn the view by hand in it. Nothing was changed."
+        )
+    if scaled and was.get("perspective"):
+        raise AutocadError(f"{label} is in perspective, which has no scale. Nothing was changed.")
+
+
+def _near(a: float, b: float) -> bool:
+    """The same length or coordinate, far from the origin too."""
+    return abs(float(a) - float(b)) <= 1e-6 + 1e-9 * max(abs(float(a)), abs(float(b)))
+
+
+def _same_scale(a: float, b: float) -> bool:
+    return float(b) > 0 and abs(float(a) / float(b) - 1.0) < 1e-6
+
+
+def _refuse_unmoved(asked: dict[str, Any], now: dict[str, Any], was: dict[str, Any]) -> None:
+    """Raise when the viewport reads back different from what was asked (#342).
+
+    A script's change was once reported as done while the view stayed at the old
+    place, so what is asked is compared with a fresh read, never assumed.
+    """
+    wrong = []
+    for key, fact in _VIEWPORT_FACTS.items():
+        if key not in asked:
+            continue
+        want, got = asked[key], now.get(fact)
+        if key == "twist":
+            # The short way round, so 359.9999999 and 0 are the same turn.
+            same = got is not None and abs((float(want) - float(got) + 180.0) % 360.0 - 180.0) < 1e-6
+        elif isinstance(want, list):
+            same = isinstance(got, list) and len(got) >= 2 and all(_near(w, g) for w, g in zip(want, got[:2], strict=True))
+        elif key == "locked":
+            same = bool(want) == bool(got)
+        elif key == "scale_ratio":
+            same = _same_scale(want, got or 0.0)
+        else:
+            same = got is not None and _near(want, got)
+        if not same:
+            wrong.append(f"{fact} was asked to be {want} and reads {got}")
+    kept = "scale_ratio" not in asked and was.get("scale_set") and not was.get("perspective")
+    if kept and not _same_scale(was["scale_set"], now.get("scale_set") or 0.0):
+        wrong.append(f"the scale was to stay {plan.scale_text(was['scale_set'])} and reads {now.get('scale_set')}")
+    if wrong:
+        raise OutcomeUnknown(
+            f"Outcome unknown: the viewport {asked['handle']} was written, but it reads back different: "
+            + "; ".join(wrong)
+            + ". Look at it with autocad_preview; Ctrl+Z once takes the change back."
+        )
+
+
+# What is asked of the plug-in, and the fact that shows it took.
+_VIEWPORT_FACTS = {
+    "paper_centre": "paper_centre", "paper_width": "paper_width", "paper_height": "paper_height",
+    "scale_ratio": "scale_set", "look_at": "looking_at", "twist": "twist_degrees", "locked": "locked",
+}  # fmt: skip
+
+
+def _viewport_answer(facts: dict[str, Any]) -> dict[str, Any]:
+    """A viewport's facts in the words autocad_add_viewport answers with."""
+    cx, cy = (float(v) for v in facts["paper_centre"][:2])
+    width, height = float(facts["paper_width"]), float(facts["paper_height"])
+    ratio = float(facts.get("scale_set") or 0.0)
+    result: dict[str, Any] = {
+        "changed": True,
+        "handle": str(facts.get("handle", "")),
+        "layout": str(facts.get("layout", "")),
+        "layer": str(facts.get("layer", "")),
+        "scale": plan.scale_text(ratio) if ratio > 0 else None,
+        "scale_ratio": round(ratio, 9),
+        "paper_rect": [round(v, 4) for v in (cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2)],
+        "twist_degrees": round(float(facts.get("twist_degrees") or 0.0), 6),
+        "locked": bool(facts.get("locked")),
+        "clipped": bool(facts.get("clipped")),
+    }
+    look = facts.get("looking_at")
+    if look and ratio > 0:
+        result["looking_at"] = [round(float(v), 4) for v in look[:2]]
+        result["model_window"] = [round(v, 4) for v in plan.model_window(look, width, height, ratio)]
+    for key in ("clip_handle", "annotation_scale"):
+        if facts.get(key):
+            result[key] = facts[key]
+    if facts.get("on") is False:
+        result["off_note"] = "This viewport is turned off, so it shows nothing until it is turned on in Properties."
+    return result
+
+
+def _viewport_rows(handle: str, was: dict[str, Any], now: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each fact the change moved, old and new, for the answer's before_after."""
+    rows = []
+    for fact in (*_VIEWPORT_FACTS.values(), "annotation_scale"):
+        old, new = was.get(fact), now.get(fact)
+        if isinstance(old, list) and isinstance(new, list):
+            same = len(old) == len(new) and all(_near(a, b) for a, b in zip(old, new, strict=True))
+        elif fact == "scale_set" and old and new:
+            same = _same_scale(old, new)
+        elif isinstance(old, (int, float)) and isinstance(new, (int, float)):
+            same = _near(old, new)
+        else:
+            same = old == new
+        if same:
+            continue
+        if fact == "scale_set" and old and new:
+            rows.append({"handle": handle, "property": "scale", "from": plan.scale_text(old), "to": plan.scale_text(new)})
+        else:
+            rows.append({"handle": handle, "property": fact, "from": old, "to": new})
+    return rows
 
 
 def _annotation_name(annotation_scale: str | None, scale_name: str) -> str | None:
