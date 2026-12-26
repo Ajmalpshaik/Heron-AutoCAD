@@ -8,7 +8,33 @@
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Latest - 2026-12-26 (six issues from long drawing runs; nothing was fixed)
+## Latest - 2026-12-26 (eleven issues from setting up a render; nothing was fixed)
+
+A session of 2026-12-15 set up the camera, sun, lights, exposure and materials for a render on AutoCAD 2027
+(plug-in 1.9.2, server 1.11.1). It was closed on the owner's word. What went wrong was read from the session
+record, compared with the code on `main` at cd415a6, checked for duplicates, and filed. **No code was changed and
+nothing was run in AutoCAD for this entry.**
+
+| Issue | What | Kind |
+|---|---|---|
+| #321 | `autocad_set_sun` answers with the sun's angle from before the change (4 times out of 4) | bug |
+| #322 | `autocad_apply_material` on blocks: the refusal leaves out `solids_only=false` | bug |
+| #323 | No tool sets or reads a layer's material | feature |
+| #324 | No tool shows what is inside a block definition | feature |
+| #325 | No tool changes an existing light | feature |
+| #326 | `autocad_list_lights` leaves out a distant light's aim, and shadows | bug |
+| #327 | `autocad_undo_last` is refused after a LISP that only read | bug, or a wording fix |
+| #328 | "Lost the COM connection" once while AutoCAD was running | bug, cause unknown |
+| #329 | `autocad_preview` is the same picture with the sun at 10:00 and at 16:00 | bug, visual style not checked |
+| #331 | No tool for render quality | feature |
+| #332 | `autocad_sequence(quiet=true)` repeats the same help text in every step | feature |
+
+The refused type name `3dsolid` was already #312, and the preview's picture shape already #315 (#330 was closed for
+it). Of group AE in [NEEDS-CHECKING](NEEDS-CHECKING.md), this session used the sun, light, camera and exposure tools
+live, but the rows were not played one by one, so none is marked.
+**Next (on the owner's word):** after #314 in the entry below, #321 (small, and a wrong answer), then #322 and #326.
+
+## Earlier - 2026-12-26 (six issues from long drawing runs; nothing was fixed)
 
 A session that played about 3,100 prepared steps on AutoCAD 2027 was closed on the owner's word. Its Heron
 faults were read from the session records and Heron's own log, checked for duplicates, and filed. **No code
