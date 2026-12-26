@@ -1,7 +1,353 @@
 # Decision log
 
+Why Heron is built the way it is: 175 decisions, D-01 to D-186, each with its date and its reason. For whoever changes Heron, and
+for an AI agent that wants to know why a thing is so before it "improves" it.
+
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
 > the old one stays, so the reasoning is never lost. Number new entries one above the highest here.
+
+## How to use this page
+
+| I want to | Do this |
+|---|---|
+| know why something is as it is | Pick the subject below, then the entry |
+| find one number | Search the page for `## D-59` |
+| know whether an entry still counts | Look for **replaced** or **partly replaced** behind it in the index. No mark: no later entry says it replaces it |
+| see what is newest | Start [right below the index](#d-186---a-step-that-only-looked-did-not-do-its-work-a-played-job-reads-only-in-its-own-drawing) |
+| add a decision | See [Adding an entry](#adding-an-entry) |
+
+**Good to know:**
+
+- The newest are at the top, but the page is not in strict number order: D-01 to D-16 stand in the middle, and a few others are out of
+  place. Search, do not scroll.
+- 11 numbers have no entry: D-88, D-89, D-101, D-103, D-107, D-109, D-115, D-117, D-119, D-121, D-135. No entry was ever written under them, so nothing is lost. Do not use them now.
+- An entry says what was true on its day: tool names, versions and counts in it can be old. What Heron does now is in the code and in the
+  [tool catalogue](TOOL-CATALOGUE.md). What was seen working in AutoCAD is only in [NEEDS-CHECKING](NEEDS-CHECKING.md).
+- "Ajmal" in an entry is the owner of this project.
+
+## Adding an entry
+
+1. Take the number one above the highest here, and put the entry at the top, right after the index.
+2. Say the date, the status, what was decided and why, and what was not chosen.
+3. If it replaces an older one, say so in the **new** entry. Leave the old one as it is.
+4. Add the number to the index under its subject, and the mark behind the old one.
+
+## The index by subject
+
+| Subject | Entries |
+|---|---|
+| [The padlocks, Settings and the Windows policy](#the-padlocks-settings-and-the-windows-policy) | 10 |
+| [Keep or Discard, erasing, undo](#keep-or-discard-erasing-undo) | 17 |
+| [What Heron answers, and wrong or unused options](#what-heron-answers-and-wrong-or-unused-options) | 9 |
+| [Connecting, several AutoCADs, one chat at a time](#connecting-several-autocads-one-chat-at-a-time) | 8 |
+| [A busy AutoCAD, and the boxes it opens](#a-busy-autocad-and-the-boxes-it-opens) | 12 |
+| [How it is built: the server, the plug-in and AutoCAD's own API](#how-it-is-built-the-server-the-plug-in-and-autocads-own-api) | 17 |
+| [Commands and AutoLISP typed into AutoCAD](#commands-and-autolisp-typed-into-autocad) | 8 |
+| [Drawing: units, the UCS, batches and shapes](#drawing-units-the-ucs-batches-and-shapes) | 17 |
+| [Editing and deleting](#editing-and-deleting) | 11 |
+| [Finding, counting and reading](#finding-counting-and-reading) | 8 |
+| [Layers and the office standard](#layers-and-the-office-standard) | 7 |
+| [Text, labels, tables, dimensions and blocks](#text-labels-tables-dimensions-and-blocks) | 12 |
+| [Sheets, viewports, previews and PDF](#sheets-viewports-previews-and-pdf) | 20 |
+| [3D, sections and flat views](#3d-sections-and-flat-views) | 11 |
+| [Lights, materials, camera views and render set-up](#lights-materials-camera-views-and-render-set-up) | 6 |
+| [Check lists, notes and the office's files](#check-lists-notes-and-the-offices-files) | 9 |
+| [Long jobs, sequences and saved commands](#long-jobs-sequences-and-saved-commands) | 7 |
+| [The ribbon, windows, palette and Companion page](#the-ribbon-windows-palette-and-companion-page) | 9 |
+| [The setup program, updates and releases](#the-setup-program-updates-and-releases) | 8 |
+| [The live checks and the tests](#the-live-checks-and-the-tests) | 8 |
+| [The project, its repository, other people's code](#the-project-its-repository-other-peoples-code) | 12 |
+
+An entry can stand under more than one subject. Newest first.
+
+### The padlocks, Settings and the Windows policy
+
+- [D-170](#d-170---the-settings-window-remembers-its-place-and-nothing-else-and-each-row-says-what-its-switch-really-does): The Settings window remembers its place and nothing else, and each row says what its switch really does
+- [D-73](#d-73---autocad-always-starts-disconnected-no-file-can-make-it-connect): AutoCAD always starts disconnected; no file can make it connect
+- [D-60](#d-60---a-windows-policy-can-hold-a-padlock-off): A Windows policy can hold a padlock off
+- [D-59](#d-59---the-padlocks-live-in-autocads-memory-no-file-can-turn-one-on): The padlocks live in AutoCAD's memory; no file can turn one on (**partly replaced**: "`autoConnect` stays a file setting" replaced by [D-73](#d-73---autocad-always-starts-disconnected-no-file-can-make-it-connect))
+- [D-47](#d-47---a-raw-command-or-autolisp-may-not-save-plot-or-export): A raw command or AutoLISP may not save, plot or export
+- [D-44](#d-44---the-padlocks-live-in-a-settings-window-the-ribbon-icons-are-herons-brand-set): The padlocks live in a Settings window; the ribbon icons are Heron's brand set
+- [D-32](#d-32---a-tool-is-not-a-fragment-but-it-carries-the-same-five-padlocks): A tool is not a fragment, but it carries the same five padlocks
+- [D-29](#d-29---a-sequence-spends-the-changes-padlock-and-nothing-more): A sequence spends the Changes padlock and nothing more
+- [D-20](#d-20---a-double-click-on-a-ribbon-switch-counts-once): A double-click on a ribbon switch counts once
+- [D-16](#d-16---a-broken-padlock-file-means-padlocks-off-banner-on): A broken padlock file means padlocks off, banner on (**partly replaced**: the padlock file read on every call replaced by [D-59](#d-59---the-padlocks-live-in-autocads-memory-no-file-can-turn-one-on))
+
+### Keep or Discard, erasing, undo
+
+- [D-184](#d-184---a-stopped-chat-ends-its-job-and-undo-never-takes-the-modellers-work): A stopped chat ends its job, and undo never takes the modeller's work
+- [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
+- [D-177](#d-177---bring-them-back-in-the-right-drawing-a-disconnect-ends-its-job-one-log-for-several-autocads): Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
+- [D-162](#d-162---the-count-names-what-it-counted-and-never-says-whose-it-is-one-undo-reason-one-undo-instruction): The count names what it counted and never says whose it is; one undo reason, one undo instruction
+- [D-143](#d-143---a-plug-in-job-that-touched-nothing-is-aborted-the-geographic-location-joins-the-transaction-or-is-taken-off-tiled-viewports-stay-a-view-job): A plug-in job that touched nothing is aborted; the geographic location joins the transaction or is taken off; tiled viewports stay a View job
+- [D-140](#d-140---a-sequence-with-a-replace-step-and-four-more-write-then-erase-tools-get-the-whole-change-question): A sequence with a replace step, and four more write-then-erase tools, get the whole-change question
+- [D-136](#d-136---a-replace-edits-erase-question-undoes-the-whole-change-xref-layers-are-never-made-current): A replace edit's erase question undoes the whole change; xref layers are never made current (**partly replaced**: the box's words replaced by [D-162](#d-162---the-count-names-what-it-counted-and-never-says-whose-it-is-one-undo-reason-one-undo-instruction))
+- [D-130](#d-130---the-palettes-undo-takes-the-servers-word-on-the-undo-mark-the-gates-answers-follow-what-the-drawing-holds): The palette's Undo takes the server's word on the UNDO mark; the gate's answers follow what the drawing holds
+- [D-124](#d-124---the-activity-palette-shows-select-zoom-and-undo-only-where-they-can-act): The Activity palette shows Select, Zoom and Undo only where they can act
+- [D-123](#d-123---the-erase-question-can-be-switched-off-in-settings-it-is-on-at-every-autocad-start): The erase question can be switched off in Settings; it is on at every AutoCAD start
+- [D-63](#d-63---any-change-tool-can-run-as-a-dry-run-inside-herons-undo-mark): Any change tool can run as a dry run, inside Heron's UNDO mark
+- [D-54](#d-54---undo-herons-last-change-only-when-nothing-else-changed-since): "Undo Heron's last change" only when nothing else changed since
+- [D-50](#d-50---the-plug-in-counts-what-a-job-really-did-every-erase-gets-a-human-yes): The plug-in counts what a job really did; every erase gets a human yes (**partly replaced**: the erase question changed by [D-123](#d-123---the-erase-question-can-be-switched-off-in-settings-it-is-on-at-every-autocad-start), for some tools by [D-136](#d-136---a-replace-edits-erase-question-undoes-the-whole-change-xref-layers-are-never-made-current), its words by [D-162](#d-162---the-count-names-what-it-counted-and-never-says-whose-it-is-one-undo-reason-one-undo-instruction))
+- [D-34](#d-34---a-read-leaves-no-undo-step-the-plug-in-pauses-undo-recording): A read leaves no undo step: the plug-in pauses undo recording
+- [D-18](#d-18---discard-goes-back-to-an-undo-mark-and-only-on-a-clear-answer): Discard goes back to an UNDO mark, and only on a clear answer
+- [D-15](#d-15---a-write-autocad-interrupted-is-never-re-run): A write AutoCAD interrupted is never re-run
+- [D-03](#d-03---one-tool-call-is-one-undo-group-deletes-need-confirmtrue): One tool call is one undo group; deletes need `confirm=true`
+
+### What Heron answers, and wrong or unused options
+
+- [D-186](#d-186---a-step-that-only-looked-did-not-do-its-work-a-played-job-reads-only-in-its-own-drawing): A step that only looked did not do its work; a played job reads only in its own drawing
+- [D-180](#d-180---steps-say-what-they-did-not-use-and-did-not-finish-a-played-job-stays-in-its-drawing): Steps say what they did not use and did not finish; a played job stays in its drawing
+- [D-178](#d-178---what-is-not-used-inside-a-list-is-named-and-the-work-is-still-done): What is not used inside a list is named, and the work is still done
+- [D-175](#d-175---status-says-what-fits-an-opened-drawing-is-ready-and-a-failure-is-logged-as-one): Status says what fits, an opened drawing is ready, and a failure is logged as one
+- [D-172](#d-172---more-reason-words-in-the-gaps-report-added-without-moving-old-ones-2026-12-26-307): More reason words in the gaps report, added without moving old ones (2026-12-26, #307)
+- [D-161](#d-161---a-parameter-the-tool-does-not-have-is-refused-never-dropped): A parameter the tool does not have is refused, never dropped
+- [D-158](#d-158---a-layer-or-layer-state-a-tool-makes-is-listed-so-the-plain-line-says-done-and-names-it): A layer or layer state a tool makes is listed, so the plain line says DONE and names it
+- [D-77](#d-77---quiet-answers-and-a-busy-answer-names-the-command-autocad-is-in): Quiet answers, and a busy answer names the command AutoCAD is in
+- [D-62](#d-62---every-change-answers-with-one-plain-line-first): Every change answers with one plain line first
+
+### Connecting, several AutoCADs, one chat at a time
+
+- [D-177](#d-177---bring-them-back-in-the-right-drawing-a-disconnect-ends-its-job-one-log-for-several-autocads): Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
+- [D-165](#d-165---the-one-chat-hold-a-chat-that-is-gone-lets-go-at-once-a-chat-can-let-go-itself-the-refusal-says-how): The one-chat hold: a chat that is gone lets go at once, a chat can let go itself, the refusal says how
+- [D-164](#d-164---several-autocads-at-once-each-is-reached-by-its-own-process-and-named-so-the-modeller-can-choose): Several AutoCADs at once: each is reached by its own process, and named so the modeller can choose
+- [D-61](#d-61---a-chat-reopened-after-a-restart-keeps-its-hold): A chat reopened after a restart keeps its hold
+- [D-51](#d-51---an-emergency-stop-the-modeller-presses-in-autocad): An emergency stop the modeller presses in AutoCAD
+- [D-49](#d-49---one-autocad-connected-is-the-one-two-need-a-pick-and-heron-never-moves-on): One AutoCAD connected is the one; two need a pick, and Heron never moves on
+- [D-48](#d-48---diagnose-heron-is-a-resource-that-needs-no-autocad): "Diagnose Heron" is a resource that needs no AutoCAD
+- [D-17](#d-17---status-always-answers-resources-go-through-the-gate): Status always answers; resources go through the gate (**partly replaced**: the rule for units after "check status" replaced by [D-19](#d-19---units-are-checked-before-anything-is-changed-in-a-drawing))
+
+### A busy AutoCAD, and the boxes it opens
+
+- [D-153](#d-153---a-get-of-a-member-the-object-lacks-is-asked-about-once-only-after-it-failed-and-answered-at-once-a-busy-one-is-still-asked-again): A get of a member the object lacks is asked about once, only after it failed, and answered at once; a busy one is still asked again
+- [D-149](#d-149---a-property-autocad-will-not-set-is-asked-about-once-and-answered-at-once-a-busy-one-is-still-asked-again): A property AutoCAD will not set is asked about once and answered at once; a busy one is still asked again
+- [D-142](#d-142---the-dialog-watchs-live-rows-open-their-box-with-autolisps-alert-not-with-open-close-or-purge): The dialog watch's live rows open their box with AutoLISP's alert, not with OPEN, CLOSE or PURGE
+- [D-133](#d-133---text-typed-with-sendcommand-refuses-control-characters-run_lisp-asks-for-a-named-box-once-per-job-a-stopped-job-gets-no-expect_dialog): Text typed with SendCommand refuses control characters; run_lisp asks for a named box once per job; a stopped job gets no expect_dialog
+- [D-129](#d-129---text-sent-to-autolisp-has-every-control-character-escaped-a-lisp-error-is-answered-at-once): Text sent to AutoLISP has every control character escaped; a LISP error is answered at once
+- [D-128](#d-128---every-busy-refusal-in-the-block-table-light-and-copy-tools-is-proven-per-tool-save_viewreplacetrue-never-deletes-a-layouts-view): Every busy refusal in the block, table, light and copy tools is proven per tool; `save_view(replace=true)` never deletes a layout's view
+- [D-100](#d-100---a-busy-refusal-goes-up-as-it-is-from-every-except-a-source-test-keeps-it-so): A busy refusal goes up as it is from every `except`; a source test keeps it so (**partly replaced**: what a COM error means narrowed by [D-149](#d-149---a-property-autocad-will-not-set-is-asked-about-once-and-answered-at-once-a-busy-one-is-still-asked-again) and [D-153](#d-153---a-get-of-a-member-the-object-lacks-is-asked-about-once-only-after-it-failed-and-answered-at-once-a-busy-one-is-still-asked-again))
+- [D-74](#d-74---a-command-or-expression-may-name-one-button-for-one-box-it-expects): A command or expression may name one button for one box it expects
+- [D-66](#d-66---a-box-autocad-opens-during-a-heron-job-is-closed-with-cancel-and-named): A box AutoCAD opens during a Heron job is closed with Cancel and named
+- [D-58](#d-58---autocad_run_lisp-waits-through-refused-reads-it-puts-the-variables-back-patiently): autocad_run_lisp waits through refused reads; it puts the variables back patiently
+- [D-57](#d-57---a-call-autocad-turns-away-is-asked-again-by-a-message-filter-not-by-re-running-the-tool): A call AutoCAD turns away is asked again by a message filter, not by re-running the tool
+- [D-02](#d-02---one-com-worker-thread-retry-on-busy-for-10-s): One COM worker thread, retry on busy for 10 s
+
+### How it is built: the server, the plug-in and AutoCAD's own API
+
+- [D-155](#d-155---release-v190-plug-in-190-server-1110-the-reads-after-181-are-named-for-plug-in-190): Release v1.9.0: plug-in 1.9.0, server 1.11.0; the reads after 1.8.1 are named for plug-in 1.9.0
+- [D-151](#d-151---an-extents-preview-in-model-space-measures-the-objects-through-the-plug-in-when-extminextmax-are-stale): An extents preview in model space measures the objects through the plug-in when EXTMIN/EXTMAX are stale
+- [D-148](#d-148---attribute-writes-are-made-by-the-plug-in-in-one-transaction-only-the-planned-cells-all-of-them-or-none): Attribute writes are made by the plug-in in one transaction: only the planned cells, all of them or none
+- [D-147](#d-147---the-layer-merge-is-read-and-made-by-the-plug-in-one-read-one-transaction-all-of-it-or-none): The layer merge is read and made by the plug-in: one read, one transaction, all of it or none
+- [D-145](#d-145---the-standards-checks-object-facts-are-read-by-the-plug-in-in-one-go-the-rules-stay-in-python): The standards check's object facts are read by the plug-in in one go; the rules stay in Python
+- [D-138](#d-138---block-attributes-are-read-by-the-plug-in-in-one-go-the-writes-stay-coms-each-block-looked-up-by-handle): Block attributes are read by the plug-in in one go; the writes stay COM's, each block looked up by handle
+- [D-134](#d-134---lengths-and-texts-are-read-by-the-plug-in-in-one-go-dressed-as-the-com-objects-they-stand-for): Lengths and texts are read by the plug-in in one go, dressed as the COM objects they stand for
+- [D-127](#d-127---block-counts-are-read-by-the-plug-in-in-one-go-every-dynamic-property-value-carries-its-type): Block counts are read by the plug-in in one go; every dynamic property value carries its type
+- [D-114](#d-114---a-read-over-the-whole-drawing-may-move-into-the-plug-in-for-speed-com-stays-the-fallback): A read over the whole drawing may move into the plug-in for speed; COM stays the fallback
+- [D-98](#d-98---the-plug-in-reports-drawing-events-as-they-happen-a-batch-goes-through-it-in-pieces-up-to-1500-characters): The plug-in reports drawing events as they happen; a batch goes through it in pieces up to 1,500 characters
+- [D-41](#d-41---what-was-taken-from-autodesks-adn-devtech-samples-and-how): What was taken from Autodesk's ADN-DevTech samples, and how
+- [D-40](#d-40---the-plug-in-does-what-com-has-no-call-for-one-listed-operation-at-a-time): The plug-in does what COM has no call for, one listed operation at a time
+- [D-33](#d-33---what-3d-can-and-cannot-be-automated-said-out-loud): What 3D can and cannot be automated, said out loud (**partly replaced**: `autocad_render` was removed, [D-87](#d-87---lights-are-listed-and-switched-by-the-plug-in-the-sun-default-lighting-and-exposure-are-variables))
+- [D-22](#d-22---batch-input-goes-through-the-plug-in-with-echo-off): Batch input goes through the plug-in with echo off
+- [D-21](#d-21---batch-drawing-sends-expressions-it-never-loads-a-file): Batch drawing sends expressions; it never loads a file
+- [D-14](#d-14---the-plug-in-guards-com-draws): The plug-in guards, COM draws
+- [D-01](#d-01---python-server-autolisp-for-bulk-work): Python server, AutoLISP for bulk work
+
+### Commands and AutoLISP typed into AutoCAD
+
+- [D-133](#d-133---text-typed-with-sendcommand-refuses-control-characters-run_lisp-asks-for-a-named-box-once-per-job-a-stopped-job-gets-no-expect_dialog): Text typed with SendCommand refuses control characters; run_lisp asks for a named box once per job; a stopped job gets no expect_dialog
+- [D-129](#d-129---text-sent-to-autolisp-has-every-control-character-escaped-a-lisp-error-is-answered-at-once): Text sent to AutoLISP has every control character escaped; a LISP error is answered at once
+- [D-106](#d-106---pdf-import-types--pdfimport-with-every-answer-in-one-form-through-autocad_run_lisps-sender): PDF Import types -PDFIMPORT with every answer in one form, through autocad_run_lisp's sender
+- [D-76](#d-76---an-undo-sent-as-a-command-is-a-write-long-autolisp-goes-in-pieces-cut-between-forms): An undo sent as a command is a write; long AutoLISP goes in pieces cut between forms
+- [D-58](#d-58---autocad_run_lisp-waits-through-refused-reads-it-puts-the-variables-back-patiently): autocad_run_lisp waits through refused reads; it puts the variables back patiently
+- [D-47](#d-47---a-raw-command-or-autolisp-may-not-save-plot-or-export): A raw command or AutoLISP may not save, plot or export
+- [D-22](#d-22---batch-input-goes-through-the-plug-in-with-echo-off): Batch input goes through the plug-in with echo off
+- [D-21](#d-21---batch-drawing-sends-expressions-it-never-loads-a-file): Batch drawing sends expressions; it never loads a file
+
+### Drawing: units, the UCS, batches and shapes
+
+- [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
+- [D-160](#d-160---three-defects-from-the-fan-coil-cad-blocks-a-window-preview-in-3d-a-black-section-face-one-block-to-import): Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
+- [D-157](#d-157---fixes-from-the-live-run-of-2026-12-02-where-a-batch-draws-separate-hatch-pieces-a-first-batch-that-never-starts): Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
+- [D-156](#d-156---a-wipeout-is-made-by-the-plug-in-never-typed-a-section-planes-setting-autocad-refuses-is-named): A wipeout is made by the plug-in, never typed; a section plane's setting AutoCAD refuses is named
+- [D-112](#d-112---a-pyramid-is-autocads-createpyramid-turned-and-placed-a-polysolid-is-built-because-the-api-has-none): A pyramid is AutoCAD's CreatePyramid, turned and placed; a polysolid is built, because the API has none
+- [D-110](#d-110---associative-and-path-arrays-are-a-plug-in-operation-checked-against-herons-own-plan-before-they-are-kept): Associative and path arrays are a plug-in operation, checked against Heron's own plan before they are kept
+- [D-108](#d-108---construction-lines-regions-donuts-divide-and-measure-com-where-it-has-a-call-herons-maths-where-not): Construction lines, regions, donuts, divide and measure: COM where it has a call, Heron's maths where not
+- [D-97](#d-97---arcs-are-cut-in-python-a-multilines-close-and-control-point-splines-go-through-the-plug-in): Arcs are cut in Python; a multiline's Close and control-point splines go through the plug-in
+- [D-96](#d-96---every-draw-and-modify-tool-takes-coordsucs-a-flipped-ucs-is-a-mirror-the-batch-fills): Every draw and modify tool takes coords='ucs'; a flipped UCS is a mirror; the batch fills
+- [D-38](#d-38---a-wipeout-is-typed-because-automation-cannot-make-one): A wipeout is typed, because Automation cannot make one (**replaced** by [D-156](#d-156---a-wipeout-is-made-by-the-plug-in-never-typed-a-section-planes-setting-autocad-refuses-is-named))
+- [D-37](#d-37---ordinates-are-refused-when-the-datum-is-not-the-ucs-origin): Ordinates are refused when the datum is not the UCS origin
+- [D-30](#d-30---a-shape-is-a-pure-generator-drawn-through-the-batch-engine): A shape is a pure generator, drawn through the batch engine
+- [D-29](#d-29---a-sequence-spends-the-changes-padlock-and-nothing-more): A sequence spends the Changes padlock and nothing more
+- [D-27](#d-27---coordinates-are-world-coordinates-and-heron-says-so): Coordinates are world coordinates, and Heron says so
+- [D-25](#d-25---the-drafting-rules-ship-inside-heron): The drafting rules ship inside Heron
+- [D-24](#d-24---labels-are-leaders-in-ajmals-tld-style-or-multileaders-parts-are-blocks): Labels are leaders in Ajmal's TLD style, or multileaders; parts are blocks
+- [D-19](#d-19---units-are-checked-before-anything-is-changed-in-a-drawing): Units are checked before anything is changed in a drawing
+
+### Editing and deleting
+
+- [D-183](#d-183---deleting-a-layer-touches-only-that-layer-and-an-answer-gives-the-true-reason): Deleting a layer touches only that layer, and an answer gives the true reason
+- [D-182](#d-182---a-drawing-tool-changes-the-whole-object-in-its-own-space-or-leaves-it-and-says-why): A drawing tool changes the whole object, in its own space, or leaves it and says why
+- [D-174](#d-174---erasing-by-a-rule-counted-first-and-only-at-the-count-that-was-agreed): Erasing by a rule: counted first, and only at the count that was agreed
+- [D-147](#d-147---the-layer-merge-is-read-and-made-by-the-plug-in-one-read-one-transaction-all-of-it-or-none): The layer merge is read and made by the plug-in: one read, one transaction, all of it or none
+- [D-146](#d-146---overkill-may-rebuild-a-polyline-that-goes-back-over-itself-from-its-own-vertices-when-asked): Overkill may rebuild a polyline that goes back over itself, from its own vertices, when asked
+- [D-144](#d-144---lengthen-is-its-own-tool-a-fillet-or-chamfer-takes-a-line-an-arc-or-a-polylines-end): Lengthen is its own tool; a fillet or chamfer takes a line, an arc or a polyline's end
+- [D-140](#d-140---a-sequence-with-a-replace-step-and-four-more-write-then-erase-tools-get-the-whole-change-question): A sequence with a replace step, and four more write-then-erase tools, get the whole-change question
+- [D-84](#d-84---overkill-is-worked-out-in-python-boundary-underlays-and-clips-by-the-plug-in): Overkill is worked out in Python; boundary, underlays and clips by the plug-in (**partly replaced**: "a polyline is never broken" changed for one case by [D-146](#d-146---overkill-may-rebuild-a-polyline-that-goes-back-over-itself-from-its-own-vertices-when-asked))
+- [D-81](#d-81---layer-states-and-annotation-scales-go-through-the-plug-in-isolate-and-merge-are-com): Layer states and annotation scales go through the plug-in; isolate and merge are COM
+- [D-79](#d-79---explode-draw-order-match-properties-groups-plain-com-checked-first): Explode, draw order, match properties, groups: plain COM, checked first
+- [D-78](#d-78---trim-extend-fillet-chamfer-break-join-and-stretch-are-worked-out-in-python): Trim, extend, fillet, chamfer, break, join and stretch are worked out in Python
+
+### Finding, counting and reading
+
+- [D-185](#d-185---find-text-looks-wherever-words-are-drawn-and-says-where-it-did-not): Find text looks wherever words are drawn, and says where it did not
+- [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
+- [D-168](#d-168---finding-and-listing-a-block-by-its-real-name-leaders-with-their-text-answers-that-fit-extents-of-now): Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
+- [D-138](#d-138---block-attributes-are-read-by-the-plug-in-in-one-go-the-writes-stay-coms-each-block-looked-up-by-handle): Block attributes are read by the plug-in in one go; the writes stay COM's, each block looked up by handle
+- [D-134](#d-134---lengths-and-texts-are-read-by-the-plug-in-in-one-go-dressed-as-the-com-objects-they-stand-for): Lengths and texts are read by the plug-in in one go, dressed as the COM objects they stand for
+- [D-132](#d-132---select-zoom-show-and-the-keep-question-select-only-drawing-objects-in-the-space-in-front): Select, Zoom, show and the Keep question select only drawing objects in the space in front
+- [D-127](#d-127---block-counts-are-read-by-the-plug-in-in-one-go-every-dynamic-property-value-carries-its-type): Block counts are read by the plug-in in one go; every dynamic property value carries its type
+- [D-67](#d-67---finding-and-explaining-why-a-job-cannot-run-what-failed-a-question-gets-a-read-tool): Finding and explaining: why a job cannot run, what failed, a question gets a read tool
+
+### Layers and the office standard
+
+- [D-183](#d-183---deleting-a-layer-touches-only-that-layer-and-an-answer-gives-the-true-reason): Deleting a layer touches only that layer, and an answer gives the true reason
+- [D-158](#d-158---a-layer-or-layer-state-a-tool-makes-is-listed-so-the-plain-line-says-done-and-names-it): A layer or layer state a tool makes is listed, so the plain line says DONE and names it
+- [D-147](#d-147---the-layer-merge-is-read-and-made-by-the-plug-in-one-read-one-transaction-all-of-it-or-none): The layer merge is read and made by the plug-in: one read, one transaction, all of it or none
+- [D-139](#d-139---a-symbol-table-name-with-a-control-character-in-it-is-refused-before-anything-reaches-com): A symbol-table name with a control character in it is refused before anything reaches COM
+- [D-136](#d-136---a-replace-edits-erase-question-undoes-the-whole-change-xref-layers-are-never-made-current): A replace edit's erase question undoes the whole change; xref layers are never made current (**partly replaced**: the box's words replaced by [D-162](#d-162---the-count-names-what-it-counted-and-never-says-whose-it-is-one-undo-reason-one-undo-instruction))
+- [D-120](#d-120---a-layer-standard-is-a-csv-the-office-fills-on-its-own-pc-heron-ships-only-a-generic-example): A layer standard is a CSV the office fills on its own PC; Heron ships only a generic example
+- [D-81](#d-81---layer-states-and-annotation-scales-go-through-the-plug-in-isolate-and-merge-are-com): Layer states and annotation scales go through the plug-in; isolate and merge are COM
+
+### Text, labels, tables, dimensions and blocks
+
+- [D-185](#d-185---find-text-looks-wherever-words-are-drawn-and-says-where-it-did-not): Find text looks wherever words are drawn, and says where it did not
+- [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
+- [D-171](#d-171---a-labels-leader-is-long-enough-for-its-arrow-and-a-table-takes-column-alignment-and-margins): A label's leader is long enough for its arrow, and a table takes column alignment and margins
+- [D-148](#d-148---attribute-writes-are-made-by-the-plug-in-in-one-transaction-only-the-planned-cells-all-of-them-or-none): Attribute writes are made by the plug-in in one transaction: only the planned cells, all of them or none
+- [D-139](#d-139---a-symbol-table-name-with-a-control-character-in-it-is-refused-before-anything-reaches-com): A symbol-table name with a control character in it is refused before anything reaches COM
+- [D-138](#d-138---block-attributes-are-read-by-the-plug-in-in-one-go-the-writes-stay-coms-each-block-looked-up-by-handle): Block attributes are read by the plug-in in one go; the writes stay COM's, each block looked up by handle
+- [D-104](#d-104---multileader-and-table-styles-are-made-by-the-plug-in-the-rules-are-in-the-bridge): Multileader and table styles are made by the plug-in; the rules are in the Bridge
+- [D-83](#d-83---excel-ranges-as-linked-tables-table-cells-by-address-and-copying-between-open-drawings): Excel ranges as linked tables, table cells by address, and copying between open drawings
+- [D-82](#d-82---attribute-definitions-in-make_block-attsync-by-the-plug-in-values-kept-by-tag): Attribute definitions in make_block; ATTSYNC by the plug-in, values kept by tag
+- [D-80](#d-80---a-dimension-run-takes-a-named-style-per-dimension-spacing-is-herons-maths-the-break-is-typed): A dimension run takes a named style per dimension; spacing is Heron's maths, the break is typed
+- [D-69](#d-69---attributes-go-to-excel-and-back-only-the-cells-the-modeller-changed-are-written): Attributes go to Excel and back; only the cells the modeller changed are written
+- [D-24](#d-24---labels-are-leaders-in-ajmals-tld-style-or-multileaders-parts-are-blocks): Labels are leaders in Ajmal's TLD style, or multileaders; parts are blocks
+
+### Sheets, viewports, previews and PDF
+
+- [D-167](#d-167---a-pdf-published-again-is-made-beside-the-old-one-checked-then-swapped-in): A PDF published again is made beside the old one, checked, then swapped in
+- [D-166](#d-166---sheets-a-page-setup-lands-whole-or-not-at-all-a-copied-sheet-is-a-true-copy-and-a-viewport-can-be-changed): Sheets: a page setup lands whole or not at all, a copied sheet is a true copy, and a viewport can be changed
+- [D-163](#d-163---the-previews-size-fits-the-drawing-an-empty-answer-is-proven-and-a-sheet-tab-opens-with-no-padlock): The preview's size fits the drawing, an empty answer is proven, and a sheet tab opens with no padlock
+- [D-160](#d-160---three-defects-from-the-fan-coil-cad-blocks-a-window-preview-in-3d-a-black-section-face-one-block-to-import): Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
+- [D-154](#d-154---a-sheets-extents-preview-measures-the-sheet-through-the-plug-in-its-own-overall-viewport-left-out): A sheet's extents preview measures the sheet through the plug-in, its own overall viewport left out
+- [D-151](#d-151---an-extents-preview-in-model-space-measures-the-objects-through-the-plug-in-when-extminextmax-are-stale): An extents preview in model space measures the objects through the plug-in when EXTMIN/EXTMAX are stale
+- [D-150](#d-150---etransmits-packed-copies-point-at-the-files-beside-them-rewritten-by-the-plug-in-in-a-side-database): eTransmit's packed copies point at the files beside them, rewritten by the plug-in in a side database
+- [D-141](#d-141---a-sheet-tab-is-read-from-tilemode-and-ctab-a-layouts-scale-is-setcustomscale-a-whole-sheet-preview-brings-its-close-ups): A sheet tab is read from TILEMODE and CTAB; a layout's scale is SetCustomScale; a whole-sheet preview brings its close-ups
+- [D-125](#d-125---sheets-follow-the-tab-on-screen-and-are-never-left-turned-a-tab-switch-is-not-an-erase): Sheets follow the tab on screen and are never left turned; a tab switch is not an erase
+- [D-111](#d-111---tiled-viewports-and-hyperlinks-are-com-dwf-goes-the-pdf-way-the-geographic-location-is-the-plug-ins-and-shares-the-suns-place): Tiled viewports and hyperlinks are COM; DWF goes the PDF way; the geographic location is the plug-in's and shares the sun's place
+- [D-106](#d-106---pdf-import-types--pdfimport-with-every-answer-in-one-form-through-autocad_run_lisps-sender): PDF Import types -PDFIMPORT with every answer in one form, through autocad_run_lisp's sender
+- [D-105](#d-105---a-plot-style-table-is-not-made-by-heron-the-net-api-cannot-write-one): A plot style table is not made by Heron: the .NET API cannot write one
+- [D-102](#d-102---a-full-sheet-preview-says-what-it-covered-and-can-add-close-ups): A full-sheet preview says what it covered, and can add close-ups (**partly replaced**: the one-picture default changed for a whole sheet by [D-141](#d-141---a-sheet-tab-is-read-from-tilemode-and-ctab-a-layouts-scale-is-setcustomscale-a-whole-sheet-preview-brings-its-close-ups))
+- [D-91](#d-91---one-pdf-from-many-drawings-the-list-is-made-in-the-server-each-drawing-is-checked-by-the-plug-in-and-one-problem-stops-the-set): One PDF from many drawings: the list is made in the server, each drawing is checked by the plug-in, and one problem stops the set
+- [D-90](#d-90---sheets-and-viewports-are-made-by-the-plug-in-in-net-com-stays-the-fallback-a-drawing-list-is-one-call-and-one-undo-step): Sheets and viewports are made by the plug-in in .NET; COM stays the fallback; a drawing list is one call and one undo step
+- [D-85](#d-85---etransmit-is-packed-by-heron-into-one-folder-from-what-autocad-itself-finds): eTransmit is packed by Heron, into one folder, from what AutoCAD itself finds (**partly replaced**: "saved paths are not rewritten" changed by [D-150](#d-150---etransmits-packed-copies-point-at-the-files-beside-them-rewritten-by-the-plug-in-in-a-side-database))
+- [D-36](#d-36---a-typed-scale-that-is-a-bare-number-above-1-is-refused-not-guessed): A typed scale that is a bare number above 1 is refused, not guessed
+- [D-28](#d-28---drafting-settings-are-a-change-tool-written-from-a-fixed-list): Drafting settings are a Change tool, written from a fixed list
+- [D-26](#d-26---lee-macs-ideas-are-rebuilt-as-heron-tools-his-code-never-enters-the-repository): Lee Mac's ideas are rebuilt as Heron tools; his code never enters the repository
+- [D-04](#d-04---pdf-export-configures-the-layout-then-plots-with-the-path-only): PDF export configures the layout, then plots with the path only
+
+### 3D, sections and flat views
+
+- [D-156](#d-156---a-wipeout-is-made-by-the-plug-in-never-typed-a-section-planes-setting-autocad-refuses-is-named): A wipeout is made by the plug-in, never typed; a section plane's setting AutoCAD refuses is named
+- [D-152](#d-152---hidden-lines-in-a-flat-view-are-the-difference-of-two-passes-a-jogged-section-is-laid-out-leg-by-leg): Hidden lines in a flat view are the difference of two passes; a jogged section is laid out leg by leg
+- [D-113](#d-113---offset-taper-move-and-delete-faces-imprint-and-separate-are-plug-in-operations-one-face-tool-with-an-action): Offset, taper, move and delete faces, imprint and separate are plug-in operations; one face tool with an action
+- [D-112](#d-112---a-pyramid-is-autocads-createpyramid-turned-and-placed-a-polysolid-is-built-because-the-api-has-none): A pyramid is AutoCAD's CreatePyramid, turned and placed; a polysolid is built, because the API has none
+- [D-95](#d-95---sections-flat-views-surfaces-meshes-and-the-new-super-hatch-tiles-are-plug-in-operations): Sections, flat views, surfaces, meshes and the new super hatch tiles are plug-in operations
+- [D-94](#d-94---a-3d-shape-is-pieces-in-their-own-frames-made-where-com-has-no-doubt-and-then-moved): A 3D shape is pieces in their own frames, made where COM has no doubt and then moved
+- [D-40](#d-40---the-plug-in-does-what-com-has-no-call-for-one-listed-operation-at-a-time): The plug-in does what COM has no call for, one listed operation at a time
+- [D-39](#d-39---pattern-and-linetype-files-go-in-herons-support-folder-which-goes-on-the-support-path): Pattern and linetype files go in Heron's support folder, which goes on the support path
+- [D-35](#d-35---the-visual-style-is-set-with-the-vscurrent-command): The visual style is set with the VSCURRENT command (**partly replaced**: "the style cannot be read back" replaced by [D-86](#d-86---a-camera-view-is-a-saved-view-with-perspective-and-a-lens-the-suns-date-is-set-on-the-viewports-sun-the-visual-style-is-read-back))
+- [D-33](#d-33---what-3d-can-and-cannot-be-automated-said-out-loud): What 3D can and cannot be automated, said out loud (**partly replaced**: `autocad_render` was removed, [D-87](#d-87---lights-are-listed-and-switched-by-the-plug-in-the-sun-default-lighting-and-exposure-are-variables))
+- [D-31](#d-31---looking-at-a-model-in-3d-is-a-view-tool): Looking at a model in 3D is a View tool (**partly replaced**: how VSCURRENT is written corrected by [D-35](#d-35---the-visual-style-is-set-with-the-vscurrent-command))
+
+### Lights, materials, camera views and render set-up
+
+- [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
+- [D-169](#d-169---the-suns-angle-is-read-after-the-change-a-light-says-where-it-aims-and-can-be-changed-and-render-quality-is-one-tool): The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
+- [D-87](#d-87---lights-are-listed-and-switched-by-the-plug-in-the-sun-default-lighting-and-exposure-are-variables): Lights are listed and switched by the plug-in; the sun, default lighting and exposure are variables
+- [D-86](#d-86---a-camera-view-is-a-saved-view-with-perspective-and-a-lens-the-suns-date-is-set-on-the-viewports-sun-the-visual-style-is-read-back): A camera view is a saved view with perspective and a lens; the sun's date is set on the viewport's sun; the visual style is read back
+- [D-46](#d-46---a-textures-real-size-is-written-as-the-map-transforms-diagonal): A texture's real size is written as the map transform's diagonal
+- [D-42](#d-42---lights-and-materials-are-made-by-the-plug-in-a-3d-view-is-saved-by-typing--view): Lights and materials are made by the plug-in; a 3D view is saved by typing -VIEW (**partly replaced**: "a texture's size is not set" replaced by [D-46](#d-46---a-textures-real-size-is-written-as-the-map-transforms-diagonal))
+
+### Check lists, notes and the office's files
+
+- [D-145](#d-145---the-standards-checks-object-facts-are-read-by-the-plug-in-in-one-go-the-rules-stay-in-python): The standards check's object facts are read by the plug-in in one go; the rules stay in Python
+- [D-120](#d-120---a-layer-standard-is-a-csv-the-office-fills-on-its-own-pc-heron-ships-only-a-generic-example): A layer standard is a CSV the office fills on its own PC; Heron ships only a generic example
+- [D-93](#d-93---the-office-check-lists-live-in-a-folder-the-modeller-names-sharing-them-is-its-own-publish-tool): The office check lists live in a folder the modeller names; sharing them is its own Publish tool
+- [D-92](#d-92---dxf--dwg-files-are-read-with-autocad-closed-ezdxf-the-oda-converter-standards-compare-with-a-reference-drawing): DXF / DWG files are read with AutoCAD closed (ezdxf, the ODA converter); standards compare with a reference drawing
+- [D-70](#d-70---a-folder-of-drawings-is-checked-read-only-one-at-a-time-as-a-view-tool): A folder of drawings is checked read only, one at a time, as a View tool
+- [D-65](#d-65---a-check-list-run-is-saved-by-its-own-publish-tool-as-new-files-only): A check list run is saved by its own Publish tool, as new files only
+- [D-64](#d-64---check-lists-no-data-office-lists-with-project-changes-pass-is-not-complies): Check lists: NO DATA, office lists with project changes, PASS is not "complies"
+- [D-53](#d-53---the-modellers-answers-are-kept-per-project-folder): The modeller's answers are kept per project folder
+- [D-52](#d-52---check-lists-are-the-modellers-sentences-on-a-fixed-catalogue): Check lists are the modeller's sentences on a fixed catalogue
+
+### Long jobs, sequences and saved commands
+
+- [D-186](#d-186---a-step-that-only-looked-did-not-do-its-work-a-played-job-reads-only-in-its-own-drawing): A step that only looked did not do its work; a played job reads only in its own drawing
+- [D-180](#d-180---steps-say-what-they-did-not-use-and-did-not-finish-a-played-job-stays-in-its-drawing): Steps say what they did not use and did not finish; a played job stays in its drawing
+- [D-176](#d-176---a-long-prepared-job-is-played-by-one-tool-each-step-a-real-call-quiet-says-help-once): A long prepared job is played by one tool, each step a real call; quiet says help once
+- [D-140](#d-140---a-sequence-with-a-replace-step-and-four-more-write-then-erase-tools-get-the-whole-change-question): A sequence with a replace step, and four more write-then-erase tools, get the whole-change question
+- [D-68](#d-68---one-docked-heron-palette-activity-with-undo-by-d-54s-rule-saved-commands-run-by-a-copy-of-the-server): One docked Heron palette: Activity with Undo by D-54's rule, saved commands run by a copy of the server
+- [D-55](#d-55---saved-commands-are-sequences-with-named-inputs): Saved commands are sequences with named inputs (**partly replaced**: its last sentence replaced by [D-68](#d-68---one-docked-heron-palette-activity-with-undo-by-d-54s-rule-saved-commands-run-by-a-copy-of-the-server))
+- [D-29](#d-29---a-sequence-spends-the-changes-padlock-and-nothing-more): A sequence spends the Changes padlock and nothing more
+
+### The ribbon, windows, palette and Companion page
+
+- [D-170](#d-170---the-settings-window-remembers-its-place-and-nothing-else-and-each-row-says-what-its-switch-really-does): The Settings window remembers its place and nothing else, and each row says what its switch really does
+- [D-132](#d-132---select-zoom-show-and-the-keep-question-select-only-drawing-objects-in-the-space-in-front): Select, Zoom, show and the Keep question select only drawing objects in the space in front
+- [D-130](#d-130---the-palettes-undo-takes-the-servers-word-on-the-undo-mark-the-gates-answers-follow-what-the-drawing-holds): The palette's Undo takes the server's word on the UNDO mark; the gate's answers follow what the drawing holds
+- [D-124](#d-124---the-activity-palette-shows-select-zoom-and-undo-only-where-they-can-act): The Activity palette shows Select, Zoom and Undo only where they can act
+- [D-71](#d-71---the-companion-page-is-a-file-per-chat-not-a-server): The Companion page is a file per chat, not a server
+- [D-68](#d-68---one-docked-heron-palette-activity-with-undo-by-d-54s-rule-saved-commands-run-by-a-copy-of-the-server): One docked Heron palette: Activity with Undo by D-54's rule, saved commands run by a copy of the server
+- [D-45](#d-45---every-heron-window-and-the-banner-are-drawn-as-heron-for-revits): Every Heron window and the banner are drawn as Heron for Revit's
+- [D-44](#d-44---the-padlocks-live-in-a-settings-window-the-ribbon-icons-are-herons-brand-set): The padlocks live in a Settings window; the ribbon icons are Heron's brand set
+- [D-43](#d-43---herons-windows-wear-the-heron-brand-the-release-has-its-own-remove-button): Heron's windows wear the Heron brand; the release has its own Remove button
+
+### The setup program, updates and releases
+
+- [D-181](#d-181---an-installed-heron-runs-checks-for-a-newer-one-and-installs-as-the-source-does-both-versions-rise-together): An installed Heron runs, checks for a newer one and installs as the source does; both versions rise together
+- [D-159](#d-159---autocad-2020-gets-its-own-build-net47-against-2020s-reference-r231-only): AutoCAD 2020 gets its own build: net47 against 2020's reference, R23.1 only
+- [D-155](#d-155---release-v190-plug-in-190-server-1110-the-reads-after-181-are-named-for-plug-in-190): Release v1.9.0: plug-in 1.9.0, server 1.11.0; the reads after 1.8.1 are named for plug-in 1.9.0
+- [D-131](#d-131---only-this-windows-users-autocad-stops-the-setup-checksums-use-lf-the-bundle-has-no-pdb): Only this Windows user's AutoCAD stops the setup; checksums use LF; the bundle has no .pdb
+- [D-126](#d-126---the-setup-finds-the-claude-apps-own-claude-code-and-settings-and-never-replaces-an-entry): The setup finds the Claude app's own Claude Code and settings, and never replaces an entry
+- [D-99](#d-99---one-setup-program-built-with-inno-setup-signing-ready-behind-secrets-tests-import-their-own-src): One setup program, built with Inno Setup; signing ready behind secrets; tests import their own src
+- [D-56](#d-56---the-installer-keeps-the-version-it-replaces-releases-are-built-from-a-tag): The installer keeps the version it replaces; releases are built from a tag
+- [D-13](#d-13---autocad-2021-to-2027-three-builds): AutoCAD 2021 to 2027, three builds
+
+### The live checks and the tests
+
+- [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
+- [D-157](#d-157---fixes-from-the-live-run-of-2026-12-02-where-a-batch-draws-separate-hatch-pieces-a-first-batch-that-never-starts): Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
+- [D-142](#d-142---the-dialog-watchs-live-rows-open-their-box-with-autolisps-alert-not-with-open-close-or-purge): The dialog watch's live rows open their box with AutoLISP's alert, not with OPEN, CLOSE or PURGE
+- [D-137](#d-137---the-runners-seven-suspected-tool-bugs-each-settled-four-fixed-three-not-bugs-a-table-record-made-and-erased-in-one-job-is-no-erase): The runner's seven suspected tool bugs, each settled: four fixed, three not bugs; a table record made and erased in one job is no erase
+- [D-118](#d-118---the-live-check-runner-measures-the-later-groups-never-moves-a-padlock-never-answers-a-box): The live-check runner measures the later groups, never moves a padlock, never answers a box
+- [D-116](#d-116---what-the-review-of-the-2026-11-21-merges-changed-and-what-it-left-to-issues): What the review of the 2026-11-21 merges changed, and what it left to issues
+- [D-75](#d-75---what-a-review-of-the-new-tools-found-and-the-rules-added): What a review of the new tools found, and the rules added
+- [D-72](#d-72---the-offline-gates-run-on-linux-with-pywin32-stand-ins-windows-only-tests-skip-saying-why): The offline gates run on Linux with pywin32 stand-ins; Windows-only tests skip, saying why
+
+### The project, its repository, other people's code
+
+- [D-122](#d-122---heron-ai-gets-a-capability-manifest-made-from-the-code-its-registry-is-not-built-yet): Heron AI gets a capability manifest made from the code; its registry is not built yet
+- [D-41](#d-41---what-was-taken-from-autodesks-adn-devtech-samples-and-how): What was taken from Autodesk's ADN-DevTech samples, and how
+- [D-26](#d-26---lee-macs-ideas-are-rebuilt-as-heron-tools-his-code-never-enters-the-repository): Lee Mac's ideas are rebuilt as Heron tools; his code never enters the repository
+- [D-23](#d-23---the-generator-scripts-are-removed): The generator scripts are removed
+- [D-12](#d-12---heron-ai-for-autocad-same-family-separate-repository): Heron AI for AutoCAD: same family, separate repository
+- [D-11](#d-11---generated-drawings-are-not-kept-in-git): Generated drawings are not kept in git
+- [D-10](#d-10---repository-made-public): Repository made public
+- [D-09](#d-09---private-github-repository-generated-drawings-included): Private GitHub repository, generated drawings included (**partly replaced**: private replaced by [D-10](#d-10---repository-made-public), drawings kept in git by [D-11](#d-11---generated-drawings-are-not-kept-in-git))
+- [D-08](#d-08---revit-enclosure-experiment-archived-not-deleted): Revit enclosure experiment archived, not deleted
+- [D-07](#d-07---generator-paths-come-from-generatorspathspy): Generator paths come from `generators/paths.py` (**replaced** by [D-23](#d-23---the-generator-scripts-are-removed))
+- [D-06](#d-06---ruff-checks-the-server-not-the-generators): Ruff checks the server, not the generators (**partly replaced**: the generator half replaced by [D-23](#d-23---the-generator-scripts-are-removed))
+- [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
 
