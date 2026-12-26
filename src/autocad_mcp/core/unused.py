@@ -98,8 +98,8 @@ def names(item: Mapping[Any, Any]) -> Any:
 
 
 def whole(item: Any) -> dict[Any, Any]:
-    """A plain copy, without counting as asking for anything."""
-    return dict.copy(item) if isinstance(item, dict) else dict(item)
+    """A plain copy, without counting as asking for anything (dict.copy would walk its keys)."""
+    return dict(dict.items(item)) if isinstance(item, dict) else dict(item)
 
 
 def takes(item: Any, known: Iterable[Any]) -> None:
