@@ -30,7 +30,7 @@ from pydantic import Field, StrictInt
 
 from ..acad.coords import as_vec3
 from ..acad.entities import describe, resolve_handle, resolve_handles, short_type
-from ..acad.tables import apply_properties, ensure_layer
+from ..acad.tables import apply_properties, ensure_layer, ready_properties
 from ..acad.units import rad
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -298,6 +298,7 @@ async def autocad_add_solid(
         turn = rad(ucs.rotation_degrees) if ucs is not None and shape in (
             "box", "wedge", "elliptical_cylinder", "elliptical_cone") else 0.0
 
+        ready_properties(doc, layer)
         with undo_mark(doc):
             try:
                 if shape == "box":
@@ -486,6 +487,7 @@ async def autocad_extrude_profile(
         curves = resolve_handles(doc, handles)
         kinds = {short_type(c) for c in curves}
 
+        ready_properties(doc, layer)
         with undo_mark(doc):
             try:
                 made = target.AddRegion(object_array(curves))

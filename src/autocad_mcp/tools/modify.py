@@ -13,7 +13,7 @@ from pydantic import Field, StrictInt
 
 from ..acad import props
 from ..acad.entities import describe, resolve_handle, short_type
-from ..acad.tables import ensure_layer, ensure_linetype
+from ..acad.tables import ensure_layer, ready_properties
 from ..acad.units import rad
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -1013,9 +1013,9 @@ async def autocad_modify_entity(
         if plans:
             with undo_mark(doc):
                 # The linetype first: a wrong name must not leave a new layer behind (#381).
-                if linetype and any(prop == "linetype" for _, _, changes in plans for prop, _, _ in changes):
-                    ensure_linetype(doc, linetype)
-                if layer and any(prop == "layer" for _, _, changes in plans for prop, _, _ in changes):
+                asked = {prop for _, _, changes in plans for prop, _, _ in changes}
+                ready_properties(doc, layer if "layer" in asked else None, linetype if "linetype" in asked else None)
+                if layer and "layer" in asked:
                     made, created = ensure_layer(doc, layer)
                     if created:
                         rows.append({"layer": str(made.Name), "property": "layer", "from": "not there", "to": "created"})

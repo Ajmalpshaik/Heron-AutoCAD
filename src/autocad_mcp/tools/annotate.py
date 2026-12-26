@@ -26,7 +26,7 @@ from pydantic import Field, StrictInt
 from ..acad import geometry
 from ..acad.entities import bounding_box, resolve_handle, short_type
 from ..acad.table_cells import middle_rows
-from ..acad.tables import apply_properties, ensure_layer
+from ..acad.tables import apply_properties, ensure_layer, ready_properties
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
@@ -268,6 +268,7 @@ async def autocad_add_multileader(
         points = [tuple(world_coords(a, ucs)[:2]) for a in arrows]
         not_set: list[str] = []
 
+        ready_properties(doc, layer)
         with undo_mark(doc):
             # The first arrow and the landing make the first leader line; COM
             # hands back the new leader-line index alongside the object.

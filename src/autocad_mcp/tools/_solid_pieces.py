@@ -25,7 +25,7 @@ import pythoncom
 from win32com.client import VARIANT
 
 from ..acad import shapes3d
-from ..acad.tables import apply_properties
+from ..acad.tables import apply_properties, ready_properties
 from ..core.connection import get_doc, get_space, require_idle
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import to_aci, undo_mark
@@ -141,6 +141,8 @@ def draw_pieces(plan: dict[str, Any]) -> dict[str, Any]:
     space = get_space(doc, "model")
     made: list[tuple[dict[str, Any], Any]] = []
     notes: dict[str, Any] = {}
+    ready_properties(doc, layer)
+    ready_properties(doc, centre_layer)
     with undo_mark(doc):
         try:
             for piece in plan["pieces"]:

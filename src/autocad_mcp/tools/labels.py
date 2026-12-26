@@ -26,7 +26,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, StrictInt
 
-from ..acad.tables import apply_properties
+from ..acad.tables import apply_properties, ready_properties
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
@@ -323,6 +323,7 @@ async def autocad_add_label(
         require_idle(doc)
         space = get_space(doc, "model")
         settings = _arrow_settings(doc)
+        ready_properties(doc, spec["layer"])
         with undo_mark(doc):
             return _place(doc, space, spec, _arrow_scale(doc, None), settings)
 
@@ -427,6 +428,8 @@ async def autocad_batch_labels(
         space = get_space(doc, "model")
         scale = _arrow_scale(doc, arrow_scale)
         settings = _arrow_settings(doc)
+        for spec in specs:
+            ready_properties(doc, spec["layer"])
         with undo_mark(doc):
             done = [_place(doc, space, spec, scale, settings) for spec in specs]
         return {"created": len(done), "labels": done, "arrow_scale": scale,
