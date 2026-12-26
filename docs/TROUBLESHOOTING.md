@@ -40,8 +40,21 @@ read the file or mention its name, ask it to do that without the writing part.
 
 ## "This AutoCAD is in use by another chat"
 
-Another Claude session holds this AutoCAD. Finish there, wait 3 quiet minutes, or press Heron twice
-(disconnect, connect) to free it.
+Another Claude session holds this AutoCAD; the message says how long ago it used it. Press **Free this
+AutoCAD** on the Heron tab (the arrow under Heron) or type `HERONFREE`, tell that chat to let go of it, or
+wait 3 quiet minutes. A chat that was closed lets go by itself.
+
+## "2 AutoCADs are connected to Heron"
+
+Heron never guesses which one you mean. The message names each by its year, the drawing in front and its
+process number (Bridge Status on the Heron tab shows the same number). Tell the chat which; or press Heron in
+the one you do not want, to disconnect it.
+
+## "Heron could not reach the AutoCAD it works in"
+
+With a plug-in of 1.10.0 or older, Windows shows a second AutoCAD only by its saved drawings: open or save a
+drawing in it, or update the plug-in. If the message says **Administrator**, close that AutoCAD and start it
+the normal way: Windows keeps the two apart.
 
 ## "The active drawing changed from ... to ..."
 

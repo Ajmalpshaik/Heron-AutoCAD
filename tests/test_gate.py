@@ -676,7 +676,7 @@ def test_a_change_whose_erase_was_all_brought_back_is_nothing_changed(env):
     erase, _ = make_tool("autocad_delete_entities", '{"deleted": 4}')
     whole = call(erase)
     first = answers.split(whole)[0]
-    assert first.startswith("NOTHING CHANGED - the job erased 4 object(s)"), first
+    assert first.startswith("NOTHING CHANGED - 4 object(s) were erased while the job ran"), first
     assert "all of them brought back" in first
     result = json.loads(answered(whole, "NOTHING CHANGED"))
     assert result["heron_changes"] == {"added": 0, "modified": 0, "erased": 0}
@@ -846,6 +846,22 @@ def test_a_box_named_on_an_error_keeps_the_error_first(env):
     result = answered(call(tool), "OUTCOME UNKNOWN")  # it began to write, and nothing was counted
     assert result.startswith("Error: AutoCAD stayed busy.")
     assert "heron_dialog: AutoCAD showed 'AutoCAD Message'; Heron closed it with Esc" in result
+
+
+def test_a_tool_can_ask_which_boxes_got_no_yes_while_it_runs(env):
+    # #334: a publish must not read as a clean success then. A box a job named a button for is not one.
+    refused = {"title": "File Exists Alert", "pressed": "No", "closed": True, "asked": False}
+    FakeBridge.boxes = [refused, {"title": "Purge", "pressed": "Yes", "closed": True, "asked": True}]
+    assert gate.boxes_so_far() == []  # outside a job
+    seen = []
+
+    async def tool() -> str:
+        seen.extend(gate.boxes_so_far())
+        return '{"published": true}'
+
+    tool.__name__ = "autocad_publish_pdf"
+    call(tool_errors(tool))
+    assert seen == [refused]
 
 
 def test_a_box_that_would_not_close_says_what_to_do():
@@ -1023,7 +1039,7 @@ def test_every_other_tools_erase_question_is_unchanged(env):
     first = answers.split(call(make_tool("autocad_delete_entities", '{"deleted": 4}')[0]))[0]
     assert env["marks"] == 0 and env["discards"] == 0
     assert FakeBridge.erase_whole == [()]  # asked with (job, summary) only, as before D-136
-    assert first.startswith("NOTHING CHANGED - the job erased 4 object(s)")
+    assert first.startswith("NOTHING CHANGED - 4 object(s) were erased while the job ran")
 
 
 # ---- replace-shaped edits D-136 did not cover: steps, and four more tools (D-140, #255) ------

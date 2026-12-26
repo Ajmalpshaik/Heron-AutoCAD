@@ -75,6 +75,10 @@ namespace Heron.AutoCAD.Addin
                     CurrentCommand = () => CommandWatch.Current,
                     // The drawings opened, switched, saved and closed, as they happen (#48).
                     Drawings = AcadJobHost.Drawings,
+                    // On connect, this very AutoCAD can be asked for by its process number, so a second
+                    // or third one is reached with only an unsaved drawing open (D-164).
+                    Automation = () => AcApp.AcadApplication,
+                    Problem = HeronLog.Error,
                 };
                 IdleQueue.Hook();
                 CommandWatch.Hook();

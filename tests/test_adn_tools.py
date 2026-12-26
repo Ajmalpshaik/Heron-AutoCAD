@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from autocad_mcp.core import connection
+from autocad_mcp.core import answers, connection
 from autocad_mcp.core.risk import Risk, risk_of
 from autocad_mcp.tools import _shared, drawing_report, publish, xrefs
 
@@ -221,7 +221,7 @@ class Plugin:
     def __call__(self, operation, args):
         self.calls.append((operation, args))
         if self.target is not None:
-            self.target.write_bytes(b"%PDF-1.7")
+            self.target.write_bytes(b"%PDF-1.7 new")
         return {"published": True, "path": args["path"], "count": 2, "sheets": ["M-101", "M-102"]}
 
 
@@ -261,10 +261,61 @@ class TestPublishPdf:
         call(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf"), overwrite=True))
         assert plugin.calls[0][1]["overwrite"] is True
 
-    def test_no_file_afterwards_is_said(self, plugin, tmp_path):
+    def test_no_file_afterwards_is_not_a_success(self, plugin, tmp_path):
         plugin.target = None
+        said = error(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")))
+        assert "NOT published" in said and "no file is there" in said
+
+    def test_the_old_pdf_left_in_place_is_not_a_success(self, plugin, tmp_path):
+        # #334: an older plug-in answers published: true while AutoCAD's 'File Exists Alert' got a No.
+        old = tmp_path / "set.pdf"
+        old.write_bytes(b"%PDF-1.7 old")
+        plugin.target = None
+        said = error(publish.autocad_publish_pdf(path=str(old), overwrite=True))
+        assert "NOT published" in said and "earlier PDF" in said and "Update" in said and "another name" in said
+        assert old.read_bytes() == b"%PDF-1.7 old"
+
+    def test_the_old_pdf_is_never_called_the_wrong_set(self, plugin, tmp_path):
+        # Not replaced AND no pages in the answer: "delete it" would throw away the good old PDF.
+        old = tmp_path / "set.pdf"
+        old.write_bytes(b"%PDF-1.7 old")
+        drawing = tmp_path / "M-1.dwg"
+        drawing.write_bytes(b"AC1032")
+        plugin.target = None
+        publish_open = publish._open_drawings
+        publish._open_drawings = list
+        try:
+            said = error(publish.autocad_publish_pdf(path=str(old), overwrite=True, drawings=[str(drawing)]))
+        finally:
+            publish._open_drawings = publish_open
+        assert "earlier PDF" in said and "delete it" not in said
+
+    @pytest.mark.parametrize("content", [b"", b"half a plot"])
+    def test_a_file_that_is_not_a_pdf_is_not_a_success(self, plugin, tmp_path, monkeypatch, content):
+        def bad(operation, args):
+            (tmp_path / "set.pdf").write_bytes(content)
+            return {"published": True, "path": args["path"], "count": 1, "sheets": ["M-101"]}
+
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: bad)
+        assert "NOT published" in error(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")))
+
+    def test_a_folder_of_that_name_is_refused_before_asking(self, plugin, tmp_path):
+        (tmp_path / "set.pdf").mkdir()
+        assert "folder" in error(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf"), overwrite=True))
+        assert plugin.calls == []
+
+    def test_a_box_heron_closed_makes_it_no_clean_success(self, plugin, tmp_path, monkeypatch):
+        boxes = [{"title": "Plot", "pressed": "Cancel", "closed": True, "asked": False}]
+        monkeypatch.setattr(publish, "boxes_so_far", lambda: boxes)
         out = call(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")))
-        assert "no file" in out["warning"]
+        assert out["published"] is True and "'Plot'" in out["warning"] and "every page" in out["warning"]
+
+    def test_the_first_line_carries_that_warning(self):
+        text = json.dumps({"published": True, "warning": "look at every page"})
+        facts = answers.Facts(text, ok=True, outcome="done", counted={"added": 0, "modified": 0, "erased": 0}, can_count=False)
+        assert "see 'warning' below" in answers.line(facts)
+        clean = answers.Facts(json.dumps({"published": True}), ok=True, outcome="done", counted=facts.counted, can_count=False)
+        assert "warning" not in answers.line(clean)
 
     def test_without_the_plug_in_it_says_why(self, plugin, tmp_path, monkeypatch):
         monkeypatch.setattr(_shared, "plugin_runner", lambda: None)

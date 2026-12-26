@@ -97,7 +97,8 @@ def write_address(home, pid: int, pipe_name: str, token: str = "tok") -> None:
                 "addinVersion": "1.0.0",
                 "protocolVersion": 1,
                 "token": token,
-                "startedAt": "2026-10-26T00:00:00Z",
+                # Now: this very process must be older than the file, as an AutoCAD's is (D-164).
+                "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             }
         )
     )

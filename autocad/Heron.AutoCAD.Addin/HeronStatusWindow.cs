@@ -186,9 +186,10 @@ namespace Heron.AutoCAD.Addin
             Grid.SetColumn(buttons, 1);
             footer.Children.Add(left);
             footer.Children.Add(buttons);
-            body.Children.Add(S.Footer(footer));
 
-            shell = S.Build(Title, CardWidth, body, accent, () => Finish("close"));
+            shell = S.Build(Title, CardWidth, S.WithFooter(body, S.Footer(footer)), accent, () => Finish("close"));
+            shell.KeyboardOn(primary);
+            HeronWindowPlacer.Attach(shell, AcApp.MainWindow.Handle);
             AcApp.ShowModalWindow(AcApp.MainWindow.Handle, shell.Window, false);
             return action;
         }
