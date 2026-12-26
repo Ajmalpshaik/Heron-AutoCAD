@@ -28,6 +28,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from ..acad import checklist
+from ..core import unused
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError
 from ..core.project_notes import project_of
@@ -284,7 +285,8 @@ async def autocad_share_checklist(
     Returns:
         str: JSON: {"written", "file", "list", "checks" | "changes", "from",
              "replaced", "saved_by"}, or {"written": false, "said"} when the
-             file already holds exactly this.
+             file already holds exactly this; with "warning" and "not_used"
+             when a check had a name that is not read.
 
     Examples:
         - Use when: "put our 'before issue' list on the shared drive for
@@ -306,6 +308,8 @@ async def autocad_share_checklist(
         - An unsaved drawing has no project folder: refused.
     """
     if share == "office_list":
-        return dumps(await asyncio.to_thread(share_office_list, name, checks, replace))
+        asked = unused.watch(checks)
+        shared = await asyncio.to_thread(share_office_list, name, asked, replace)
+        return dumps(unused.say(shared, unused.find("checks", asked, first=1)))
     drawing = await run(lambda: store._drawing_of(get_doc()))
     return dumps(await asyncio.to_thread(share_project_changes, drawing, name, changes, replace))

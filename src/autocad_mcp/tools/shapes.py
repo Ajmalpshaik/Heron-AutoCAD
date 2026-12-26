@@ -17,6 +17,7 @@ from pydantic import Field, StrictInt
 
 from ..acad import shapes as shape_library
 from ..acad import shapes3d
+from ..core import unused
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
@@ -157,7 +158,8 @@ async def autocad_make_shape(
         str: JSON. Drawing: {"shape", "created", "failed", "handles",
              "layers_created", "space", "layout", "elapsed_seconds", ...} as autocad_batch_draw
              reports. With dry_run: {"shape", "operations": [...],
-             "entity_count"}.
+             "entity_count"}. "warning" and "not_used" when a
+             centreline_layer is given and the shape draws no centre line.
 
     Examples:
         - Use when: "draw a 200 flange with 8 x M16 holes on a 160 PCD" —
@@ -192,11 +194,14 @@ async def autocad_make_shape(
     for key, value in (("layer", layer), ("color", color), ("centreline_layer", centreline_layer)):
         if value is not None and key not in given:
             given[key] = value
+    not_used = []
     # centreline_layer only means something to the shapes that draw centre lines.
     if "centreline_layer" in given:
         allowed = shape_library.SHAPES.get(str(shape).strip().lower().replace("-", "_"))
         if allowed is not None and "centreline_layer" not in allowed.__code__.co_varnames:
-            given.pop("centreline_layer")
+            if given.pop("centreline_layer") is not None:
+                where = "settings" if "centreline_layer" in (settings or {}) else "parameters"
+                not_used.append(unused.Unused(where, "centreline_layer"))
 
     try:
         operations = shape_library.build(shape, given)
@@ -207,22 +212,21 @@ async def autocad_make_shape(
 
     name = str(shape).strip().lower().replace("-", "_")
     if dry_run:
-        return dumps(
-            {
-                "shape": name,
-                "dry_run": True,
-                "entity_count": len(operations),
-                "operations": operations,
-                "hint": (
-                    "Nothing was drawn. Call again with dry_run=false, or pass these "
-                    "operations to autocad_batch_draw after changing them."
-                ),
-            }
-        )
+        shown = {
+            "shape": name,
+            "dry_run": True,
+            "entity_count": len(operations),
+            "operations": operations,
+            "hint": (
+                "Nothing was drawn. Call again with dry_run=false, or pass these "
+                "operations to autocad_batch_draw after changing them."
+            ),
+        }
+        return dumps(unused.say(shown, not_used))
 
     result = await draw_operations(operations, return_handles=True, coords=coords, space=space)
     result["shape"] = name
-    return dumps(result)
+    return dumps(unused.say(result, not_used))
 
 
 async def _solid_shape(shape: str, given: dict[str, Any], layer: str | None, color: Any,

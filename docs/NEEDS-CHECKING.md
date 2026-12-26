@@ -1784,6 +1784,20 @@ off, Ask before keeping erased objects on.
 | CD9 | `autocad_sheet_set` for three new sheets; press Ctrl+Z **once** | All three sheets are gone, as the tool promises | NOT RUN |
 | CD10 | `autocad_hyperlinks` gives five objects a link, then in one call another link; press Ctrl+Z **once** | All five have their first link again, which the tool counts on when it cannot put a link back itself | NOT RUN |
 
+## Group CE - Names inside a list that are not used (D-178) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-178](DECISIONS.md), #366). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+server changed: restart it. A scratch drawing, `autocad_status` first, Changes on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CE1 | `autocad_batch_draw` with two lines, the second with `"linetype": "HIDDEN"` | Both lines are drawn, continuous. `warning` names 'linetype' in operation 1, and `not_used` has it once | NOT RUN |
+| CE2 | CE1 with quiet=true, then with dry_run=true | The same warning both times; after the dry run nothing is left in the drawing | NOT RUN |
+| CE3 | A batch of 200 lines with no name out of place | As before: no `warning`, no `not_used`, and no slower | NOT RUN |
+| CE4 | CE1 with coords="ucs" after `autocad_set_ucs` turned 30 degrees | The lines land where they did before this change, and the warning is the same | NOT RUN |
+| CE5 | `autocad_create_styles` with a text style that has `font_name` in place of `font`; then the same name again with every right option and replace=false | The style is made and `font_name` is named. The second says it is there already and names nothing | NOT RUN |
+| CE6 | `autocad_set_table_cells` with `"text_height": 5` beside a value | The cell's text changes, its height does not, and the warning says so | NOT RUN |
+
 ## Group CF - Undo in the right drawing, and two kinds of old polyline (D-179) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-179](DECISIONS.md), #363, #369). Tested offline only. **Nothing here has run in AutoCAD.** Only

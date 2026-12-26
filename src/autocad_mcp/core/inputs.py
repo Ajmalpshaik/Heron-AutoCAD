@@ -10,7 +10,8 @@ remember it. A sequence asks the same question of each step (tools/sequence.py),
 which covers saved commands and the palette too: both run their steps there.
 
 Only the names are looked at, one level deep. What is inside a list of objects
-(the operations of a batch, the cells of a table) is each tool's own to check.
+(the operations of a batch, the cells of a table) is each tool's own: it refuses
+a name it does not take, or does the work and names it (``unused.py``, D-178).
 """
 
 from __future__ import annotations
@@ -49,10 +50,15 @@ def closest(name: Any, allowed: Iterable[str]) -> str | None:
     return by_plain[found[0]] if found else None
 
 
+def short(name: Any) -> str:
+    """An unknown name on one line, never long."""
+    said = " ".join(str(name).split())
+    return said if len(said) <= LONGEST_NAME else said[: LONGEST_NAME - 3] + "..."
+
+
 def quoted(name: Any) -> str:
     """An unknown name said back: in quotes, on one line, never long."""
-    said = " ".join(str(name).split())
-    return f"'{said if len(said) <= LONGEST_NAME else said[: LONGEST_NAME - 3] + '...'}'"
+    return f"'{short(name)}'"
 
 
 def unknown(tool: Any, arguments: dict[str, Any], *, from_host: bool = False) -> str | None:

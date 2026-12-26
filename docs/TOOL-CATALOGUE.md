@@ -488,7 +488,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5).
+**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1).
 
 ### `autocad_convert_points`
 
@@ -545,7 +545,7 @@ For a hatch acad.pat does not have: an insulation or sleeve pattern, an office-s
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.
-- Technical shape of the answer: `JSON: {"file": str, "file_text": str, "support_path_added": bool, "hint": str}`
+- Technical shape of the answer: `JSON: {"file": str, "file_text": str, "support_path_added": bool, "hint": str}, with "warning" and "not_used" when a family had a name that is not read`
 
 **Limits and versions.**
 - Spacing 0, more than six dashes, a line over 80 characters or a name that cannot be a file name are refused before anything is written.
@@ -1056,7 +1056,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - mode='3point' with three points in a line is refused: they define no plane.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D5, D6, E13, AO7, AI3, BO3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D5, D6, E13, AO7, AI3, BO3, CE4).
 
 ### `autocad_super_hatch`
 
@@ -1368,7 +1368,7 @@ SPLINEDIT's Fit data: the spline keeps its handle, layer and end tangents and is
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"edited": true, "handle": str, "fit_points_before": int, "fit_points": int, "closed": bool, "points": [[x, y, z]], "before_after": [{"handle", "property", "from", "to"}]}`
+- Technical shape of the answer: `JSON: {"edited": true, "handle": str, "fit_points_before": int, "fit_points": int, "closed": bool, "points": [[x, y, z]], "before_after": [{"handle", "property", "from", "to"}]}, with "warning" and "not_used" when an edit had a name that ...`
 
 **Limits and versions.**
 - A point number off the end, two points in a row at one place, or too few points left are refused before anything is changed, naming the edit.
@@ -2615,7 +2615,7 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 - The drawing's own DIM variables are put back even if a style fails.
 - The plug-in does part of the work (`multileader_style`, `table_style`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1, CE5).
 
 ### `autocad_find_replace_text`
 
@@ -2828,13 +2828,13 @@ For a schedule on the sheet that needs a few values corrected or a row added, wi
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"handle", "changed": int, "unchanged": [cell], "refused": [{cell, why}], "added_rows", "added_columns", "before_after": [{handle, property, from, to}]}`
+- Technical shape of the answer: `JSON: {"handle", "changed": int, "unchanged": [cell], "refused": [{cell, why}], "added_rows", "added_columns", "before_after": [{handle, property, from, to}]}, with "warning" and "not_used" when a cell had a name that is not read`
 
 **Limits and versions.**
 - A handle that is not a table, a cell given twice, or a cell outside the table without grow is refused before anything changes.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC11, AC12, AV2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC11, AC12, AV2, CE6).
 
 ### `autocad_table_from_excel`
 
@@ -3662,7 +3662,7 @@ For device, pole and camera schedules, or setting-out points from a survey.
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"placed": n, "handles", "attributes_not_found"}`
+- Technical shape of the answer: `JSON: {"placed": n, "handles", "attributes_not_found"}, with "warning" and "not_used" when rows have a z other than 0: blocks go in at z 0`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
@@ -4423,7 +4423,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"count": int, "placed": [{"layout", "handle", "at", "attributes_set": [str], "attributes_not_found": [str], "replaced": int}], "block": str}`
+- Technical shape of the answer: `JSON: {"count": int, "placed": [{"layout", "handle", "at", "attributes_set": [str], "attributes_not_found": [str], "replaced": int}], "block": str}, with "warning" and "not_used" when per_layout_attributes names a sheet that was not one of ...`
 
 **Limits and versions.**
 - A block that is neither in the drawing nor a .dwg on disk is reported with the blocks the drawing does have.
@@ -5988,7 +5988,7 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"checked", "passed", "source", "pass_means", "summary" {rule: count}, "findings" [...], "truncated", "reference" {"file", "read_by", "compared", "left_out"}, "layer_standard" {"source", "file", "example", "layers", "compared" ...`
+- Technical shape of the answer: `JSON: {"checked", "passed", "source", "pass_means", "summary" {rule: count}, "findings" [...], "truncated", "unknown_rules" [names], "warning" and "not_used" (a rule or a layer value that is not checked: "passed" does not cover it) ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
@@ -6021,7 +6021,7 @@ The modeller says the checks in their own words ("nothing on layer 0", "every A1
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON. run: {"checklist", "verdict", "coverage", "counts", "pass_means", "lists" {"office", "project"}, "checks_used" [{"id", "label", "from"}], "results": [{"id", "check", "label", "state", "severity", "source", "from", "target" ...`
+- Technical shape of the answer: `JSON. save: {"saved", "checks", "ids", "where", ...}, with "warning" and "not_used" when a check had a name that is not read.`
 
 **Limits and versions.**
 - A check that is not in the catalogue, or is missing a parameter, is refused when saving, naming the line; nothing is saved.
@@ -6152,7 +6152,7 @@ office_list writes '<office folder>\<list>.json' (the office folder is set once 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.
-- Technical shape of the answer: `JSON: {"written", "file", "list", "checks" | "changes", "from", "replaced", "saved_by"}, or {"written": false, "said"} when the file already holds exactly this.`
+- Technical shape of the answer: `JSON: {"written", "file", "list", "checks" | "changes", "from", "replaced", "saved_by"}, or {"written": false, "said"} when the file already holds exactly this; with "warning" and "not_used" when a check had a name that is not read.`
 
 **Limits and versions.**
 - No office folder set, or it cannot be reached: refused; nothing written.
