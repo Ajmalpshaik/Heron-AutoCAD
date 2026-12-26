@@ -300,7 +300,7 @@ async def ae5_the_sun_is_set_for_doha_and_reads_back(ctx: Context) -> str:
     listed = await _sun()
     expect(listed.get("date") == "2026-06-21" and str(listed.get("time", "")).startswith("10:00"),
            f"autocad_list_lights reads the sun as {listed.get('date')} {listed.get('time')}")
-    azimuth, altitude = float(sun.get("azimuth") or 0.0), float(sun.get("altitude") or 0.0)
+    azimuth, altitude = float(listed.get("azimuth") or 0.0), float(listed.get("altitude") or 0.0)
     # At 10:00 in Doha on 21 June the sun is about 60 degrees up: under 1.6 can only be radians.
     unit = "degrees" if abs(altitude) > math.pi / 2 or abs(azimuth) > 2 * math.pi else "radians"
     await _undo()

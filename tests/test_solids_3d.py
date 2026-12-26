@@ -126,7 +126,8 @@ class TestThePadlocks:
 
     def test_there_is_no_render_tool(self):
         """D-87, #158: -render waits on prompts and can stall AutoCAD; the modeller presses Render."""
-        assert not any("render" in name and "exposure" not in name for name in RISK), sorted(RISK)
+        # The two that carry the word only set the render up (D-87, D-169): variables, never the command.
+        assert {name for name in RISK if "render" in name} == {"autocad_set_render_exposure", "autocad_set_render_quality"}
 
     def test_a_sequence_cannot_reach_an_admin_tool(self):
         """autocad_sequence tops out at Changes, so Admin stays out of reach."""

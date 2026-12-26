@@ -72,6 +72,8 @@ namespace Heron.AutoCAD.Bridge
             ["current_view"] = Risk.Read,
             ["list_lights"] = Risk.Read,
             ["switch_lights"] = Risk.Change,
+            // A light already in the drawing: brightness, colour, aim, place, shadows (#325, D-169).
+            ["change_light"] = Risk.Change,
             ["set_sun"] = Risk.Change,
             ["add_camera_view"] = Risk.Change,
             // ATTSYNC and the Excel data link: COM can add neither (D-82, D-83).

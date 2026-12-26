@@ -137,6 +137,41 @@ AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BY). Server only: no plug-i
 
 ---
 
+## D-169 - The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
+
+**Decided:** 2026-12-26 (#321, #325, #326, #331). **Status:** in force; adds to D-86 and D-87. Tested offline
+only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BW). Heron still never renders.
+
+1. **The sun's angle comes from a second read (#321).** `autocad_set_sun` gave the azimuth and altitude from
+   before the change, 4 times out of 4, while `autocad_list_lights` right after gave the new ones. The likely
+   cause is that the plug-in read them in the transaction that sets the time; that is **not proven**. So the server
+   no longer uses that angle at all: it reads the lights again once the change is in, with any plug-in that has
+   `set_sun`. An angle that cannot be read again, or that is still exactly the old one though the sun moved, is left
+   out with `angle_note`. The plug-in's own answer keeps its fields, so an older server still shows the old angle:
+   it is the server that needs the update.
+2. **The light list gives the aim and the shadows (#326).** New fields only: `target` for a spot or web light
+   (`targeted: false` when it has no target grip), `direction` for a distant light, `shadows`, `filter_rgb` and
+   `lamp_preset`. A distant light gets no position: AutoCAD uses only its direction. What AutoCAD does not hold is
+   left out, and an older plug-in is named in `note`.
+3. **`autocad_change_light` is a tool of its own (#325),** not options on `autocad_switch_lights`: switching is on
+   or off for many lights and lists what it switched, while a change has values before and after, as
+   `autocad_change_viewport` does (D-166). Changes padlock, one plug-in operation, one transaction, all of the
+   lights or none. Lights are named as in `autocad_switch_lights`. Only what is passed changes, so `kelvin` leaves
+   a filter colour on (the answer says so) and `rgb` leaves the lamp. A spot that is moved goes on aiming at the
+   same point. Refused: an aim for a point light, a place alone for a distant one, a place or aim for a light inside
+   a block (it would be the block's own, turned with each insert). It is read again afterwards, and a value that
+   reads back different is "Outcome unknown". An older plug-in is told to update; COM has no light object.
+4. **`autocad_set_render_quality` writes four variables together (#331).** Autodesk's help says the same for 2016
+   and for each release from 2020 to 2027 (pages RENDERTARGET, RENDERLEVEL, RENDERTIME and RENDERLIGHTCALC, read
+   on 2026-12-26): RENDERTARGET 0 is by levels, 1 by time, 2 until stopped; levels 0-50; minutes 1-32767; light
+   accuracy 0 simplified, 1 basic, 2 advanced. Levels or minutes always bring their own RENDERTARGET, which is what
+   went wrong by hand. `draft`, `good` and `best` are **Heron's own** bundles: 1, 5 and 10 levels, as Autodesk
+   describes its Low, Medium and High presets, with simplified, basic and advanced light. The light words are not
+   the palette's (Low, Draft, High), because its Draft is the middle one and would be taken for `quality='draft'`.
+   If AutoCAD refuses one, or it does not take, all go back. **Changes padlock, not Admin**: a fixed list of
+   variables is not the escape hatch `autocad_set_variable` is (`tools/settings.py`). Not proven: that Render obeys
+   the variables when a standard preset is current (BW8).
+
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 
 **Decided:** 2026-12-26. From #301, #303, #304, #308, #311 and #312, seen in live sessions on 2026-12-21 to
