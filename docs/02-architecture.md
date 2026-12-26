@@ -58,7 +58,7 @@ tool, so the AutoCAD logic can be tested and reused without MCP.
 | `core/risk.py` | The level of every tool |
 | `core/audit.py` | One JSON line per call |
 | `acad/entities.py` | Entity serialisation, handle lookup |
-| `acad/selection.py` | DXF filters and selection sets |
+| `acad/selection.py` | DXF filters and selection sets, blocks by real name, AutoCAD's wildcards |
 | `acad/tables.py` | Layers, linetypes, applying common properties |
 | `acad/lisp.py` | AutoLISP generation and getting the result back |
 | `acad/units.py` | INSUNITS, degrees and radians |

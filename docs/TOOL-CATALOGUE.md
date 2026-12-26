@@ -4,7 +4,7 @@
 
 Every one of Heron's **201** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **156** NOT RUN, **0** FAIL, **22** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **157** NOT RUN, **0** FAIL, **21** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -140,7 +140,7 @@ Every one of Heron's **201** tools, in plain words, grouped by the job it does. 
 | [`autocad_get_entity`](#autocad_get_entity) | Editing and reading objects | none: reads the drawing | NOT RUN |
 | [`autocad_get_extents`](#autocad_get_extents) | Editing and reading objects | none: reads the drawing | NOT RUN |
 | [`autocad_get_geo_location`](#autocad_get_geo_location) | 3D, lights and rendering set-up | none: reads the drawing | NOT RUN |
-| [`autocad_get_selection`](#autocad_get_selection) | Heron itself, looking, commands and settings | none: reads the drawing | NO ROW |
+| [`autocad_get_selection`](#autocad_get_selection) | Heron itself, looking, commands and settings | none: reads the drawing | NOT RUN |
 | [`autocad_get_ucs`](#autocad_get_ucs) | Drawing and coordinates | none: reads the drawing | NOT RUN |
 | [`autocad_get_variable`](#autocad_get_variable) | Heron itself, looking, commands and settings | none: reads the drawing | NOT RUN |
 | [`autocad_group`](#autocad_group) | Editing and reading objects | Changes | NOT RUN |
@@ -1479,13 +1479,14 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 
 **The problem it solves.**
 - You have a handle and need its exact coordinates.
+- "which text does this leader point from?"
 - *Not for:* you want many entities (use autocad_list_entities).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
 **How to use it.**
 1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
-2. Ask Claude, for example: *"Read every available property of one entity, including its extents."*
+2. Ask Claude, for example: *"which text does this leader point from?"*
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
@@ -1493,17 +1494,17 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON with the common properties (handle, type, layer, color, linetype), the type-specific geometry (for a circle: center, radius, area; for text: text, height, rotation_degrees;`
+- Technical shape of the answer: `JSON with the common properties (handle, type, layer, color, linetype), the type-specific geometry (for a circle: center, radius, area; for text: text, height, rotation_degrees; for a block: block_name, insertion_point, scale, attributes;`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11, BL7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4).
 
 ### `autocad_get_extents`
 
 **What it does.** Find the bounding box of the drawing's geometry.
-Use this to size a sheet, place a title block clear of the drawing, or work out where to put new geometry relative to what already exists. One layer's objects are measured by Heron's plug-in inside AutoCAD in one go; with an older plug-in they are measured over COM, slower, with the same answer.
+Use this to size a sheet, place a title block clear of the drawing, or work out where to put new geometry relative to what already exists. The objects are measured by Heron's plug-in inside AutoCAD in one go, those on frozen and switched-off layers too. With an older plug-in one layer's objects are measured over COM, slower, with the same answer, but the whole drawing's box is then the one AutoCAD keeps (EXTMIN/EXTMAX), which can stay too big after something far away was erased: "note" says so.
 
 **The problem it solves.**
 - "how big is this drawing" before choosing a sheet size or a viewport scale.
@@ -1521,14 +1522,14 @@ Use this to size a sheet, place a title block clear of the drawing, or work out 
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"min": [x, y, z], "max": [x, y, z], "width": float, "height": float, "center": [x, y], "units": str, "entity_count": int}`
+- Technical shape of the answer: `JSON: {"min": [x, y, z], "max": [x, y, z], "width": float, "height": float, "center": [x, y], "units": str, "entity_count": int, "scope": str, "note": str} # only when AutoCAD's own box differs, or is all there is`
 
 **Limits and versions.**
 - Returns an empty-drawing error when there is no geometry to measure, rather than the meaningless extents AutoCAD reports for a blank file.
 - A layer holding only rays or construction lines has no extents either, and says so.
-- Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
+- Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AS4, AS5, AM1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AS4, AS5, AM1, BV7).
 
 ### `autocad_group`
 
@@ -1676,6 +1677,8 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **The problem it solves.**
 - "what's in this drawing?" -> summary_only=true.
 - "list every circle on layer HOLES" -> entity_type="circle", layer="HOLES".
+- "give me the handles of all 400 pipes on this layer" -> layer=..., compact=true, limit=500.
+- "which leaders have lost their text?" -> entity_type="leader", compact=true: rows ending "no text attached". That is not proof the text was erased; check with the modeller before deleting any.
 - *Not for:* you already have a handle (use autocad_get_entity).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
@@ -1686,16 +1689,16 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `entity_type`, `layer`, `block_name`, `color`, `summary_only`, `include_geometry`, `limit`, `offset`.
+- Optional: `entity_type`, `layer`, `block_name`, `color`, `summary_only`, `include_geometry`, `limit`, `offset`, `compact`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
 - Technical shape of the answer: `JSON. With summary_only=false: { "total_matching": int, # matches before paging "count": int, # entities in this response "offset": int, "has_more": bool, "next_offset": int | null, "filters": {...}, # what was actually applied "entities" ...`
 
 **Limits and versions.**
-- Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
+- Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5).
 
 ### `autocad_list_groups`
 
@@ -2643,11 +2646,13 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 ### `autocad_find_text`
 
 **What it does.** Search all text, mtext and block attributes for a string.
-This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag.
+This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. An answer is never longer than the chat can read: when the matches asked for do not fit, it stops early and "next_offset" says where to go on. compact=true fits several hundred.
 
 **The problem it solves.**
 - "where does it say FFL on this drawing?"
 - "find the block tagged D-101".
+- "find every pipe size text" -> query="DN*", match="wildcard", compact=true, limit=500.
+- *Not for:* only how many of each value there are is wanted (use autocad_count_text).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -2657,17 +2662,17 @@ This is the fastest way to locate something described by its label — a room na
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Needs `query`: Text to search for, e.g. 'FFL' or 'ROOM 12'. Matching is case-insensitive and matches any part of the string.
-- Optional: `include_attributes`, `limit`.
+- Needs `query`: Text to search for, e.g. 'FFL' or 'ROOM 12'. Matching is case-insensitive and matches any part of the string, unless 'match' says otherwise.
+- Optional: `include_attributes`, `limit`, `layer`, `match`, `compact`, `offset`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "matches": [{"handle": str, "type": str, "layer": str, "text": str, "position": [x, y, z], "source": "text" | "mtext" | "attribute", "attribute_tag": str, # attribute matches only ...`
+- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "total_matching": int, "offset": int, "next_offset": int | null, "matches": [{"handle": str, "type": str, "layer": str, "text": str, "position": [x, y, z], "source": "text" | "mtext" | ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6).
 
 ### `autocad_label_segment_lengths`
 
@@ -3336,7 +3341,7 @@ Dynamic blocks are counted by their real name, not the *U names AutoCAD gives th
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, W7, AU1, AU2, AU3, AU6, AU7).
+**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, W7, AU1, AU2, AU3, AU6, AU7, BV1).
 
 ### `autocad_export_attribute_sheet`
 
@@ -6436,12 +6441,12 @@ This is how a request like "move what I've selected" or "what did I just pick?" 
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"count": int, "truncated": bool, "handles": [str], "entities": [{...}]} A count of 0 means nothing is selected.`
+- Technical shape of the answer: `JSON: {"count": int, "truncated": bool, "handles": [str], "entities": [{...}]} A count of 0 means nothing is selected. When the entities do not all fit in one answer, "entities" stops early and "size_note" says so;`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BV2).
 
 ### `autocad_get_variable`
 
