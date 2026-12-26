@@ -118,6 +118,14 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "deletes a wrongly styled dimension while already reporting a failure; a refusal there must not hide the real error"),
     ("tools/sheets.py", "_plot_not_turned"): (
         2, "takes a template's plot turn off a sheet the plug-in has already made (D-125); a busy refusal there (#40) must not turn a made sheet into a failure, whose retry is only told the name is taken; it is said in plot_rotation_note"),
+    ("tools/blocks.py", "_take_away"): (
+        1, "takes a half-made block out again, on the way to the real answer; a refusal there must not replace it"),
+    ("tools/blocks.py", "autocad_make_block.work"): (
+        1, "the insert is in when the originals are erased; raising there would hide that, so each one that stayed is named in 'not_erased' with AutoCAD's reason, busy included"),
+    ("tools/convert.py", "_flatten_line"): (
+        1, "puts the start of a line back after its end was refused; a refusal there is said in words, with the first one"),
+    ("tools/geometry_tools.py", "_put_runs"): (
+        1, "erases the copies and gives the line its old shape after a refused cut, all of them; what would not go back is said in words"),
     ("tools/document.py", "_restore_plot_state"): (
         1, "puts the page setup, BACKGROUNDPLOT and the plot error mode back; a refusal there must not hide the plot's own answer or skip the other restores"),
     ("tools/document.py", "_put_view_back"): (

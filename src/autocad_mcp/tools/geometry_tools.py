@@ -538,7 +538,6 @@ async def autocad_break_at_blocks(
         skipped: dict[str, dict[str, str]] = {}  # each object once, with its first reason
 
         def skip(handle: str, exc: BaseException) -> None:
-            raise_if_busy(exc)
             reason = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
             skipped.setdefault(handle, {"handle": handle, "reason": reason})
 
@@ -548,6 +547,7 @@ async def autocad_break_at_blocks(
                 lo, hi = blk.GetBoundingBox()
                 boxes.append((str(blk.OwnerID), grow((lo[0], lo[1], hi[0], hi[1]), gap)))
             except BaseException as exc:  # noqa: BLE001 - an empty block has no extents: the others are cut
+                raise_if_busy(exc)
                 skip(str(given), exc)
         with undo_mark(doc):
             for owner, box in boxes:
@@ -580,6 +580,7 @@ async def autocad_break_at_blocks(
                                 c.Delete()
                             made = _put_runs(c, shape, runs)
                         except BaseException as exc:  # noqa: BLE001 - one that cannot be cut does not stop the others
+                            raise_if_busy(exc)
                             skip(h or "?", exc)
                             continue
                         broken.add(h)
@@ -635,12 +636,17 @@ def _put_runs(curve: Any, shape: dict[str, Any], runs: list[dict[str, Any]]) -> 
             _give_shape(copies[-1], run_of)
         for run_of in runs[:1]:  # last, so a copy that will not take its shape leaves the object whole
             _give_shape(curve, run_of)
-    except BaseException:
+    except BaseException as exc:
+        left = False
         for undo in (*(extra.Delete for extra in copies), lambda: _give_shape(curve, shape)):
             try:
                 undo()
-            except BaseException:  # noqa: BLE001 - the first refusal is the answer
-                pass
+            except BaseException:  # noqa: BLE001 - go on with the others; said below
+                left = True
+        if left:
+            raise AutocadError(
+                f"it was cut half way ({com_message(exc)}) and would not go back as it was: undo this change in AutoCAD"
+            ) from exc
         raise
     return [str(extra.Handle) for extra in copies]
 

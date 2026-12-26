@@ -857,7 +857,7 @@ def _flatten(entity: Any, level: float) -> str | None:
             entity.Move(apoint(0.0, 0.0, now), apoint(0.0, 0.0, level))
     except BaseException as exc:  # noqa: BLE001 - a locked layer does not stop the others
         raise_if_busy(exc)
-        return com_message(exc)
+        return str(exc) if isinstance(exc, AutocadError) else com_message(exc)
     levels, _ = _heights(entity, kind)
     off = next((z for z in levels if abs(z - level) > _OFF_LEVEL), None)
     if levels and off is None:
@@ -871,9 +871,11 @@ def _flatten_line(entity: Any, level: float) -> None:
     entity.StartPoint = apoint(s[0], s[1], level)
     try:
         entity.EndPoint = apoint(e[0], e[1], level)
-    except BaseException:
+    except BaseException as exc:
         try:
             entity.StartPoint = apoint(*s)
-        except BaseException:  # noqa: BLE001 - the first refusal is the answer
-            pass
+        except BaseException:  # noqa: BLE001 - said with the first refusal
+            raise AutocadError(
+                f"only its start went to the level ({com_message(exc)}) and would not go back: undo this change in AutoCAD"
+            ) from exc
         raise

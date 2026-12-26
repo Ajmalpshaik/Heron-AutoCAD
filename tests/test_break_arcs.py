@@ -330,6 +330,17 @@ def test_a_cut_that_fails_half_way_leaves_the_line_whole(cut):
     assert out["broken"] == 0 and out["new_handles"] == [] and "no" in out["skipped"][0]["reason"]
 
 
+def test_a_line_that_cannot_be_put_back_is_said_to_be_half_cut(cut):
+    class Stuck(Line):
+        def __setattr__(self, name, value):
+            if name == "EndPoint" and self.Handle == "P":
+                raise RuntimeError("no")
+            super().__setattr__(name, value)
+
+    out = cut([VALVE], Stuck("P", (0.0, 0.0, 0.0), (100.0, 0.0, 0.0)))
+    assert "half way (RuntimeError: no)" in out["skipped"][0]["reason"] and "undo" in out["skipped"][0]["reason"]
+
+
 def test_a_riser_under_the_block_is_not_erased(cut):
     riser = Line("R", (50.0, 0.0, 0.0), (50.0, 0.0, 3000.0))
     out = cut([VALVE], riser)
