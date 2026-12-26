@@ -75,7 +75,7 @@ The array stays associative: in AutoCAD the modeller clicks it and edits the cou
 - A pattern given without its numbers (a path with neither count nor spacing, a ring with no centre, a 1 x 1 grid) is refused before AutoCAD is asked.
 - More items than fit on the path names how many do fit.
 - An array AutoCAD builds somewhere other than asked is refused, and nothing is changed.
-- The plug-in does part of the work (`associative_array`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`associative_array`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ1, BG7).
 
@@ -245,7 +245,7 @@ SPLINEDIT's Fit data: the spline keeps its handle, layer and end tangents and is
 - A point number off the end, two points in a row at one place, or too few points left are refused before anything is changed, naming the edit.
 - A spline with no fit points (drawn by control points) is refused.
 - Without the plug-in it is refused before anything is read.
-- The plug-in does part of the work (`edit_spline_fit_points`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`edit_spline_fit_points`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI12, AI13).
 

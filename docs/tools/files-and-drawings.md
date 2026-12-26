@@ -68,7 +68,7 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 - An unsaved drawing, or one with unsaved changes, is refused: save it first.
 - A folder that does not exist is refused before anything is written.
 - Files not found are listed under 'missing', never guessed.
-- The plug-in does part of the work (`list_dependencies`, `retarget_pack_paths`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`list_dependencies`, `retarget_pack_paths`), in the plug-in since **1.9.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD10, AD11, AD14, AD15).
 

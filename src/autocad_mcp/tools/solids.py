@@ -703,8 +703,8 @@ async def autocad_solid_properties(
 ) -> str:
     """Volume, centroid, bounding box and moments for 3D solids — what a take-off needs.
 
-    Give a density and the volume becomes a weight: that is the number a
-    fabricator and a lifting plan both want. Regions report their area and
+    It gives no weight: multiply the volume by the density of the material
+    yourself, and say which density you used. Regions report their area and
     perimeter instead of a volume.
 
     Args:

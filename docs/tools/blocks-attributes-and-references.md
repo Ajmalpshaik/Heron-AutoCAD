@@ -76,7 +76,7 @@ The consultant's background as a PDF, a scanned survey, a site photo: it shows i
 **Limits and versions.**
 - A file that is not there, or not an image or underlay type, is refused before AutoCAD is asked.
 - A PDF page or DWF sheet that is not in the file is refused by the plug-in, and nothing is changed.
-- The plug-in does part of the work (`attach_underlay`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`attach_underlay`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD3).
 
@@ -179,7 +179,7 @@ Show only the part of the architect's plan, the survey or the PDF that the sheet
 - An object that is not an xref, block, image or underlay is refused.
 - An outline that is open, crosses itself or encloses no area is refused before anything changes.
 - Both or neither of corners and boundary (without remove) is refused.
-- The plug-in does part of the work (`clip_reference`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`clip_reference`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD4).
 
@@ -659,7 +659,7 @@ After a block's definition changed (an attribute added, removed, moved or resize
 **Limits and versions.**
 - A block that is not in the drawing points at autocad_list_blocks.
 - A new tag that the block already has is refused before anything changes.
-- The plug-in does part of the work (`sync_attributes`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`sync_attributes`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC3, AC6, AC17, AV1).
 

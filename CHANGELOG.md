@@ -140,6 +140,9 @@ job it cannot do says so.
   time-outs as failures (#359).
 - **The documents are easier to read:** steps first, seven short [guides](docs/README.md), and a [help page](docs/TROUBLESHOOTING.md) with
   a table of messages. The [tool catalogue](docs/TOOL-CATALOGUE.md) is a short list now, with a page for each group.
+  Every page says first what it is for and where to look. The old long texts are kept word for word in
+  [docs/history](docs/README.md#old-texts).
+- **The tool pages say which release first had the plug-in part of a tool.** They said 1.10.0 for every one.
 
 ### Fixed
 

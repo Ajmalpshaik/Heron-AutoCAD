@@ -166,8 +166,8 @@ async def autocad_publish_pdf(
           new one is kept beside it as '<name> (new).pdf', and the error says so.
         - "NOT published" means the file at the path is not the new one: pass
           that on, never call it issued.
-        - Needs the Heron plug-in 1.3.0 or newer in AutoCAD; folder and
-          drawings need the plug-in built from #67.
+        - Needs the Heron plug-in in AutoCAD, for folder and drawings too.
+          Every released one (1.8.0 or newer) can do it.
     """
     target = os.path.abspath(_expand(path))
     if not target.lower().endswith(".pdf"):

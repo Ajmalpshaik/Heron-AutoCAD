@@ -44,7 +44,7 @@ The view for a render, as AutoCAD's CAMERA command makes one: perspective on, th
 - The same eye and target, or a lens outside 10-600 mm, is refused.
 - A name already saved is refused unless replace=true; a layout's (paper space) view of that name is refused even then.
 - It works on the Model tab only: a layout is refused.
-- The plug-in does part of the work (`add_camera_view`, `current_view`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_camera_view`, `current_view`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE2, AE4).
 
@@ -84,7 +84,7 @@ The lamp is set as a lighting designer would: brightness in lumens or candela, c
 - A web light without a .ies file that exists is refused.
 - A falloff smaller than the hotspot is refused.
 - lux for a point, spot or web light, or cd / lm for a distant one, is refused: say which unit the number is in.
-- The plug-in does part of the work (`add_light`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_light`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows K1, K2, K3, K5, K6).
 
@@ -119,7 +119,7 @@ A mesh is faces and vertices that can be smoothed, which a render, an export to 
 - A shape missing a size names exactly what it needs.
 - A primitive and from_handle together are refused.
 - from_handle that is not a solid, surface or region is named.
-- The plug-in does part of the work (`add_mesh`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_mesh`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH11).
 
@@ -157,7 +157,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 - Both path and points, or neither, are refused.
 - A path not flat in plan is refused: the wall goes straight up.
 - A path that turns tighter than the wall is wide, or crosses itself, is refused with nothing changed.
-- The plug-in does part of the work (`add_polysolid`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_polysolid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR4, AR6).
 
@@ -195,7 +195,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 **Limits and versions.**
 - Sides outside 3 to 32, or sizes not above zero, are refused before AutoCAD is asked.
 - Needs the Heron plug-in with this operation; an older one says to update.
-- The plug-in does part of the work (`add_pyramid`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_pyramid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR1, AR2, AR3).
 
@@ -268,7 +268,7 @@ Planar: a flat surface filling each closed outline or region, or a rectangle fro
 - An open outline is refused: a planar surface fills a closed one.
 - Fewer than two curves either way is refused for a network.
 - Curves AutoCAD cannot make a surface of are refused with nothing changed.
-- The plug-in does part of the work (`network_surface`, `planar_surface`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`network_surface`, `planar_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH10).
 
@@ -337,7 +337,7 @@ AutoCAD chamfers the edges of one face: name the face, and by default every edge
 **Limits and versions.**
 - A face word that picks more than one face is refused: give its number.
 - An edge that is not on that face is refused, with the face's edges.
-- The plug-in does part of the work (`chamfer_edges`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`chamfer_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H5).
 
@@ -376,7 +376,7 @@ Only what you pass changes. The lights are named as in autocad_switch_lights, an
 - lux for a point, spot or web light, or cd / lm for a distant one, is refused; so is an aim for a point light, and a place for a distant one on its own. All of the lights change, or none.
 - If a value reads back different from what was set, the answer is "Outcome unknown" and says both.
 - A light on a locked layer refuses the change: unlock the layer.
-- The plug-in does part of the work (`change_light`, `list_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`change_light`, `list_lights`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BW3, BW9).
 
@@ -447,7 +447,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - A name already in the drawing is refused unless replace=true.
 - An image path that is not there, or not an image, is refused.
 - texture_size without a texture or bump image, or texture_height without texture_size, is refused.
-- The plug-in does part of the work (`create_material`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`create_material`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows K8, K9, K10, K11, K12, K16, K15, CC8).
 
@@ -520,7 +520,7 @@ Faces are picked by a word ('top', 'front'...) or by the numbers autocad_list_so
 - An option the action does not take, or a missing one, is refused before AutoCAD is asked.
 - Deleting every face is refused; so is a face AutoCAD cannot close over (a box's side).
 - A face word that picks nothing, or a number not there, is refused with the range.
-- The plug-in does part of the work (`delete_faces`, `move_faces`, `offset_faces`, `taper_faces`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`delete_faces`, `move_faces`, `offset_faces`, `taper_faces`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR8, AR9).
 
@@ -593,7 +593,7 @@ One undo step.
 **Limits and versions.**
 - A word that picks no edge, or a number that is not there, is refused with the range.
 - A radius too big for the faces beside an edge is refused with nothing changed.
-- The plug-in does part of the work (`fillet_edges`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`fillet_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows H1, H3, J3, AR10).
 
@@ -632,7 +632,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - A handle that is not a 3D solid is named, with what it is.
 - A view name that is not one of the six is refused, with the list.
 - No lines for any view is refused with nothing changed.
-- The plug-in does part of the work (`flat_views`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`flat_views`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **PARTLY**: rows AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22).
 
@@ -667,7 +667,7 @@ AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows 
 **Limits and versions.**
 - Without a latitude and longitude, and with the sun's place still AutoCAD's default (San Francisco), it asks for the place instead of locating the drawing in California.
 - A drawing with no units, an unknown coordinate system, or a place AutoCAD reads back wrong is refused, and nothing is changed.
-- The plug-in does part of the work (`set_geo_location`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`set_geo_location`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ11, AQ12, AQ13, AQ15).
 
@@ -732,7 +732,7 @@ A face split this way can then be pulled, offset or coloured on its own: a plint
 **Limits and versions.**
 - Anything that cannot be imprinted (text, a block) is named, with what it is.
 - An object that does not touch the solid changes nothing: the face count says so.
-- The plug-in does part of the work (`imprint_solid`, `solid_topology`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`imprint_solid`, `solid_topology`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR11).
 
@@ -767,7 +767,7 @@ Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name
 **Limits and versions.**
 - Needs the Heron plug-in with the list_lights operation; an older one says it does not have it.
 - A variable this AutoCAD does not have reads as null.
-- The plug-in does part of the work (`list_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`list_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE9, AE14, AV3, BW1, BW2, BW9).
 
@@ -829,7 +829,7 @@ Each face: its kind (plane, cylinder...), area, centre, which way a flat one fac
 **Limits and versions.**
 - A handle that is not a 3D solid is named, with what it is.
 - Needs the Heron plug-in 1.2.0 or newer; an older one says to update.
-- The plug-in does part of the work (`solid_topology`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`solid_topology`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows H2, J3).
 
@@ -866,7 +866,7 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 - An open outline is refused for a solid: a loft of open shapes is a surface; give surface=true.
 - Guides and a path together are refused: a loft follows one or the other.
 - Outlines AutoCAD cannot loft (crossing, out of order) are refused with nothing changed.
-- The plug-in does part of the work (`loft`, `loft_surface`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`loft`, `loft_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H8, T5, AH9).
 
@@ -902,7 +902,7 @@ Raise a plinth, deepen a recess, stretch a box to a new length. One undo step.
 **Limits and versions.**
 - A curved face is refused: this moves flat faces.
 - A distance of 0 is refused before AutoCAD is asked.
-- The plug-in does part of the work (`press_pull`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`press_pull`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H7, AR11).
 
@@ -941,7 +941,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - Points that make no line or no plane are refused, with why.
 - More than three points without jogged=true, or fewer than three with it, are refused before AutoCAD is asked. A jogged line that walks back across the view (it would draw over itself) is refused: make it two sections.
 - A plane that cuts and sees none of the solids is refused with nothing changed.
-- The plug-in does part of the work (`section_plane`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`section_plane`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **PARTLY**: rows AH23 passed in AutoCAD 2027; the rest are NOT RUN (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6).
 
@@ -973,7 +973,7 @@ The solid keeps one piece; each other piece becomes a new solid on the same laye
 
 **Limits and versions.**
 - A solid that is one piece already is refused: there is nothing to separate.
-- The plug-in does part of the work (`separate_solid`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`separate_solid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR12).
 
@@ -1113,7 +1113,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - A date or time that does not exist, or a UTC offset that is not a time zone, is refused before anything changes.
 - It works on the Model tab only: a layout is refused.
 - If the sun's date is refused after the place was set, the place is put back as it was, so nothing is changed; if it will not go back, the answer is "Outcome unknown" and names what stayed.
-- The plug-in does part of the work (`list_lights`, `set_sun`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`list_lights`, `set_sun`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
 
@@ -1147,7 +1147,7 @@ A tank, a tray, a sump, a box section: model the outside, then shell it. One und
 
 **Limits and versions.**
 - A wall thicker than the solid allows is refused with nothing changed.
-- The plug-in does part of the work (`shell`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`shell`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H6).
 
@@ -1222,7 +1222,7 @@ The first solid is the one that remains and is modified; the others are **consum
 ### `autocad_solid_properties`
 
 **What it does.** Volume, centroid, bounding box and moments for 3D solids — what a take-off needs.
-Give a density and the volume becomes a weight: that is the number a fabricator and a lifting plan both want. Regions report their area and perimeter instead of a volume.
+It gives no weight: multiply the volume by the density of the material yourself, and say which density you used. Regions report their area and perimeter instead of a volume.
 
 **The problem it solves.**
 - "how much concrete is in these pads" — total_volume, then multiply by the density yourself.
@@ -1281,7 +1281,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 - A light name that is not in the drawing refuses the whole switch and lists the names there are; nothing is changed.
 - A light on a locked layer refuses the switch: unlock the layer.
 - A variable AutoCAD refuses is in "not_set"; the rest are set. When nothing at all was taken, the answer is an error.
-- The plug-in does part of the work (`switch_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`switch_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE10, AE11, AE12, BR7).
 
@@ -1316,7 +1316,7 @@ One undo step.
 **Limits and versions.**
 - Anything that is not a surface is named, with what it is.
 - A thickness bigger than the surface's tightest curve is refused with nothing changed.
-- The plug-in does part of the work (`thicken`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`thicken`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H9, AH9).
 

@@ -87,7 +87,7 @@ dotnet test autocad/Heron.AutoCAD.Bridge.Tests
 
 GitHub runs the same five for every pull request and every push to `main`, and builds the plug-in too
 ([.github/workflows/ci.yml](.github/workflows/ci.yml)). GitHub has no AutoCAD, so **live tests run only on your PC**, with
-AutoCAD and a drawing open. For the smoke test, also press **Heron** and turn on **Changes** first. Both work in new drawings of
+AutoCAD and a drawing open. For the smoke test, also press **Heron** and turn on **Changes** and **Admin** first. Both work in new drawings of
 their own, not in yours:
 
 ```bash
@@ -151,6 +151,7 @@ release**, also when only one of them changed ([D-181](docs/DECISIONS.md)).
 3. In [CHANGELOG.md](CHANGELOG.md), turn "Unreleased" into the version and its date, and give it a line in the table on top. Name the new version in
    the README, [docs/README.md](docs/README.md) and [docs/INSTALL.md](docs/INSTALL.md). Then search all pages for "next release"
    and "or older", and correct what the release makes untrue (the guides, Help and SECURITY have such lines).
+   In `tools/make_tool_catalogue.py`, move the names under `None` in `OPERATIONS_SINCE` to the new number, and run it.
 4. Run `tools/make_tool_catalogue.py` and the gates, and merge.
 5. Tag the merged commit `v<plug-in version>`. [release.yml](.github/workflows/release.yml) refuses a tag that is
    not the plug-in's version, runs all of CI, builds the setup and the zip, and publishes them with `checksums.txt` as a

@@ -104,7 +104,7 @@ async def diagnose_heron() -> str:
 async def tool_index() -> str:
     """The whole toolbox in one place, so the right tool is quick to find.
 
-    Over a hundred tools is more than anyone holds in their head. This lists every one
+    About 200 tools is more than anyone holds in their head. This lists every one
     with its padlock, its one-line summary and its "Use when" lines, grouped
     by padlock so what a job needs is obvious before it is tried.
 

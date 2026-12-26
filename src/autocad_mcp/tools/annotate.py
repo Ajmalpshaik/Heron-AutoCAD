@@ -188,7 +188,7 @@ async def autocad_add_multileader(
     ] = None,
     style: Annotated[
         str | None,
-        Field(default=None, description="Multileader style name, already in the drawing: make one with autocad_create_styles(multileader_styles=...), or bring yours in with autocad_import_from_drawing."),
+        Field(default=None, description="Multileader style name, already in the drawing: make one with autocad_create_styles(multileader_styles=...). autocad_import_from_drawing does not bring multileader styles in."),
     ] = None,
     layer: Annotated[str | None, LAYER_OPT] = None,
     color: Annotated[str | StrictInt | None, COLOR_OPT] = None,
@@ -204,7 +204,7 @@ async def autocad_add_multileader(
     The first arrow point and the landing make the first leader line; every
     extra arrow point adds another leader line to the same note.
 
-    One undo step. For Ajmal's own TLD label style (MTEXT plus a leader ending
+    One undo step. For the TLD label style (MTEXT plus a leader ending
     under the text), use autocad_add_label instead.
 
     Args:
@@ -482,7 +482,7 @@ async def autocad_add_table(
     ] = None,
     style: Annotated[
         str | None,
-        Field(default=None, description="Table style name, already in the drawing: make one with autocad_create_styles(table_styles=...), or copy yours in with autocad_import_from_drawing."),
+        Field(default=None, description="Table style name, already in the drawing: make one with autocad_create_styles(table_styles=...). autocad_import_from_drawing does not bring table styles in."),
     ] = None,
     layer: Annotated[str | None, LAYER_OPT] = None,
     space: Annotated[str, Field(default="model", description="'model' or 'paper'. A schedule normally belongs on the sheet, so 'paper'.", pattern="^(model|paper)$")] = "model",

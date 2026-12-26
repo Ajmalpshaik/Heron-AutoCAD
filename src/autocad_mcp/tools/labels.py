@@ -271,7 +271,7 @@ async def autocad_add_label(
     height: Annotated[float, Field(gt=0, description="Text height in drawing units.")],
     kind: Annotated[
         Literal["leader", "mleader"],
-        Field(description="'leader' = MTEXT + LEADER, Ajmal's TLD style (default); 'mleader' = one MULTILEADER."),
+        Field(description="'leader' = MTEXT + LEADER, the TLD style (default); 'mleader' = one MULTILEADER."),
     ] = "leader",
     shape: Annotated[
         Literal["L", "angled"],
@@ -293,7 +293,7 @@ async def autocad_add_label(
 ) -> str:
     """Place a label that points at something: text plus a leader with an arrow.
 
-    Use for every label on a drawing. Default is Ajmal's TLD style: MTEXT, and a
+    Use for every label on a drawing. Default is the TLD style: MTEXT, and a
     LEADER that ends under the text. 'L' gives a square leg, 'angled' a straight
     one; pick 'angled' when several labels sit in a column. kind='mleader' gives
     one MULTILEADER instead. Put the text where it is easy to read, clear of the
