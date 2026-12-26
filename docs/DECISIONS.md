@@ -33,6 +33,27 @@
    differs. An older plug-in: the stored box as before, with a note saying it may be too big. A frozen layer's
    objects now count.
 
+## D-167 - A PDF published again is made beside the old one, checked, then swapped in
+
+**Decided:** 2026-12-26, for #334. **Status:** in force; refines D-41, D-66 and D-91. Tested offline on real files
+only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BU).
+
+`overwrite=true` only let the path check pass. AutoCAD then asked "replace it?", the dialog watch said No (D-66), and
+the plug-in and the server both took the old file still at the path for the new one: `published: true`.
+
+1. **AutoCAD never writes over an old PDF (`Bridge/PdfSwap.cs`).** It publishes to a new folder `~heron-xxxxxxxx`
+   beside the old PDF, under the **same file name** (a PDF's own title may come from it; not known), on the same disk.
+   The new file must be there and begin with %PDF; then Windows swaps the two in one step (two renames where a share
+   has no such step). The dialog watch still never says Yes. With nothing at the path AutoCAD writes straight to it,
+   as before.
+2. **The old PDF is never lost.** Any failure leaves it, and the answer is an error. Open in a viewer: the new one is
+   kept as `<name> (new).pdf`, since a long publish is not thrown away. If AutoCAD opened a box and Heron closed it, the
+   new PDF may lack sheets, so it does not replace the old one either: both are kept. Heron does not count pages.
+3. **Read-only, or a path with no room for the temporary folder (22 characters more):** refused before plotting.
+4. **The server looks for itself.** Same time and size as before, no file, empty, or not a PDF: an error starting
+   "NOT published", so an older plug-in's `published: true` is not passed on. The server does not do the swap for an
+   older plug-in: one place does it. A first publish with a closed box answers with `warning`, and the first line says so.
+
 ## D-163 - The preview's size fits the drawing, an empty answer is proven, and a sheet tab opens with no padlock
 
 **Decided:** 2026-12-26, for #315, #345, #318, #329, #344 and #319. **Status:** in force; refines D-102, D-151,

@@ -224,6 +224,19 @@ def dialog_expecter() -> Callable[[str, str], str | None] | None:
     return lambda title, button: job.bridge.expect_dialog(job.id, title, button)
 
 
+def boxes_so_far() -> list[dict[str, Any]]:
+    """The boxes AutoCAD opened during this running job that Heron closed without a yes (#334).
+
+    For a tool whose own answer must not read as a clean success then; every
+    answer gets ``heron_dialogs`` afterwards anyway. Empty outside a job, with
+    the bridge off, or when none was asked about. One pipe call; never raises.
+    """
+    job = _current
+    if job is None or job.bridge is None or job.id is None:
+        return []
+    return [box for box in job.bridge.dialogs(job.id) if not box.get("asked")]
+
+
 def stopped_by_modeller() -> bool:
     """True when the modeller pressed HERONSTOP during this job (D-51). Any thread.
 

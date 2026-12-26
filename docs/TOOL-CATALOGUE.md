@@ -4385,7 +4385,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 ### `autocad_publish_pdf`
 
 **What it does.** Publish sheets to ONE multi-page PDF, in tab order (AutoCAD's PUBLISH): of the open drawing, or of a folder or a list of drawings.
-Each layout is plotted with its own page setup - paper, scale, plot style - as PUBLISH does, and sheets never opened are set up first so they do not come out blank. The PDF is made from the drawings as last saved, so save first: a drawing with unsaved changes is refused rather than published out of date. With folder or drawings, every drawing's sheets go in, drawing by drawing (layouts then picks the same-named sheets from each).
+Each layout is plotted with its own page setup - paper, scale, plot style - as PUBLISH does, and sheets never opened are set up first so they do not come out blank. The PDF is made from the drawings as last saved, so save first: a drawing with unsaved changes is refused rather than published out of date. With overwrite=true the new PDF is made beside the old one first and takes its place only when it is there and is a PDF; if anything fails, the old PDF stays as it was and the answer is an error, never published.
 
 **The problem it solves.**
 - "publish all the sheets to one PDF for issue".
@@ -4410,7 +4410,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.
-- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings`
+- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings "replaced" is true when an earlier PDF was replaced, "note" ...`
 
 **Limits and versions.**
 - A drawing never saved, or with unsaved changes, is refused: save it with autocad_save_drawing first.
@@ -4418,7 +4418,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - A layout name that is not in the drawing(s) is named.
 - The plug-in does part of the work (`active_sheet`, `publish_pdf`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12, BU1).
 
 ### `autocad_save_view`
 

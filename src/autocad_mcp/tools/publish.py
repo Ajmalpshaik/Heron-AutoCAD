@@ -24,12 +24,55 @@ from ..acad.publish_files import pdf_drawings, unsaved_among
 from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_app, get_doc, require_idle, run
 from ..core.errors import AutocadError
+from ..core.gate import boxes_so_far
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 from ._shared import in_plugin, plugin_read
 
 
 def _expand(path: str) -> str:
     return os.path.expandvars(os.path.expanduser(path.strip().strip('"')))
+
+
+def _stamp(path: str) -> tuple[int, int] | None:
+    """(time, size) of the file at the path, or None. Only ever held against another
+    stamp of the same path: a network share's clock need not be this PC's."""
+    try:
+        found = os.stat(path)
+    except OSError:
+        return None
+    return found.st_mtime_ns, found.st_size
+
+
+def _not_published(target: str, before: tuple[int, int] | None) -> str | None:
+    """Why the file at the path is not the PDF just asked for, or None when it is (#334, D-167).
+
+    A plug-in from before D-167 answers published: true when any file is at
+    the path, so the server looks for itself.
+    """
+    after = _stamp(target)
+    if after is None:
+        return (
+            f"NOT published: Heron in AutoCAD said it was, but no file is there at '{target}'. "
+            "Look in AutoCAD's publish log before publishing again."
+        )
+    if after == before:
+        return (
+            f"NOT published: '{target}' is still the earlier PDF, unchanged, so it does not show the "
+            "drawing as it is now. The Heron plug-in in AutoCAD is an older one, which cannot replace a "
+            "PDF that is already there. Update the Heron plug-in; until then, publish to another name, or "
+            "have the modeller move the earlier PDF away first."
+        )
+    try:
+        with open(target, "rb") as file:
+            starts = file.read(4)
+    except OSError as exc:
+        return f"NOT published for certain: a file is at '{target}', but Heron could not read it to check ({exc.strerror})."
+    if starts != b"%PDF":
+        return (
+            f"NOT published: what AutoCAD wrote at '{target}' is {'empty' if not after[1] else 'not a PDF'}. "
+            "Do not use that file; look in AutoCAD's publish log, then publish again."
+        )
+    return None
 
 
 @mcp.tool(name="autocad_publish_pdf", **tool_meta("Publish Sheets To One PDF"))
@@ -60,6 +103,10 @@ async def autocad_publish_pdf(
     save first: a drawing with unsaved changes is refused rather than
     published out of date.
 
+    With overwrite=true the new PDF is made beside the old one first and takes
+    its place only when it is there and is a PDF; if anything fails, the old
+    PDF stays as it was and the answer is an error, never published.
+
     With folder or drawings, every drawing's sheets go in, drawing by drawing
     (layouts then picks the same-named sheets from each). Every drawing is
     checked first: one open in AutoCAD with unsaved changes, or one that
@@ -83,6 +130,9 @@ async def autocad_publish_pdf(
         str: JSON: {"published": true, "path": str, "count": int,
              "sheets": [str], "drawings": int,
              "pages": [{"drawing": str, "layout": str}]}  # pages and drawings with folder / drawings
+             "replaced" is true when an earlier PDF was replaced, "note" names
+             a temporary folder Heron could not remove, and "warning" says
+             AutoCAD opened a box that Heron closed: look at the PDF first.
 
     Examples:
         - Use when: "publish all the sheets to one PDF for issue".
@@ -105,12 +155,18 @@ async def autocad_publish_pdf(
           and nothing is published.
         - A layout name that is not in the drawing(s) is named.
         - A PDF already at the path is refused unless overwrite=true.
+        - An old PDF that is open in a viewer cannot be replaced: it stays, the
+          new one is kept beside it as '<name> (new).pdf', and the error says so.
+        - "NOT published" means the file at the path is not the new one: pass
+          that on, never call it issued.
         - Needs the Heron plug-in 1.3.0 or newer in AutoCAD; folder and
           drawings need the plug-in built from #67.
     """
     target = os.path.abspath(_expand(path))
     if not target.lower().endswith(".pdf"):
         raise AutocadError(f"'{target}' does not end in .pdf.")
+    if os.path.isdir(target):
+        raise AutocadError(f"'{target}' is a folder. Give the PDF's own full path.")
     pdf_folder = os.path.dirname(target)
     if not os.path.isdir(pdf_folder):
         raise AutocadError(f"The folder '{pdf_folder}' does not exist.")
@@ -125,6 +181,8 @@ async def autocad_publish_pdf(
             raise AutocadError(f"Nothing was published: {exc}.") from None
         if any(os.path.normcase(f) == os.path.normcase(target) for f in files):
             raise AutocadError("The PDF path is one of the drawings.")
+
+    before = _stamp(target)
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -155,19 +213,26 @@ async def autocad_publish_pdf(
             "overwrite": bool(overwrite),
             "drawings": files,
         }
-        return in_plugin("publish_pdf", args, "Publishing sheets to one PDF", changes=False)
+        done = in_plugin("publish_pdf", args, "Publishing sheets to one PDF", changes=False)
+        boxes = boxes_so_far()
+        if boxes:
+            named = ", ".join(f"'{box.get('title', '')}'" for box in boxes)
+            done["warning"] = (
+                f"AutoCAD opened {named} while it published and Heron closed it without a yes, so a sheet may "
+                "be missing or wrong. Open the PDF and look at every page before it is issued."
+            )
+        return done
 
     result = await run(work)
+    # First of all: a "delete that PDF" said over the good old one would lose it.
+    wrong = _not_published(target, before)
+    if wrong:
+        raise AutocadError(wrong)
     if files and "pages" not in result:
         raise AutocadError(
             f"Heron in AutoCAD published, but not the drawings asked: an older plug-in published the "
             f"open drawing's sheets to '{target}' instead. That PDF is not the set: delete it, update "
             "Heron, and publish again."
-        )
-    if not os.path.isfile(target):
-        result["warning"] = (
-            f"Heron in AutoCAD said it published, but no file is at '{target}' from here. "
-            "Look in AutoCAD's publish log before publishing again."
         )
     return dumps(result)
 
