@@ -59,7 +59,9 @@ namespace Heron.AutoCAD.Bridge
             get { lock (_gate) return _job != null; }
         }
 
-        public void Begin(string job, Risk risk)
+        public long Counted => 0;
+
+        public void Begin(string job, Risk risk, string conversation = "")
         {
             lock (_gate)
             {

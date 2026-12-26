@@ -486,6 +486,63 @@ public class ChangedBeforeTests
     }
 
     [Fact]
+    public void Another_chats_job_does_not_hide_the_modellers_change()
+    {
+        // Until D-184 any job cleared the flag: chat A's "undo that" then undid the modeller's own work.
+        _changes.Begin("a1", Risk.Change, "chat-a");
+        _changes.End("a1");
+        _changes.Outside();
+        _changes.Begin("b1", Risk.Change, "chat-b");
+        _changes.End("b1");
+        _changes.Begin("a2", Risk.Change, "chat-a");
+        Assert.True(_changes.ChangedBefore("a2"));
+    }
+
+    [Fact]
+    public void Another_chats_job_is_a_change_itself()
+    {
+        // One undo step back would take the other chat's work.
+        _changes.Begin("a1", Risk.Change, "chat-a");
+        _changes.End("a1");
+        _changes.Begin("b1", Risk.Change, "chat-b");
+        _changes.End("b1");
+        _changes.Begin("a2", Risk.Change, "chat-a");
+        Assert.True(_changes.ChangedBefore("a2"));
+        _changes.End("a2");
+        _changes.Begin("a3", Risk.Change, "chat-a");
+        Assert.False(_changes.ChangedBefore("a3"));
+    }
+
+    [Fact]
+    public void Another_chat_that_only_looked_is_no_change()
+    {
+        _changes.Begin("a1", Risk.Change, "chat-a");
+        _changes.End("a1");
+        _changes.Begin("b1", Risk.Read, "chat-b");
+        _changes.End("b1");
+        _changes.Begin("a2", Risk.Change, "chat-a");
+        Assert.False(_changes.ChangedBefore("a2"));
+    }
+
+    [Fact]
+    public void The_counter_moves_with_what_is_counted_and_with_nothing_else()
+    {
+        _changes.Outside();
+        Assert.Equal(0, _changes.Counted);
+        _changes.Begin("j1", Risk.Change);
+        _changes.Appended("A1");
+        var first = _changes.Counted;
+        _changes.Modified("B1");
+        _changes.Modified("B1"); // the same object again is work too
+        Assert.True(first > 0 && _changes.Counted > first + 1);
+        _changes.Erased("B1", true);
+        var last = _changes.Counted;
+        _changes.End("j1");
+        _changes.Modified("B2");
+        Assert.Equal(last, _changes.Counted);
+    }
+
+    [Fact]
     public void Since_last_answers_inside_the_running_job_only()
     {
         var host = new FakeHost { Before = false };

@@ -92,6 +92,8 @@ namespace Heron.AutoCAD.Bridge
         /// </summary>
         public Func<string?>? CurrentCommand { get; set; }
 
+        public Func<long>? Counted { get; set; }
+
         public void Resume() => _stopped = false;
 
         /// <summary>

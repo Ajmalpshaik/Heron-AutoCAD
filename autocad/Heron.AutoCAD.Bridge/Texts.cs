@@ -8,6 +8,9 @@ namespace Heron.AutoCAD.Bridge
     {
         public const string NothingSent = "Nothing was sent to AutoCAD.";
 
+        public const string AnswerUnheard =
+            "its chat had closed before you answered, so nothing was taken back: the change is still in the drawing. Press Ctrl+Z if you want it gone";
+
         public const string WrongSession =
             "This chat holds an old or wrong Heron session for this AutoCAD. Press Heron in AutoCAD to connect again. " + NothingSent;
 

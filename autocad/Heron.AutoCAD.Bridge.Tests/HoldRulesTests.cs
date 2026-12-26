@@ -341,26 +341,137 @@ public class LostChatTests
     }
 
     [Fact]
-    public void A_job_of_a_chat_that_is_there_is_never_ended_for_it()
+    public void A_job_of_a_chat_that_is_there_is_not_ended_for_it_within_twenty_minutes()
     {
+        // Until D-184 "never": a server older than that skips the end of a call its chat stopped, stays
+        // there itself, and its job blocked the modeller's save for good. So never became "not yet".
         Begin("chat-a", "j1", A);
         Assert.Equal(0, _protocol.EndLostJobs());
         Begin("chat-c", "j3", null);
+        _now = _now.Add(HeronHold.MostJob).AddSeconds(-10);
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _now = _now.AddSeconds(9);
+        Assert.Equal(0, _protocol.EndLostJobs());
         Assert.Empty(_host.Ended);
     }
 
-    [Fact]
-    public void A_job_of_a_chat_Windows_did_not_name_is_ended_after_twenty_minutes()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)] // D-177: Windows did not name that chat, so nobody can see it go
+    public void A_job_nothing_was_heard_of_for_twenty_minutes_is_ended_once_AutoCAD_is_quiet(bool named)
     {
-        // D-177: nobody can see that chat go, so before this its job blocked the modeller's save for good.
-        Begin("chat-c", "j3", null);
+        Begin("chat-a", "j1", named ? A : null);
         _now = _now.Add(HeronHold.MostJob).AddSeconds(-1);
         Assert.Equal(0, _protocol.EndLostJobs());
-        _now = _now.AddSeconds(1);
+        _now = _now.AddMinutes(1);
         _command = "AutoLISP";
         Assert.Equal(0, _protocol.EndLostJobs()); // still working
         _command = null;
+        Assert.Equal(0, _protocol.EndLostJobs()); // the gap between two pieces of it, as after a disconnect
+        _now = _now.AddSeconds(2);
+        _command = "LINE";
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _command = null;
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _now = _now.Add(BridgeProtocol.LeftQuiet);
         Assert.Equal(1, _protocol.EndLostJobs());
+        Assert.False(Assert.Single(_host.Ended).Ok);
+    }
+
+    [Fact]
+    public void A_long_job_whose_chat_goes_on_asking_keeps_its_guard()
+    {
+        Begin("chat-a", "j1", A);
+        for (var i = 0; i < 6; i++)
+        {
+            _now = _now.AddMinutes(15);
+            // A step of its work names the job; a server of D-184 also asks every few minutes that it is there.
+            if (i % 2 == 0) Send(new { op = "changes", token = Token, conversation = "chat-a", job = "j1" }, A);
+            else Send(new { op = "ping", token = Token, conversation = "chat-a" }, A);
+            Assert.Equal(0, _protocol.EndLostJobs());
+            _now = _now.AddSeconds(10);
+            Assert.Equal(0, _protocol.EndLostJobs());
+        }
+        Send(new { op = "ping", token = Token, conversation = "chat-b" }, B); // another chat's word is no sign of this one
+        _now = _now.AddMinutes(15);
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _now = _now.AddSeconds(10);
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void A_long_job_that_is_drawing_over_COM_keeps_its_guard()
+    {
+        // An older server asks nothing while it draws over COM, and AutoCAD is in no command then:
+        // the objects it draws are the only sign.
+        long counted = 0;
+        _protocol.Counted = () => counted;
+        Begin("chat-a", "j1", A);
+        _now = _now.AddMinutes(30);
+        for (var i = 0; i < 5; i++)
+        {
+            counted++;
+            Assert.Equal(0, _protocol.EndLostJobs());
+            _now = _now.AddSeconds(10);
+        }
+        Assert.Equal(0, _protocol.EndLostJobs()); // the last ones were drawn since the look before
+        _now = _now.AddSeconds(10);
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void One_job_that_cannot_be_ended_yet_does_not_hold_back_the_others()
+    {
+        // Before D-184 all of them had to be lost: a stopped chat's job kept a killed chat's job there too.
+        Begin("chat-a", "j1", A);
+        _now = _now.Add(HeronHold.Idle).AddMinutes(1);
+        _gone.Add(A);
+        _command = "AutoLISP";
+        Assert.True(Begin("chat-b", "j2", B).GetProperty("ok").GetBoolean());
+        Assert.Empty(_host.Ended); // what the killed chat typed still runs
+        _command = null;
+        Assert.Equal(1, _protocol.EndLostJobs());
+        Assert.Equal("j1", Assert.Single(_host.Ended).Job);
+        Assert.Equal("yours", Hold("chat-b"));
+        End("chat-b", "j2", B);
+        Assert.Equal(new[] { "j1", "j2" }, _host.Ended.Select(end => end.Job));
+    }
+
+    [Fact]
+    public void An_end_that_comes_after_the_job_was_ended_here_is_not_told_twice()
+    {
+        Begin("chat-a", "j1", A);
+        _now = _now.Add(HeronHold.MostJob);
+        _protocol.EndLostJobs();
+        _now = _now.Add(BridgeProtocol.LeftQuiet);
+        Assert.Equal(1, _protocol.EndLostJobs());
+        Assert.True(End("chat-a", "j1", A).GetProperty("ok").GetBoolean());
+        Assert.Single(_host.Ended);
+    }
+
+    [Fact]
+    public void A_discard_whose_chat_had_closed_is_said_to_be_still_in_the_drawing()
+    {
+        // The server goes back to its mark, not the plug-in: with it gone the change stays, and silence
+        // would leave the modeller sure that his Discard was done.
+        Begin("chat-a", "j1", A);
+        var line = JsonSerializer.Serialize(new { op = "ask_keep", token = Token, conversation = "chat-a", job = "j1", summary = "Draw Line" });
+        _protocol.Unheard(line, "{\"ok\":true,\"answer\":\"discard\"}");
+        Assert.Equal(1, _protocol.EndLostJobs());
+        Assert.Equal(Texts.AnswerUnheard, Assert.Single(_host.Ended).Outcome);
+        Assert.Contains("still in the drawing", Texts.AnswerUnheard);
+    }
+
+    [Fact]
+    public void A_keep_nobody_heard_needs_no_word()
+    {
+        Begin("chat-a", "j1", A);
+        var line = JsonSerializer.Serialize(new { op = "ask_keep", token = Token, conversation = "chat-a", job = "j1", summary = "Draw Line" });
+        _protocol.Unheard(line, "{\"ok\":true,\"answer\":\"keep\"}");
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _gone.Add(A);
+        Assert.Equal(1, _protocol.EndLostJobs());
+        Assert.NotEqual(Texts.AnswerUnheard, Assert.Single(_host.Ended).Outcome);
     }
 
     [Fact]
