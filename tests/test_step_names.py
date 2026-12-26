@@ -137,6 +137,43 @@ class TestASavedCommand:
         assert saved(action="save", name="Run", steps=steps, inputs=spec)["not_used"] == {"inputs": {"who": {}}}
         assert "not_used" not in saved(action="run", name="Run", inputs={"length": 5, "mark": "R2"})
 
+    @pytest.mark.parametrize("dry_run", [False, True])
+    def test_what_a_run_does_not_read_is_named(self, offline, dry_run):
+        """The steps given with a run are not added to the saved ones: only 'save' reads them (#421)."""
+        saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS)
+        plain = saved(action="run", name="Run", inputs={"length": 500}, dry_run=dry_run)
+        drawn = len(offline.drawn)
+        out = saved(action="run", name="Run", inputs={"length": 500}, steps=[LINE], description="longer", dry_run=dry_run)
+        assert out["not_used"] == {"action=run": {"steps": {}, "description": {}}}
+        assert "'steps' in action=run" in out["warning"] and "longer" not in json.dumps(out)
+        assert {k: v for k, v in out.items() if k not in ("warning", "not_used")} == plain
+        assert len(offline.drawn) == 2 * drawn  # it ran as before, no step more
+
+    def test_it_is_told_beside_what_the_steps_do_not_use(self, offline):
+        saved(action="save", name="Run", steps=[{**self.STEP, "layer": "E-POWER"}], inputs=self.INPUTS)
+        out = saved(action="run", name="Run", inputs={"length": 500}, steps=[LINE])
+        assert set(out["not_used"]) == {"steps", "action=run"}
+        assert "'steps' in action=run" in out["warning"] and "args.layer" in out["warning"]
+
+    @pytest.mark.parametrize(("action", "given", "named"), [
+        ("list", {"name": "Run", "inputs": {"length": 5}}, {"name", "inputs"}),
+        ("show", {"name": "Run", "inputs": {"length": 5}, "steps": [LINE]}, {"inputs", "steps"}),
+        ("delete", {"name": "Run", "inputs": {"length": 5}, "description": "x"}, {"inputs", "description"}),
+        ("delete", {"name": "Run", "steps": [LINE], "dry_run": True}, {"steps"}),
+    ])  # fmt: skip
+    def test_every_other_action_names_it_too(self, action, given, named):
+        saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS)
+        out = saved(action=action, **given)
+        assert set(out["not_used"]) == {f"action={action}"} and set(out["not_used"][f"action={action}"]) == named
+
+    @pytest.mark.parametrize(("action", "given"), [
+        ("list", {"dry_run": True}), ("show", {"name": "Run", "inputs": {}, "steps": [], "description": ""}),
+        ("run", {"name": "Run", "inputs": {"length": 5}, "steps": []}), ("delete", {"name": "Run"}),
+    ])  # fmt: skip
+    def test_what_loses_nothing_is_not_told(self, offline, action, given):
+        saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS, description="a run")
+        assert "not_used" not in saved(action=action, **given)
+
     def test_a_dry_run_saves_nothing_and_deletes_nothing(self):
         out = saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS, dry_run=True)
         assert out["dry_run"] is True and out["would_save"] == "Run" and "saved" not in out
