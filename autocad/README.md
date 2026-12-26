@@ -31,6 +31,7 @@ repo's `.venv`, or a Python named in `HERON_TEST_PYTHON` (with `PYTHONPATH` at `
 | `Sections.cs` | Flat views of solids (FLATSHOT) and a section plane with its 2D section, both through AutoCAD's Section object (D-95; maths in `Bridge/SectionMath.cs`, which large cut faces get a pattern in `Bridge/LargeCutFill.cs`, D-160) |
 | `Surfaces.cs` | Loft to a surface, planar and network surfaces, MESH primitives and a mesh made from a solid (D-95) |
 | `DrawingStyles.cs` | Multileader and table styles from a `Bridge/StylePlans.cs` plan, read back as AutoCAD holds them (D-104) |
+| `Sheets.cs`, `Viewports.cs` | A sheet made or copied with its page setup and its tab placed, a viewport added; a viewport already on a sheet read and changed (D-90, D-166; maths in `Bridge/SheetMath.cs`) |
 | `LayerStates.cs` | Named layer states: save, restore (with every layer it changed), delete, list (D-81) |
 | `DimensionLines.cs` | Where a linear or aligned dimension's line is, and moving it, for even spacing (D-80) |
 | `AnnotationScales.cs` | Annotative objects: the drawing's scale list, an object's scales, adding and removing them (D-81) |

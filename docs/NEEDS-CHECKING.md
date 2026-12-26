@@ -703,7 +703,7 @@ folder of three small saved drawings, one with an xref. **Every row below is NOT
 |---|---|---|---|
 | AF1 | `autocad_create_layout(name="AF-101", paper_size="A1", plot_style_table="monochrome.ctb")` (row D8 again) | Answers at once with `made_by: "plugin"` and no "Outcome unknown"; the AF-101 tab is on screen; Page Setup shows DWG To PDF, ISO full bleed A1, Layout, 1:1, monochrome.ctb; the sheet has **no** viewport of AutoCAD's own; the answer's `frame` matches PAGESETUP; one Ctrl+Z removes the tab | NOT RUN |
 | AF2 | Five calls with `activate=false` (AF-102..106) | Five tabs, every answer `created: true`, none busy; the tab on screen does not change | NOT RUN |
-| AF3 | `autocad_create_layout(name="AF-107", copy_from="<a sheet with a title block and a viewport>")` | AF-107 has the same title block and viewport (CopyLayout), and its page setup is DWG To PDF A1 | NOT RUN |
+| AF3 | `autocad_create_layout(name="AF-107", copy_from="<a sheet with a title block and a viewport>")` | AF-107 has the same title block and viewport (CopyLayout), and its page setup is that sheet's own (D-166) | NOT RUN |
 | AF4 | `paper_size="A7"`; then `plotter="No Such.pc3"`; then `plot_style_table="none.ctb"` | Each refused in words naming what the plotter does have; no tab is left behind | NOT RUN |
 | AF5 | On AF-101: `autocad_add_viewport(view_name="<plan>", scale="1:100", title_block_width=180, layer="G-VPRT")` | `made_by: "plugin"`; Properties: Custom scale 1:100, Display locked Yes, layer G-VPRT; the saved view's centre is in the middle of the viewport; the status bar's annotation scale in it is 1:100; nothing scrolls when you zoom inside | NOT RUN |
 | AF6 | On a UCS turned 23 degrees: `autocad_add_viewport(..., align_to_ucs=true)`; then `twist=-23` on a world UCS | Both answers say `twist_degrees: 337`; the plan drawn on the 23 degree grid reads square on the sheet, and the viewport still looks at the same centre. **The sign changed in this PR** (D-90: it was +23, which by the view-centre rule turns the plan 46 degrees off). If it now reads 46 degrees off, the reasoning is wrong: flip it back in `make_viewport` and in `SheetMath.ViewCentre` together, and re-run AF5 too | NOT RUN |
@@ -1533,6 +1533,36 @@ the rest need only the server restarted. Changes on, **Ask to Keep off**, a scra
 | BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | NOT RUN |
 | BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | NOT RUN |
 
+## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a scratch
+drawing with one line in it, `autocad_status` first. Ask the chat to send each call exactly as written.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BP1 | `autocad_list_layers` with pattern="E-*" | "REFUSED - nothing was sent to AutoCAD.", then that the tool has no parameter 'pattern' and what it takes; no layer list | NOT RUN |
+| BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | NOT RUN |
+| BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | NOT RUN |
+| BP4 | An ordinary job in each client in use (Claude Desktop, Claude Code): `autocad_status`, `autocad_list_views` (it has no parameters), `autocad_draw_line` | All answer as before: the client adds nothing that is refused | NOT RUN |
+
+## Group BR - The preview fits the drawing, and a sheet tab opens with no padlock (D-163) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-163](DECISIONS.md), #315, #318, #319, #329, #344, #345). Built and tested offline only.
+**Nothing here has run in AutoCAD.** Server only (restart the server). A drawing with an A1 landscape sheet that
+has a title block and a viewport, and a 3D model with a sun; every padlock off; `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BR1 | Sheet in front: `autocad_preview` detail=1 with width_px=1200, then 1400, then no width; then a window 170 wide x 530 tall, width_px=700 | The sheet always on a landscape picture, at least as wide as asked, with only a thin blank band; the window on an upright picture and most of its height. Record each `size` | NOT RUN |
+| BR2 | Model tab, a wide 3D view: `autocad_preview` area=view, width_px=1000 | A landscape picture the model fills, not an upright one | NOT RUN |
+| BR3 | Make a sheet by copying one with a title block and a viewport, open it, `autocad_preview` layout=that sheet, detail=2 | Five pictures. If `extents_note` says AutoCAD gave no extents, that is the #345 case, now measured. Never "nothing drawn" | NOT RUN |
+| BR4 | The same sheet, a window at 23700,-2200 to 25000,-1500 | A blank picture **with** `window_warning` | NOT RUN |
+| BR5 | "Show me sheet E-104", then "go back to Model", then a sheet name that is not there | Each tab comes in front and stays, no padlock asked for and no Keep box; the wrong name is refused with the tabs listed | NOT RUN |
+| BR6 | Changes on: draw a line, `autocad_show` layout=a sheet, then `autocad_undo_last` | The line is taken back, or it refuses naming a view step in between. Never says done with the line still there | NOT RUN |
+| BR7 | 3D view, `autocad_switch_lights` default_lighting=false sun=true: `autocad_preview` area=view in the hidden style, then in realistic; in realistic again with the sun at 10:00 and at 16:00 | `visual_style` is the style on screen and `lighting_note` says it is not a render. Record whether the two realistic pictures differ | NOT RUN |
+| BR8 | Time `autocad_preview` of a sheet with detail=1 and detail=2, and of a detailed 3D view | Record `plot_seconds` and the whole call's time: it tells whether the wait is AutoCAD's plotter (#319, #344) | NOT RUN |
+
 ## Group BS - Several AutoCADs at once, and freeing the one-chat hold (D-164, D-165) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). Built and tested offline
@@ -1554,6 +1584,25 @@ Changes on in all three, Ask to Keep off.
 | BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | NOT RUN |
 | BS10 | Publish off. A chat starts a long `autocad_run_lisp` in A (Admin on; for example 20,000 circles); end that chat's `python.exe` while it runs. When AutoCAD is idle again wait 15 seconds, then press Ctrl+S in A | The drawing saves; no "Publish is off" message | NOT RUN |
 | BS11 | With the plug-in installed before this change (1.10.0 or older) in all three: BS2 | Refused, and it says to open or save a drawing in that AutoCAD, or to update the plug-in. After saving the drawing in B, BS2 passes | NOT RUN |
+
+## Group BT - Window plot area, true sheet copies, tab order, change a viewport (D-166) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-166](DECISIONS.md), #335, #339, #340, #342). Built and tested offline only. **Nothing
+here has run in AutoCAD.** Server and plug-in both changed: BT1 and BT2 need only the server restarted, BT3 to
+BT8 the new plug-in, BT9 the old one. Changes on, **Ask to Keep off**, a scratch drawing in millimetres with a
+plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", paper_size="A1")`.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BT1 | `autocad_page_setup(layouts=["BT-01"], plotter="DWG To PDF.pc3", paper_size="A1", orientation="landscape", plot_area="window", corner1=[0,0], corner2=[841,594], scale="1:1", centred=true)` | DONE, no "SafeArray"; Page Setup shows Window, 1:1, centred; Preview shows that window | NOT RUN |
+| BT2 | Negative: the BT1 call with paper_size="A3", plot_area="extents" and plot_style_table="none.ctb" | Refused naming none.ctb and "put back"; Page Setup still shows BT1's A1 and Window; no `HERON_PAGE_RESTORE` in the Page Setup Manager | NOT RUN |
+| BT3 | Set BT-01 to extents, 1:1, centred. `autocad_create_layout(name="BT-02", copy_from="BT-01", activate=false)`, then BT-03 and BT-04 the same way | Each copy's Page Setup is extents, 1:1, centred, same plotter, paper and .ctb, as the answer says; `tab_order` 2, 3, 4 (after any other sheets) and the tabs **on screen** are in that order | NOT RUN |
+| BT4 | `autocad_create_layout(name="BT-01A", copy_from="BT-01", after="BT-01")`; then name="BT-00", position=1, no copy_from; then one Ctrl+Z | BT-01A straight after BT-01; BT-00 the first sheet; Ctrl+Z removes BT-00 and the other tabs keep their order | NOT RUN |
+| BT5 | On BT-01 add a viewport 200 x 100 at 1:50 on a corner of the plan. `autocad_change_viewport(handle=..., paper_height=160)`; then `centre=[...]` on another corner | First: taller, same scale, same middle. Second: **the view really moves on screen** to that corner; still 1:50 and locked. `autocad_measure` a known wall on the sheet against `model_window` | NOT RUN |
+| BT6 | Same viewport: `scale="1:20"`; then `corner1`/`corner2` round a room with `scale="fit"`; then `twist=30`; then `twist=0, locked=false` | Properties shows the scale said each time and the annotation scale follows it; the twist turns the view about its middle; unlocked at the end; one Ctrl+Z per call | NOT RUN |
+| BT7 | Double-click into that viewport (MSPACE), pan it if unlocked, then `centre=[...]` again. Then the same from another sheet's tab | The view is where asked both times, `space_note` the first time, and the viewport's sheet is on screen after the second | NOT RUN |
+| BT8 | Negative: the handle of the sheet's own main viewport (`autocad_list_entities` on the sheet); of a line; a viewport clipped to a polyline with paper_width; a viewport showing an isometric view with centre | Each refused in plain words, nothing changed; the clipped one still takes `scale` | NOT RUN |
+| BT9 | With the plug-in from before this change: BT3 once, then BT5 | The copy still ends extents, 1:1, centred and last; `autocad_change_viewport` says a newer Heron plug-in is needed and nothing changed | NOT RUN |
 
 ## Group BV - Finding and listing: real block names, leaders, short answers, extents (D-168) (AutoCAD 2027, this PC)
 

@@ -377,7 +377,7 @@ async def autocad_scale_entities(
         - Use when: "this detail came in at 1:10, make it full size" ->
           scale_factor=10 about a base point you can check afterwards.
         - Don't use when: you only want the plot bigger - that is the
-          viewport scale, autocad_add_viewport.
+          viewport scale, autocad_change_viewport.
     """
 
     def work() -> dict[str, Any]:
