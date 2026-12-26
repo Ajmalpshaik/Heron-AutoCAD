@@ -29,6 +29,33 @@ the installers on made-up Windows profiles ([NEEDS-CHECKING](NEEDS-CHECKING.md) 
 
 ---
 
+## D-179 - Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
+
+**Decided:** 2026-12-26. From #369 and #363. **Status:** in force. Tested offline only; **nothing was run in
+AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CF). Extends D-63, D-136 and D-177. No plug-in change.
+
+1. **Heron remembers which drawing its UNDO mark is in**, by its window (expected to stay the same through a
+   Save As, not proven), then by its name. UNDO Back is sent only when that drawing is in front; otherwise nothing is sent and the answer says how to
+   do it by hand. It would have gone back to a mark of another drawing, into the modeller's own work there. This
+   holds for Undo the whole change, Discard and a dry run.
+2. **The look after it is in that drawing too**, in front or not. A look that failed is said as that, and no longer
+   as an undo that failed.
+3. **Undone, or not undone, only with proof.** The plug-in counts erases in every open drawing and tells the server
+   the handles only. A handle that was in this drawing *before* the undo was not erased here, so finding it after
+   the undo proves nothing: "could not check". One that is not here after the undo is "not back" only if no other
+   drawing was open; else it may have been erased in another one, and the answer says so.
+4. **`polyline2d` and `polyline3d` are two types (#363).** AutoCAD's filter has one name for both, and for meshes.
+   The server tells them apart by class after the selection, so every plug-in works. When a plug-in's count holds
+   more than the kind asked for, the count is made over COM: slower, but its layers are then right.
+5. **Only the tests have a limit on Python's `socketpair`** (`tests/conftest.py`): 10 s, then a new pair and a
+   warning, three times. Full runs stood still in it for ever. **Why Windows lost the connection is not proven.**
+6. **No offline test can reach a real AutoCAD** (`tests/no_autocad.py`). One had asked the owner's open AutoCAD: it only
+   read, and was refused before the UNDO mark. Every road is closed where Windows is asked: COM by name, its list of
+   running objects, the plug-in's pipe and address files, starting the program, also in a Python script a test starts.
+   A test that tries fails at its end, even when the tool made an ordinary answer of the error. Only `live` lifts it.
+
+---
+
 ## D-178 - What is not used inside a list is named, and the work is still done
 
 **Decided:** 2026-12-26 (#366). **Status:** in force. Closes point 4 of [D-161](#d-161---a-parameter-the-tool-does-not-have-is-refused-never-dropped).
@@ -54,6 +81,7 @@ check of a check list, a layer of the standards rules.
 5. **A test holds every tool parameter that takes objects**, found from the schemas. A new one fails until it refuses,
    or reads through `core/unused.py`, or its names are the drawing's own (attribute tags) and the missing ones listed.
 6. **Not done:** the steps of a sequence and the inputs of a saved command, which are checked by the sequence.
+
 
 ---
 
@@ -603,7 +631,7 @@ build's and one project cannot build it twice; 2020 needs only 4.7.
 ## D-158 - A layer or layer state a tool makes is listed, so the plain line says DONE and names it
 
 **Decided:** 2026-12-06, from a live run on plug-in 1.9.2 / server 1.11.1: three new layers
-(TRG_ARC_GRID_BUBBLE, _TEXT, _AXIS) each came back `"created": true` under **NOTHING CHANGED**, with
+(XYZ_ARC_GRID_BUBBLE, _TEXT, _AXIS) each came back `"created": true` under **NOTHING CHANGED**, with
 `heron_changes` all 0 and `before_after` empty; `autocad_list_layers` showed all three there (61 -> 64).
 **Status:** in force. **Tested offline only; row BM1 is NOT RUN.**
 
@@ -621,7 +649,7 @@ but a new layer added no row, so its list was empty after a real write.
 2. `autocad_create_layer` on an existing layer it could not read first leaves `before_after` out: what
    it changed is unknown, and an empty list would claim nothing.
 3. The plain line names what the tool listed when the plug-in counted no drawing object: "DONE - layer
-   TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased." At most three rows,
+   XYZ_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased." At most three rows,
    then "and N more". Without a list it says what it said before.
 
 NOTHING CHANGED still comes when the layer was already exactly as asked: then nothing is written.
@@ -1883,7 +1911,7 @@ server. Tidying the generators is on the [ROADMAP](ROADMAP.md).
 ## D-07 - Generator paths come from `generators/paths.py`
 
 **Decided:** 2026-10-26. **Status:** in force.
-Five scripts carried a typed `D:\06_Development\...` path. They now import `SERVER`, `AHU_OUT`,
+Five scripts carried a typed `D:\...` path. They now import `SERVER`, `AHU_OUT`,
 `CCTV_OUT`, `ENCL_OUT` from `paths.py`, worked out from the file's own location, so the repository
 runs from any folder or PC.
 

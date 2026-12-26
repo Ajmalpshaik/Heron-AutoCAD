@@ -38,10 +38,9 @@ def make_release():
 
 
 def run(command: list[str], tmp_path: Path) -> subprocess.CompletedProcess:
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "LOCALAPPDATA": str(tmp_path), "APPDATA": str(tmp_path)}
-    # What tests/conftest.py does in this process: off Windows the stand-ins for pywin32 are needed.
-    if sys.platform != "win32":
-        env["PYTHONPATH"] += os.pathsep + str(ROOT / "tests" / "winstubs")
+    # What is already there stays: tests/conftest.py puts the guard against a real AutoCAD in it.
+    path = os.pathsep.join(filter(None, [str(ROOT / "src"), os.environ.get("PYTHONPATH", "")]))
+    env = {**os.environ, "PYTHONPATH": path, "LOCALAPPDATA": str(tmp_path), "APPDATA": str(tmp_path)}
     return subprocess.run([sys.executable, *command], env=env, cwd=tmp_path, capture_output=True, text=True, timeout=120)
 
 

@@ -15,6 +15,7 @@ import sys
 import time
 from pathlib import Path
 
+import no_autocad
 import pytest
 import pythoncom
 import win32file
@@ -79,9 +80,12 @@ def start():
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=script_env(),
         )  # fmt: skip
         running.append(process)
-        return int(process.stdout.readline())
+        pid = int(process.stdout.readline())
+        no_autocad.own_autocads.add(pid)  # the guard lets this test reach its own stand-ins, and no other
+        return pid
 
     yield start
+    no_autocad.own_autocads.clear()
     asyncio.run(connection.run(connection.invalidate))  # its pointer goes on the thread that made it, before its process
     for process in running:
         process.stdin.close()

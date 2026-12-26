@@ -2,7 +2,7 @@
 
 | Script | Needs AutoCAD | Does |
 |---|---|---|
-| `build_plugin.py` | No (needs the .NET SDK) | Builds the plug-in for all four AutoCAD ranges into `dist/HeronAutoCAD.bundle` |
+| `build_plugin.py` | No (needs the .NET SDK) | Builds the plug-in four times, one for each .NET (AutoCAD 2020, 2021-2024, 2025-2026, 2027), into `dist/HeronAutoCAD.bundle` |
 | `install_plugin.py` | **Closed** | Copies the bundle into `%APPDATA%\Autodesk\ApplicationPlugins`; `--uninstall` removes it |
 | `make_release.py` | No (needs the .NET SDK and PyInstaller) | Builds `dist/HeronAutoCAD-<version>-win64.zip` and `dist/checksums.txt` (its SHA-256): the bundle, the server as one `autocad-mcp.exe`, and `Install.bat` / `Uninstall.bat` (asks before removing) / `Rollback.bat` (asks before going back) / `CheckForUpdate.bat` (never installs) from `release_files/`, and `capabilities.json` (`export_capabilities.py`). It starts the new exe once and stops when a file it reads is not in it (`src/autocad_mcp/core/shipped.py`). On GitHub, a `v` tag builds and publishes it with the setup, after all of `ci.yml` passed (`release.yml`). The target PC needs no Python, .NET SDK or admin password. Stops when the two versions have no line in `src/autocad_mcp/core/releases.py`, or only one of them was raised ([D-175](../docs/DECISIONS.md), [D-181](../docs/DECISIONS.md)) |
 | `make_installer.py` | No (Windows, after `make_release.py`; needs Inno Setup 6) | Builds `dist/HeronAutoCAD-<version>-setup.exe`, the one-file setup a modeller double-clicks, from `installer/HeronAutoCAD.iss` and `make_release.py`'s release folder; adds it to `dist/checksums.txt`. Per user, no admin; refuses while AutoCAD runs; sets Claude up with `Install.ps1 -Connect`; removed from Windows Settings > Apps ([D-99](../docs/DECISIONS.md)). `release.yml` builds it with a pinned Inno Setup 6.7.3 |
@@ -13,7 +13,7 @@
 | `check_secrets.py` | No | No credential in any tracked file (key shapes, private keys, passwords in config lines) or file named like one (.env, *.pem). Runs in CI; exit 2 = could not look, never a pass |
 | `check_structure.py` | No | Repository rules (AutoCAD API only in the add-in, every tool has a level, doc links, the two versions have their line in `core/releases.py` and were raised together). Runs in CI |
 | `smoke_test.py` | Yes, with a drawing open | Live checks against a scratch drawing, then cleans up |
-| `live_check.py` | Yes, with Changes on and Ask to Keep off | Measures 249 live rows of `docs/NEEDS-CHECKING.md` (groups D-F, M-Z, AA-BF, RV; not A, B, C, G-L, S) in its own scratch drawings and, with `--write`, records the results there; the other 339 rows of those groups get their NOT RUN reason |
+| `live_check.py` | Yes, with Changes on and Ask to Keep off | Measures the live rows of `docs/NEEDS-CHECKING.md` it knows (269) in its own scratch drawings and, with `--write`, records the results there; 376 more rows of its groups get their NOT RUN reason. [Which groups you must run by hand](#groups-to-run-by-hand) |
 | `live_check_*.py`, `live_common.py`, `live_results.py` | Yes (through `live_check.py`) | The row groups `live_check.py` runs (`live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_drawing.py`, `live_check_drawtools.py`, `live_check_edits.py`, `live_check_heron.py`, `live_check_keepbox.py`, `live_check_layers.py`, `live_check_lengthen.py`, `live_check_mep3d.py`, `live_check_plugin_reads.py`, `live_check_reads.py`, `live_check_render.py`, `live_check_ribbon2.py`, `live_check_setup.py`, `live_check_sheets.py`, `live_check_solids.py`, `live_check_standards.py`, `live_check_styles.py`, `live_check_textsafety.py`), their shared helpers and the result writer. Not run by hand |
 | `protocol_check.py` | Yes | Starts the server as Claude does and does the MCP handshake over stdio |
 | `memory_check.py` | Yes, Heron connected | Reads acad.exe's Private Bytes over 100 rounds of Heron reads; PASS when the last reading is within 10 % of the first (NEEDS-CHECKING I7) |
@@ -72,6 +72,17 @@ runs named rows; `--write` puts the results, with their evidence, into `docs/NEE
 ```bash
 .venv\Scripts\python.exe tools/live_check.py --group all --write
 ```
+
+### Groups to run by hand
+
+`live_check.py` does not cover every group of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) (counted 2026-12-26):
+
+| Groups | What `live_check.py` does |
+|---|---|
+| A, G, H, I, J, K, L, S, **BM, BO, BP, BQ, BR, BS, BT, BU, BV, BW, BX, BY, CA, CB, CC, CD, CE, CF, CH** | Nothing: it has no rows for them. Run them by hand and write the result in the row. Everything from BO on is the work made after 1.10.0: start there, BP4 first |
+| N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
+| The other groups | It measures what it can; `--list` names the rows it leaves to you |
+| B, C, BN | They need a PC with AutoCAD 2021 to 2024, 2025 or 2026, or 2020 |
 
 The live scripts expect the server at `.venv\Scripts\autocad-mcp.exe`. With the plug-in installed,
 press **Heron** in AutoCAD first (and turn on Changes for the smoke test), or run them against a

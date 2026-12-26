@@ -271,11 +271,8 @@ def test_a_discard_is_the_reason(env, fresh):
     assert "was taken back at the question in AutoCAD" in refusal()
 
 
-def test_undo_the_whole_change_is_a_reason_of_its_own_not_an_unclean_end(env, fresh, monkeypatch):
-    async def there(handles):  # the new shape is gone, the erased one is back
-        return [h for h in handles if h == "B"]
-
-    monkeypatch.setattr(gate, "_still_there", there)
+def test_undo_the_whole_change_is_a_reason_of_its_own_not_an_unclean_end(env, fresh):
+    env["back_on_undo"] = {"B"}  # the new shape is gone, and the erased one is back only after the undo
     FakeBridge.counted = {**counted(added=1, erased=1), "erased_handles": ["B"]}
     FakeBridge.erase_answer = {"answer": "undo_whole"}
     whole = call(make_tool("autocad_join_curves", '{"new_handles": ["N"]}')[0])

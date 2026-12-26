@@ -9,7 +9,7 @@
 `tools/install_plugin.py`), start AutoCAD, open a scratch drawing, and connect Claude Code in this
 folder.
 
-**Many rows run themselves** (groups D, E, F, M to Z, AA to BK, RV; D-118). With AutoCAD open,
+**Many rows run themselves** ([which groups do not](../tools/README.md#groups-to-run-by-hand); D-118). With AutoCAD open,
 Heron pressed, **Changes on in Settings** and Ask to Keep off:
 
 ```bash
@@ -1798,6 +1798,19 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 | CE5 | `autocad_create_styles` with a text style that has `font_name` in place of `font`; then the same name again with every right option and replace=false | The style is made and `font_name` is named. The second says it is there already and names nothing | NOT RUN |
 | CE6 | `autocad_set_table_cells` with `"text_height": 5` beside a value | The cell's text changes, its height does not, and the warning says so | NOT RUN |
 
+## Group CF - Undo in the right drawing, and two kinds of old polyline (D-179) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-179](DECISIONS.md), #363, #369). Tested offline only. **Nothing here has run in AutoCAD.** Only
+the server changed: restart it. Use **copies** of drawings, never the originals. Ask to Keep off, except in CF2.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CF1 | Two drawings open. `autocad_explode` on a block, then press Undo the whole change | The block is back, the pieces are gone, the other drawing is untouched; the answer says NOTHING CHANGED | NOT RUN |
+| CF2 | Ask to Keep on, two drawings open. Draw a circle with Heron and press Discard; then the same as a dry run | Both times the circle is gone and nothing changed in the other drawing | NOT RUN |
+| CF3 | CF1 with the drawing pulled out into a floating window (AutoCAD 2022 or later) | The same as CF1, never "another drawing is in front" | NOT RUN |
+| CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
+| CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |
+
 ## Group CH - Run, update check and example standard in an installed Heron (D-181) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-181](DECISIONS.md), #373 to #376). Tested offline only. **Nothing here has run in AutoCAD or on
@@ -1809,7 +1822,7 @@ setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\auto
 | CH1 | Installed Heron, a chat started once, a saved command with one input. In the palette: Saved commands, fill it, **Run** | The command runs in the drawing and the palette says Done with the step count | NOT RUN |
 | CH2 | CH1 with this plug-in and the server exe of 1.10.0; then the plug-in of 1.10.0 with this server exe | Run works both times | NOT RUN |
 | CH3 | Start menu > Heron AI for AutoCAD > **Check for a newer Heron**, with the newest installed and with an older one | "You have the newest version", then the newer number and its page. Nothing is installed | NOT RUN |
-| CH4 | Installed Heron with no office standard loaded: `autocad_layer_standard` action="show", standard "example" | The example's layers are listed, no "could not read" | NOT RUN |
+| CH4 | Installed Heron, no office standard loaded: `autocad_layer_standard`, then `autocad_check_standards` with layer_standard="example" | Both use the example that ships with Heron; no "Could not read the layer standard" | NOT RUN |
 | CH5 | AutoCAD closed, a Claude chat with Heron open: run **Install.bat**, **Rollback.bat**, **Uninstall.bat** | Each says to quit Claude Desktop and close Claude Code, and that nothing was changed; the chat still works | NOT RUN |
 | CH6 | Download the zip with a browser, unzip it in Explorer without unblocking, Install.bat; start AutoCAD 2021-2024 | The Heron tab loads. In the installed files' Properties there is no Unblock box | NOT RUN |
 | CH7 | Update with a newer zip, then **Rollback.bat**, then **Uninstall.bat**, all closed | Each says what it did; the old version works again; at the end only your own files are left in `%LOCALAPPDATA%\Heron\autocad` | NOT RUN |
