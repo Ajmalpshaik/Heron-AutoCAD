@@ -1552,6 +1552,19 @@ plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", pa
 | BT8 | Negative: the handle of the sheet's own main viewport (`autocad_list_entities` on the sheet); of a line; a viewport clipped to a polyline with paper_width; a viewport showing an isometric view with centre | Each refused in plain words, nothing changed; the clipped one still takes `scale` | NOT RUN |
 | BT9 | With the plug-in from before this change: BT3 once, then BT5 | The copy still ends extents, 1:1, centred and last; `autocad_change_viewport` says a newer Heron plug-in is needed and nothing changed | NOT RUN |
 
+## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a scratch
+drawing with one line in it, `autocad_status` first. Ask the chat to send each call exactly as written.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BP1 | `autocad_list_layers` with pattern="E-*" | "REFUSED - nothing was sent to AutoCAD.", then that the tool has no parameter 'pattern' and what it takes; no layer list | NOT RUN |
+| BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | NOT RUN |
+| BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | NOT RUN |
+| BP4 | An ordinary job in each client in use (Claude Desktop, Claude Code): `autocad_status`, `autocad_list_views` (it has no parameters), `autocad_draw_line` | All answer as before: the client adds nothing that is refused | NOT RUN |
+
 ## Group BV - Finding and listing: real block names, leaders, short answers, extents (D-168) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312). Tested offline only.

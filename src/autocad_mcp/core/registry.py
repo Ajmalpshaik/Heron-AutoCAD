@@ -18,7 +18,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from . import progress
+from . import inputs, progress
 from .connection import mark_writing
 from .errors import AutocadError, com_message
 from .risk import RISK, Risk
@@ -147,6 +147,8 @@ mcp = MCPServer(
 )
 
 
+# A parameter the tool does not have is refused, never dropped (D-161).
+inputs.install(mcp)
 # Every call's context is kept, so the gate can send "still working" notes.
 progress.install(mcp)
 
