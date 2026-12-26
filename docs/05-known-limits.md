@@ -815,8 +815,7 @@ NOT RUN.
 - **More than 5,000 objects inside blocks on the layer** (a dimension has several of its own): Heron stops looking and
   refuses, with nothing erased. Erase the objects first, or merge the layer into another one.
 - **A name with `.`, `#`, `@`, `[` or a leading `~`.** Where wildcards are offered, a layer of exactly that name wins.
-  This is done in the material, centre mark, attribute, query and take-off tools; the text and convert tools still read
-  such a name as a wildcard.
+  This is done in the material, centre mark, attribute, query, take-off, text, tidy and geometry tools.
 
 ## 43. What a sequence or a saved command does not tell
 
@@ -836,6 +835,23 @@ NOT RUN.
 - **Labels, dimensions and table cells are read one by one over COM**, at most 20,000 in one answer. The answer says
   what is left; search layer by layer then.
 - **`in_blocks=true` reads every part of every block**, which takes minutes in a drawing with many thousands of parts.
-- **`autocad_count_text` counts text, mtext and attributes only.** It does not say so in its answer yet.
+- **`autocad_count_text` counts text, mtext and attributes only.** Its `not_counted` says so (#408); `autocad_find_text`
+  looks in the other places, and gives how many it found.
 - **A class name as `entity_type` (`AecDbDuct`) must be written exactly**, and every object is asked for its class.
   One that will not say it is counted in `type_note`, not listed. Erasing by a rule does not take one: give the handles.
+
+## 45. Flatten, break at blocks, and find and replace have their own limits
+
+[D-182](DECISIONS.md); live rows CI1 to CI12 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **`flatten_z` moves, it does not redraw.** A 3D polyline, a solid, a dimension, a leader or work on a tilted plane is
+  named in `not_flattened`; AutoCAD's own FLATTEN redraws such work. A block goes by its insertion point: what is drawn
+  inside it at other heights stays there.
+- **`autocad_break_at_blocks` leaves whole** a polyline whose width changes along it, one on a flipped or tilted plane,
+  and a vertical line, each named in `skipped`. It works in plan: a line far above the block is cut too.
+- **A match across a change of format takes the format where it began.** A match that takes in part of a stacked
+  fraction is left.
+- **What a table cell and a multiline attribute give over COM is not proven**: their codes may be left out of what
+  AutoCAD answers, and a changed cell would then lose the format it had inside the cell.
+- **A sign typed as a code (`%%c`, `%%d`, `\U+00B2`) is read in two ways.** `autocad_find_replace_text` sees Ø, ° and ²;
+  `autocad_find_text` and `autocad_count_text` see the code as it is typed, so search for `%%c50` there, not Ø50.

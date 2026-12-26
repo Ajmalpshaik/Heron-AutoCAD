@@ -33,7 +33,7 @@ from ..acad.lisp import (
     parse_output,
     quiet_pieces,
 )
-from ..acad.tables import ensure_layer
+from ..acad.tables import ensure_layer, validate_name
 from ..acad.units import rad
 from ..core import unused
 from ..core.connection import get_doc, mark_writing, require_idle, run
@@ -306,7 +306,16 @@ def _polyline_pairs(
     return pairs
 
 
+# Marks a rectangle that to_world_ops turned into four corners. It is no name of
+# the user's, and dict.get reads it without counting as asking for it.
+_FOUR_CORNERS = object()
+
+
 def _build_polyline(op: dict[str, Any], i: int) -> list[str]:
+    corners = dict.get(op, _FOUR_CORNERS)
+    if corners is not None:
+        # Still a rectangle: a bulge, 'closed' or 'points' on it is not used, as in world (D-182).
+        return _polyline_pairs(op, corners, closed=True)
     points = _require(op, "points", i)
     if len(points) < 2:
         raise AutocadError(
@@ -633,15 +642,24 @@ def _turn_rectangle(op: dict[str, Any], ucs: Ucs) -> dict[str, Any]:
     del turned["corner1"], turned["corner2"]
     turned["type"] = "polyline"
     turned["closed"] = True
-    turned["points"] = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+    corners = [_on_plan(ucs, v) for v in ([x1, y1], [x2, y1], [x2, y2], [x1, y2])]
+    turned["points"] = turned[_FOUR_CORNERS] = corners
+    _raise_elevation(turned, ucs)
     return turned
 
 
-def _flat_height(moved: dict[str, Any], field: str) -> None:
-    """A flat object's one height (group 38, or a hatch's elevation), taken from its first converted vertex."""
-    run_of = moved.get(field) or []
-    if run_of and len(run_of[0]) > 2 and abs(float(run_of[0][2])) > 1e-9:
-        moved["elevation"] = float(run_of[0][2])
+def _on_plan(ucs: Ucs, vertex: Any) -> Any:
+    """A vertex of a flat object in the world: its x and y, for the height is the object's own (D-182)."""
+    if isinstance(vertex, (list, tuple)) and len(vertex) >= 2:
+        return list(ucs.to_world(vertex[:2]))
+    return vertex
+
+
+def _raise_elevation(moved: dict[str, Any], ucs: Ucs) -> None:
+    """A flat object's one height, measured from the UCS origin along its Z, as the world height it is."""
+    height = ucs.to_world((0.0, 0.0, float(moved.get("elevation") or 0.0)))[2]
+    if abs(height) > 1e-9 or moved.get("elevation"):
+        moved["elevation"] = height
 
 
 def _turn_dimension(moved: dict[str, Any], ucs: Ucs) -> None:
@@ -687,8 +705,8 @@ def to_world_ops(
             )
         moved = op.copy()
         if kind == "rectangle":
-            moved = _turn_rectangle(op, ucs)
-            kind = str(moved.get("type", "")).strip().lower()
+            out.append(_turn_rectangle(op, ucs))
+            continue
         for field in _POINT_FIELDS.get(kind, ()):
             value = moved.get(field)
             if value is not None and len(value) >= 2:
@@ -696,9 +714,7 @@ def to_world_ops(
         for field in _POINT_RUN_FIELDS.get(kind, ()):
             run_of = moved.get(field)
             if run_of:
-                moved[field] = [
-                    list(ucs.to_world(v)) if len(v) >= 2 else v for v in run_of
-                ]
+                moved[field] = [_on_plan(ucs, v) for v in run_of]
         for field in _ANGLE_FIELDS.get(kind, ()):
             # Left out means 0, which on a turned UCS is the UCS's own X: it turns too.
             moved[field] = ucs.angle_to_world(moved.get(field) or 0.0)
@@ -707,7 +723,7 @@ def to_world_ops(
         if kind in ("polyline", "hatch"):
             if ucs.flipped and moved.get("bulges"):
                 moved["bulges"] = [ucs.bulge_to_world(b) for b in moved["bulges"]]
-            _flat_height(moved, "points")
+            _raise_elevation(moved, ucs)
         if kind == "hatch" and moved.get("holes"):
             moved["holes"] = [_turn_hole(hole, ucs) for hole in moved["holes"]]
         if kind == "dimension":
@@ -721,13 +737,49 @@ def _turn_hole(hole: Any, ucs: Ucs) -> Any:
     if isinstance(hole, dict):
         turned = hole.copy()
         if hole.get("points"):
-            turned["points"] = [list(ucs.to_world(v)) if len(v) >= 2 else v for v in hole["points"]]
+            turned["points"] = [_on_plan(ucs, v) for v in hole["points"]]
         if ucs.flipped and hole.get("bulges"):
             turned["bulges"] = [ucs.bulge_to_world(b) for b in hole["bulges"]]
         return turned
     if isinstance(hole, (list, tuple)):
-        return [list(ucs.to_world(v)) if isinstance(v, (list, tuple)) and len(v) >= 2 else v for v in hole]
+        return [_on_plan(ucs, v) for v in hole]
     return hole
+
+
+def heights_not_used(operations: Sequence[Any]) -> list[unused.Unused]:
+    """The z of a vertex that a flat object cannot take: its one height is 'elevation' (D-182).
+
+    A z of 0, or one that is the elevation asked for, loses nothing and is not named.
+    Read past the watching (dict.get), so looking here does not count as using a name.
+    """
+    found = []
+
+    def look(field: str, vertices: Any, height: float, number: int, meant: str | None = "elevation") -> None:
+        for vertex in vertices if isinstance(vertices, (list, tuple)) else ():
+            if isinstance(vertex, (list, tuple)) and len(vertex) > 2 and vertex[2] is not None:
+                try:  # the batch is drawn by now: a z that is no number is not used, never an error
+                    lost = float(vertex[2]) != 0.0 and abs(float(vertex[2]) - height) > 1e-9
+                except (TypeError, ValueError):
+                    lost = True
+                if lost:
+                    found.append(unused.Unused(f"operations.{field}", "z", number, meant, 0))
+                    return
+
+    for number, op in enumerate(operations):
+        kind = str(dict.get(op, "type", "")).strip().lower()
+        if kind in ("polyline", "rectangle", "hatch"):
+            height = float(dict.get(op, "elevation") or 0.0)
+            for field in ("corner1", "corner2") if kind == "rectangle" else ("points",):
+                value = dict.get(op, field)
+                look(field, [value] if kind == "rectangle" else value, height, number)
+            for hole in dict.get(op, "holes") or () if kind == "hatch" else ():
+                look("holes", dict.get(hole, "points") if isinstance(hole, dict) else hole, height, number)
+        elif kind == "dimension":
+            # The whole dimension lies at the height of point1.
+            first = dict.get(op, "point1")
+            height = float(first[2]) if len(first) > 2 else 0.0
+            look("text_position", [dict.get(op, "text_position")], height, number, None)
+    return found
 
 
 BUILDERS = {
@@ -763,7 +815,8 @@ async def autocad_batch_draw(
                 '  arcs: add "bulges":[0,0.4142,0] - one per vertex, for the '
                 "segment leaving it. Bulge is tan(sweep/4), positive "
                 "anticlockwise; 0.4142 is a 90 degree arc. This is how a "
-                "fillet, a slot or an elbow stays one object.\n"
+                "fillet, a slot or an elbow stays one object. A polyline, rectangle "
+                'or hatch is flat: its height is "elevation", not a z in a vertex.\n'
                 'rectangle: {"type":"rectangle","corner1":[0,0],'
                 '"corner2":[100,50]}\n'
                 'circle: {"type":"circle","center":[0,0],"radius":25} '
@@ -863,7 +916,8 @@ async def autocad_batch_draw(
           "entities_per_second": float,
           "warning": str, "not_used": {...}  # only when an operation had a
                                    # name its type does not read (a linetype,
-                                   # a radius on a line): drawn without it
+                                   # a radius on a line), or a flat object's
+                                   # vertex had a z: drawn without it
         }
 
     Examples:
@@ -890,7 +944,7 @@ async def autocad_batch_draw(
         ucs = result.get("converted_from_ucs")
         if isinstance(ucs, dict):
             result["converted_from_ucs"] = ucs.get("name") or "an unnamed UCS"
-    return dumps(unused.say(result, unused.find("operations", asked, never=INSIDE_ONLY)))
+    return dumps(unused.say(result, unused.find("operations", asked, never=INSIDE_ONLY), heights_not_used(asked)))
 
 
 def _sent_quietly(
@@ -964,7 +1018,10 @@ async def draw_operations(
             )
         entities.append(BUILDERS[kind](op, index))
         if op.get("layer"):
-            layers_needed.add(str(op["layer"]).strip())
+            try:  # here, or the layers of the good steps are made before the bad name is found (#402)
+                layers_needed.add(validate_name(str(op["layer"]), "layer"))
+            except AutocadError as exc:
+                raise AutocadError(f"Operation {index}: {exc} Nothing was drawn.") from None
 
     token = uuid.uuid4().hex[:12]
     output_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}.txt")

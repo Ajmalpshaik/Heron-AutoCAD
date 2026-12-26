@@ -79,6 +79,41 @@ a multileader was wrong, and nothing said so.
 
 ---
 
+## D-182 - A drawing tool changes the whole object, in its own space, or leaves it and says why
+
+**Decided:** 2026-12-26 (#389 to #394, #402, #404, #408). **Status:** in force. Tested offline only; **nothing was
+run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D-96 and D-178. No plug-in change.
+
+1. **Flatten** (`autocad_tidy_entities`) looks at both ends of a line and sets both; it is read back before it counts
+   as done. A 3D polyline, a solid, a dimension, a vertical line or work on a tilted plane is not moved but named in
+   `not_flattened`, with AutoCAD's own FLATTEN as the way.
+2. **What belongs together stays in one space.** `autocad_make_block` inserts where the originals are,
+   `autocad_place_along` and `autocad_label_segment_lengths` where the run is, and `autocad_break_at_blocks` cuts only
+   in the block's own space. Before, a sheet's work landed in model space at paper coordinates.
+3. **All of one object, or none of it.** Make block refuses two spaces and a locked original before it writes, and puts
+   the insert in before it erases; if AutoCAD refuses the insert, the new definition goes too. A line that cannot be cut
+   is whole and in `skipped`, and the others are cut. A cut line keeps its height along its length.
+4. **Find and replace matches what is seen** (`acad/text.py`, `replace_words`). The text is cut into characters and
+   codes; the match is made on the characters and every code is written back. A match across a change of format takes
+   the format where it began, and the answer says so (`across_format`). One that would break a stacked fraction or join
+   its neighbours into a code is left and named (`not_replaced`). A `find` that names a code (`%%c`, `\P`) and matches
+   no words is matched on the codes, as before.
+5. **A batch in a set UCS makes what it makes in world**: a rectangle never bulges, and `elevation` is measured from the
+   UCS origin. World results did not move. So the z of a vertex of a polyline, rectangle or hatch, which world never
+   used, is no longer used in a UCS either; both name it in `not_used` and point to `elevation`.
+6. **An old-style 2D polyline gives three numbers a corner**, x, y and one AutoCAD ignores
+   ([Autodesk's help](https://help.autodesk.com/cloudhelp/2015/ENU/AutoCAD-ActiveX/files/GUID-11CAC0D6-DFCF-4653-8403-CF5AFD689773.htm)).
+7. **A layer of exactly the name given wins** (`layer_pattern`, [D-183](#d-183---deleting-a-layer-touches-only-that-layer-and-an-answer-gives-the-true-reason)
+   point 9) in the text, tidy and geometry tools too. Wildcards stay where they were offered.
+8. **A count says what it did not count** (#408): `not_counted` in `autocad_count_text`. The number itself stays as it
+   was, and `autocad_find_text` ([D-185](#d-185---find-text-looks-wherever-words-are-drawn-and-says-where-it-did-not))
+   looks in the other places.
+9. **The names are checked before the first object** (`ready_properties`, #402) in make block, blocks along a run and from
+   a schedule, length and field labels and tag numbers, which D-183 had left owed. A batch with a bad layer name in one
+   step is refused as a whole, as before, but no longer leaves the layers of the other steps behind.
+
+---
+
 ## D-181 - An installed Heron runs, checks for a newer one and installs as the source does; both versions rise together
 
 **Decided:** 2026-12-26 (#373 to #378). **Status:** in force. Extends D-56, D-68, D-99 and D-175. Tested offline only,

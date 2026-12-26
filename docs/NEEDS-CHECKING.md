@@ -1846,6 +1846,26 @@ setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\auto
 | CH8 | Install.bat while Explorer or an editor holds a file of the installed bundle open | It says what Windows said and that everything was put back; AutoCAD still loads the earlier version | NOT RUN |
 | CH9 | Setup of one version, then a newer zip's Install.bat over it, then Windows Settings > Apps > Uninstall | No `HeronAutoCAD.bundle` is left; saved commands, notes, check lists and logs are | NOT RUN |
 
+## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #402, #404, #408). Tested offline only. **Nothing here has run in AutoCAD.** Only
+the server changed: restart it. A scratch drawing in millimetres, `autocad_status` first, Changes on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CI1 | Draw a line from 0,0,500 to 1000,0,900, a circle at Z 300, a centred text at Z 300, an attributed block at Z 300, a 3DPOLY that climbs and a line straight up. `autocad_tidy_entities` with flatten_z=0, first dry, then dry_run=false | Properties shows Z 0 for both ends of the line, the circle, the text and the block with its attributes; none moved in plan. The 3DPOLY and the vertical line are untouched and in `not_flattened`, each with its reason | NOT RUN |
+| CI2 | On a sheet, draw a circle and a line; `autocad_make_block` with both handles | The block is on the sheet at the same place, nothing new in model space, `space` names the sheet. One Undo brings the circle and line back | NOT RUN |
+| CI3 | CI2 with one object on a locked layer; then with one object from model space | Refused both times before anything is made: INSERT does not list the name | NOT RUN |
+| CI4 | `autocad_place_along` and `autocad_label_segment_lengths` on a line on the sheet | The blocks and the label are on the sheet, on the line | NOT RUN |
+| CI5 | Model space: a valve block over a pipe line at Z 3000, a second line under it on a locked layer. The sheet: a frame line at the same x and y. `autocad_break_at_blocks` | The pipe has a gap and all four ends are at Z 3000. The locked line is whole and in `skipped` with its layer. The frame is whole | NOT RUN |
+| CI6 | An MText with "ROOM 25", 25 high by its own format, and one word "FCU-01" with 01 in red. `autocad_find_replace_text` 25 to 30, then FCU-01 to AHU-07 | ROOM 30 in the same height; AHU-07 in the colour FCU had, and `across_format` 1 | NOT RUN |
+| CI7 | The same find in a multileader, a table cell with its own format, a dimension override and a multiline attribute | Only the words change; the look stays. **Not known offline:** whether a table cell and a multiline attribute give their codes over COM. If one loses its format, write down which | NOT RUN |
+| CI8 | `autocad_batch_draw` with a rectangle (`"bulges"` and `"elevation": 100` on it), a polyline and a hatch with elevation 100, in world; then `autocad_set_ucs` with the origin at Z 1000 and the same with coords="ucs" | The same shapes, square corners both times; Z 100, then Z 1100. `bulges` is named as not used both times | NOT RUN |
+| CI9 | PLINETYPE 0, then PLINE with four corners. `autocad_get_entity` on it | Four corners, with the x and y of the drawing | NOT RUN |
+| CI10 | Layers M.DUCT and M-DUCT, a text "25" on each. `autocad_find_replace_text` 25 to 30 with layer="M.DUCT", then the same with layer="M?DUCT" | First only the text on M.DUCT changes, then the other one too | NOT RUN |
+| CI11 | A drawing with "DN50" as a text, in a multileader and in a table. `autocad_count_text(pattern="DN50")`, then `autocad_find_text(query="DN50")` | The count is 1 and `not_counted` names the labels and tables; the search finds all three | NOT RUN |
+| CI12 | `autocad_make_block` and `autocad_place_along` named POST, with layer="A/B"; then `autocad_batch_draw` with two points, on layers NEW-A and "B/AD" | Each refused with nothing drawn, no block POST and no layer NEW-A in the drawing | NOT RUN |
+
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-183](DECISIONS.md), #379 to #387). Tested offline only. **Nothing here has run in AutoCAD.**

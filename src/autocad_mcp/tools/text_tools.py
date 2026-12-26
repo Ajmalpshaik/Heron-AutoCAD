@@ -36,8 +36,8 @@ from ..acad.selection import (
     select_filtered,
     wildcard_match,
 )
-from ..acad.tables import apply_properties
-from ..acad.text import unformat
+from ..acad.tables import apply_properties, ready_properties
+from ..acad.text import replace_words, unformat
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.gate import stopped_by_modeller
@@ -51,6 +51,7 @@ from ._shared import (
     before_after,
     faster_change,
     faster_read,
+    layer_pattern,
     point,
 )
 from .drafting import _try
@@ -145,14 +146,6 @@ def tally(values: list[str], normalise: bool = True, sum_numeric: bool = False) 
     if sum_numeric:
         report["sum"] = total
     return report
-
-
-def replace_text(text: str, find: str, replace: str, regex: bool, case_sensitive: bool) -> tuple[str, int]:
-    """The text with every match replaced, and how many there were."""
-    flags = 0 if case_sensitive else re.IGNORECASE
-    if regex:
-        return re.subn(find, replace, text, flags=flags)
-    return re.subn(re.escape(find), lambda _m: replace, text, flags=flags)
 
 
 AlignMode = Literal["left", "right", "centre", "top", "bottom", "middle", "distribute_vertical", "distribute_horizontal"]
@@ -305,12 +298,13 @@ def plugin_write_attributes(changes: list[dict[str, Any]], objects: Any) -> bool
 def _attribute_refs(doc: Any, block_name: str | None, layer: str | None) -> tuple[list[dict], Any]:
     # Every block reference is read: the plug-in in one go, as the COM objects
     # they stand for (D-138); COM, 7-9 round trips each, only for an older one.
-    blocks = plugin_attribute_blocks(block_name, layer)
+    on = layer_pattern(doc, layer) if layer else None
+    blocks = plugin_attribute_blocks(block_name, on)
     if blocks is not None:
         refs = [_attribute_row(ref, name, lambda r: r.layout) for ref, name in attribute_blocks(blocks, block_name)]
         return refs, ComRefs(doc)
     refs, objects = [], {}
-    sel = select_filtered(doc, entity_type="insert", layer=layer)
+    sel = select_filtered(doc, entity_type="insert", layer=on)
     try:
         for ref, name in attribute_blocks(iter_selection(sel), block_name):
             refs.append(_attribute_row(ref, name, lambda r: _layout_of(doc, r)))
@@ -614,6 +608,7 @@ async def autocad_number_tags(
             labels = number_labels(len(order), start, step, prefix, suffix, pad)
             if dry_run:
                 return {"numbered": 0, "dry_run": True, "assigned": [{"position": list(pts[k]), "number": n} for k, n in zip(order, labels, strict=False)]}
+            ready_properties(doc, layer)
             space = get_space(doc, "model")
             assigned = []
             with undo_mark(doc):
@@ -655,6 +650,14 @@ async def autocad_number_tags(
     return dumps(await run(work))
 
 
+# Said with every count: a number that leaves the labels out looks like the whole drawing (#408).
+_NOT_COUNTED = (
+    "Words in multileaders, dimensions, tables and xrefs, and text drawn inside blocks. autocad_find_text looks in "
+    "labels, tables and the typed words of dimensions, and inside blocks with in_blocks=true; never in xrefs."
+)
+_ATTRIBUTES_ONLY = "Attributes of a block nested in another block or in an xref."
+
+
 @mcp.tool(name="autocad_count_text", **tool_meta("Count Text Values", read_only=True, idempotent=True))
 @tool_errors
 async def autocad_count_text(
@@ -668,7 +671,8 @@ async def autocad_count_text(
     """Count text and tag values: how many DN50, how many of each camera type.
 
     Returns:
-        JSON: {"total", "distinct", "counts": {value: n}, "sum"?}
+        JSON: {"total", "distinct", "counts": {value: n}, "sum"?,
+        "not_counted": [the places left out, in words]}
 
     Examples:
         - Use when: "how many DN50 on this drawing" -> the tag values counted
@@ -677,11 +681,16 @@ async def autocad_count_text(
     """
     regex = re.compile(pattern, re.IGNORECASE) if pattern else None
 
+    silent = 0  # blocks that would not give their attributes
+
     def work() -> list[str]:
+        nonlocal silent
+        silent = 0
         values: list[str] = []
         kinds = (["text", "mtext"] if source in ("all", "text") else []) + (["insert"] if source in ("all", "attributes") else [])
 
         def read(kind: str, entities: Iterable[Any]) -> None:
+            nonlocal silent
             for e in entities:
                 if kind != "insert":
                     values.append(str(e.TextString))
@@ -692,20 +701,21 @@ async def autocad_count_text(
                     for a in e.GetAttributes():
                         if not tag or str(a.TagString).upper() == tag.upper():
                             values.append(str(a.TextString))
-                except BaseException as exc:  # noqa: BLE001
+                except BaseException as exc:  # noqa: BLE001 - said in the answer
                     raise_if_busy(exc)
-                    continue
+                    silent += 1
 
         # Every text and attribute is read: the plug-in in one go, as the COM
         # objects they stand for (D-134); COM, a round trip each, only for an older one.
-        found = plugin_texts([filter_pairs(kind, layer) for kind in kinds], kinds)
+        on = layer_pattern(get_doc(), layer) if layer else None
+        found = plugin_texts([filter_pairs(kind, on) for kind in kinds], kinds)
         if found is not None:
             for kind, entities in zip(kinds, found, strict=True):
                 read(kind, entities)
             return values
         doc = get_doc()
         for kind in kinds:
-            sel = select_filtered(doc, entity_type=kind, layer=layer)
+            sel = select_filtered(doc, entity_type=kind, layer=on)
             try:
                 read(kind, iter_selection(sel))
             finally:
@@ -715,7 +725,10 @@ async def autocad_count_text(
     values = await run(work)
     if regex:
         values = [v for v in values if regex.search(unformat(v))]
-    return dumps(tally(values, normalise, sum_numeric))
+    left_out = [_ATTRIBUTES_ONLY if source == "attributes" else _NOT_COUNTED]
+    if silent:
+        left_out.append(f"{silent} block(s) that would not give their attributes.")
+    return dumps({**tally(values, normalise, sum_numeric), "not_counted": left_out})
 
 
 @mcp.tool(name="autocad_text_clean", **tool_meta("Clean MText Formatting"))
@@ -729,7 +742,9 @@ async def autocad_text_clean(
     """Remove pasted formatting from MText (fonts, colours, heights, underline) so it follows its style.
 
     Returns:
-        JSON: {"cleaned": n, "items": [{handle, before, after}]}
+        JSON: {"cleaned": n, "items": [{handle, before, after}]}, with
+        "failed": [{handle, reason}] when some could not be changed. A brace
+        or backslash that is part of the words stays visible.
 
     Examples:
         - Use when: text pasted from Word or Excel keeps its own font, colour
@@ -745,7 +760,7 @@ async def autocad_text_clean(
         if handles:
             targets = resolve_handles(doc, handles)
         else:
-            sel = select_filtered(doc, entity_type="mtext", layer=layer)
+            sel = select_filtered(doc, entity_type="mtext", layer=layer_pattern(doc, layer) if layer else None)
             try:
                 targets = list(iter_selection(sel))
             finally:
@@ -753,16 +768,26 @@ async def autocad_text_clean(
         items = []
         for e in targets:
             before = str(e.TextString)
-            after = unformat(before, keep_paragraphs=keep_paragraphs)
+            after = unformat(before, keep_paragraphs=keep_paragraphs, for_mtext=True)
             if after != before:
                 items.append({"handle": str(e.Handle), "before": before, "after": after, "_e": e})
+        failed = []
         if not dry_run and items:
             with undo_mark(doc):
                 for item in items:
-                    item["_e"].TextString = item["after"]
+                    try:
+                        item["_e"].TextString = item["after"]
+                    except BaseException as exc:  # noqa: BLE001 - a locked layer does not stop the others
+                        raise_if_busy(exc)
+                        failed.append({"handle": item["handle"], "reason": com_message(exc)})
+            refused = {row["handle"] for row in failed}
+            items = [item for item in items if item["handle"] not in refused]
+            if not items:
+                raise AutocadError(f"AutoCAD refused every change ({len(failed)} text(s)): {failed[0]['reason']}")
         for item in items:
             item.pop("_e")
-        return {"cleaned": 0 if dry_run else len(items), "dry_run": dry_run, "items": items}
+        result = {"cleaned": 0 if dry_run else len(items), "dry_run": dry_run, "items": items}
+        return {**result, "failed": failed} if failed else result
 
     return dumps(await run(work))
 
@@ -775,22 +800,27 @@ QUICK_DEFINITIONS, QUICK_PARTS = 150, 600
 STOP_ASKED_EVERY = 500  # parts read inside blocks between two looks at HERONSTOP
 MOST_FAILED = 50
 
-Found = Callable[[str, str, Any], None]  # (where, the words now, what writes the new ones)
+MOST_NOT_REPLACED = 25
+
+# (where, the words now, what writes the new ones, whether they hold MText codes)
+Found = Callable[[str, str, Any, bool], None]
 
 
 def _words_of(entity: Any, kind: str, found: Found) -> None:
     """Every text of one object, with how to write it back. The same inside a block as outside."""
     if kind in ("text", "mtext", "mleader"):
-        found("text", str(entity.TextString), lambda v: setattr(entity, "TextString", v))
+        found("text", str(entity.TextString), lambda v: setattr(entity, "TextString", v), kind != "text")
     elif kind == "dimension":
-        found("override", str(entity.TextOverride), lambda v: setattr(entity, "TextOverride", v))
+        if words := str(entity.TextOverride):  # empty: it shows what it measures, and is to go on doing so
+            found("override", words, lambda v: setattr(entity, "TextOverride", v), True)
     elif kind == "attribute" and entity.HasAttributes:
         for a in entity.GetAttributes():
-            found(str(a.TagString), str(a.TextString), lambda v, a=a: setattr(a, "TextString", v))
+            many_lines = bool(_try(lambda a=a: a.MTextAttribute, False))
+            found(str(a.TagString), str(a.TextString), lambda v, a=a: setattr(a, "TextString", v), many_lines)
     elif kind == "table":
         for r in range(int(entity.Rows)):
             for c in range(int(entity.Columns)):
-                found(f"cell {r},{c}", str(entity.GetText(r, c)), lambda v, r=r, c=c: entity.SetText(r, c, v))
+                found(f"cell {r},{c}", str(entity.GetText(r, c)), lambda v, r=r, c=c: entity.SetText(r, c, v), True)
 
 
 def _named_blocks_with(doc: Any, matches: Callable[[Any], bool]) -> list[str] | None:
@@ -933,6 +963,12 @@ async def autocad_find_replace_text(
     Use for revisions: a renamed room, a changed size, a new project name.
     Try dry_run first on a large drawing. One undo step.
 
+    Only the words you see are matched, and all formatting stays: "25" never
+    changes a text height, and a word whose colour changes half way is found.
+    %%c is matched as the diameter sign, %%d as the degree sign. To change a
+    code itself, put it in 'find' (%%c, \\P). What cannot be replaced without
+    breaking a stacked fraction or a code is left and named in "not_replaced".
+
     Plain text drawn inside a block belongs to the block, not to the drawing:
     it is searched only with in_blocks=true, and the answer always says whether
     it was. Never searched there: xrefs, attribute definitions, attributes of
@@ -944,7 +980,10 @@ async def autocad_find_replace_text(
         "in_blocks": {"searched": false, "blocks_with_match": n | null, "names", "note"}
         or {"searched": true, "replaced": n, "blocks": [{block, texts, copies,
         changed_copies, inside_blocks}], "hits": [{block, part, kind, where, before, after}]},
-        "before_after": the first 50 as {handle, property, from, to}}
+        "before_after": the first 50 as {handle, property, from, to},
+        "across_format": n, with "note", when a match ran across a change of
+        format, "not_replaced": {"count", "first": [{handle, kind, where,
+        reason, text}]} when a match was left or an object could not be read}
 
     Examples:
         - Use when: "change every REV A to REV B across the whole sheet set",
@@ -956,34 +995,49 @@ async def autocad_find_replace_text(
     """
     wanted = set(kinds or ["text", "mtext", "attribute", "mleader", "dimension", "table"])
     try:
-        re.compile(find if regex else re.escape(find))
+        pattern = re.compile(find if regex else re.escape(find), 0 if case_sensitive else re.IGNORECASE)
     except re.error as exc:
         raise AutocadError(f"'find' is not a valid regular expression: {exc}") from exc
+    if regex:
+        try:
+            pattern.sub(replace, "")
+        except (re.error, IndexError) as exc:
+            raise AutocadError(f"'replace' does not fit the regular expression: {exc}") from exc
+
+    def new_words(match: re.Match[str]) -> str:
+        return match.expand(replace) if regex else replace
 
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
+        on = layer_pattern(doc, layer) if layer else None
         hits: list[dict[str, Any]] = []
         inside: list[dict[str, Any]] = []
+        kept: list[dict[str, Any]] = []  # what holds a match, or may, and was left as it is
 
         def look(entity: Any, kind: str, who: dict[str, str], into: list[dict[str, Any]], definition: str = "") -> None:
-            def found(where: str, before: str, setter: Any) -> None:
-                after, n = replace_text(before, find, replace, regex, case_sensitive)
-                if n:
-                    row = {**who, "kind": kind, "where": where, "before": before, "after": after, "count": n}
+            def found(where: str, before: str, setter: Any, mtext: bool) -> None:
+                done = replace_words(before, pattern, new_words, mtext)
+                if done.count:
+                    row = {**who, "kind": kind, "where": where, "before": before, "after": done.after, "count": done.count}
+                    if done.across:
+                        row["across_format"] = done.across
                     into.append({"row": row, "set": setter, "definition": definition})
+                for reason in dict.fromkeys(done.left):
+                    kept.append({**who, "kind": kind, "where": where, "reason": reason, "text": before[:120]})
 
             try:
                 _words_of(entity, kind, found)
             except BaseException as exc:  # noqa: BLE001 - one odd object does not stop the search
                 raise_if_busy(exc)
+                kept.append({**who, "kind": kind, "reason": f"it could not be read: {com_message(exc)}"})
 
         plan = [("text", "text"), ("mtext", "mtext"), ("insert", "attribute"), ("mleader", "mleader"),
                 ("dimension", "dimension"), ("table", "table")]
         for dxf, kind in plan:
             if kind not in wanted:
                 continue
-            sel = select_filtered(doc, entity_type=dxf, layer=layer)
+            sel = select_filtered(doc, entity_type=dxf, layer=on)
             try:
                 for e in iter_selection(sel):
                     look(e, kind, {"handle": str(e.Handle)}, hits)
@@ -996,7 +1050,7 @@ async def autocad_find_replace_text(
             if kind not in wanted or kind == "attribute":
                 return
             try:
-                if layer and not wildcard_match(layer.strip(), str(part.Layer)):
+                if on and not wildcard_match(on, str(part.Layer)):
                     return
                 who = {"block": block, "part": str(part.Handle)}
             except BaseException as exc:  # noqa: BLE001 - one odd object does not stop the search
@@ -1006,6 +1060,7 @@ async def autocad_find_replace_text(
 
         search = _BlockSearch(doc, look_inside) if in_blocks else None
         if search is None:
+            outside = len(kept)
 
             def matches(part: Any) -> bool:
                 before = len(inside)
@@ -1014,6 +1069,7 @@ async def autocad_find_replace_text(
 
             names = _named_blocks_with(doc, matches)
             inside = []
+            del kept[outside:]  # the blocks were only counted, not searched
         done, written, failed = hits, inside, []
         if not dry_run and (hits or inside):
             with undo_mark(doc):
@@ -1037,6 +1093,15 @@ async def autocad_find_replace_text(
             answer["failed"] = failed[:MOST_FAILED]
             if len(failed) > MOST_FAILED:
                 answer["failed_more"] = len(failed) - MOST_FAILED
+        across = sum(hit["row"].get("across_format", 0) for hit in [*done, *written])
+        if across:
+            answer["across_format"] = across
+            answer["note"] = (
+                f"{across} match(es) ran across a change of format (a colour, height or underline that starts inside "
+                "the words): the new words take the format where the match began. The hits with across_format show which."
+            )
+        if kept:
+            answer["not_replaced"] = {"count": len(kept), "first": kept[:MOST_NOT_REPLACED]}
         if search is None:
             answer["in_blocks"] = _not_searched(names)
         else:

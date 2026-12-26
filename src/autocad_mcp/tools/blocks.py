@@ -24,12 +24,12 @@ from pydantic import Field
 from ..acad.block_attributes import AttributeSpecError, plan_definitions, plan_sync
 from ..acad.entities import resolve_handles
 from ..acad.selection import discard_selection_set, iter_selection, select_filtered
-from ..acad.tables import apply_properties
-from ..core.connection import get_doc, get_space, require_idle, run
-from ..core.errors import AutocadError, raise_if_busy
+from ..acad.tables import PropertiesRefused, apply_properties, ready_properties
+from ..core.connection import get_doc, require_idle, run
+from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, object_array
-from ._shared import LAYER_OPT, before_after, in_plugin, point
+from ._shared import LAYER_OPT, before_after, in_plugin, locked_layer, point, space_of
 
 ATTRIBUTES_FIELD = Field(
     default=None,
@@ -63,6 +63,20 @@ def _text_height(doc: Any) -> float:
         return 0.0
 
 
+def _take_away(ref: Any, definition: Any, name: str) -> str:
+    """Erase the insert and the definition just made; what is left of them in words, "" when both went."""
+    left = []
+    for item, what in ((ref, "its insert"), (definition, f"the block definition '{name}'")):
+        if item is not None:
+            try:
+                item.Delete()
+            except BaseException:  # noqa: BLE001 - said below, with the error that brought us here
+                left.append(what)
+    if not left:
+        return ""
+    return f"AutoCAD would not take {' and '.join(left)} away again: undo this change in AutoCAD"
+
+
 @mcp.tool(name="autocad_make_block", **tool_meta("Make Block from Objects"))
 @tool_errors
 async def autocad_make_block(
@@ -91,6 +105,7 @@ async def autocad_make_block(
 
     Returns:
         JSON: {"created": true, "block": name, "handle": insert handle (null when keep_originals),
+        "space": "model" or the sheet the objects are on, where the insert went too,
         "attributes": [{tag, default, invisible, constant, preset}] when given}
 
     Examples:
@@ -108,7 +123,8 @@ async def autocad_make_block(
     Error Handling:
         - A tag with a space, a tag given twice, a constant attribute with no
           default, or constant and preset together are refused before
-          anything is made.
+          anything is made. So are objects from different spaces, and objects
+          on a locked layer that the block would replace.
     """
 
     def work() -> dict[str, Any]:
@@ -131,19 +147,47 @@ async def autocad_make_block(
                 planned = plan_definitions(attributes, base_point, _text_height(doc))
             except AttributeSpecError as exc:
                 raise AutocadError(f"{exc} Nothing was made.") from None
-        objects = resolve_handles(doc, handles)
+        objects = resolve_handles(doc, list(dict.fromkeys(h.strip().upper() for h in handles)))
+        # Everything that can be refused is refused before anything is written (D-182).
+        space, where = space_of(doc, objects, "Nothing was made.")
+        if not keep_originals:
+            locked = sorted({shut for obj in objects if (shut := locked_layer(doc, obj))})
+            if locked:
+                raise AutocadError(
+                    f"The block would take the objects' place, but some are on a locked layer ({', '.join(locked)}) "
+                    "and cannot be erased. Nothing was made. Unlock it with autocad_set_layer_state, or use "
+                    "keep_originals=true."
+                )
+            ready_properties(doc, layer)
         with undo_mark(doc):
             definition = doc.Blocks.Add(point(base_point, "base_point"), name)
-            doc.CopyObjects(object_array(objects), definition)
-            for attribute in planned:
-                definition.AddAttribute(
-                    attribute["height"],
-                    attribute["mode"],
-                    attribute["prompt"],
-                    apoint(*attribute["position"]),
-                    attribute["tag"],
-                    attribute["default"],
-                )
+            ref = None
+            try:
+                doc.CopyObjects(object_array(objects), definition)
+                for attribute in planned:
+                    definition.AddAttribute(
+                        attribute["height"],
+                        attribute["mode"],
+                        attribute["prompt"],
+                        apoint(*attribute["position"]),
+                        attribute["tag"],
+                        attribute["default"],
+                    )
+                if not keep_originals:
+                    ref = space.InsertBlock(point(base_point, "base_point"), name, 1.0, 1.0, 1.0, 0.0)
+                    notes = apply_properties(doc, ref, layer, None, None)
+            except BaseException as exc:
+                # The originals are all still there: leave no half-made block that blocks its own name.
+                stays = _take_away(ref, definition, name)
+                why = com_message(exc)
+                if isinstance(exc, PropertiesRefused):  # its own words say the insert is there: it is not any more
+                    why = f"AutoCAD would not put it on the layer '{layer}': {exc.reason.rstrip('.')}"
+                    stays = stays or "the block was taken away again"
+                if stays:
+                    raise AutocadError(
+                        f"The block was not finished ({why}). The original objects are untouched, but {stays}."
+                    ) from exc
+                raise
             made = (
                 {
                     "attributes": [
@@ -155,11 +199,25 @@ async def autocad_make_block(
             )
             if keep_originals:
                 return {"created": True, "block": name, "handle": None, "objects": len(objects), **made}
-            for obj in objects:
-                obj.Delete()
-            ref = get_space(doc, "model").InsertBlock(point(base_point, "base_point"), name, 1.0, 1.0, 1.0, 0.0)
-            notes = apply_properties(doc, ref, layer, None, None)
-        return {"created": True, "block": name, "handle": str(ref.Handle), "objects": len(objects), **made, **notes}
+            left = []
+            for obj, handle in [(obj, str(obj.Handle)) for obj in objects]:
+                try:
+                    obj.Delete()
+                except BaseException as exc:  # noqa: BLE001 - the block is in: say which stayed under it
+                    left.append({"handle": handle, "reason": com_message(exc)})
+            if len(left) == len(objects):
+                stays = _take_away(ref, definition, name)
+                raise AutocadError(
+                    f"AutoCAD would not erase the original objects ({left[0]['reason']}). "
+                    + (f"They are all there, but {stays}." if stays else "The block was taken away again. Nothing was made.")
+                )
+        result = {"created": True, "block": name, "handle": str(ref.Handle), "objects": len(objects), "space": where,
+                  **made, **notes}  # fmt: skip
+        if left:
+            result["not_erased"] = left
+            said = f"The block is in, but {len(left)} of the original objects would not go and lie under it: see not_erased."
+            result["warning"] = f"{result['warning']} {said}" if result.get("warning") else said
+        return result
 
     return dumps(await run(work))
 
