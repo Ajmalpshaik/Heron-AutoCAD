@@ -42,6 +42,16 @@ namespace Heron.AutoCAD.Bridge
         private readonly Dictionary<string, RunningJob> _running = new Dictionary<string, RunningJob>();
         private DateTime _grantLast;
 
+        /// <summary>
+        /// After a disconnect, AutoCAD must be in no command for this long before the jobs left
+        /// running are ended (D-177). Their chat is still there, and what it had already sent can
+        /// come in pieces: the save guard stays on over the gaps between them.
+        /// </summary>
+        public static readonly TimeSpan LeftQuiet = TimeSpan.FromSeconds(3);
+
+        private bool _closed;             // under _running, as is _quietSince
+        private DateTime? _quietSince;
+
         public BridgeProtocol(IJobHost host, Func<HeronConfig> config, string token, HeronHold hold, Func<DateTime> clock)
         {
             _host = host;
@@ -242,7 +252,12 @@ namespace Heron.AutoCAD.Bridge
             };
             var began = _clock();
             _hold.JobBegan(conversation, job.Job, began);
-            lock (_running) _running[job.Job] = new RunningJob(conversation, risk, job.Drawing, Drawings?.Seq ?? 0, job.Summary, began, from);
+            var running = new RunningJob(conversation, risk, job.Drawing, Drawings?.Seq ?? 0, job.Summary, began, from);
+            lock (_running)
+            {
+                if (_closed) return Refuse("Session", Texts.WrongSession); // disconnected while this was on its way
+                _running[job.Job] = running;
+            }
             try
             {
                 _host.Begin(job);
@@ -251,6 +266,10 @@ namespace Heron.AutoCAD.Bridge
             {
                 // The banner is something to see, not a gate: a drawing glitch
                 // must not stop a job the padlocks allowed.
+            }
+            finally
+            {
+                running.Begun = true;
             }
             var seq = Drawings?.Seq;
             return Ok(w =>
@@ -279,27 +298,111 @@ namespace Heron.AutoCAD.Bridge
         /// </param>
         public int EndLostJobs(ChatProcess? beginner = null)
         {
+            var now = _clock();
             bool Lost(RunningJob job) =>
-                job.From != null && (_hold.IsGone(job.From) || (beginner != null && job.From.Same(beginner)));
+                job.Unheard
+                // Windows did not say whose it is, so nobody can see its chat go: by time only (D-177).
+                || (job.From == null
+                    ? now - job.Began >= HeronHold.MostJob
+                    : _hold.IsGone(job.From) || (beginner != null && job.From.Same(beginner)));
 
             KeyValuePair<string, RunningJob>[] lost;
             lock (_running)
             {
-                if (_running.Count == 0 || _hold.Pinned) return 0;
+                if (_running.Count == 0 || !Idle) return 0;
                 if (!_running.Values.All(Lost)) return 0;
-                if (RunningCommand() != null) return 0;
                 lost = _running.ToArray();
                 _running.Clear();
             }
-            foreach (var job in lost)
+            EndOnHost(lost, "its end never came");
+            return lost.Length;
+        }
+
+        /// <summary>
+        /// Nothing of a job is going on in AutoCAD: the plug-in is not working or asking for it, every
+        /// begin has reached the add-in (an end before that would leave it on for good), and AutoCAD is
+        /// in no command and no AutoLISP. Under the lock of the running jobs.
+        /// </summary>
+        private bool Idle => !_hold.Pinned && _running.Values.All(job => job.Begun) && RunningCommand() == null;
+
+        /// <summary>A job is running, as far as this connection knows.</summary>
+        public bool Working
+        {
+            get { lock (_running) return _running.Count > 0; }
+        }
+
+        /// <summary>
+        /// Heron was disconnected: no job begins here any more, and no end can come, because the pipe is
+        /// gone. True when jobs were left running; then <see cref="EndLeftJobs"/> until it says true (D-177).
+        /// </summary>
+        public bool Close()
+        {
+            lock (_running)
             {
+                _closed = true;
+                return _running.Count > 0;
+            }
+        }
+
+        /// <summary>
+        /// After <see cref="Close"/>: end the jobs left running, once AutoCAD has been in no command for
+        /// <see cref="LeftQuiet"/>. True when none is left. Ask again every second or so, on any thread
+        /// but AutoCAD's own.
+        /// </summary>
+        public bool EndLeftJobs()
+        {
+            KeyValuePair<string, RunningJob>[] left;
+            lock (_running)
+            {
+                if (_running.Count == 0) return true;
+                if (!Idle)
+                {
+                    _quietSince = null;
+                    return false;
+                }
+                var now = _clock();
+                if (_quietSince == null) _quietSince = now;
+                if (now - _quietSince.Value < LeftQuiet) return false;
+                left = _running.ToArray();
+                _running.Clear();
+            }
+            EndOnHost(left, "disconnected");
+            return true;
+        }
+
+        /// <summary>
+        /// The reply to this line could not be delivered. A begin whose chat stopped waiting is a job that
+        /// chat never starts and never ends (D-177): it is ended here, by <see cref="EndLostJobs"/>.
+        /// </summary>
+        public void Unheard(string line)
+        {
+            try
+            {
+                using (var doc = JsonDocument.Parse(line))
+                {
+                    var root = doc.RootElement;
+                    if (root.ValueKind != JsonValueKind.Object || Str(root, "op") != "begin") return;
+                    var running = Running(root, Str(root, "conversation"));
+                    if (running != null) running.Unheard = true;
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+
+        private void EndOnHost(IEnumerable<KeyValuePair<string, RunningJob>> jobs, string outcome)
+        {
+            foreach (var job in jobs)
+            {
+                _hold.JobEnded(job.Value.Conversation, job.Key, _clock()); // no job of its chat keeps the hold any more
                 try
                 {
                     _host.End(new JobEnd
                     {
                         Job = job.Key,
                         Ok = false,
-                        Outcome = "its end never came",
+                        Outcome = outcome,
                         Summary = job.Value.Summary,
                         Ms = (int)Math.Min(int.MaxValue, Math.Max(0, (_clock() - job.Value.Began).TotalMilliseconds)),
                     });
@@ -309,7 +412,6 @@ namespace Heron.AutoCAD.Bridge
                     // As in End: the banner and the logs are no gate.
                 }
             }
-            return lost.Length;
         }
 
         private string RefuseInUse(string conversation) =>
@@ -691,7 +793,9 @@ namespace Heron.AutoCAD.Bridge
         {
             RunningJob? running;
             lock (_running) _running.TryGetValue(Str(root, "job"), out running);
-            return running != null && running.Conversation == conversation ? running : null;
+            if (running == null || running.Conversation != conversation) return null;
+            running.Unheard = false; // a chat that names the job heard its begin
+            return running;
         }
 
         private sealed class RunningJob
@@ -716,6 +820,10 @@ namespace Heron.AutoCAD.Bridge
             public DateTime Began { get; }
             /// <summary>The chat's process, or null when Windows did not say.</summary>
             public ChatProcess? From { get; }
+            /// <summary>The add-in was told of it: only then may its end be sent there.</summary>
+            public volatile bool Begun;
+            /// <summary>Its chat had gone when begin was answered.</summary>
+            public volatile bool Unheard;
         }
 
         private static string Str(JsonElement root, string name) =>

@@ -199,7 +199,13 @@ public class FakeHost : IJobHost
     public List<KeepRequest> Asked { get; } = new();
     public string Answer { get; set; } = "keep";
 
-    public void Begin(JobInfo job) => Begun.Add(job);
+    /// <summary>What the add-in does at begin; runs on the pipe thread, before the reply.</summary>
+    public Action<JobInfo>? OnBegin { get; set; }
+    public void Begin(JobInfo job)
+    {
+        Begun.Add(job);
+        OnBegin?.Invoke(job);
+    }
     public Action<JobEnd>? OnEnd { get; set; }
     public void End(JobEnd end)
     {
