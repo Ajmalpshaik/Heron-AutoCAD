@@ -798,3 +798,16 @@ NOT RUN.
 - **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then UNDO > Back.
 - **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines: a
   list, and a count where both kinds are there, first asks each one for its class over COM.
+
+## 42. What stops a layer from being deleted is not all seen beforehand
+
+`autocad_delete_layer` ([D-183](DECISIONS.md)). Tested offline only ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CJ).
+
+- **Looked for first:** a locked layer, the current one, layer 0, an xref's layer, and any use inside a block
+  definition or by an attribute of a block on another layer.
+- **Not looked for:** the hidden definitions AutoCAD makes itself (`*U`, `*D`: arrays, dimensions, dynamic blocks), and
+  a setting or a viewport that holds on to the layer. AutoCAD then refuses after the objects are gone, and the answer
+  says how many were erased and that the layer is still there.
+- **A name with `.`, `#`, `@`, `[` or a leading `~`.** Where wildcards are offered, a layer of exactly that name wins.
+  This is done in the material, centre mark and attribute tools; the query, take-off, text and convert tools still read
+  such a name as a wildcard.

@@ -468,10 +468,34 @@ class TestSetSun:
         out = call(lighting.autocad_set_sun(latitude=25.29))
         assert any(item.startswith("LATITUDE (it reads 37.795") for item in out["not_set"])
 
-    def test_the_sun_refused_after_the_place_was_set_says_ctrl_z(self, plugin):
+    def test_the_sun_refused_after_the_place_was_set_puts_the_place_back(self, plugin):
+        """#385: settings are not counted, so the first line said nothing was changed over a changed place."""
+        before = dict(plugin.doc.vars)
         plugin.fail = "AutoCAD gave no current model viewport. Nothing was changed."
+        answer = error(lighting.autocad_set_sun(time="10:00", latitude=25.29, longitude=51.53, utc_offset=3))
+        assert "no current model viewport" in answer and plugin.doc.vars == before
+        assert answer.endswith("The place was put back as it was. Nothing was changed.") and "Ctrl+Z" not in answer
+
+    def test_a_place_that_will_not_go_back_is_outcome_unknown_and_named(self, plugin, monkeypatch):
+        real, plugin.fail = plugin.doc.SetVariable, "AutoCAD gave no current model viewport. Nothing was changed."
+
+        def once(name, value):
+            if name in plugin.doc.written_names:
+                raise OSError("not now")
+            plugin.doc.written_names.append(name)
+            real(name, value)
+
+        plugin.doc.written_names = []
+        monkeypatch.setattr(plugin.doc, "SetVariable", once, raising=False)
         answer = error(lighting.autocad_set_sun(time="10:00", latitude=25.29))
-        assert "LATITUDE" in answer and "Ctrl+Z" in answer
+        assert "Outcome unknown" in answer and "LATITUDE (it was 37.795" in answer
+        assert "Nothing was changed" not in answer and "Ctrl+Z" not in answer
+
+    def test_a_sun_that_may_have_been_set_puts_nothing_back(self, plugin):
+        plugin.fail = "Outcome unknown: Heron in AutoCAD did not answer."
+        answer = error(lighting.autocad_set_sun(time="10:00", latitude=25.29))
+        assert "Outcome unknown" in answer and "The place was set before it (LATITUDE)" in answer
+        assert plugin.doc.vars["LATITUDE"] == 25.29
 
     def test_the_sun_switched_on_is_not_called_off_by_the_older_reading(self, plugin):
         """Review of PR #152: the plug-in reads the sun before SUNSTATUS is written."""
@@ -527,12 +551,6 @@ class TestSetSun:
         answer = error(lighting.autocad_set_sun(date=date, latitude=25.29))
         assert "1900-2200" in answer and "Nothing was changed" in answer
         assert plugin.calls == [] and plugin.doc.written == []
-
-    def test_the_sun_refused_after_the_place_does_not_also_say_nothing_changed(self, plugin):
-        plugin.fail = "AutoCAD gave no current model viewport. Nothing was changed."
-        answer = error(lighting.autocad_set_sun(time="10:00", latitude=25.29))
-        assert "Nothing was changed" not in answer
-        assert "date and time were not changed" in answer and "Ctrl+Z" in answer
 
     def test_a_layout_is_refused_before_anything(self, plugin):
         plugin.doc.vars["TILEMODE"] = 0
