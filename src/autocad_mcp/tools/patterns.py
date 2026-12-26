@@ -17,6 +17,7 @@ from pydantic import Field
 
 from ..acad import patterns as pat
 from ..core import unused
+from ..core.answers import NO_NEW_FILE
 from ..core.connection import get_doc, one_write, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.folders import heron_local
@@ -38,9 +39,17 @@ def _target(folder: str | None, name: str, ext: str) -> Path:
 def _write(path: Path, content: str, replace: bool) -> None:
     if path.exists() and not replace:
         raise AutocadError(f"'{path}' is already there. Pass replace=true to write over it.")
-    with one_write():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="ascii", newline="\r\n" if os.name == "nt" else "\n")
+    beside = path.with_name(f".{path.name}.{os.getpid()}.heron-tmp")
+    try:
+        with one_write():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:  # beside it, then in its place: an earlier file is whole until then
+                beside.write_text(content, encoding="ascii", newline="\r\n" if os.name == "nt" else "\n")
+                os.replace(beside, path)
+            finally:
+                beside.unlink(missing_ok=True)
+    except OSError as exc:
+        raise AutocadError(f"'{path}' could not be written ({exc}). {NO_NEW_FILE}") from exc
 
 
 def _find(collection: Any, name: str) -> Any:

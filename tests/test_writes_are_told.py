@@ -426,6 +426,24 @@ def test_a_file_that_failed_half_way_leaves_no_half_of_it(tmp_path, monkeypatch)
     assert (tmp_path / "his.xlsx").read_bytes() == b"his"
 
 
+def test_a_pattern_written_over_an_earlier_one_never_spoils_it(doc, monkeypatch, tmp_path):
+    """replace=true emptied the good file first: on a full disk the office's pattern was gone."""
+    said = json.loads(asyncio.run(bare(patterns.autocad_create_hatch_pattern, name="INS")))
+    made = Path(said["file"])
+    good, real = made.read_bytes(), Path.write_text
+
+    def full(self, *args, **kwargs):
+        real(self, "*INS", encoding="ascii")
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "write_text", full)
+    before = connection.write_count()
+    with pytest.raises(AutocadError, match="No space.*" + answers.NO_NEW_FILE):
+        asyncio.run(bare(patterns.autocad_create_hatch_pattern, name="INS", spacing=7.0, replace=True))
+    assert connection.write_count() == before and made.read_bytes() == good
+    assert [p.name for p in made.parent.iterdir()] == [made.name]
+
+
 # --- a file job that fails: nothing to undo, and no word that says so ----------------
 
 # What the plug-in counts while a file job runs is never that job's work.
