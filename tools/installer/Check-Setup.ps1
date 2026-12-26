@@ -250,3 +250,5 @@ if ($script:failures) {
     exit 1
 }
 Write-Output 'Every check passed. This is GitHub''s Windows machine with no AutoCAD: Group AK still needs a real PC.'
+# GitHub ends the step with the exit code of the last program that ran, and that one was rightly refused (1).
+exit 0
