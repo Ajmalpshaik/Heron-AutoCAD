@@ -1598,3 +1598,20 @@ Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312).
 | BV6 | `autocad_find_text` query=DN*, match=wildcard, compact=true, limit=500, then with layer=one layer | One line per text that starts with DN; `total_matching` is right; the second only that layer | NOT RUN |
 | BV7 | Draw a circle at 0,0 and one at 500000,0,9000; ZOOM Extents; erase the far one. `autocad_get_extents` | The box of the first circle, height 0 in Z, and a `note` that AutoCAD's stored extents are bigger. After ZOOM Extents: no note | NOT RUN |
 | BV8 | BV7 and BV1 with plug-in 1.8.x, or the server started with --no-bridge | BV7 gives the big box and `note` says it is the stored one; BV1 gives the same blocks | NOT RUN |
+
+## Group BY - Label arrows, and table alignment and margins (D-171) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-171](DECISIONS.md), #336, #317). Tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server). A scratch mm drawing, `autocad_status` first, Changes on. Before
+BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style that is not annotative.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BY1 | Type LEADER by hand with DIMSCALE 1 (arrow 2.5): one with a first segment of 4.9, one of 5.1, one of 2.6 | **This measures the rule.** Record which show an arrowhead. Expected: not 4.9 or 2.6, yes 5.1 | NOT RUN |
+| BY2 | `autocad_add_label` text="LEVEL", arrow=[0,0], position=[1000,83.333], height=62.5 | A straight leader of two points **with its arrow showing**; `leader_adjusted: "straight"` | NOT RUN |
+| BY3 | The same with arrow=[0,5000] and position=[1000,5123.333] | A slanted first segment then along under the text, **arrow showing**, tip exactly at 0,5000, text where asked; `leader_adjusted: "longer_leg"` | NOT RUN |
+| BY4 | The same with arrow=[960,10100] and position=[1000,10123.333] | Drawn as before (square leg), no arrow, and `no_arrow` says so | NOT RUN |
+| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow`; the far one looks as it always did and every arrow that shows has no warning | NOT RUN |
+| BY6 | BY3 in an **annotative** dimension style | Record whether the arrow shows and whether the answer agrees | NOT RUN |
+| BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
+| BY8 | The same table with none of the three new options | As before this change | NOT RUN |

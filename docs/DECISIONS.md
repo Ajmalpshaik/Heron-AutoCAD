@@ -14,6 +14,23 @@
   fixed phrase Heron writes, never a short word a file name or COM text could hold.
 - Lines already in the log keep the word stored with them: only the word was kept, not the message.
 
+## D-171 - A label's leader is long enough for its arrow, and a table takes column alignment and margins
+
+**Decided:** 2026-12-26. From #336 and #317. **Status:** in force. Tested offline only; **nothing was run in
+AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BY). Server only: no plug-in change.
+
+1. **AutoCAD draws no arrowhead on a short first segment (#336).** Heron takes "short" as under **2 x the arrow
+   size** (`MIN_LEG_ARROWS`), the arrow being DIMASZ x the scale put on the leader. The figure 2 is from
+   Autodesk's forums; it was **not** found in Autodesk's documentation and not measured here.
+2. **A leader that is long enough is drawn exactly as before.** Only a short one is reshaped, in this order: level
+   with the line under the text (within 0.1 x text height), one straight line at the arrow's height; beside the
+   text, a slanted first segment to a knee on that line, stopping short of the letters; one straight line to the
+   far end, when it stays in the gap between line 1 and line 2 where it passes the text. The arrow point and the
+   text never move. When none fits, the label is drawn as asked and `no_arrow` says so.
+3. **Table alignment is for the data rows (#317);** the title and headings keep the table style's own. Margins are
+   the whole table's. All are set while the rebuild is held, which is released even on a failure, and read back.
+   That the AutoLISP way was slow because of the rebuild after each cell is **likely, not measured**.
+
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 
 **Decided:** 2026-12-26. From #301, #303, #304, #308, #311 and #312, seen in live sessions on 2026-12-21 to
