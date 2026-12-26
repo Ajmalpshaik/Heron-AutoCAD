@@ -803,7 +803,7 @@ async def autocad_find_text(
         ),
     ] = False,
 ) -> str:
-    """Search the drawing's texts for a string: text, mtext, attributes, labels, tables.
+    """Search all text for a string: text, mtext, attributes, multileaders and tables.
 
     This is the fastest way to locate something described by its label — a room
     name, a level marker, a drawing note, an equipment tag. Multileaders, table

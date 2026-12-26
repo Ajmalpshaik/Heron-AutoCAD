@@ -2652,7 +2652,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 
 ### `autocad_find_text`
 
-**What it does.** Search the drawing's texts for a string: text, mtext, attributes, labels, tables.
+**What it does.** Search all text for a string: text, mtext, attributes, multileaders and tables.
 This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. Multileaders, table cells and the typed words of a dimension are searched too; the measured number of a dimension is not text. Text drawn inside a block belongs to the block, not to the drawing. It is searched with in_blocks=true; without it a quick look says whether blocks hold a match.
 
 **The problem it solves.**
