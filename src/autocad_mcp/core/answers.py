@@ -438,9 +438,9 @@ def _steps_in_part(text: str) -> int:
 
 
 def _steps_that_looked(text: str) -> int:
-    """How many steps of a sequence only looked."""
+    """How many steps of a sequence only looked; 0 when another one failed, which that would hide."""
     payload = _payload(text)
-    count = payload.get("only_looked") if isinstance(payload, dict) else None
+    count = payload.get("only_looked") if isinstance(payload, dict) and not payload.get("failed") else None
     return count if type(count) is int else 0
 
 

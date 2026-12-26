@@ -258,9 +258,11 @@ class TestAStepThatOnlyLooked:
         assert row["result"]["would_delete"] == 9
         assert "step 2 (detach the survey) only looked" in out["hint"] and "Stopped" not in out["hint"]
 
-    def test_a_step_that_fails_after_it_is_the_one_it_stopped_at(self, acad):
+    def test_a_step_that_fails_after_it_is_the_one_it_stopped_at(self, acad, monkeypatch):
         acad.answer = {1: self.LOOKED, 2: AutocadError("locked")}
-        _, out = self.through_the_gate(steps=[self.CIRCLE] * 3)
+        monkeypatch.setattr(connection, "mark_writing", lambda: None)
+        line, out = self.through_the_gate(steps=[self.CIRCLE] * 3)
+        assert line == "NOTHING CHANGED - the job ran and changed nothing in the drawing."  # never "only looked": one failed
         assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (0, 1, 1, 1)
         assert "Stopped at step 2" in out["hint"] and "step 1 (draw circle) only looked" in out["hint"]
 
