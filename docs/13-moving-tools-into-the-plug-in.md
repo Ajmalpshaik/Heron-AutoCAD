@@ -7,7 +7,7 @@ works on the speed of Heron. A modeller needs none of it: a tool answers the sam
 |---|---|
 | **Is it current?** | Yes, checked against the code on **2026-12-26** |
 | **In short** | The nine tools of the ranked list are all moved, in plug-in 1.8.0 and 1.9.0. Nothing is planned after them |
-| **Proven?** | Not in AutoCAD: groups AS, AU, BB, BE, BI, BJ and BK of [NEEDS-CHECKING](NEEDS-CHECKING.md) are NOT RUN |
+| **Proven?** | Not in AutoCAD: groups AS, AU, BB, BE, BI, BJ, BK, BV and CJ of [NEEDS-CHECKING](NEEDS-CHECKING.md) are NOT RUN |
 | **The rule** | [D-114](DECISIONS.md). The issue it all began with, [#74](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/74), is closed |
 
 ## Why move a tool at all
