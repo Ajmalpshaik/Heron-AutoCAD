@@ -17,8 +17,9 @@ from pydantic import Field
 
 from ..acad import patterns as pat
 from ..core import unused
-from ..core.connection import get_doc, run
-from ..core.errors import AutocadError, com_message, raise_if_busy
+from ..core.answers import NO_NEW_FILE
+from ..core.connection import get_doc, one_write, run
+from ..core.errors import AutocadError, CalledOff, com_message, raise_if_busy
 from ..core.folders import heron_local
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 
@@ -38,8 +39,17 @@ def _target(folder: str | None, name: str, ext: str) -> Path:
 def _write(path: Path, content: str, replace: bool) -> None:
     if path.exists() and not replace:
         raise AutocadError(f"'{path}' is already there. Pass replace=true to write over it.")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="ascii", newline="\r\n" if os.name == "nt" else "\n")
+    beside = path.with_name(f".{path.name}.{os.getpid()}.heron-tmp")
+    try:
+        with one_write():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:  # beside it, then in its place: an earlier file is whole until then
+                beside.write_text(content, encoding="ascii", newline="\r\n" if os.name == "nt" else "\n")
+                os.replace(beside, path)
+            finally:
+                beside.unlink(missing_ok=True)
+    except OSError as exc:
+        raise AutocadError(f"'{path}' could not be written ({exc}). {NO_NEW_FILE}") from exc
 
 
 def _find(collection: Any, name: str) -> Any:
@@ -55,6 +65,17 @@ def _named(collection: Any, name: str) -> bool:
     return _find(collection, name) is not None
 
 
+def _whether_loaded(doc: Any, name: str) -> str:
+    """What a failed load left in the drawing, asked of the drawing itself."""
+    try:
+        there = _named(doc.Linetypes, name)
+    except BaseException as exc:  # noqa: BLE001 - said, not guessed
+        return f"Heron could not see whether the drawing has it ({com_message(exc)}): look in the LINETYPE list."
+    if there:
+        return "Yet the drawing has it now: PURGE takes it out as long as nothing uses it."
+    return "So the drawing does not have it."
+
+
 def _on_support_path(doc: Any, folder: Path) -> bool:
     """Put folder on AutoCAD's support search path; True when it had to be added."""
     files = doc.Application.Preferences.Files
@@ -62,7 +83,8 @@ def _on_support_path(doc: Any, folder: Path) -> bool:
     entries = [e.strip().rstrip("\\/").lower() for e in current.split(";") if e.strip()]
     if str(folder).rstrip("\\/").lower() in entries:
         return False
-    files.SupportPath = f"{current};{folder}" if current else str(folder)
+    with one_write():
+        files.SupportPath = f"{current};{folder}" if current else str(folder)
     return True
 
 
@@ -154,7 +176,14 @@ async def autocad_create_hatch_pattern(
                     "Search Path."
                 ) from exc
 
-        added = await run(work)
+        try:
+            added = await run(work)
+        except CalledOff:
+            raise
+        except AutocadError as exc:
+            if str(path) in str(exc):
+                raise
+            raise AutocadError(f"The pattern is written to '{path}', but its folder is not on AutoCAD's support path. {exc}") from exc
     return dumps(unused.say({"file": str(path), "file_text": content, "support_path_added": added, "hint": hint}, not_used))
 
 
@@ -265,10 +294,12 @@ async def autocad_create_linetype(
                 final = build(fixed)
         _write(path, final, replace)
         try:
-            doc.Linetypes.Load(clean, str(path))
+            with one_write():
+                doc.Linetypes.Load(clean, str(path))
         except BaseException as exc:  # noqa: BLE001
             raise AutocadError(
-                f"The linetype is written to '{path}', but AutoCAD would not load it ({com_message(exc)})."
+                f"The linetype is written to '{path}', but AutoCAD would not load it ({com_message(exc)}). "
+                + _whether_loaded(doc, clean)
             ) from exc
         return {"file": str(path), "file_text": final, "loaded": True, "hint": hint}
 

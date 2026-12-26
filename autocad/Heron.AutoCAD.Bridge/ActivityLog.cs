@@ -25,8 +25,8 @@ namespace Heron.AutoCAD.Bridge
 
         /// <summary>
         /// A job whose end never came (the pipe broke, the server was killed)
-        /// stops counting as running after this; longer than any real job,
-        /// Keep or Discard (9 minutes) and an operation (5 minutes) included.
+        /// stops counting as running once nothing was heard of it for this long;
+        /// longer than Keep or Discard may take (9 minutes).
         /// </summary>
         public static readonly TimeSpan MostJob = TimeSpan.FromMinutes(20);
 
@@ -34,7 +34,7 @@ namespace Heron.AutoCAD.Bridge
         private readonly LinkedList<ActivityEntry> _entries = new LinkedList<ActivityEntry>();
         private readonly Func<DateTime> _clock;
         private string? _running;
-        private DateTime _runningSince;
+        private DateTime _runningHeard;
         private bool _undoWaiting;
         private DateTime _undoSince;
 
@@ -59,14 +59,14 @@ namespace Heron.AutoCAD.Bridge
             get { lock (_gate) return RunningLocked; }
         }
 
-        private bool RunningLocked => _running != null && _clock() - _runningSince < MostJob;
+        private bool RunningLocked => _running != null && _clock() - _runningHeard < MostJob;
 
         public void Begin(JobInfo job, DateTime at)
         {
             lock (_gate)
             {
                 _running = job.Job;
-                _runningSince = _clock();
+                _runningHeard = _clock();
                 if (JobChanges.Watches(job.Risk))
                 {
                     _entries.AddFirst(new ActivityEntry
@@ -91,6 +91,13 @@ namespace Heron.AutoCAD.Bridge
                 }
             }
             Changed?.Invoke();
+        }
+
+        /// <summary>The job goes on, so the palette's buttons stay off (S21b, D-184).</summary>
+        public void GoesOn(string job)
+        {
+            lock (_gate)
+                if (_running == job) _runningHeard = _clock();
         }
 
         public void End(JobEnd end, ChangeReport? counted)
@@ -243,6 +250,7 @@ namespace Heron.AutoCAD.Bridge
                 if (facts.UndoControl < 0 || (facts.UndoControl & 1) == 0 || (facts.UndoControl & 2) != 0)
                     return UndoVerdict.No(PaletteTexts.UndoOff);
                 if (!entry.Marked && entry.ViewsSince > 0) return UndoVerdict.No(PaletteTexts.UndoViewsSince);
+                if (!entry.Marked && facts.LookedSince != false) return UndoVerdict.No(PaletteTexts.UndoLookedSince);
                 if (!entry.Marked && entry.BroughtBack) return UndoVerdict.No(PaletteTexts.UndoAfterRestore);
                 return new UndoVerdict
                 {
@@ -331,6 +339,8 @@ namespace Heron.AutoCAD.Bridge
         public string ActiveDrawing { get; set; } = "";
         /// <summary>From <see cref="JobChanges.ChangedSince"/>: null when not known.</summary>
         public bool? ChangedSince { get; set; }
+        /// <summary>From <see cref="JobChanges.LookedSince"/>: a zoom, a save or the like since; null when not known.</summary>
+        public bool? LookedSince { get; set; }
         /// <summary>The drawing's UNDOCTL, or -1 when it could not be read.</summary>
         public int UndoControl { get; set; } = -1;
     }

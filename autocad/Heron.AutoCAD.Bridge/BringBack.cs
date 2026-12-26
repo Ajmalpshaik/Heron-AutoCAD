@@ -34,6 +34,25 @@ namespace Heron.AutoCAD.Bridge
         private readonly Dictionary<string, string> _closed = new Dictionary<string, string>();
         private readonly Queue<string> _oldest = new Queue<string>();
         private int _last;
+        private long? _front;
+
+        /// <summary>In place of a number, for a drawing that is closing and cannot say which it is. No open one ever has it.</summary>
+        public const string Closing = "closing";
+
+        /// <summary>
+        /// The number of the drawing in front; "" when there is none. Kept by its address: whether AutoCAD says
+        /// first that a drawing came to the front or that it was opened, the number is the one it has now.
+        /// </summary>
+        public string Front
+        {
+            get { lock (_gate) return _front == null ? "" : Number(_front.Value); }
+        }
+
+        /// <param name="address">Null when there is no drawing in front, or which one cannot be told.</param>
+        public void ComesToFront(long? address)
+        {
+            lock (_gate) _front = address;
+        }
 
         /// <summary>A drawing opened at this address: whatever was there before is another drawing.</summary>
         public string Opened(long address)
@@ -44,13 +63,14 @@ namespace Heron.AutoCAD.Bridge
         /// <summary>The drawing at this address now. One nobody said had opened gets its number here.</summary>
         public string At(long address)
         {
-            lock (_gate) return _open.TryGetValue(address, out var id) ? id : _open[address] = Next();
+            lock (_gate) return Number(address);
         }
 
         public void Closed(long address, string name)
         {
             lock (_gate)
             {
+                if (_front == address) _front = null;
                 if (!_open.TryGetValue(address, out var id)) return;
                 _open.Remove(address);
                 _closed[id] = name;
@@ -64,6 +84,8 @@ namespace Heron.AutoCAD.Bridge
         {
             lock (_gate) return _closed.TryGetValue(id, out var name) ? name : "";
         }
+
+        private string Number(long address) => _open.TryGetValue(address, out var id) ? id : _open[address] = Next();
 
         private string Next() => "d" + ++_last;
     }

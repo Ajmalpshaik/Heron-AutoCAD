@@ -24,10 +24,10 @@ class Drawing:
     def __init__(self, path, window, live=(), back=()):
         self.FullName, self.Name, self.HWND = path, path.rsplit("\\", 1)[-1], window
         self.live, self.at_mark = set(live), set(back)
-        self.sent = []
+        self.sent, self.in_command = [], 0
 
     def GetVariable(self, name):  # noqa: N802
-        return {"UNDOCTL": 1, "CMDACTIVE": 0}[name]
+        return {"UNDOCTL": 1, "CMDACTIVE": self.in_command}[name]
 
     def SendCommand(self, text):  # noqa: N802
         self.sent.append(text)
@@ -81,6 +81,19 @@ def test_the_undo_never_goes_into_another_drawing(acad):
     with pytest.raises(AutocadError, match=r"other\.dwg is in front.*no UNDO.*plan\.dwg"):
         go(gate._discard())
     assert other.sent == [] and "_.UNDO _Back " not in plan.sent and "B1" in other.live
+
+
+def test_in_a_command_no_undo_is_typed_into_its_prompt(acad):
+    """He started LINE before he pressed Discard: "_.UNDO _Back" would have been the line's next point (#418)."""
+    plan = acad.open[0]
+    go(gate._mark())
+    plan.in_command = 1
+    with pytest.raises(AutocadError, match="press Esc in AutoCAD, then UNDO > Back"):
+        go(gate._discard())
+    assert plan.sent == ["_.UNDO _Mark "]
+    plan.in_command = 0
+    go(gate._discard())
+    assert plan.live == {"B1", "KEEP"}
 
 
 def test_the_look_is_in_the_drawing_with_the_mark_whatever_is_in_front(acad):

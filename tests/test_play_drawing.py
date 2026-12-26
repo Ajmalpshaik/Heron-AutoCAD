@@ -233,6 +233,59 @@ class TestAfterAStoppedCall:
         assert began.is_set() and len(seen) == 1
         assert [call[3] for call in FakeBridge.calls if call[0] == "end"].count("cancelled") == 1
 
+    def test_one_with_its_question_still_open_stops_the_job_with_the_reason(self, acad, chat, monkeypatch):  # noqa: F811
+        """The player waited behind it in silence for up to nine minutes (#419)."""
+        monkeypatch.setattr(gate, "CLOSING_WAIT", 0.1)
+        over = asyncio.Event()
+
+        async def still_being_finished():
+            async with gate._lock:
+                call = gate._Call(anyio.CancelScope(), "Draw Line")
+                call.asking = True
+                gate._finishing(call)
+                await over.wait()
+                gate._finishing(None)
+
+        async def main():
+            chat.at(1, still_being_finished)
+            path = acad.job(CIRCLE, CIRCLE)
+            said = await play_steps.mcp.call_tool("autocad_play_steps", {"path": path})
+            over.set()
+            await asyncio.gather(*chat.calls)
+            return path, said
+
+        path, said = asyncio.run(asyncio.wait_for(main(), 10))
+        text = said.content[0].text
+        assert "Step 2 was not sent" in text and "'Draw Line'" in text and "answer the question Heron shows there" in text
+        assert acad.landed == [A] and not gate._lock.locked()
+        assert play(path, start_at=2)[1]["status"] == "finished" and acad.landed == [A, A]
+
+    def test_a_waiting_call_stopped_at_that_very_moment_does_not_hold_it_for_ever(self, monkeypatch):
+        """A stopped waiter leaves the queue only when it gets its turn on the loop, and nothing gave it one."""
+        async def main() -> int:
+            lock = asyncio.Lock()
+            monkeypatch.setattr(gate, "_lock", lock)
+            monkeypatch.setattr(gate, "_closing", None)
+            await lock.acquire()
+            waiting = asyncio.create_task(lock.acquire())
+            await asyncio.sleep(0)
+            waiting.cancel()
+            lock.release()  # in the same instant: the stopped one is in the queue still
+            turns, take = [], gate._turn
+
+            async def counted():
+                turns.append(1)
+                assert len(turns) < 50, "it goes round for ever: no other task gets a turn"
+                return await take()
+
+            monkeypatch.setattr(gate, "_turn", counted)
+            assert await play_steps._let_waiting_calls_through() == ""
+            assert not lock.locked()
+            await asyncio.gather(waiting, return_exceptions=True)
+            return len(turns)
+
+        assert asyncio.run(asyncio.wait_for(main(), 10)) <= 2
+
     def test_a_played_job_that_is_stopped_finishes_its_step_and_can_go_on(self, acad, chat):  # noqa: F811
         path = acad.job(CIRCLE, CIRCLE, CIRCLE)
 

@@ -397,7 +397,10 @@ public class LostChatTests
         _now = _now.AddMinutes(15);
         Send(new { op = "ping", token = Token, conversation = "chat-a" }, A);
         Assert.Equal(0, _protocol.EndLostJobs());
+        // Over the limit now: from here the quiet seconds count, not from when AutoCAD was last at work.
         _now = _now.AddMinutes(5);
+        Assert.Equal(0, _protocol.EndLostJobs());
+        _now = _now.Add(BridgeProtocol.LeftQuiet);
         Assert.Equal(1, _protocol.EndLostJobs());
     }
 

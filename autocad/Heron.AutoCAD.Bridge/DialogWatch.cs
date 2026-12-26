@@ -91,7 +91,7 @@ namespace Heron.AutoCAD.Bridge
         public static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(400);
         public static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(2);
         public const int MostPresses = 5;
-        /// <summary>A job whose end never came stops counting after this, as in the Activity log.</summary>
+        /// <summary>A job nothing was heard of for this long stops counting: its end never came, as in the Activity log.</summary>
         public static readonly TimeSpan MostJob = TimeSpan.FromMinutes(20);
         public const int IdCancel = 2;
         public const int IdNo = 7;
@@ -101,7 +101,7 @@ namespace Heron.AutoCAD.Bridge
         private readonly HashSet<long> _before = new HashSet<long>();
         private readonly Dictionary<long, Pressed> _pressed = new Dictionary<long, Pressed>();
         private readonly Dictionary<string, Expected> _expected = new Dictionary<string, Expected>();
-        private readonly Dictionary<string, DateTime> _began = new Dictionary<string, DateTime>();
+        private readonly Dictionary<string, DateTime> _heard = new Dictionary<string, DateTime>(); // the begin included
         private long _seen;
         private DateTime _seenSince;
         private int _paused;
@@ -136,8 +136,15 @@ namespace Heron.AutoCAD.Bridge
                 }
                 foreach (var handle in openNow ?? Enumerable.Empty<long>()) _before.Add(handle);
                 _notes[job ?? ""] = new List<DialogNote>();
-                _began[job ?? ""] = at ?? DateTime.UtcNow;
+                _heard[job ?? ""] = at ?? DateTime.UtcNow;
             }
+        }
+
+        /// <summary>The job goes on: a long one keeps its watch, and its notes, to its real end (S21b, D-184).</summary>
+        public void GoesOn(string job, DateTime? at = null)
+        {
+            lock (_gate)
+                if (_heard.ContainsKey(job ?? "")) _heard[job ?? ""] = at ?? DateTime.UtcNow;
         }
 
         public void End(string job)
@@ -150,7 +157,7 @@ namespace Heron.AutoCAD.Bridge
         {
             _notes.Remove(job);
             _expected.Remove(job);
-            _began.Remove(job);
+            _heard.Remove(job);
             if (_notes.Count == 0)
             {
                 _before.Clear();
@@ -225,7 +232,7 @@ namespace Heron.AutoCAD.Bridge
             lock (_gate)
             {
                 Resolve(isOpen, now);
-                foreach (var lost in _began.Where(b => now - b.Value > MostJob).Select(b => b.Key).ToList()) Forget(lost);
+                foreach (var lost in _heard.Where(b => now - b.Value > MostJob).Select(b => b.Key).ToList()) Forget(lost);
                 if (_notes.Count == 0 || _paused > 0 || front == null || !Counts(front))
                 {
                     _seen = 0;

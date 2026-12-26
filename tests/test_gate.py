@@ -37,7 +37,7 @@ class FakeBridge:
 
     marked_at_end: list = []
 
-    def end(self, job, ok, outcome, summary, ms, marked=False):
+    def end(self, job, ok, outcome, summary, ms, marked=False, wrote=None):
         FakeBridge.calls.append(("end", job, ok, outcome))
         FakeBridge.marked_at_end.append(marked)
 
@@ -100,11 +100,15 @@ def env(monkeypatch):
     async def still_there(handles):
         return [h for h in handles if h in state["left"] or h in state["there"]]
 
+    async def nothing_traced():
+        return None  # what a drawing shows over COM: tests/test_undo_guard.py has one
+
     monkeypatch.setattr(gate, "Bridge", FakeBridge)
     monkeypatch.setattr(gate, "_probe", probe)
     monkeypatch.setattr(gate, "_mark", mark)
     monkeypatch.setattr(gate, "_discard", discard)
     monkeypatch.setattr(gate, "_still_there", still_there)
+    monkeypatch.setattr(gate, "_traced", nothing_traced)
     gate.reset(looked_at=state["drawing"])  # as if autocad_status had run on it
     return state
 

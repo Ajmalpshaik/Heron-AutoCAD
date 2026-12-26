@@ -14,14 +14,14 @@ namespace Heron.AutoCAD.Bridge
     /// model, 2026-11-05). Jobs are now tracked by name: an end sent twice
     /// changes nothing, a lost end is put right by the next begin from the
     /// same chat (one chat runs one job at a time, the hold sees to that), and
-    /// a job older than <see cref="StaleAfter"/> no longer holds the card open.
+    /// a job nothing was heard of for <see cref="StaleAfter"/> no longer holds the card open.
     ///
     /// The rules live here so they are tested offline; the banner only shows
     /// and hides.
     /// </summary>
     public sealed class BannerJobs
     {
-        /// <summary>Longer than any real job; a begin older than this is a lost end.</summary>
+        /// <summary>A job that goes on is heard of every few minutes: silence longer than this is a lost end.</summary>
         public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(15);
 
         private readonly object _gate = new object();
@@ -29,14 +29,14 @@ namespace Heron.AutoCAD.Bridge
 
         private readonly struct Running
         {
-            public Running(string conversation, DateTime began)
+            public Running(string conversation, DateTime heard)
             {
                 Conversation = conversation;
-                Began = began;
+                Heard = heard;
             }
 
             public string Conversation { get; }
-            public DateTime Began { get; }
+            public DateTime Heard { get; }
         }
 
         public void Begin(JobInfo job, DateTime now)
@@ -51,6 +51,13 @@ namespace Heron.AutoCAD.Bridge
             }
         }
 
+        /// <summary>The job goes on, so the banner goes on waiting for it (S21b, D-184).</summary>
+        public void GoesOn(string job, DateTime now)
+        {
+            lock (_gate)
+                if (_jobs.TryGetValue(job, out var running)) _jobs[job] = new Running(running.Conversation, now);
+        }
+
         public void End(string job)
         {
             lock (_gate) _jobs.Remove(job);
@@ -58,13 +65,13 @@ namespace Heron.AutoCAD.Bridge
 
         /// <summary>
         /// True when no job is left running, so the outcome card may close.
-        /// Jobs begun longer than <see cref="StaleAfter"/> ago are dropped first.
+        /// Jobs not heard of for longer than <see cref="StaleAfter"/> are dropped first.
         /// </summary>
         public bool AllDone(DateTime now)
         {
             lock (_gate)
             {
-                foreach (var stale in _jobs.Where(p => now - p.Value.Began > StaleAfter).Select(p => p.Key).ToList())
+                foreach (var stale in _jobs.Where(p => now - p.Value.Heard > StaleAfter).Select(p => p.Key).ToList())
                     _jobs.Remove(stale);
                 return _jobs.Count == 0;
             }

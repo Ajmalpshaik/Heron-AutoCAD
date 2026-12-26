@@ -157,6 +157,22 @@ def test_status_is_connected_when_another_chat_holds_autocad(env, monkeypatch):
     assert gate._last_drawing is None  # its units were not read: a change is still refused
 
 
+def test_status_is_connected_when_autocad_is_busy_with_an_earlier_job(env, monkeypatch):
+    """A job whose server gave up waiting goes on in AutoCAD: "not connected" would send him to press Heron (#413)."""
+    busy = "AutoCAD is still busy with 'Publish', which Heron asked for earlier. Nothing was sent to AutoCAD."
+
+    def begin(self, *args):
+        raise BridgeRefused(busy, "Busy")
+
+    monkeypatch.setattr(FakeBridge, "begin", begin)
+    monkeypatch.setattr(FakeBridge, "find", lambda self: {"addinVersion": PLUGIN})
+    answer = json.loads(call(make_tool("autocad_status", '{"active_drawing": {"name": "secret.dwg"}}', writes=False)[0]))
+    assert "active_drawing" not in answer
+    heron = answer["heron"]
+    assert heron["connected"] is True and heron["busy_with_an_earlier_job"] is True and heron["message"] == busy
+    assert "in_use_by_another_chat" not in heron
+
+
 @pytest.mark.parametrize("refusal", [BridgeRefused("Changes is off. Nothing was sent.", "Changes"), BridgeRefused(IN_USE)])
 def test_only_the_plugins_own_word_counts_as_in_use(env, monkeypatch, refusal):
     def begin(self, *args):

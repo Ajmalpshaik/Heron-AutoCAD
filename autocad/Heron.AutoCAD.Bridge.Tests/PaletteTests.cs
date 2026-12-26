@@ -10,7 +10,21 @@ public class ActivityLogTests
     private readonly ActivityLog _log = new();
     private static readonly DateTime At = new(2026, 11, 21, 9, 0, 0);
 
-    private static UndoFacts Clean() => new() { ActiveDrawing = Dwg, ChangedSince = false, UndoControl = 1 };
+    private static UndoFacts Clean() => new() { ActiveDrawing = Dwg, ChangedSince = false, LookedSince = false, UndoControl = 1 };
+
+    [Theory]
+    [InlineData(false, true, false)]
+    [InlineData(false, null, false)] // not known is no yes
+    [InlineData(true, true, true)] // back to Heron's mark: a zoom since is no work lost
+    public void After_the_modellers_zoom_one_step_back_is_not_Herons_job(bool marked, bool? looked, bool allowed)
+    {
+        Job("j1", ask: marked);
+        var facts = Clean();
+        facts.LookedSince = looked;
+        var verdict = _log.CanUndo("j1", facts);
+        Assert.Equal(allowed, verdict.Allowed);
+        if (!allowed) Assert.Equal(PaletteTexts.UndoLookedSince, verdict.Reason);
+    }
 
     /// <param name="ask">What begin said (Ask to Keep on).</param>
     /// <param name="marked">What the server said at end; by default it marked exactly when it asked.</param>

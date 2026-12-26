@@ -102,6 +102,8 @@ namespace Heron.AutoCAD.Addin
             });
         }
 
+        public void GoesOn(string job) => _jobs.GoesOn(job, DateTime.UtcNow);
+
         public void End(JobEnd end)
         {
             _jobs.End(end.Job);

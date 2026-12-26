@@ -159,8 +159,12 @@ def env(monkeypatch):
     async def probe():
         return 1234, r"C:\a.dwg"
 
+    async def nothing_traced():
+        return None  # there is no drawing to look at
+
     monkeypatch.setattr(gate, "Bridge", FakeBridge)
     monkeypatch.setattr(gate, "_probe", probe)
+    monkeypatch.setattr(gate, "_traced", nothing_traced)
     gate.reset(looked_at=r"C:\a.dwg")
 
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -21,10 +22,12 @@ namespace Heron.AutoCAD.Bridge
     public sealed class BridgeServer : IDisposable
     {
         private const int Listeners = 4;
-        /// <summary>How often the jobs of a chat that is gone are looked for (D-165).</summary>
-        private static readonly TimeSpan LostJobsEvery = TimeSpan.FromSeconds(10);
-        /// <summary>How often a job left running by a disconnect is looked at (D-177).</summary>
-        private static readonly TimeSpan LeftJobsEvery = TimeSpan.FromSeconds(1);
+        /// <summary>How often the jobs of a chat that is gone are looked for (D-165). Settable for tests.</summary>
+        internal TimeSpan LostJobsEvery { get; set; } = TimeSpan.FromSeconds(10);
+        /// <summary>How often a job left running by a disconnect is looked at (D-177), and one over the limit (D-184).</summary>
+        internal TimeSpan LeftJobsEvery { get; set; } = TimeSpan.FromSeconds(1);
+        /// <summary>Settable for tests, which cannot wait for twenty minutes.</summary>
+        internal Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
         private readonly IJobHost _host;
         private readonly Func<HeronConfig> _config;
@@ -100,10 +103,10 @@ namespace Heron.AutoCAD.Bridge
                 if (_stop != null) return;
                 Token = BridgeIdentity.MintToken();
                 StartedAt = DateTime.UtcNow;
-                Protocol = new BridgeProtocol(_host, _config, Token, new HeronHold(), () => DateTime.UtcNow);
+                Protocol = new BridgeProtocol(_host, _config, Token, new HeronHold(), Clock);
                 Protocol.Info["acadVersion"] = _acadVersion;
                 Protocol.Info["addinVersion"] = _addinVersion;
-                Protocol.BlockedBy = BlockedBy;
+                Protocol.BlockedBy = () => LeftAtWork() ?? BlockedBy?.Invoke();
                 Protocol.CurrentCommand = CurrentCommand;
                 Protocol.Counted = Counted;
                 Protocol.Drawings = Drawings;
@@ -192,6 +195,17 @@ namespace Heron.AutoCAD.Bridge
             {
                 Problem?.Invoke("End the job of a chat that is gone", ex);
             }
+        }
+
+        /// <summary>
+        /// What AutoCAD still does for a job from before a disconnect, or null: until it is over no job of the
+        /// new connection may begin, because the add-in would forget the old one's guard (S21b, D-184).
+        /// </summary>
+        private string? LeftAtWork()
+        {
+            BridgeProtocol[] left;
+            lock (_gate) left = _left.ToArray();
+            return left.Select(protocol => protocol.StillAtIt).FirstOrDefault(what => what != null);
         }
 
         /// <summary>

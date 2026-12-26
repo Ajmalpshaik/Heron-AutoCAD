@@ -231,8 +231,12 @@ def plugged(monkeypatch):
     async def probe():
         return state["pid"], state["drawing"]
 
+    async def nothing_traced():
+        return None  # there is no drawing to look at
+
     monkeypatch.setattr(gate, "Bridge", Plugin)
     monkeypatch.setattr(gate, "_probe", probe)
+    monkeypatch.setattr(gate, "_traced", nothing_traced)
     gate.reset(looked_at=A, mark=MARK)
     yield state
     gate.reset()
