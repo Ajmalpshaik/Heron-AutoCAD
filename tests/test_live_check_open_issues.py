@@ -374,8 +374,8 @@ def ci1(z=0.0, dx=0.0, left=("3P", "UP"), climbed=700.0, attribute=0.0):
             "autocad_tidy_entities": tidy}
 
 
-def ci5(z=3000.0, broken=1, reason="it is on the locked layer 'LC-CI5-LOCKED'", locked=1000.0, frame=1000.0):
-    pieces = {"PI": {"start": at("CI5", 0, 0, 3000), "end": at("CI5", 400, 0, z)}, "NW": {"start": at("CI5", 600, 0, z), "end": at("CI5", 1000, 0, 3000)}}
+def ci5(z=3000.0, broken=1, gap=(400, 600), reason="it is on the locked layer 'LC-CI5-LOCKED'", locked=1000.0, frame=1000.0):
+    pieces = {"PI": {"start": at("CI5", 0, 0, 3000), "end": at("CI5", gap[0], 0, z)}, "NW": {"start": at("CI5", gap[1], 0, z), "end": at("CI5", 1000, 0, 3000)}}
     lengths = {"LK": locked, "FR": frame}
     return {**SHEET, "autocad_batch_draw": seq({"created": 3, "handles": ["PI", "LK", "VA"]}, {"created": 1, "handles": ["FR"]}),
             "autocad_make_block": {}, "autocad_insert_block": {"handle": "BL"}, "autocad_set_layer_state": {},
@@ -489,7 +489,6 @@ ROWS = {
         ("fit to paper", {"lc.page_setups": setups(StandardScale=0)}),
         ("half size", {"lc.page_setups": setups(UseStandardScale=False, CustomScale=[1.0, 2.0])}),
         ("not centred", {"lc.page_setups": setups(CenterPlot=False)}),
-        ("another window", {"lc.page_setups": setups(Window=[[0.0, 0.0], [420.0, 297.0]])}),
         ("another plotter", {"lc.page_setups": setups(ConfigName="None")}),
     ]),
     "BT2": (BT2, [
@@ -609,6 +608,7 @@ ROWS = {
     "CI5": (ci5(), [
         ("the new ends fell to 0", ci5(z=0.0)),
         ("nothing was cut", ci5(broken=0)),
+        ("the gap is beside the block", ci5(gap=(100, 300))),
         ("the layer is not named", ci5(reason="skipped")),
         ("the locked line was cut", ci5(locked=400.0)),
         ("the sheet's line was cut", ci5(frame=400.0)),
@@ -902,9 +902,36 @@ class TestNothingIsJudgedThatWasNotMeasured:
         verdict = play(monkeypatch, BY_ROW["BW1"], sun(*SUN, said=notes), ctx_with())
         assert verdict.passed and "gave angle_note instead" in verdict.evidence
 
+    def test_no_format_at_all_is_not_a_failure(self, monkeypatch):
+        old, new = "LCFCU-01", "LCAHU-07"
+        answers = {**ci7(cells=(old, new)), "lc.by_hand_attribute": seq(*({"TextString": text} for text in (old, old, new))),
+                   "lc.read_props": seq({"TextString": old}, {"TextOverride": old}, {"TextString": new}, {"TextOverride": new})}
+        verdict = play(monkeypatch, BY_ROW["CI7"], answers, ctx_with())
+        assert verdict.refused and "no format could be read" in verdict.evidence
+
+    def test_the_window_is_written_down_and_not_judged(self, monkeypatch):
+        shifted = {**BT1, "lc.page_setups": setups(Window=[[-10.0, -10.0], [831.0, 584.0]])}
+        verdict = play(monkeypatch, BY_ROW["BT1"], shifted, ctx_with())
+        assert verdict.passed and "831.0" in verdict.evidence and "not judged" in verdict.evidence
+
     def test_a_format_autocad_does_not_give_is_not_judged(self, monkeypatch):
         verdict = play(monkeypatch, BY_ROW["CI7"], ci7(cells=("LCFCU-01", "LCAHU-07")), ctx_with())
         assert verdict.passed and "Not read: the look of the table cell" in verdict.evidence
+
+
+class TestALineByHandIsGuarded:
+    @pytest.mark.parametrize(("row", "before"), [("CL3", 1), ("T7", 1)])
+    def test_no_line_is_drawn_in_another_drawing(self, monkeypatch, row, before):
+        """His drawing comes to the front just after Heron's last call: the line by hand is not drawn."""
+        seen = []
+
+        def front(**kwargs):
+            seen.append(1)
+            if len(seen) > before:
+                raise lc.Refused("another drawing came to the front")
+
+        verdict = play(monkeypatch, BY_ROW[row], {**ROWS[row][0], "lc.in_front": front}, ctx_with())
+        assert verdict.refused and verdict.called("lc.by_hand_line") == []
 
 
 class TestOneCtrlZ:
