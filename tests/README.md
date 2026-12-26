@@ -10,6 +10,8 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_bridge.py` | No (fake plug-in pipe) | Address file, dead-AutoCAD clean-up, token, refusals, hung-pipe timeout |
 | `test_several_autocads.py` | No (`fake_autocad.py`: real Windows processes that stand in for AutoCAD) | Two and three AutoCADs: each reached by its process, a busy one, one that is gone, the words to choose by, a job staying where it began, letting go of the hold ([D-164, D-165](../docs/DECISIONS.md)) |
 | `test_answers.py` | No (faked bridge and COM) | The plain first line of every change answer (DONE / NOTHING CHANGED / REFUSED / OUTCOME UNKNOWN), and dry runs |
+| `test_stopped_call.py` | No (faked bridge and COM; the MCP library's own server) | A call the chat stops at every point, a question left open, the chat's program closing ([D-184](../docs/DECISIONS.md)) |
+| `test_undo_guard.py`, `test_tools_tell_the_gate.py` | No (faked bridge and COM) | Undo Heron's last change never takes the modeller's work, whatever came in between ([D-184](../docs/DECISIONS.md)) |
 | `test_before_after.py` | No (fake COM) | Old -> new per object on the modify, attribute, find-replace, dynamic block, layer and variable tools; no undo step when nothing differs |
 | `test_honest_log.py` | No | A failure that comes back as an answer is logged as one; a change undone whole counts nothing ([D-175](../docs/DECISIONS.md)) |
 | `test_releases.py` | No | Which plug-in and server belong together, and that a raised version needs its line ([D-175](../docs/DECISIONS.md)) |

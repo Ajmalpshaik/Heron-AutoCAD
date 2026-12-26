@@ -1844,3 +1844,24 @@ Only the server changed: restart it. A scratch drawing, `autocad_status` first, 
 | CJ7 | `autocad_place_title_block` with replace_existing on a sheet whose old title block is on a locked layer; unlock and repeat | Refused, the sheet has one title block; then replaced, still one | NOT RUN |
 | CJ8 | `autocad_page_setup` for the same sheet twice and a second sheet, with a plot style that does not exist | Refused, and both sheets read the page setup they had | NOT RUN |
 | CJ9 | `autocad_set_sun` with a place and a time in a normal drawing | Both are set as before. The put-back needs a refusal by AutoCAD: note it if one happens | NOT RUN |
+
+## Group CK - A stopped chat, and undo beside your own work (D-184) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-184](DECISIONS.md), #396 to #400). Built and tested offline only. **Nothing here has run in
+AutoCAD.** The server and the plug-in both changed: install both. A scratch drawing, `autocad_status` first, Changes on,
+**Publish off**. To stop a call: press Esc (or Stop) in the chat. "Free" means: the banner is gone and your own Ctrl+S saves.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CK1 | Ask to Keep on. Have Heron draw a circle. While **Keep what Heron just did?** is open, stop the call in the chat, wait 10 seconds, press **Discard** | The circle goes and AutoCAD is free within a few seconds. `autocad_activity` says discarded, and that the chat had stopped it | NOT RUN |
+| CK2 | CK1, but press **Keep** | The circle stays, AutoCAD is free, the list says done | NOT RUN |
+| CK3 | CK1, but before you answer ask the same chat for `autocad_status` | After about 10 seconds it says to answer the question in AutoCAD. Answer it: the next status works | NOT RUN |
+| CK4 | Ask to Keep off. `autocad_batch_draw` of 5,000 lines; stop the call while the banner says Changing | What had begun is finished, then AutoCAD is free. The list says the chat stopped it after it began to write | NOT RUN |
+| CK5 | CK1, but close the whole chat program (Claude) while the question is open; then press Discard | Heron's server is gone from Task Manager in a few seconds. The circle stays; the command line and the palette say its chat stopped before it could take it back. AutoCAD is free | NOT RUN |
+| CK6 | Two drawings open, CK1; before you press Discard bring the other drawing to the front | Nothing is undone in the other drawing | NOT RUN |
+| CK7 | Ask to Keep off. Heron draws a circle, you draw a line by hand. Ask "undo that" **twice** | Refused both times, and your line is still there | NOT RUN |
+| CK8 | Heron draws a circle, then sets DIMSCALE with `autocad_set_variable` (Admin on). Ask "undo that" | Refused: Set Variable came after it. The circle is still there | NOT RUN |
+| CK9 | Admin on. `autocad_run_lisp('(command "_.LINE" "0,0")')` | The first line says OUTCOME UNKNOWN and names LINE; AutoCAD is at its prompt | NOT RUN |
+| CK10 | `autocad_create_layer` with a linetype that does not exist | REFUSED, and there is no new layer | NOT RUN |
+| CK11 | Start AutoCAD as Administrator and press Heron; the chat runs as usual. Read `autocad://diagnose`, then look in `%LOCALAPPDATA%\Heron\autocad\bridges` | The file with that AutoCAD's process number is still there | NOT RUN |
+| CK12 | One job longer than 20 minutes, if you have one (a PDF of many heavy sheets) | The guard stays until it ends: no other chat gets in while it works | NOT RUN |
