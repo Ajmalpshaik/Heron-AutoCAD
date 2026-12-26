@@ -5690,7 +5690,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 - A variable AutoCAD refuses is in "not_set"; the rest are set.
 - The plug-in does part of the work (`switch_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE10, AE11, AE12).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE10, AE11, AE12, BR7).
 
 ### `autocad_thicken_surface`
 
@@ -6469,7 +6469,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 - Anything of the view that would not go back is in "warning".
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1).
+**Live proof.** **PARTLY**: rows A13 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8).
 
 ### `autocad_project_notes`
 
@@ -6707,15 +6707,17 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 ### `autocad_show`
 
-**What it does.** Put objects in front of the modeller: select them and zoom to them.
-The answer to "which ones?" given in the drawing, not as a list of handles. The objects are left selected (grips on), so the modeller can look at them, move them or press Delete themselves. Changes nothing in the drawing and needs no padlock, only the connection.
+**What it does.** Put objects, or a sheet tab, in front of the modeller.
+The answer to "which ones?" given in the drawing, not as a list of handles. The objects are left selected (grips on), so the modeller can look at them, move them or press Delete themselves. `layout` opens a sheet's tab, or Model, by its name and leaves it on screen. Changes nothing drawn and needs no padlock, only the connection.
 
 **The problem it solves.**
 - "show me the blocks with no tag" - find them, then show their handles.
 - "where are the duplicates?" or "which lines are on layer 0?" after a query tool found them.
 - "show only the sprinkler pipes for now" -> isolate=true; "bring everything back" -> end_isolation=true.
+- "show me sheet E-104", "switch to another sheet tab" or "go back to the Model tab" -> layout='E-104' or layout='Model'.
 - *Not for:* the whole drawing or a window should fit the screen - autocad_zoom.
 - *Not for:* the objects should be changed - use the editing tool; this only shows them.
+- *Not for:* only a picture of another tab is wanted - autocad_preview(layout=...), which puts the first tab back.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 On the Heron tab: **Heron tab > Heron > Heron palette > Activity**: Select and Zoom beside a change do the same for that change.
@@ -6726,19 +6728,19 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**: Select and Z
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `handles`, `isolate`, `end_isolation`.
+- Optional: `handles`, `isolate`, `end_isolation`, `layout`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"shown": int, "isolated": bool, "not_found": [str], "not_selectable": [{"handle": str, "reason": str}]} or {"isolation_ended": true}`
+- Technical shape of the answer: `JSON: {"shown": int, "isolated": bool, "not_found": [str], "not_selectable": [{"handle": str, "reason": str}]} or {"isolation_ended": true}.`
 
 **Limits and versions.**
+- A tab name that is not there is refused with the tabs there are.
 - Handles that are not in the drawing come back in not_found; the rest are still shown.
-- Needs Heron's plug-in in AutoCAD (it does the selecting).
-- Only drawing objects in the space in front are selected; "shown" counts those. The rest come back in not_selectable: "other_space" (switch tabs first), "inside_block", "not_a_drawing_object" (a style or layer).
+- Handles need Heron's plug-in in AutoCAD (it does the selecting).
 - The plug-in does part of the work (`show`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows M1, O3, AZ6, AD1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows M1, O3, AZ6, AD1, BR6).
 
 ### `autocad_status`
 
@@ -6837,7 +6839,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Refused when Heron made no change in this chat, when the drawing is another one, when anything changed since, when Heron zoomed or ran a command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BR6).
 
 ### `autocad_use_autocad`
 
