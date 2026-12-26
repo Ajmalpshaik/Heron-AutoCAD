@@ -35,50 +35,19 @@ namespace Heron.AutoCAD.Addin
             try
             {
                 using (var args = RunArgs.Parse(request.Args))
-                using (doc.LockDocument())
                 {
-                    // The sun hangs off the model viewport's record, which AutoCAD
-                    // does not keep up to date as the view moves: write the live
-                    // view into it first, and give the screen the new sun after.
-                    var viewports = request.Operation == "set_sun";
-                    if (viewports) doc.Editor.UpdateTiledViewportsInDatabase();
-                    RunResult result;
-                    _afterCommit = null;
-                    _afterAbort = null;
-                    var committed = false;
-                    var end = new OperationTransaction(level);
+                    if (level != Risk.Read) return Locked(request, doc, level, args, readOnly: false);
+                    // Locking for writing leaves a step in AutoCAD's undo list even when nothing is written, so
+                    // the modeller's next Ctrl+Z did nothing after Heron had only looked (seen live, D-188, D-189).
                     try
                     {
-                        using (var tr = doc.Database.TransactionManager.StartTransaction())
-                        {
-                            using (new TransactionWatch(doc.Database, end))
-                                result = Dispatch(request.Operation, doc, tr, args);
-                            // A read, or a job that touched nothing, leaves nothing behind,
-                            // not even an empty undo step (D-34, D-143).
-                            if (!end.Commit(workAfter: _afterCommit != null || _afterAbort != null))
-                            {
-                                if (level != Risk.Read) HeronLog.Write("operation " + request.Operation + " touched nothing: aborted, no undo step");
-                                tr.Abort();
-                            }
-                            else
-                            {
-                                tr.Commit();
-                                committed = true;
-                            }
-                        }
+                        return Locked(request, doc, level, args, readOnly: true);
                     }
-                    catch
+                    catch (AcException ex) when (ex.ErrorStatus == ErrorStatus.LockViolation)
                     {
-                        // The transaction is aborted and closed: now what it could not take back.
-                        _afterCommit = null;
-                        RunAfter(ref _afterAbort);
-                        throw;
+                        HeronLog.Write("operation " + request.Operation + " needs more than a read lock: run again as before");
+                        return Locked(request, doc, level, args, readOnly: false);
                     }
-                    _afterAbort = null;
-                    if (viewports) doc.Editor.UpdateTiledViewportsFromDatabase();
-                    if (committed) RunAfter(ref _afterCommit);
-                    else _afterCommit = null;
-                    return result;
                 }
             }
             catch (RunRefusal refusal)
@@ -109,6 +78,56 @@ namespace Heron.AutoCAD.Addin
                 _afterAbort = null;
                 HeronLog.Error("Operation " + request.Operation, ex);
                 return RunResult.Failed("Heron in AutoCAD hit an error: " + ex.Message + " " + Texts.NothingChanged);
+            }
+        }
+
+        /// <summary>The operation in one transaction, under the document lock. A failure aborts it and goes up.</summary>
+        private static RunResult Locked(RunRequest request, Document doc, Risk level, RunArgs args, bool readOnly)
+        {
+            using (readOnly ? doc.LockDocument(DocumentLockMode.Read, null, null, false) : doc.LockDocument())
+            {
+                // The sun hangs off the model viewport's record, which AutoCAD
+                // does not keep up to date as the view moves: write the live
+                // view into it first, and give the screen the new sun after.
+                var viewports = request.Operation == "set_sun";
+                if (viewports) doc.Editor.UpdateTiledViewportsInDatabase();
+                RunResult result;
+                _afterCommit = null;
+                _afterAbort = null;
+                var committed = false;
+                var end = new OperationTransaction(level);
+                try
+                {
+                    using (var tr = doc.Database.TransactionManager.StartTransaction())
+                    {
+                        using (new TransactionWatch(doc.Database, end))
+                            result = Dispatch(request.Operation, doc, tr, args);
+                        // A read, or a job that touched nothing, leaves nothing behind,
+                        // not even an empty undo step (D-34, D-143).
+                        if (!end.Commit(workAfter: _afterCommit != null || _afterAbort != null))
+                        {
+                            if (level != Risk.Read) HeronLog.Write("operation " + request.Operation + " touched nothing: aborted, no undo step");
+                            tr.Abort();
+                        }
+                        else
+                        {
+                            tr.Commit();
+                            committed = true;
+                        }
+                    }
+                }
+                catch
+                {
+                    // The transaction is aborted and closed: now what it could not take back.
+                    _afterCommit = null;
+                    RunAfter(ref _afterAbort);
+                    throw;
+                }
+                _afterAbort = null;
+                if (viewports) doc.Editor.UpdateTiledViewportsFromDatabase();
+                if (committed) RunAfter(ref _afterCommit);
+                else _afterCommit = null;
+                return result;
             }
         }
 

@@ -30,6 +30,10 @@ namespace Heron.AutoCAD.Addin
     /// It lives on its own STA thread because AutoCAD's main thread is busy
     /// while a job runs; a banner painted there would freeze exactly when it
     /// matters. It is click-through, never takes focus and has no taskbar entry.
+    ///
+    /// It belongs to AutoCAD's window as Revit's banner belongs to Revit's: in its
+    /// middle at the top, minimised and brought back with it, and moved along when
+    /// the window is moved while the card shows (D-189).
     /// </summary>
     internal sealed class HeronActivityBanner
     {
@@ -42,9 +46,6 @@ namespace Heron.AutoCAD.Addin
         private const double BannerHeight = 66;
         private const double GlowPad = 18;
         private const double SweepWidth = 115;
-
-        /// <summary>Below AutoCAD's title bar and ribbon, as before.</summary>
-        private const double TopOffset = 110;
 
         private static readonly TimeSpan HoldOutcome = TimeSpan.FromMilliseconds(1400);
         private static readonly TimeSpan SweepDuration = TimeSpan.FromSeconds(3.2);
@@ -61,7 +62,7 @@ namespace Heron.AutoCAD.Addin
         private readonly IntPtr _owner;
         private Dispatcher? _dispatcher;
         private Window? _window;
-        private DispatcherTimer? _clock, _hide;
+        private DispatcherTimer? _clock, _hide, _along;
         // By job name, not a count: a lost end must not hold the DONE card open.
         private readonly BannerJobs _jobs = new BannerJobs();
 
@@ -328,6 +329,7 @@ namespace Heron.AutoCAD.Addin
                 _card!.Opacity = 0;
                 _window.Show();
                 Centre();
+                _along!.Start();
             }
             _cardTransform!.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(560)))
             {
@@ -343,7 +345,8 @@ namespace Heron.AutoCAD.Addin
             fade.Completed += (s, e) =>
             {
                 if (!_jobs.AllDone(DateTime.UtcNow)) return;
-                _window.Hide();
+                _along?.Stop();
+                _window?.Hide();
                 _live = false;
             };
             _cardTransform!.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-(BannerHeight + 40), new Duration(TimeSpan.FromMilliseconds(380)))
@@ -360,6 +363,7 @@ namespace Heron.AutoCAD.Addin
             {
                 try
                 {
+                    if (_window == null) Build();
                     action();
                 }
                 catch (Exception ex)
@@ -549,7 +553,11 @@ namespace Heron.AutoCAD.Addin
                 FontFamily = new FontFamily(HeronBrand.FontList),
                 Title = "Heron AI",
             };
-            _window.SourceInitialized += (s, e) => MakeClickThrough(new WindowInteropHelper(_window).Handle);
+            // Owned by AutoCAD's window, as Revit's banner is by Revit's: Windows minimises it and brings it back
+            // with AutoCAD, so it does not stay over what the modeller went to.
+            if (_owner != IntPtr.Zero) new WindowInteropHelper(_window).Owner = _owner;
+            _window.SourceInitialized += (s, e) => MakeClickThrough(new WindowInteropHelper((Window)s!).Handle);
+            _window.Closed += (s, e) => Forget();
 
             _clock = new DispatcherTimer { Interval = ElapsedTick };
             _clock.Tick += (s, e) =>
@@ -566,6 +574,19 @@ namespace Heron.AutoCAD.Addin
                 // itself after BannerJobs.StaleAfter instead of never.
                 else _hide.Start();
             };
+            _along = new DispatcherTimer { Interval = ElapsedTick };
+            _along.Tick += (s, e) => Centre();
+        }
+
+        /// <summary>The card's window is gone: nothing may run on it any more, and the next job makes a new one.</summary>
+        private void Forget()
+        {
+            _clock?.Stop();
+            _hide?.Stop();
+            _along?.Stop();
+            _window = null;
+            _pulsing = false;
+            _live = false;
         }
 
         private static TextBlock Line(double size, FontWeight weight, Color colour) => new TextBlock
@@ -579,7 +600,14 @@ namespace Heron.AutoCAD.Addin
 
         private void Place()
         {
-            if (_owner == IntPtr.Zero || !GetWindowRect(_owner, out var rect)) return;
+            if (!Owner(out var rect))
+            {
+                // Minimised, or no window: a card in roughly the right place beats one at -32000.
+                var work = SystemParameters.WorkArea;
+                _window!.Left = work.Left + (work.Width - _window.Width) / 2;
+                _window.Top = work.Top + BannerPlace.TopMargin - GlowPad;
+                return;
+            }
             // Window pixels to WPF units, from AutoCAD's own monitor DPI (the
             // banner is not shown yet, so it has no DPI of its own to ask).
             var dpi = GetDpiForWindow(_owner);
@@ -587,29 +615,35 @@ namespace Heron.AutoCAD.Addin
             var left = rect.Left * scale;
             var width = (rect.Right - rect.Left) * scale;
             _window!.Left = left + (width - _window.Width) / 2;
-            _window.Top = rect.Top * scale + TopOffset - GlowPad;
+            _window.Top = rect.Top * scale + BannerPlace.TopMargin - GlowPad;
+        }
+
+        private bool Owner(out NativeRect rect)
+        {
+            rect = default;
+            return _owner != IntPtr.Zero && GetWindowRect(_owner, out rect)
+                && BannerPlace.OnScreen(rect.Left, rect.Top, rect.Right, rect.Bottom);
         }
 
         /// <summary>
         /// Once more, now in Windows' own pixels: before it is shown WPF turns Left and Top back into pixels with
         /// the scaling of another screen, when AutoCAD is on a second one. Twice, for a new screen can resize it.
+        /// Then every tenth of a second while the card shows, so it goes along when AutoCAD's window is moved.
         /// </summary>
         private void Centre()
         {
-            var hwnd = new WindowInteropHelper(_window!).Handle;
+            if (_window == null) return;
+            var hwnd = new WindowInteropHelper(_window).Handle;
             for (var turn = 0; turn < 2; turn++)
             {
-                if (!GetWindowRect(_owner, out var owner) || !GetWindowRect(hwnd, out var now)) return;
-                var dpi = GetDpiForWindow(_owner);
-                var scale = dpi > 0 ? dpi / 96.0 : 1.0;
-                var left = owner.Left + (owner.Right - owner.Left - (now.Right - now.Left)) / 2;
-                var top = owner.Top + (int)Math.Round((TopOffset - GlowPad) * scale);
+                if (!Owner(out var owner) || !GetWindowRect(hwnd, out var now)) return;
+                var (left, top) = BannerPlace.At(owner.Left, owner.Top, owner.Right, now.Right - now.Left, GlowPad, GetDpiForWindow(_owner));
                 if (Math.Abs(left - now.Left) <= 1 && Math.Abs(top - now.Top) <= 1) return; // where it is already
-                SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, NoSize | NoZOrder | NoActivate);
+                SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, NoSize | NoZOrder | NoActivate | NoOwnerZOrder);
             }
         }
 
-        private const uint NoSize = 0x0001, NoZOrder = 0x0004, NoActivate = 0x0010;
+        private const uint NoSize = 0x0001, NoZOrder = 0x0004, NoActivate = 0x0010, NoOwnerZOrder = 0x0200;
 
         private const int GwlExStyle = -20;
         private const int WsExTransparent = 0x20, WsExToolWindow = 0x80, WsExLayered = 0x80000, WsExNoActivate = 0x8000000;
