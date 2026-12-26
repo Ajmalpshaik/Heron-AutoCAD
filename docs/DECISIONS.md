@@ -5,6 +5,32 @@
 
 ---
 
+## D-161 - A parameter the tool does not have is refused, never dropped
+
+**Decided:** 2026-12-26 (#314). **Status:** in force. Tested offline only, through a real MCP client
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group BP).
+
+The MCP SDK drops a parameter a tool does not have and runs the call without it. `autocad_list_layers`
+with `pattern="E-*"` listed every layer as if the filter had been used, and `autocad_delete_entities`
+with `dryrun=true` would have erased for real.
+
+1. **One check for every tool** (`core/inputs.py`), on the raw arguments, before the gate: nothing is sent.
+   The answer is REFUSED, names the parameter, suggests the one probably meant (`dryrun`, `dryRun` and
+   `dry-run` are `dry_run`) and lists what the tool takes. It never repeats a value, and the audit line
+   holds only `bad_input`. It wraps the server's `call_tool`, which every mcp 2.x calls with the raw
+   arguments; making the SDK's own models strict would give a developer's message and no audit line.
+2. **Let through:** `_meta`, which a host may add, and `random_string` to a tool that has no parameters,
+   which some hosts send because they cannot send none. The published schemas are unchanged.
+3. **Steps are checked too**, before the first one runs, so saved commands and the palette are covered.
+   Before, a step's unknown parameter failed only when its turn came, with the steps before it already
+   drawn. A tool's parameter, or an object of arguments, written beside a step's `args` is refused as
+   well: it was dropped, so `dry_run` there ran the step for real. Other words beside `args` (a comment,
+   a number) are still allowed.
+4. **Not done:** unknown names *inside* the objects of a list. Most tools refuse them already; a batch's
+   operations, a custom pattern's families, table cells, spline edits, text and dimension styles and a
+   check list's checks still drop them. Refusing there could stop batches that people run today, so it
+   needs its own decision.
+
 ## D-160 - Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
 
 **Decided:** 2026-12-18. Found on 2026-12-06 (fan-coil CAD blocks, AutoCAD 2027) and, for the import,

@@ -1532,3 +1532,16 @@ the rest need only the server restarted. Changes on, **Ask to Keep off**, a scra
 | BO14 | Orbit by hand (3DORBIT, the owner presses) so the view's target is away from 0,0,0, then the BO1 window preview | The picture frames the box as in BO1 (the preview moves the target to 0,0,0 for the picture, which autocad_set_3d_view never does); the orbit view is back afterwards | NOT RUN |
 | BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | NOT RUN |
 | BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | NOT RUN |
+
+## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a scratch
+drawing with one line in it, `autocad_status` first. Ask the chat to send each call exactly as written.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BP1 | `autocad_list_layers` with pattern="E-*" | "REFUSED - nothing was sent to AutoCAD.", then that the tool has no parameter 'pattern' and what it takes; no layer list | NOT RUN |
+| BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | NOT RUN |
+| BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | NOT RUN |
+| BP4 | An ordinary job in each client in use (Claude Desktop, Claude Code): `autocad_status`, `autocad_list_views` (it has no parameters), `autocad_draw_line` | All answer as before: the client adds nothing that is refused | NOT RUN |

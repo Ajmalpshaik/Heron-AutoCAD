@@ -89,7 +89,7 @@ REASONS: dict[str, tuple[str, str]] = {
     "autocad_busy": ("AutoCAD was busy: a command or a dialog box was open.", "Press Esc in AutoCAD, then try again."),
     "no_autocad": ("AutoCAD was not running, or Heron could not reach it.", "Start AutoCAD and press Heron."),
     "outcome_unknown": ("Heron could not tell whether the job ran.", "Look at the drawing before trying again."),
-    "bad_input": ("The request did not make sense to the tool (a wrong value or a missing one).",
+    "bad_input": ("The request did not make sense to the tool (a wrong value, a missing one, or a parameter it does not have).",
                   "Usually the chat's own mistake: ask it to try again with the values spelled out."),
     "autocad_rejected": ("AutoCAD refused the operation (a locked or frozen layer, a read-only drawing, a command waiting).",
                          "Check the layer is unlocked and thawed and no command is waiting, then try again."),

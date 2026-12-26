@@ -38,7 +38,7 @@ from typing import Annotated, Any
 import pythoncom
 from pydantic import Field
 
-from ..core import gate
+from ..core import gate, inputs
 from ..core.connection import get_doc, run
 from ..core.drawing_events import switched_in_job
 from ..core.errors import AutocadError, com_message
@@ -49,6 +49,7 @@ from ..core.risk import Risk, risk_of
 
 MAX_STEPS = 60
 SELF = "autocad_sequence"
+STEP_KEYS = ("tool", "args", "arguments", "label")
 # The levels a sequence may run. Publish and Admin are deliberately absent:
 # the sequence holds the Changes padlock, and that is all it may spend.
 ALLOWED = (Risk.READ, Risk.VIEW, Risk.CHANGE)
@@ -77,6 +78,29 @@ def _tool(name: str) -> Any:
 
 def _tool_names() -> list[str]:
     return sorted(mcp._tool_manager._tools)
+
+
+def _beside_args(step: dict[str, Any], tool: Any) -> str | None:
+    """A parameter written beside a step's 'args', where it would be lost; None when nothing is (D-161).
+
+    The step's own notes (a comment, a number) are let through: only a name the
+    tool has, said nowhere else, or an object of arguments under another name.
+    """
+    args = step.get("args") or {}
+    if args and step.get("arguments"):
+        return "arguments"
+    has = tool.parameters.get("properties") or {}
+    by_plain = {inputs.plain(name): name for name in has}
+    for key, value in step.items():
+        if key in STEP_KEYS:
+            continue
+        if isinstance(value, dict) and value:
+            return key
+        name = by_plain.get(inputs.plain(key))
+        given = args if isinstance(args, dict) and args else step.get("arguments") or {}
+        if name and name not in given and value != has[name].get("default"):
+            return key
+    return None
 
 
 def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -140,6 +164,13 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 f"{level.value.title()} padlock is asked for properly."
             )
 
+        beside = _beside_args(step, tool)
+        if beside:
+            raise AutocadError(
+                f"{where} ('{name}') has '{beside}' beside its 'args', where it would be lost. A step "
+                "takes 'tool', 'args' and 'label'; every parameter of the tool goes inside 'args'. "
+                "Nothing was run."
+            )
         args = step.get("args") or step.get("arguments") or {}
         if not isinstance(args, dict):
             raise AutocadError(f"{where} ('{name}'): 'args' must be an object, got {args!r}.")
@@ -150,6 +181,9 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 f"{where} ('{name}'): a step cannot be a dry run on its own. Leave dry_run out of "
                 "the step, or try that tool on its own call with dry_run=true. Nothing was run."
             )
+        wrong = inputs.unknown(tool, args)
+        if wrong:
+            raise AutocadError(f"{where} ('{name}'): {wrong} Nothing was run.")
         try:
             tool.fn_metadata.arg_model.model_validate(args)
         except Exception as exc:  # noqa: BLE001 - pydantic's own message is the useful part
