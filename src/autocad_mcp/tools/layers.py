@@ -746,9 +746,11 @@ async def autocad_delete_layer(
                     entity = sel.Item(i)
                     handle = str(entity.Handle)
                     try:
+                        _off_the_layer(doc, entity)
                         entity.Delete()
                     except BaseException as exc:  # noqa: BLE001 - counted and said below
                         raise_if_busy(exc)
+                        _back_on_the_layer(entity, target)
                         stayed.append(f"{handle} ({com_message(exc)})")
                 gone = entity_count - len(stayed)
                 erased = f"{gone} object(s) that were on it are erased." if gone else "Nothing was changed."
@@ -785,6 +787,32 @@ async def autocad_delete_layer(
 MOST_USES_READ = 200  # objects inside blocks asked for their block's name, once one that counts is found
 MOST_USES_LOOKED = 5000  # and when none is found: three calls to AutoCAD each, so then it is said, not guessed (#402)
 MOST_BLOCKS_NAMED = 5
+
+
+def _off_the_layer(doc: Any, entity: Any) -> None:
+    """Put a dimension on layer 0 just before it is erased, so that nothing hidden of it keeps its old layer.
+
+    AutoCAD draws a dimension as a hidden block of its own (*D1, *D2 ...) with the lines on the dimension's
+    layer, and keeps that block after the dimension is erased, so the layer stayed "referenced" (live check CJ14,
+    2026-12-26). The block follows its dimension to another layer. Such a block is never deleted here: AutoCAD
+    deletes one of a living dimension too when it is asked.
+    """
+    if "Dimension" not in str(entity.ObjectName):
+        return
+    try:
+        if not bool(doc.Layers.Item("0").Lock):  # it could not be erased from there
+            entity.Layer = "0"
+    except BaseException as exc:  # noqa: BLE001 - then the layer may stay, and that is said
+        raise_if_busy(exc)
+
+
+def _back_on_the_layer(entity: Any, name: str) -> None:
+    """An object that would not go is left as it was."""
+    try:
+        if str(entity.Layer).lower() != name.lower():
+            entity.Layer = name
+    except BaseException as exc:  # noqa: BLE001 - it is named as not gone either way
+        raise_if_busy(exc)
 
 
 def _used_in_blocks(doc: Any, layer: str) -> str:

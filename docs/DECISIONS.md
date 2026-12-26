@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 176 decisions, D-01 to D-187, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 177 decisions, D-01 to D-188, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -13,7 +13,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | know why something is as it is | Pick the subject below, then the entry |
 | find one number | Search the page for `## D-59` |
 | know whether an entry still counts | Look for **replaced** or **partly replaced** behind it in the index. No mark: no later entry says it replaces it |
-| see what is newest | Start [right below the index](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again) |
+| see what is newest | Start [right below the index](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed) |
 | add a decision | See [Adding an entry](#adding-an-entry) |
 
 **Good to know:**
@@ -37,11 +37,11 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | Subject | Entries |
 |---|---|
 | [The padlocks, Settings and the Windows policy](#the-padlocks-settings-and-the-windows-policy) | 10 |
-| [Keep or Discard, erasing, undo](#keep-or-discard-erasing-undo) | 17 |
+| [Keep or Discard, erasing, undo](#keep-or-discard-erasing-undo) | 18 |
 | [What Heron answers, and wrong or unused options](#what-heron-answers-and-wrong-or-unused-options) | 9 |
 | [Connecting, several AutoCADs, one chat at a time](#connecting-several-autocads-one-chat-at-a-time) | 8 |
 | [A busy AutoCAD, and the boxes it opens](#a-busy-autocad-and-the-boxes-it-opens) | 12 |
-| [How it is built: the server, the plug-in and AutoCAD's own API](#how-it-is-built-the-server-the-plug-in-and-autocads-own-api) | 17 |
+| [How it is built: the server, the plug-in and AutoCAD's own API](#how-it-is-built-the-server-the-plug-in-and-autocads-own-api) | 18 |
 | [Commands and AutoLISP typed into AutoCAD](#commands-and-autolisp-typed-into-autocad) | 8 |
 | [Drawing: units, the UCS, batches and shapes](#drawing-units-the-ucs-batches-and-shapes) | 17 |
 | [Editing and deleting](#editing-and-deleting) | 11 |
@@ -55,7 +55,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | [Long jobs, sequences and saved commands](#long-jobs-sequences-and-saved-commands) | 7 |
 | [The ribbon, windows, palette and Companion page](#the-ribbon-windows-palette-and-companion-page) | 9 |
 | [The setup program, updates and releases](#the-setup-program-updates-and-releases) | 8 |
-| [The live checks and the tests](#the-live-checks-and-the-tests) | 8 |
+| [The live checks and the tests](#the-live-checks-and-the-tests) | 9 |
 | [The project, its repository, other people's code](#the-project-its-repository-other-peoples-code) | 12 |
 
 An entry can stand under more than one subject. Newest first.
@@ -75,6 +75,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Keep or Discard, erasing, undo
 
+- [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-184](#d-184---a-stopped-chat-ends-its-job-and-undo-never-takes-the-modellers-work): A stopped chat ends its job, and undo never takes the modeller's work
 - [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
@@ -135,6 +136,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### How it is built: the server, the plug-in and AutoCAD's own API
 
+- [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-155](#d-155---release-v190-plug-in-190-server-1110-the-reads-after-181-are-named-for-plug-in-190): Release v1.9.0: plug-in 1.9.0, server 1.11.0; the reads after 1.8.1 are named for plug-in 1.9.0
 - [D-151](#d-151---an-extents-preview-in-model-space-measures-the-objects-through-the-plug-in-when-extminextmax-are-stale): An extents preview in model space measures the objects through the plug-in when EXTMIN/EXTMAX are stale
 - [D-148](#d-148---attribute-writes-are-made-by-the-plug-in-in-one-transaction-only-the-planned-cells-all-of-them-or-none): Attribute writes are made by the plug-in in one transaction: only the planned cells, all of them or none
@@ -328,6 +330,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The live checks and the tests
 
+- [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 - [D-157](#d-157---fixes-from-the-live-run-of-2026-12-02-where-a-batch-draws-separate-hatch-pieces-a-first-batch-that-never-starts): Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
 - [D-142](#d-142---the-dialog-watchs-live-rows-open-their-box-with-autolisps-alert-not-with-open-close-or-purge): The dialog watch's live rows open their box with AutoLISP's alert, not with OPEN, CLOSE or PURGE
@@ -353,6 +356,36 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-188 - What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
+
+**Decided:** 2026-12-26, from the first live run of the plug-in in main (AutoCAD 2027, rows BQ to CJ). **Status:** in force for the
+server. The plug-in's own lock (cause 1) is a change of its own.
+
+The run failed 9 of 32 rows. Three were faults of the check itself. The rest had these causes, each measured in AutoCAD:
+
+1. **A look leaves empty steps in AutoCAD's undo list.** Locking a document for writing, a selection set and a setting each
+   write one, with nothing in it. So "undo Heron's last change" with one `UNDO 1` undid an empty step and said it was
+   done. Now Heron goes back past its own looks, at most two steps a look and 12 in all, and stops at the first step
+   where something comes back. It does so only when the plug-in would have told that the modeller did something since, and
+   when the change shows for certain once it is undone: its new objects are gone, its erased ones are there again, or its changed
+   ones are counted. When it cannot tell, it takes one step only and says **OUTCOME UNKNOWN**. Not chosen: more
+   steps whenever nothing seems to come back, because one step too many is the modeller's own work.
+2. **After one `SendCommand`, AutoCAD leaves what the plug-in types in that drawing unread** until somebody uses the mouse or
+   the keyboard there. This is the cause D-157 did not know. Posted window messages and settings do not wake it. A
+   batch that has not started after 3 seconds (15 before) is called off and sent again over COM, which AutoCAD runs at once.
+   That drawing's batches go that way for 5 minutes. Each try builds long objects in a variable of its own,
+   because the first try's pieces are read later, after the second.
+3. **Settings are typed.** RENDERTARGET, RENDERLEVEL, RENDERTIME and RENDERLIGHTCALC take a 16-bit number only and refuse
+   the 32-bit one that Python sends. A refused whole number is tried once more as a 16-bit one.
+4. **The sun object answers 30 and 60 degrees** for every date, time and place until AutoCAD has worked them out. Heron works
+   the angle out itself (the Astronomical Almanac's short formula) and uses its own when the two are more than 1.5 degrees apart.
+   `angle_from` says so.
+5. **An error after `(command ...)` does not reach `vl-catch-all-apply`.** The code stops and nil comes back, which read as done. The
+   value now comes back in a pair, and a missing pair is an error.
+6. **An erased dimension leaves its hidden `*D` block**, with lines on the dimension's layer, and that keeps the layer. The block
+   follows its dimension to another layer, so Heron puts each dimension on layer 0 just before it erases it. Not chosen:
+   deleting the `*D` blocks, because AutoCAD also deletes the block of a dimension that is still there.
 
 ## D-187 - The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 

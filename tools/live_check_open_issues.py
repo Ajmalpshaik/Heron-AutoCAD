@@ -937,12 +937,12 @@ async def bw4_a_spot_keeps_its_aim_and_takes_a_filter(ctx: Context) -> str:
     expect(near_point(target[:2], place[:2], 1e-3) and target[2] < place[2], f"told to shine down from {place}, it aims at {target}")
     _, row = await change(rgb=[255, 0, 0])
     expect(row.get("filter_rgb") == [255, 0, 0], f"the filter reads {row.get('filter_rgb')}, not red")
-    out, row = await change(kelvin=3000)
-    expect(row.get("filter_rgb") == [255, 0, 0] and near(row.get("kelvin"), 3000, 1), f"with 3000 K it reads {row.get('kelvin')} K, filter {row.get('filter_rgb')}")
+    out, row = await change(kelvin=4000)  # not 3000: a new light has that, and a change to it changes nothing
+    expect(row.get("filter_rgb") == [255, 0, 0] and near(row.get("kelvin"), 4000, 1), f"with 4000 K it reads {row.get('kelvin')} K, filter {row.get('filter_rgb')}")
     expect("filter" in str(out.get("warning")), f"no warning that the filter stays: {out.get('warning')}")
     _, row = await change(rgb=[255, 255, 255])
     expect(row.get("filter_rgb") in (None, [255, 255, 255]), f"white did not take the filter off: {row.get('filter_rgb')}")
-    return "moved it kept its aim; then aimed at the new target; then straight down; a red filter stayed with 3000 K, with a warning; white took it off"
+    return "moved it kept its aim; then aimed at the new target; then straight down; a red filter stayed with 4000 K, with a warning; white took it off"
 
 
 @with_light_units
@@ -1051,8 +1051,9 @@ async def ci5_the_gap_keeps_the_height_and_the_sheet_stays_whole(ctx: Context) -
     o, layer = lc.origin("CI5"), "LC-CI5-LOCKED"
     run = {"start": _at(o, 0, 0, 3000), "end": _at(o, 1000, 0, 3000)}
     pipe, locked, valve = await drawn(ctx, {"type": "line", **run}, {"type": "line", **run, "layer": layer},
-                                      {"type": "rectangle", "corner1": _at(o, 400, -50)[:2], "corner2": _at(o, 600, 50)[:2]})
-    await data(ctx, blocks.autocad_make_block(name="LC-CI5-VALVE", handles=[valve], base_point=_at(o, 500, 0)[:2], keep_originals=True))
+                                      {"type": "rectangle", "corner1": _at(o, 400, 2950)[:2], "corner2": _at(o, 600, 3050)[:2]})
+    # Drawn away from the pipe: the loose copy the block is made from would be cut by it too, rightly.
+    await data(ctx, blocks.autocad_make_block(name="LC-CI5-VALVE", handles=[valve], base_point=_at(o, 500, 3000)[:2], keep_originals=True))
     block = str((await data(ctx, draw.autocad_insert_block(block_name="LC-CI5-VALVE", position=_at(o, 500, 0))))["handle"])
     await sheet(ctx, "LC-CI5", "A3")
     frame = (await drawn(ctx, {"type": "line", "start": _at(o, 0, 0)[:2], "end": _at(o, 1000, 0)[:2]}, space="paper"))[0]

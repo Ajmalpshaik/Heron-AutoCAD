@@ -360,8 +360,10 @@ async def by_hand_variable(ctx: Context, name: str, value: Any) -> Any:
     """Type a setting as the modeller does (CTAB, LIGHTINGUNITS, a render setting). What it was before."""
 
     def write(doc: Any) -> Any:
+        from autocad_mcp.core.variants import set_variable
+
         was = doc.GetVariable(name)
-        doc.SetVariable(name, value)
+        set_variable(doc, name, value)
         return _plain(was)
 
     return await _by_hand(ctx, f"set {name}", write)
@@ -371,15 +373,12 @@ async def by_hand_leader(ctx: Context, points: list[list[float]], words: str | N
     """An old-style LEADER as the modeller types one, with an MText on it or with none. {"leader", "text"}: handles."""
 
     def draw(doc: Any) -> dict[str, Any]:
-        import pythoncom
-        from win32com.client import VARIANT
-
         from autocad_mcp.core.variants import apoint, double_array
 
         space = doc.ModelSpace
         text = space.AddMText(apoint(*points[-1]), 1000.0, words) if words is not None else None
-        note = VARIANT(pythoncom.VT_DISPATCH, None) if text is None else text
-        leader = space.AddLeader(double_array([v for point in points for v in point]), note, 2)  # acLineWithArrow
+        # None itself: AutoCAD takes it, and no VARIANT of it can be made (measured 2026-12-26).
+        leader = space.AddLeader(double_array([v for point in points for v in point]), text, 2)  # acLineWithArrow
         return {"leader": str(leader.Handle), "text": None if text is None else str(text.Handle)}
 
     return await _by_hand(ctx, "draw a leader", draw)
@@ -689,14 +688,18 @@ async def exists(handle: str) -> bool:
 
 
 async def by_hand_line(start: list[float], end: list[float]) -> str:
-    """A line drawn as the modeller draws one: straight into model space, not through Heron. Its handle."""
+    """A line drawn as the modeller draws one: the LINE command, not through Heron. Its handle.
+
+    A line added through COM is no undo step of its own: it can join the step before it, so one Ctrl+Z took
+    more than the line (measured 2026-12-26). A command's always is one.
+    """
     from autocad_mcp.core.connection import get_doc, run
-    from autocad_mcp.core.variants import apoint
 
     def draw() -> str:
         doc = get_doc()
-        line = doc.ModelSpace.AddLine(apoint(*start), apoint(*end))
-        return str(line.Handle)
+        first, last = (",".join(f"{float(v):.6f}" for v in (*point, 0.0)[:3]) for point in (start, end))
+        doc.SendCommand(f"_.LINE _NON *{first} _NON *{last}  ")
+        return str(doc.ModelSpace.Item(doc.ModelSpace.Count - 1).Handle)
 
     return await run(draw)
 

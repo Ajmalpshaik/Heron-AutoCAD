@@ -1107,7 +1107,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"set": [str], "sun_made": bool, "sun": {"on", "date", "time", "daylight_saving", "latitude", "longitude", "timezone", "utc_offset", "azimuth"?, "altitude"?, "angle_note"?, "dxf"}, "not_set"?: [str], "warning"?: str}`
+- Technical shape of the answer: `JSON: {"set": [str], "sun_made": bool, "sun": {"on", "date", "time", "daylight_saving", "latitude", "longitude", "timezone", "utc_offset", "azimuth"?, "altitude"?, "angle_from"?, "angle_note"?, "dxf"}, "not_set"?: [str], "warning"?: str}`
 
 **Limits and versions.**
 - A date or time that does not exist, or a UTC offset that is not a time zone, is refused before anything changes.

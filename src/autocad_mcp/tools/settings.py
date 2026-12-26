@@ -35,7 +35,7 @@ from ..core.bridge import BridgeRefused
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
-from ..core.variants import double_array
+from ..core.variants import double_array, set_variable
 from . import _shared
 from ._shared import PLUGIN_ONLY, before_after, in_plugin
 
@@ -574,7 +574,7 @@ async def autocad_drawing_setup(
                 try:
                     # A point (LIMMIN, LIMMAX) goes as an array of doubles: a plain
                     # Python pair crosses COM as an array of variants.
-                    doc.SetVariable(variable, double_array(value) if isinstance(value, tuple) else value)
+                    set_variable(doc, variable, double_array(value) if isinstance(value, tuple) else value)
                 except BaseException as exc:  # noqa: BLE001 - one refusal, not the batch
                     raise_if_busy(exc)
                     failed.append({"variable": variable, "to": after, "reason": com_message(exc)})
@@ -980,7 +980,7 @@ def _make_dim_style(
     try:
         for key, value in variables.items():
             try:
-                doc.SetVariable(key, value)
+                set_variable(doc, key, value)
                 applied[key] = value
             except BaseException as exc:  # noqa: BLE001
                 raise_if_busy(exc)
@@ -1007,7 +1007,7 @@ def _make_dim_style(
             if key in DEFAULT_ARROW_VARIABLES and value == "":
                 value = "."
             try:
-                doc.SetVariable(key, value)
+                set_variable(doc, key, value)
             except BaseException:  # noqa: BLE001 - reported below if it matters
                 notes.append(f"{key} could not be put back to {value}")
 

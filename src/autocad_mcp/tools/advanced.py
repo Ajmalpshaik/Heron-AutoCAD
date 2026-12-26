@@ -154,12 +154,20 @@ LISP_ERROR_PREFIX = "~E~ "
 LISP_ERROR_MAX = 200
 
 
+# After a (command ...) AutoLISP does not hand an error to vl-catch-all-apply: the code just stops there and
+# nil comes back, which read as a job well done (live check BQ7, 2026-12-26). So the wrapper hands the value back
+# in a pair, and a missing pair means the code did not get to its end.
+LISP_CUT_MARK = "CUT"
+LISP_CUT_SHORT = "the code stopped before its end, after a command in it; AutoCAD gave no message"
+
+
 def lisp_error_in(value: Any) -> str:
     """AutoCAD's error message when ``value`` is what the wrapper writes for a LISP error, else ""."""
     text = str(value)
     if not text.startswith(LISP_ERROR_PREFIX):
         return ""
-    return text[len(LISP_ERROR_PREFIX) :].strip() or "(AutoCAD gave no message)"
+    said = text[len(LISP_ERROR_PREFIX) :].strip()
+    return LISP_CUT_SHORT if said == LISP_CUT_MARK else said or "(AutoCAD gave no message)"
 
 
 def lisp_wrapper(expression: str) -> str:
@@ -176,17 +184,19 @@ def lisp_wrapper(expression: str) -> str:
     2026-11-05). The first form clears ``heron:r`` and ``heron:c``, so an
     expression AutoLISP could not even read never shows as the value (or the
     left-open command) of an earlier call: the result write fails and the call
-    times out, as it always did. The wrapper is kept short, about 460
-    characters: it sits on every piece, and AutoCAD answered a 2,400-character
+    times out, as it always did. The value comes back in a pair, so that an
+    error after a ``(command ...)``, which AutoLISP answers with a plain nil and
+    no error, is not taken for one (LISP_CUT_SHORT). The wrapper is kept short, about 500 characters: it sits on every piece, and AutoCAD answered a 2,400-character
     call only after its 10 s wait (known limit 3), which is why one form may be
     at most FORM_MAX_CHARS. ``(princ)`` last, so nothing is echoed into a prompt.
     """
     is_open = f'(> (logand (getvar "CMDACTIVE") {LISP_OPEN_COMMAND_BITS}) 0)'
     return (
         '(progn (vl-load-com) (setq heron:c "" heron:r nil) (princ))'
-        f"(setq heron:x (vl-catch-all-apply (function (lambda () {expression})) nil)"
+        f"(setq heron:x (vl-catch-all-apply (function (lambda () (cons 0 (progn {expression})))) nil)"
         f' heron:r (if (vl-catch-all-error-p heron:x) (strcat "{LISP_ERROR_PREFIX}"'
-        f" (substr (vl-catch-all-error-message heron:x) 1 {LISP_ERROR_MAX})) (vl-princ-to-string heron:x))"
+        f" (substr (vl-catch-all-error-message heron:x) 1 {LISP_ERROR_MAX}))"
+        f' (if heron:x (vl-princ-to-string (cdr heron:x)) "{LISP_ERROR_PREFIX}{LISP_CUT_MARK}"))'
         f' heron:c (if {is_open} (getvar "CMDNAMES") ""))'
         f"(repeat {LISP_CANCEL_TRIES} (if {is_open} (command)))"
         f'(setvar "{LISP_CANCELLED_VAR}" heron:c)'
@@ -195,7 +205,7 @@ def lisp_wrapper(expression: str) -> str:
     )
 
 
-# Longest piece autocad_run_lisp sends at once. The wrapper adds about 460
+# Longest piece autocad_run_lisp sends at once. The wrapper adds about 500
 # characters, and AutoCAD's command line drops longer text: a ~3,000-character
 # defun block arrived as nothing at all (Luxury Suite 2, 2026-11-09), while
 # calls under 2,000 worked all day. Longer code is cut between its top-level

@@ -1835,6 +1835,8 @@ def _remember(
     if risk in WATCHED and not wrote and _last_change is not None and counted and any(entry["changes"].values()):
         # This job wrote nothing, so what the plug-in counted in its time is somebody else's work (D-184).
         _last_change["changed_since"] = "yes"
+    if risk is Risk.READ and _last_change is not None:
+        _last_change["looks_since"] = _last_change.get("looks_since", 0) + 1  # each can leave empty undo steps
     if risk is Risk.VIEW and _last_change is not None:
         view_moved()
     elif risk is Risk.CHANGE and wrote:
@@ -1848,6 +1850,7 @@ def _remember(
             _overtaken(f"a job after it, {this}, changed nothing, and Heron cannot tell what it left in AutoCAD's undo list")
         elif ok and outcome == "done":
             _last_change = {**entry, "created": created, "marked": marked, "views_since": 1 if zoomed else 0}
+            _last_change["erased"] = list((counted or {}).get("erased_handles") or [])  # they are back when it is undone
             if job and job.bridge:
                 # Two AutoCADs can both show Drawing1.dwg: the name alone does not say which (D-164).
                 _last_change["pid"] = getattr(job.bridge, "pid", None)
@@ -2027,6 +2030,63 @@ def changed_by_modeller_since() -> bool | None:
     if job is None or job.bridge is None or job.id is None:
         return None
     return job.bridge.since_last(job.id)
+
+
+def sees_his_commands() -> bool:
+    """Inside a job, after changed_by_modeller_since: does this plug-in also tell when he only looked or typed a command?"""
+    return isinstance(getattr(_current.bridge if _current else None, "looked_since", None), bool)
+
+
+def _is_there(doc: Any, handle: str) -> bool:
+    try:
+        doc.HandleToObject(handle)
+        return True
+    except Exception as exc:  # noqa: BLE001 - AutoCAD gives no erased object by its handle
+        raise_if_busy(exc)
+        return False
+
+
+MOST_LOOKED_FOR = 20  # of the new and of the erased objects, after each UNDO: one that changed is enough
+
+
+def as_it_stands(last: dict[str, Any], doc: Any) -> dict[str, Any]:
+    """The change with only the objects an UNDO can still show: new ones that are there, erased ones that are not."""
+    return {
+        **last,
+        "created": [h for h in last.get("created", [])[:MOST_LOOKED_FOR] if _is_there(doc, h)],
+        "erased": [h for h in last.get("erased", [])[:MOST_LOOKED_FOR] if not _is_there(doc, h)],
+    }
+
+
+def can_see_it_undone(last: dict[str, Any]) -> bool:
+    """Will an UNDO of this change show for certain? Only then may Heron go further back than one step.
+
+    A new object, or a change to one, shows. Erased objects show only when the plug-in named them (D-162).
+    """
+    changes = last.get("changes") or {}
+    if changes.get("erased") and not last.get("erased"):
+        return False
+    return any(changes.values())
+
+
+def came_back(last: dict[str, Any], before: dict[str, Any] | None, doc: Any) -> bool | None:
+    """After an UNDO: did something of the drawing come back? None when this change leaves nothing Heron can see.
+
+    Its own objects first: a new one is gone, an erased one is there again. The plug-in's count comes after them,
+    because an object that comes back whole is in no count of it. A layer, a style or a setting shows as a
+    difference between ``before`` (undo_trace.read) and now.
+    """
+    if any(not _is_there(doc, handle) for handle in last.get("created", [])):
+        return True
+    if any(_is_there(doc, handle) for handle in last.get("erased", [])):
+        return True
+    job = _current
+    counted = job.bridge.changes(job.id) if job and job.bridge and job.id else None
+    if counted and any(int(counted.get(key, 0)) for key in ("added", "modified", "erased")):
+        return True
+    if undo_trace.difference(before, undo_trace.read(doc)) == "changed":
+        return True
+    return False if counted is not None and any((last.get("changes") or {}).values()) else None
 
 
 def _ms(started: float) -> int:

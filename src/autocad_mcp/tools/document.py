@@ -38,7 +38,7 @@ from ..core.errors import (
     raise_if_busy,
 )
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
-from ..core.variants import apoint, double_array, point_to_list
+from ..core.variants import apoint, double_array, point_to_list, set_variable
 from ._shared import before_after, current_ucs, faster_read, in_plugin, plugin_read
 
 # Formats doc.Export writes directly. PDF goes through the plotter instead.
@@ -2314,7 +2314,7 @@ async def autocad_set_variable(
             previous = was[0]
         else:
             with one_write():  # the gate must know: it is a step in AutoCAD's undo list (D-184)
-                doc.SetVariable(var, new_value)
+                set_variable(doc, var, new_value)
             was.append(previous)
         current = doc.GetVariable(var)
         before = point_to_list(previous) if isinstance(previous, tuple) else previous

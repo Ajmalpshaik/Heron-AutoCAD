@@ -23,7 +23,7 @@ from __future__ import annotations
 from .lisp import UnsendableText, escape_control, is_control
 
 # A piece is kept under this, like a chunk written by hand ("keep chunks under
-# about 700 characters", AGENTS.md). The wrapper adds about 460 more.
+# about 700 characters", AGENTS.md). The wrapper adds about 500 more.
 CHUNK_CHARS = 700
 # One form may stand alone up to this. It was 2,000 until the wrapper grew to about 460
 # characters (#157): a form this long plus the wrapper stays no longer than the 2,244

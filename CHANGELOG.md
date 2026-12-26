@@ -29,8 +29,8 @@ What each version of Heron brings, newest first, in plain words. The long techni
 ## Unreleased
 
 In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
-release is out and installed. **Tested offline only. Nothing below was run in AutoCAD**
-([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CM are NOT RUN).
+release is out and installed. **Tested offline only, unless a line says that it was seen working in
+AutoCAD.** Which check passed, and in which AutoCAD, is in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) (groups BO to CM).
 
 **[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
 server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
@@ -154,6 +154,16 @@ job it cannot do says so.
 - With the zip, installing, going back and removing first look whether AutoCAD or Heron's server runs. If an install fails,
   everything is put back. No answer to the question no longer counts as a yes. Removing a setup install also removes the
   files of a newer zip put over it (#376).
+
+**Found and fixed in the first live run (AutoCAD 2027, 2026-12-26), and seen working there**
+- "Undo that" also works after Heron has only looked at the drawing since. AutoCAD keeps empty undo steps for a look, and
+  one step back undid nothing while Heron said it was done. When Heron cannot tell, it says OUTCOME UNKNOWN (#397).
+- A batch after AutoLISP, a command or an undo starts at once or after 3 seconds. It waited 15 to 75 seconds, or never came.
+- The render quality can be set: AutoCAD refused every value (#331).
+- The sun's azimuth and altitude are right. AutoCAD gave 30 and 60 for every date and place (#321).
+- An AutoLISP error after a `(command ...)` is told as an error, no longer as done.
+- A layer that held dimensions can be deleted with them (#379).
+- Aligning texts that are in line already leaves no undo step (#263).
 
 **Layers**
 - Deleting layer M.DUCT no longer touches M-DUCT: `.` was read as a wildcard. The same for the object counts, the

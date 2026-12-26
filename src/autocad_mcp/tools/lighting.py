@@ -40,6 +40,8 @@ from ..acad.render import (
     parse_date,
     parse_time,
     render_quality_plan,
+    same_way,
+    sun_angle,
     timezone_code,
     timezone_offset,
     unit_vector,
@@ -48,6 +50,7 @@ from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, OutcomeUnknown, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
+from ..core.variants import set_variable
 from ._shared import (
     COORDS_OPT,
     LAYER_OPT,
@@ -408,6 +411,12 @@ def sun_summary(sun: dict[str, Any] | None, variables: dict[str, Any]) -> dict[s
         if key in sun:
             out[key] = sun[key]
     clock = _clock(sun.get("time"))
+    angle = _worked_out(sun, out)
+    if angle is not None and not same_way((out.get("azimuth"), out.get("altitude")), angle):
+        # AutoCAD answers with the angles its sun object holds, and it had not worked them out: 30 and 60 for
+        # every date, time and place (live, 2026-12-26).
+        out["azimuth"], out["altitude"] = angle
+        out["angle_from"] = SUN_WORKED_OUT
     try:
         year, month, day = parse_date(str(sun.get("date")))
         if clock is not None:
@@ -418,6 +427,22 @@ def sun_summary(sun: dict[str, Any] | None, variables: dict[str, Any]) -> dict[s
     except AutocadError:
         pass
     return out
+
+
+SUN_WORKED_OUT = "worked out by Heron from the date, time and place: AutoCAD had not worked out its own yet"
+
+
+def _worked_out(sun: dict[str, Any], place: dict[str, Any]) -> tuple[float, float] | None:
+    """Where the sun stands, from its date, time and place; None when one of them is not known."""
+    clock = _clock(sun.get("time"))
+    if clock is None or None in (place["latitude"], place["longitude"], place["utc_offset"]):
+        return None
+    try:
+        day = parse_date(str(sun.get("date")))
+    except AutocadError:
+        return None
+    hours = ms_after_midnight(*clock) / 3_600_000 - place["utc_offset"] - (1 if sun.get("daylight_saving") else 0)
+    return sun_angle(day, hours, place["latitude"], place["longitude"])
 
 
 NO_SUN_ANGLE = (
@@ -495,7 +520,7 @@ def light_summary(report: dict[str, Any], variables: dict[str, Any]) -> dict[str
 
 def _set_var(doc: Any, name: str, value: Any, done: list[str], not_set: list[str]) -> None:
     try:
-        doc.SetVariable(name, value)
+        set_variable(doc, name, value)
     except BaseException as exc:  # noqa: BLE001 - one refusal is said, the rest still go
         raise_if_busy(exc)
         not_set.append(f"{name} ({com_message(exc)})")
@@ -547,7 +572,7 @@ async def autocad_list_lights() -> str:
              "default_lighting": bool, "lighting_units": int,
              "sun": {"on", "date", "time", "daylight_saving", "latitude",
              "longitude", "timezone", "utc_offset", "azimuth", "altitude",
-             "dxf"}, "exposure": {"exposure", "white_balance"},
+             "angle_from"?: str (Heron worked the angle out), "dxf"}, "exposure": {"exposure", "white_balance"},
              "warning"?: str}
 
     Examples:
@@ -993,7 +1018,8 @@ async def autocad_set_sun(
     Returns:
         str: JSON: {"set": [str], "sun_made": bool, "sun": {"on", "date",
              "time", "daylight_saving", "latitude", "longitude", "timezone",
-             "utc_offset", "azimuth"?, "altitude"?, "angle_note"?, "dxf"},
+             "utc_offset", "azimuth"?, "altitude"?, "angle_from"?,
+             "angle_note"?, "dxf"},
              "not_set"?: [str], "warning"?: str}
 
     Examples:
@@ -1082,7 +1108,7 @@ async def autocad_set_sun(
             # SUNSTATUS, read back below, is what says on or off here.
             sun_object = {key: value for key, value in sun_object.items() if key != "on"}
         summary = sun_summary(sun_object, variables)
-        if no_angle:
+        if no_angle and "azimuth" not in summary:
             summary["angle_note"] = NO_SUN_ANGLE.format(why=no_angle.rstrip("."))
         asked_sun = report.get("sun") or {}
         for key in SUN_MOVERS:
@@ -1239,7 +1265,7 @@ def _put_back(doc: Any, before: dict[str, Any], names: list[str]) -> list[str]:
     failed = []
     for name in reversed(names):
         try:
-            doc.SetVariable(name, before[name])
+            set_variable(doc, name, before[name])
             if _number(doc.GetVariable(name)) != _number(before[name]):
                 failed.append(name)
         except BaseException:  # noqa: BLE001 - named in "Outcome unknown" by the caller
@@ -1273,7 +1299,7 @@ def _set_together(doc: Any, wanted: dict[str, int], before: dict[str, int | None
     for name, value in wanted.items():
         tried.append(name)
         try:
-            doc.SetVariable(name, value)
+            set_variable(doc, name, value)
             now = _whole(doc.GetVariable(name))
         except BaseException as exc:  # noqa: BLE001 - busy or refused: put back first, then said
             why = f"AutoCAD would not take {name} = {value} ({com_message(exc)})"

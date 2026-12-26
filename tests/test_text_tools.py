@@ -92,6 +92,39 @@ def test_replace_plain_regex_and_case():
 BOXES = {"a": (0, 0, 10, 2), "b": (3, 10, 20, 12), "c": (-5, 30, 4, 32)}
 
 
+def test_aligning_what_is_already_in_line_leaves_no_undo_step(monkeypatch):
+    """AutoCAD keeps a step for an undo group with nothing in it, so his next Ctrl+Z did nothing (#263)."""
+    import asyncio
+
+    class Text:
+        moved = 0
+
+        def GetBoundingBox(self):  # noqa: N802
+            return (0.0, 0.0, 0.0), (9.0, 1.0, 0.0)
+
+        def Move(self, *_):  # noqa: N802
+            Text.moved += 1
+
+    class Doc:
+        groups = 0
+
+        def StartUndoMark(self):  # noqa: N802
+            Doc.groups += 1
+
+        def EndUndoMark(self):  # noqa: N802
+            pass
+
+    async def now(work):
+        return work()
+
+    for name, value in (("run", now), ("get_doc", Doc), ("require_idle", lambda d: None), ("resolve_handles", lambda d, hs: [Text() for _ in hs])):
+        monkeypatch.setattr(t, name, value)
+    assert '"moved": 0' in asyncio.run(t.autocad_align_text(handles=["1", "2"], mode="left"))
+    assert Doc.groups == 0
+    assert '"moved": 2' in asyncio.run(t.autocad_align_text(handles=["1", "2"], mode="left", reference=5.0))
+    assert Doc.groups == 1 and Text.moved == 2
+
+
 def test_align_left_right_and_vertical_spacing():
     assert t.align_moves(BOXES, "left") == {"a": (0, 0), "b": (-3, 0), "c": (5, 0)}
     assert t.align_moves(BOXES, "right", reference=25) == {"a": (15, 0), "b": (5, 0), "c": (21, 0)}

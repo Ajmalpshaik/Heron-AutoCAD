@@ -14,12 +14,16 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from ..core import gate, sessions
+from ..core import gate, sessions, undo_trace
 from ..core.connection import get_doc, mark_writing, require_idle, run
 from ..core.drawing_events import short
-from ..core.errors import AutocadError, raise_if_busy
+from ..core.errors import AutocadError, OutcomeUnknown, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 
+# How many UNDO steps back Heron goes for one change of its own: each of its looks since can have left up to
+# two empty ones (live, 2026-12-26: a list one, a text search two), and never more than this.
+EMPTY_STEPS_A_LOOK = 2
+MOST_STEPS_BACK = 12
 MOST_NAMED = 600  # handles in one list: more made the answer too long for a chat
 
 
@@ -166,8 +170,19 @@ async def autocad_undo_last() -> str:
                 "Esc in AutoCAD, then use Ctrl+Z yourself: that command may have changed something since Heron's last "
                 "change. Nothing was changed."
             ) from exc
+        before = undo_trace.read(doc)
+        # Further than one step only past Heron's own looks: when the plug-in would have said that he did
+        # something since (his commands too), and when it counts what comes back, so the steps end there.
+        looks = 0 if last["marked"] else last.get("looks_since", 0)
+        shows = gate.as_it_stands(last, doc) if looks else last
+        sure = looks and gate.sees_his_commands() and gate.can_see_it_undone(shows)
+        most = min(1 + EMPTY_STEPS_A_LOOK * looks, MOST_STEPS_BACK) if sure else 1
         mark_writing()
-        doc.SendCommand("_.UNDO _Back " if last["marked"] else "_.UNDO 1 ")
+        steps, back = 0, False
+        while steps < most and back is False:  # not when it cannot tell: one step too many is the modeller's work
+            doc.SendCommand("_.UNDO _Back " if last["marked"] else "_.UNDO 1 ")
+            steps += 1
+            back = gate.came_back(shows, before, doc)
         left = []
         for handle in last.get("created", []):
             try:
@@ -175,7 +190,7 @@ async def autocad_undo_last() -> str:
                 left.append(handle)
             except Exception as exc:  # noqa: BLE001 - gone is what we want
                 raise_if_busy(exc)
-        return {"left": left}
+        return {"left": left, "back": back, "steps": steps, "looks": looks}
 
     done = await run(undo)
     if done["left"]:
@@ -183,5 +198,11 @@ async def autocad_undo_last() -> str:
             "Outcome unknown: the undo was sent, but these objects Heron made are still there: "
             + ", ".join(done["left"][:20])
             + ". Look at the drawing before doing anything else."
+        )
+    if not last.get("created") and done["looks"] and not done["back"]:
+        raise OutcomeUnknown(
+            f"Outcome unknown: {done['steps']} UNDO step(s) were sent, but Heron saw nothing come back. Its own looks since "
+            f"that change can leave empty steps in AutoCAD's undo list, so '{last['what']}' is probably still there. Look at "
+            "the drawing; if it is, press Ctrl+Z once more, one step at a time."
         )
     return dumps({"undone": last["what"], "drawing": drawing, "removed": last.get("created", [])})

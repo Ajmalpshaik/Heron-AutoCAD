@@ -1190,13 +1190,12 @@ async def autocad_align_text(
             lo, hi = o.GetBoundingBox()
             boxes[h] = (float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1]))
         moves = align_moves(boxes, mode, reference)
-        moved = 0
-        with undo_mark(doc):
-            for h, (dx, dy) in moves.items():
-                if abs(dx) > 1e-9 or abs(dy) > 1e-9:
+        to_move = {h: by for h, by in moves.items() if max(map(abs, by)) > 1e-9}
+        if to_move:  # AutoCAD keeps an undo step for a mark with nothing in it (#263)
+            with undo_mark(doc):
+                for h, (dx, dy) in to_move.items():
                     objects[h].Move(apoint(0, 0), apoint(dx, dy))
-                    moved += 1
-        return {"moved": moved, "moves": {h: [round(dx, 6), round(dy, 6)] for h, (dx, dy) in moves.items()}}
+        return {"moved": len(to_move), "moves": {h: [round(dx, 6), round(dy, 6)] for h, (dx, dy) in moves.items()}}
 
     return dumps(await run(work))
 
