@@ -8,7 +8,8 @@ per later area: ``live_check_edits.py`` (AA), ``live_check_layers.py`` (AB),
 ``live_check_sheets.py`` (AF), ``live_check_drawtools.py`` (AI), ``live_check_solids.py`` (AR),
 ``live_check_standards.py`` (AT), ``live_check_setup.py`` (AK, AY), ``live_check_plugin_reads.py`` (AU, BB, BE),
 ``live_check_keepbox.py`` (AV, AX, AZ, BC), ``live_check_textsafety.py`` (AW, BA, BF),
-``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH) and ``live_check_heron.py`` (M to Z, AG, AJ, RV:
+``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH), ``live_check_open_issues.py`` (BQ, BR, BT, BV, BW,
+CI, CJ, CK, CL: the open issues of December 2026) and ``live_check_heron.py`` (M to Z, AG, AJ, RV:
 Heron's own behaviour). Every check calls Heron's
 tools the way a chat does, through the gate, and **measures** the answer: a
 count, a size, a refusal's words, a value read back.
@@ -117,7 +118,14 @@ NEEDS: dict[str, tuple[str, bool, str]] = {
     "no_admin": ("admin", False, "Admin off"),
     "publish": ("publish", True, "Publish on (Settings, or type HERONPUBLISH)"),
     "no_publish": ("publish", False, "Publish off"),
+    # With it on, Heron asks about every erase and waits for the modeller's answer.
+    "no_erase_question": ("erase_question", False, "\"Ask before keeping erased objects\" off (Settings)"),
+    # Which plug-in AutoCAD runs, read by plugin_kind below: not a padlock, but a row needs it the same way.
+    "new_plugin": ("new_plugin", True, "the newer plug-in"),
+    "old_plugin": ("old_plugin", True, "a plug-in of 1.8.0 to 1.10.0, before the newer one is installed"),
 }
+
+NOT_THE_NEWER_PLUGIN = "not run: needs the newer plug-in"
 
 
 def unmet(needs: frozenset[str], padlocks: dict[str, Any]) -> str | None:
@@ -125,6 +133,9 @@ def unmet(needs: frozenset[str], padlocks: dict[str, Any]) -> str | None:
     missing = [NEEDS[n][2] for n in sorted(needs) if padlocks.get(NEEDS[n][0]) is not NEEDS[n][1]]
     if not missing:
         return None
+    if "new_plugin" in needs and padlocks.get("new_plugin") is not True:
+        others = [words for words in missing if words != NEEDS["new_plugin"][2]]
+        return NOT_THE_NEWER_PLUGIN + (" (and " + " and ".join(others) + ")" if others else "")
     return "not run this time: it needs " + " and ".join(missing)
 
 
@@ -156,6 +167,7 @@ class Check:
     title: str
     run: Callable[[Context], Awaitable[str]]
     needs: frozenset[str] = frozenset()
+    keeps: bool = False  # it also runs with Ask to Keep on, the modeller pressing Keep each time
 
 
 _GROUP = re.compile(r"^([A-Z]+)\d")
@@ -214,8 +226,113 @@ async def read_padlocks() -> dict[str, Any] | None:
     from autocad_mcp.tools import explain
 
     if not bridge_enabled():
-        return {"changes": True, "publish": True, "admin": True, "ask_to_keep": False, "held": [], "bridge": "off"}
+        return {"changes": True, "publish": True, "admin": True, "ask_to_keep": False, "held": [], "bridge": "off",
+                "erase_question": False}
     return await asyncio.to_thread(explain.padlocks_now, diagnose.report(), sessions.chosen())
+
+
+async def plugin_kind(heron: dict[str, Any]) -> dict[str, Any]:
+    """Which plug-in AutoCAD runs: its version as autocad_status gives it, and whether it is the newer one.
+
+    The newer one cannot be told by its number yet: a build from main still says
+    1.10.0, as the released one does. Its ping says whose hold it is (D-165),
+    which 1.10.0 and older do not. None for new_plugin: it could not be told.
+    """
+    import asyncio
+
+    from autocad_mcp.core import diagnose, sessions
+    from autocad_mcp.core.bridge import Bridge, older
+
+    version = str(heron.get("plugin_version") or "")
+    kind: dict[str, Any] = {"plugin": version, "new_plugin": None, "old_plugin": False}
+    if not version:
+        return kind
+    if older(version, "1.10.0"):
+        kind["new_plugin"] = False
+    else:
+
+        def ping() -> bool:
+            pids = [acad["pid"] for acad in diagnose.report().get("autocads_connected") or []]
+            pid = sessions.chosen() if sessions.chosen() in pids else (pids[0] if len(pids) == 1 else None)
+            if pid is None:
+                raise LookupError("which AutoCAD is not known")
+            return isinstance(Bridge(pid).call("ping").get("hold"), dict)
+
+        try:
+            kind["new_plugin"] = await asyncio.to_thread(ping)
+        except Exception:  # noqa: BLE001 - not known: the rows that need to know are left out
+            return kind
+    kind["old_plugin"] = kind["new_plugin"] is False and not older(version, "1.8.0") and older(version, "1.10.1")
+    return kind
+
+
+def _whole(path: str) -> str:
+    return os.path.normcase(os.path.realpath(path))
+
+
+def is_ours(ctx: Context, doc: Any) -> bool:
+    """Whether an open drawing is one the runner made: by its name, and by where it is.
+
+    The name alone is not enough: a drawing of the modeller's can have the same
+    one. The runner's are never saved, or are saved in its own folder.
+    """
+    if str(doc.Name) not in [ctx.scratch, *ctx.extra]:
+        return False
+    path = str(doc.FullName or "")
+    if not os.path.dirname(path):
+        return True
+    return ctx.folder is not None and _whole(path).startswith(_whole(str(ctx.folder)) + os.sep)
+
+
+def _our_doc(ctx: Context) -> Any:
+    """The drawing in front, only when it is the runner's own; else the row stops with nothing done."""
+    from autocad_mcp.core.connection import get_doc
+
+    doc = get_doc()
+    if not is_ours(ctx, doc):
+        raise Refused("another drawing came to the front, so the row stopped there: do not click in AutoCAD during the run")
+    return doc
+
+
+async def _by_hand(ctx: Context, what: str, work: Callable[[Any], Any]) -> Any:
+    """Do something in the runner's own drawing, never in another one. AutoCAD refusing it is not Heron's failure."""
+    from autocad_mcp.core.connection import run
+
+    try:
+        return await run(lambda: work(_our_doc(ctx)))
+    except (Failed, Refused):
+        raise
+    except Exception as exc:  # noqa: BLE001 - the row could not be set up, which says nothing about Heron
+        raise Refused(f"the runner could not {what} ({type(exc).__name__}: {str(exc)[:120]})") from exc
+
+
+async def in_front(ctx: Context) -> None:
+    """Stop the row unless the drawing in front is one of the runner's own."""
+    await _by_hand(ctx, "read which drawing is in front", lambda doc: None)
+
+
+async def objects(ctx: Context) -> int:
+    """How many objects are in the model space of the runner's drawing."""
+    return await _by_hand(ctx, "count the objects", lambda doc: int(doc.ModelSpace.Count))
+
+
+async def drawing_facts(ctx: Context) -> dict[str, Any]:
+    """The facts Heron compares before it undoes (layers, styles, current settings, UCS, view, marks): read, nothing sent."""
+    from autocad_mcp.core import undo_trace
+
+    return await _by_hand(ctx, "read the drawing's settings", undo_trace.read)
+
+
+async def has_layer(ctx: Context, name: str) -> bool:
+    def look(doc: Any) -> bool:
+        return any(str(doc.Layers.Item(i).Name).lower() == name.lower() for i in range(int(doc.Layers.Count)))
+
+    return await _by_hand(ctx, "list the layers", look)
+
+
+async def by_hand_layer(ctx: Context, name: str) -> None:
+    """A new layer, as the modeller makes one in the Layer Properties Manager, not through Heron."""
+    await _by_hand(ctx, "make a layer", lambda doc: str(doc.Layers.Add(name).Name))
 
 
 def _doc_named(app: Any, name: str) -> Any:
@@ -334,9 +451,12 @@ async def close_drawing(ctx: Context, name: str) -> None:
         raise Failed(f"the runner closes only its own drawings, not {name}")
 
     def close() -> None:
-        doc = _doc_named(get_app(), name)
-        if doc is not None:
-            doc.Close(False)
+        app = get_app()
+        for i in range(int(app.Documents.Count)):
+            doc = app.Documents.Item(i)
+            if str(doc.Name) == name and is_ours(ctx, doc):
+                doc.Close(False)
+                return
 
     await run(close)
     ctx.extra.remove(name)

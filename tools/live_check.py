@@ -33,6 +33,7 @@ import argparse
 import asyncio
 import math
 import sys
+import time
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,7 @@ import live_check_keepbox  # noqa: E402
 import live_check_layers  # noqa: E402
 import live_check_lengthen  # noqa: E402
 import live_check_mep3d  # noqa: E402
+import live_check_open_issues  # noqa: E402
 import live_check_plugin_reads  # noqa: E402
 import live_check_reads  # noqa: E402
 import live_check_render  # noqa: E402
@@ -1333,7 +1335,7 @@ MODULES = (
     live_check_mep3d, live_check_styles, live_check_ribbon2, live_check_cleanup,
     live_check_reads, live_check_sheets, live_check_drawtools, live_check_solids, live_check_standards,
     live_check_setup, live_check_plugin_reads, live_check_keepbox, live_check_textsafety,
-    live_check_bugfixes, live_check_lengthen, live_check_heron,
+    live_check_bugfixes, live_check_lengthen, live_check_open_issues, live_check_heron,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)
@@ -1347,7 +1349,7 @@ RUNNER_GROUPS = (
     "D", "E", "F", "M", "N", "O", "P", "Q", "R", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AE",
     "AD", "AG", "AH", "AJ", "AL", "AM", "AN", "AO", "AP", "AQ", "AS", "RV",
     "AF", "AI", "AK", "AR", "AT", "AY", "AU", "AV", "AW", "AX", "AZ", "BA", "BB", "BC", "BD", "BE", "BF",
-    "BG", "BH", "BI", "BJ", "BK", "BL",
+    "BG", "BH", "BI", "BJ", "BK", "BL", "CK",
 )
 
 CHANGES_OFF = (
@@ -1358,6 +1360,11 @@ CHANGES_OFF = (
 ASK_TO_KEEP_ON = (
     "Turn Ask to Keep off in Settings and run this again. With it on, every change waits for your "
     "Keep or Discard, and the runner cannot answer. Nothing was run and nothing was written."
+)
+PRESS_KEEP = (
+    "Ask to Keep is on. Press Keep in AutoCAD every time Heron asks, and touch nothing else. Nothing is "
+    "written into the register in this position: each of these rows has a half with Ask to Keep off too, so "
+    "write both answers there by hand."
 )
 ERASE_NOTE = (
     "A few rows of D, E and F erase objects (a boolean, a slice, a block made in place). Heron then asks "
@@ -1379,6 +1386,17 @@ def padlock_line(locks: dict[str, Any]) -> str:
     )]
     held = locks.get("held") or []
     return "Padlocks: " + ", ".join(said) + (f" (held off by a Windows policy: {', '.join(held)})" if held else "")
+
+
+def plugin_line(padlocks: dict[str, Any]) -> str:
+    version = padlocks.get("plugin")
+    if not version:
+        return "Heron plug-in: version not known, so rows that need the older or the newer one are left out"
+    new = padlocks.get("new_plugin")
+    return f"Heron plug-in {version}: " + (
+        "the newer one" if new else "an older one, so rows that need the newer one are left out" if new is False
+        else "could not tell whether it is the newer one, so rows that need the older or the newer one are left out"
+    )
 
 
 def selected(args: argparse.Namespace) -> list[Check]:
@@ -1426,21 +1444,23 @@ async def scratch_drawing() -> tuple[str, str | None]:
     return await run(make)
 
 
-async def close_scratch(names: list[str], restore: str | None) -> None:
-    """Close the runner's own drawings without saving, and make the modeller's drawing active again."""
+async def close_scratch(ctx: Context, restore: str | None) -> None:
+    """Close the runner's own drawings without saving, and make the modeller's drawing active again.
+
+    A drawing of the modeller's with the same name stays open: see live_common.is_ours.
+    """
 
     def close() -> None:
         app = get_app()
-        for name in names:
-            for i in range(int(app.Documents.Count)):
-                if str(app.Documents.Item(i).Name) == name:
-                    app.Documents.Item(i).Close(False)
-                    break
-        if restore:
-            for i in range(int(app.Documents.Count)):
-                if str(app.Documents.Item(i).Name) == restore:
-                    app.Documents.Item(i).Activate()
-                    break
+        opened = [app.Documents.Item(i) for i in range(int(app.Documents.Count))]
+        others = [doc for doc in opened if not lc.is_ours(ctx, doc)]
+        for doc in opened:
+            if doc not in others:
+                doc.Close(False)
+        for doc in others:
+            if restore and str(doc.Name) == restore:
+                doc.Activate()
+                break
 
     await run(close)
 
@@ -1456,8 +1476,12 @@ def remove_folder(folder: Path | None) -> None:
         print(f"  could not remove {folder}; delete it by hand")
 
 
-async def ready(ctx: Context) -> int | None:
-    """Connected, and the padlocks right for a run? None when it can go on, else the exit code."""
+async def ready(ctx: Context, wanted: list[Check] | None = None) -> int | None:
+    """Connected, and the padlocks right for a run? None when it can go on, else the exit code.
+
+    Ask to Keep on stops it, unless every wanted row is one that is also measured
+    with it on, the modeller pressing Keep (CK18, CK23).
+    """
     try:
         status = parse(await document.autocad_status())
     except (Failed, Refused) as exc:
@@ -1478,35 +1502,44 @@ async def ready(ctx: Context) -> int | None:
     if not locks.get("changes"):
         print(CHANGES_OFF)
         return 2
-    if locks.get("ask_to_keep"):
+    if locks.get("ask_to_keep") and not (wanted and all(check.keeps for check in wanted)):
         print(ASK_TO_KEEP_ON)
         return 2
-    ctx.padlocks = locks
+    ctx.padlocks = {**locks, **await lc.plugin_kind(heron)}
     print(padlock_line(locks))
+    print(plugin_line(ctx.padlocks))
+    if locks.get("ask_to_keep"):
+        print(PRESS_KEEP)
     return None
+
+
+def took(started: float) -> str:
+    return f"{time.monotonic() - started:.1f} s"
 
 
 async def run_checks(ctx: Context, wanted: list[Check]) -> list[Outcome]:
     outcomes: list[Outcome] = []
+    began = time.monotonic()
     for check in wanted:
         why = lc.unmet(check.needs, ctx.padlocks)
         if why:
             outcomes.append(Outcome(check.row, False, "", skipped=True, reason=why))
             print(f"  ....  {check.row:5} {check.title}\n          {why}")
             continue
+        started = time.monotonic()
         try:
             detail = await check.run(ctx)
             outcomes.append(Outcome(check.row, True, detail))
-            print(f"  PASS  {check.row:5} {check.title}\n          {detail}")
+            print(f"  PASS  {check.row:5} {check.title} ({took(started)})\n          {detail}")
         except Refused as exc:
             outcomes.append(Outcome(check.row, False, "", skipped=True, reason=f"refused: {exc}"))
-            print(f"  ----  {check.row:5} {check.title}\n          refused: {exc}")
+            print(f"  ----  {check.row:5} {check.title} ({took(started)})\n          refused: {exc}")
         except Failed as exc:
             outcomes.append(Outcome(check.row, False, str(exc)))
-            print(f"  FAIL  {check.row:5} {check.title}\n          {exc}")
+            print(f"  FAIL  {check.row:5} {check.title} ({took(started)})\n          {exc}")
         except Exception as exc:  # noqa: BLE001 - one row, not the run
             outcomes.append(Outcome(check.row, False, f"{type(exc).__name__}: {exc}"))
-            print(f"  FAIL  {check.row:5} {check.title}\n          {type(exc).__name__}: {exc}")
+            print(f"  FAIL  {check.row:5} {check.title} ({took(started)})\n          {type(exc).__name__}: {exc}")
         finally:
             if ctx.scratch:
                 # A row may have left another drawing active: the next starts in the scratch drawing.
@@ -1514,6 +1547,7 @@ async def run_checks(ctx: Context, wanted: list[Check]) -> list[Outcome]:
                     await lc.activate(ctx)
                 except Exception:  # noqa: BLE001 - the next row reports it
                     pass
+    print(f"\n{len(wanted)} row(s) in {took(began)}")
     return outcomes
 
 
@@ -1537,7 +1571,7 @@ async def main() -> int:
 
     print(f"Heron live check: {len(wanted)} row(s)\n" + "=" * 72)
     ctx = Context()
-    stop = await ready(ctx)
+    stop = await ready(ctx, wanted)
     if stop is not None:
         return stop
 
@@ -1559,7 +1593,7 @@ async def main() -> int:
                 if ctx.folder:
                     print(f"Their folder {ctx.folder} is kept too; delete it when done.")
             else:
-                await close_scratch(mine, restore)
+                await close_scratch(ctx, restore)
                 remove_folder(ctx.folder)
 
     for row, why in eye_rows(args).items():
@@ -1575,7 +1609,9 @@ async def main() -> int:
             if not outcome.ok and not outcome.skipped:
                 print(f"  {outcome.row}: {outcome.detail}")
 
-    if args.write:
+    if args.write and ctx.padlocks.get("ask_to_keep"):
+        print("\nNothing was written: Ask to Keep was on. Write what you saw in the register by hand.")
+    elif args.write:
         register = REGISTER.read_text(encoding="utf-8")
         kept = kept_by_hand(register, outcomes)
         new, written, missing = apply_results(register, outcomes, date.today().isoformat(), ctx.version)
