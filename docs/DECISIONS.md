@@ -5,6 +5,49 @@
 
 ---
 
+## D-174 - Erasing by a rule: counted first, and only at the count that was agreed
+
+**Decided:** 2026-12-26. From #305. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CA).
+
+1. **`autocad_delete_entities` takes a rule beside handles**: `layer`, `entity_type`, `text`, `block_name`, all of
+   which must fit. Never handles and a rule together, never neither. Calls with handles answer exactly as before.
+2. **Two calls.** The first erases nothing and counts by type, layer, wording and block. The second needs
+   `confirm=true` and `expected_count`; it looks again and refuses, erasing nothing, if the count is another one.
+   One function (`tools/_erase_rule.py` `matching`) finds the objects for both, so both mean the same ones.
+3. **No "everything" rule.** Every alternative of a pattern needs a letter or a digit and may not begin with `~`,
+   unless another input narrows it. An empty value is refused, never ignored.
+4. **When in doubt, less.** Objects on locked layers, xrefs, viewports and other spaces stay and are counted apart
+   (`left_out`), and so does an object that cannot be read. A name or a text that exists exactly means only that one,
+   whatever wildcard characters are in it. `text` is the whole wording, not a part of it: `DN*`, not `DN`.
+5. **The space is the one on screen** unless `space` says another; the preview names it, and the second call gives
+   it back, so changing the tab between the two cannot move the erase.
+6. **It goes over COM only**, slower than the plug-in's reads, so there is one meaning of the rule and not two.
+
+---
+
+## D-173 - Inside a block: its parts listed, its text found and changed; a material on a layer
+
+**Decided:** 2026-12-26. From #322, #323, #324, #341 and #314. **Status:** in force. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CA).
+
+1. **Find and replace says what it did not search (#341).** Text drawn inside a block belongs to the definition,
+   which no selection sees. The answer always has `in_blocks`: not searched, and how many definitions hold a match
+   when that is quick to know (up to 150 definitions and 600 parts). `in_blocks=true` searches and changes them,
+   naming each block and its copies. Off by default: one change there shows in every copy.
+2. **Changed copies of a dynamic block are searched too.** AutoCAD keeps each as its own `*U` definition with a copy
+   of the parts; left out, those copies would keep the old words. They count under the block's real name.
+3. **Never inside:** xrefs and what came from them (`SITE|LAMP`), sheets, the `*D` and `*T` lines of dimensions and
+   tables (AutoCAD draws them again from the object), attribute definitions.
+4. **One text AutoCAD refuses does not lose the others.** It used to raise part-way with some already changed. Now it
+   is in `failed` with the reason; only when all are refused is it an error.
+5. **`autocad_list_blocks(contents=...)` says what a block is made of (#324)**: its parts by type, layer, colour and
+   material, `ByLayer` and `ByBlock` named, and its nested blocks. An option of the list, not a new tool.
+6. **A material goes on a layer with `autocad_create_layer(material=...)` (#323)**, which already changes a layer that
+   exists. The name is checked first; `autocad_list_layers` shows it, and takes a `name` filter (#314).
+7. **A refused material names the way out (#322)**: what the objects are, and `solids_only=false`.
+
+---
 ## D-172 - More reason words in the gaps report, added without moving old ones (2026-12-26, #307)
 
 - Most refusals were logged as `other`. Eight new words: `no_converter`, `bad_lisp`, `not_found`,
@@ -13,6 +56,8 @@
 - New signs go after every older group, so no message changes the word it already had. A sign is a
   fixed phrase Heron writes, never a short word a file name or COM text could hold.
 - Lines already in the log keep the word stored with them: only the word was kept, not the message.
+
+---
 
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 

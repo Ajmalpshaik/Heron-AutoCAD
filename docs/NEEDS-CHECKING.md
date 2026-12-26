@@ -1655,3 +1655,22 @@ Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312).
 | BV6 | `autocad_find_text` query=DN*, match=wildcard, compact=true, limit=500, then with layer=one layer | One line per text that starts with DN; `total_matching` is right; the second only that layer | NOT RUN |
 | BV7 | Draw a circle at 0,0 and one at 500000,0,9000; ZOOM Extents; erase the far one. `autocad_get_extents` | The box of the first circle, height 0 in Z, and a `note` that AutoCAD's stored extents are bigger. After ZOOM Extents: no note | NOT RUN |
 | BV8 | BV7 and BV1 with plug-in 1.8.x, or the server started with --no-bridge | BV7 gives the big box and `note` says it is the stored one; BV1 gives the same blocks | NOT RUN |
+
+## Group CA - Inside blocks, layer materials, erasing by a rule (D-173, D-174) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-173](DECISIONS.md), [D-174](DECISIONS.md), #305, #314, #322, #323, #324, #341). Tested offline
+only. **Nothing here has run in AutoCAD.** Only the server changed: restart it. A **copy** of a drawing, never the
+original; `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CA1 | `autocad_create_layer` on an existing layer with material=one of `autocad_list_materials`; `autocad_list_layers`; Ctrl+Z | LAYER shows the material and so does the list; one Ctrl+Z takes it back. A made-up name changes nothing | NOT RUN |
+| CA2 | `autocad_list_layers` name='E-*' | Only those layers, `count` theirs and `total_layers` all of them | NOT RUN |
+| CA3 | `autocad_apply_material` to a layer that holds only blocks | Refused; it says how many blocks there are and names `solids_only=false` | NOT RUN |
+| CA4 | `autocad_list_blocks` contents=a block with parts on two layers, one ByBlock, one with its own colour, one nested block | The counts match what BEDIT shows, and the nested block is named | NOT RUN |
+| CA5 | A block with text in it, placed three times. `autocad_find_replace_text` for that text, then with in_blocks=true dry_run=true, then without dry_run; Ctrl+Z | First: not searched, 1 block holds a match. Then 3 copies named and nothing changed. Then all three show the new text without a REGEN by hand; one Ctrl+Z takes it back | NOT RUN |
+| CA6 | CA5 with a dynamic block, one copy stretched | The stretched copy changes too; stretching it again keeps the new text | NOT RUN |
+| CA7 | `autocad_delete_entities` text='DN*' with such texts on a locked layer and on a sheet too; then confirm=true with the count | The first erases nothing, and `left_out` has the locked and the other-space ones. The second erases exactly the counted ones; one Ctrl+Z brings them back | NOT RUN |
+| CA8 | CA7's first call, draw one more matching text by hand, then the second call | Refused with the new count, nothing erased | NOT RUN |
+| CA9 | block_name=a dynamic block with stretched copies, beside another dynamic block; the same with dry_run=true | Only that block's copies, all of them; after the dry run nothing has changed | NOT RUN |
+| CA10 | On a sheet, then double-clicked into a viewport: the same rule without `space` | `space` is the sheet, then model space | NOT RUN |

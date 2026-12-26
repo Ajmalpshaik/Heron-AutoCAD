@@ -740,3 +740,16 @@ From [D-106](DECISIONS.md); all NOT RUN live (NEEDS-CHECKING group AO).
   too big, so a warning is never wrong, but a window just beside the objects inside stale extents gets
   one only when the picture came out one colour ([D-163](DECISIONS.md)).
 
+## 38. Text inside blocks and erasing by a rule have their own limits
+
+[D-173](DECISIONS.md) and [D-174](DECISIONS.md); live rows CA1 to CA10 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all
+NOT RUN.
+
+- **`in_blocks=true` changes every copy.** There is no way to change the text in one placed copy only; that is what
+  attributes are for. Not searched: xrefs, attribute definitions, the attributes of a block nested in a block, arrays.
+- **It reads every part of every block over COM**, so a drawing with many thousands of parts takes minutes.
+  HERONSTOP is looked at every 500 parts.
+- **`contents` reads 5,000 parts in one answer**, and says when it stopped.
+- **A material on a layer reaches a part inside a block only if that part is ByLayer.** `contents` shows which are.
+- **Erasing by `text` is for text and mtext.** Attributes, multileader and table text go by handle.
+- **A rule is counted over COM**: thousands of objects take a while, twice (once to count, once to erase).
