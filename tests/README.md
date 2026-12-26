@@ -246,7 +246,7 @@ entry in [DECISIONS](../docs/DECISIONS.md) and "#41" an issue. Click a subject t
 `test_live.py` is the only file that needs AutoCAD: real drawing round trips, marked `live`.
 
 `tools/live_check.py` runs rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in a real AutoCAD. The files below test the runner
-without AutoCAD: a good recorded answer must give PASS and a bad one FAIL.
+without AutoCAD: a good recorded answer must give PASS and a bad one FAIL. A recording is test data, never a proof from AutoCAD.
 
 | File | Covers |
 |---|---|
@@ -254,7 +254,7 @@ without AutoCAD: a good recorded answer must give PASS and a bad one FAIL.
 | `test_live_check_edits.py`, `test_live_check_lengthen.py`, `test_live_check_layers.py`, `test_live_check_blocks.py`, `test_live_check_cleanup.py` | 2D edits, lengthen, layers, blocks and tables, clean-up |
 | `test_live_check_drawing.py`, `test_live_check_drawtools.py`, `test_live_check_styles.py`, `test_live_check_standards.py`, `test_live_check_textsafety.py` | Drawing tools, styles, the layer standard, text safety |
 | `test_live_check_sheets.py`, `test_live_check_mep3d.py`, `test_live_check_solids.py`, `test_live_check_render.py`, `test_live_check_ribbon2.py` | Sheets, 3D for MEP, solids, render set-up, arrays and viewports |
-| `test_live_check_heron.py`, `test_live_check_keepbox.py`, `test_live_check_bugfixes.py` | Heron's own behaviour, views and show, bugs the runner found |
+| `test_live_check_heron.py`, `test_live_check_keepbox.py`, `test_live_check_bugfixes.py`, `test_live_check_open_issues.py` | Heron's own behaviour, views and show, bugs the runner found, rows for issues that are still open |
 | `test_live_check_reads.py`, `test_live_check_plugin_reads.py`, `test_live_check_setup.py` | The plug-in's reads; groups where the runner only writes the reason a row was not run |
 
 </details>
