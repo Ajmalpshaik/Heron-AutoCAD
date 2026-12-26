@@ -1828,6 +1828,24 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 | CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | NOT RUN |
 | CG9 | A job whose one step erases two objects; in the erase question press **Bring them back** | The job stops at that step and says the modeller did not keep all of its work | NOT RUN |
 
+## Group CH - Run, update check and example standard in an installed Heron (D-181) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-181](DECISIONS.md), #373 to #376). Tested offline only. **Nothing here has run in AutoCAD or on
+a real installation.** Needs a **release** of this change, not the source. CH5 to CH8 use the zip, on a PC where the
+setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\autocad\commands` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CH1 | Installed Heron, a chat started once, a saved command with one input. In the palette: Saved commands, fill it, **Run** | The command runs in the drawing and the palette says Done with the step count | NOT RUN |
+| CH2 | CH1 with this plug-in and the server exe of 1.10.0; then the plug-in of 1.10.0 with this server exe | Run works both times | NOT RUN |
+| CH3 | Start menu > Heron AI for AutoCAD > **Check for a newer Heron**, with the newest installed and with an older one | "You have the newest version", then the newer number and its page. Nothing is installed | NOT RUN |
+| CH4 | Installed Heron, no office standard loaded: `autocad_layer_standard`, then `autocad_check_standards` with layer_standard="example" | Both use the example that ships with Heron; no "Could not read the layer standard" | NOT RUN |
+| CH5 | AutoCAD closed, a Claude chat with Heron open: run **Install.bat**, **Rollback.bat**, **Uninstall.bat** | Each says to quit Claude Desktop and close Claude Code, and that nothing was changed; the chat still works | NOT RUN |
+| CH6 | Download the zip with a browser, unzip it in Explorer without unblocking, Install.bat; start AutoCAD 2021-2024 | The Heron tab loads. In the installed files' Properties there is no Unblock box | NOT RUN |
+| CH7 | Update with a newer zip, then **Rollback.bat**, then **Uninstall.bat**, all closed | Each says what it did; the old version works again; at the end only your own files are left in `%LOCALAPPDATA%\Heron\autocad` | NOT RUN |
+| CH8 | Install.bat while Explorer or an editor holds a file of the installed bundle open | It says what Windows said and that everything was put back; AutoCAD still loads the earlier version | NOT RUN |
+| CH9 | Setup of one version, then a newer zip's Install.bat over it, then Windows Settings > Apps > Uninstall | No `HeronAutoCAD.bundle` is left; saved commands, notes, check lists and logs are | NOT RUN |
+
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-183](DECISIONS.md), #379 to #387). Tested offline only. **Nothing here has run in AutoCAD.**

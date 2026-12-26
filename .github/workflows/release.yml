@@ -4,7 +4,9 @@ name: release
 # exactly the tagged code: the zip (Install.bat) and the one-file setup
 # (HeronAutoCAD-<version>-setup.exe, D-99), writes their SHA-256 beside them, and
 # publishes all three as a pre-release (Heron is not finished: see
-# READ-ME-FIRST.txt). Run by hand (workflow_dispatch), it builds and checks only,
+# READ-ME-FIRST.txt). Nothing is built until every check of ci.yml has passed on
+# that same code: secrets, lint, the offline tests, structure, the plug-in's tests.
+# Run by hand (workflow_dispatch), it builds and checks only,
 # and keeps the files as a workflow artifact for 30 days.
 #
 # Code signing (#72) runs only when the repository has both secrets
@@ -25,8 +27,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tests:
+    name: Everything CI checks, on this code
+    uses: ./.github/workflows/ci.yml
+
   build:
     name: Build the release zip and setup
+    needs: tests
     runs-on: windows-latest
     timeout-minutes: 40
     permissions:

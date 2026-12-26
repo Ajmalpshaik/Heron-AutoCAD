@@ -44,7 +44,7 @@ def test_uninstall_bat_sits_beside_install_bat_and_asks_first():
     assert "Install.ps1" in bat and "-Uninstall" in bat
     script = (RELEASE / "Install.ps1").read_text(encoding="ascii")
     uninstall = script[script.index("if ($Uninstall)"):script.index("$bundle = Join-Path")]
-    assert uninstall.index("Read-Host") < uninstall.index("Remove-Item"), "Uninstall must ask before removing"
+    assert uninstall.index("Read-Host") < uninstall.index("Rename-Whole $path"), "Uninstall must ask before removing"
     assert "Nothing was removed" in uninstall
 
 

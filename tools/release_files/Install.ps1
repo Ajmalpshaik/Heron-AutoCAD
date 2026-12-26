@@ -8,6 +8,8 @@
 # -Connect and -Disconnect only add or remove the "autocad" entry in Claude Code and Claude
 #  Desktop, without asking. The setup program (HeronAutoCAD-<version>-setup.exe) copies the
 #  files itself and runs these two, so both ways of installing set Claude up the same (D-99).
+# Install, -Rollback and -Uninstall first look whether AutoCAD or Heron's server is running, and
+#  never close anything themselves. When one of them fails, everything is put back (D-181).
 # -DryRun, with -Connect or -Disconnect, only says what they would change. It changes nothing.
 param([switch]$Uninstall, [switch]$Rollback, [switch]$CheckUpdate, [switch]$Connect, [switch]$Disconnect, [switch]$DryRun)
 $ErrorActionPreference = 'Stop'
@@ -56,7 +58,10 @@ if ($CheckUpdate) {
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         # The 'latest release' address skips pre-releases, and a new Heron version may first come out as one, so the list is read.
-        $latest = @(Invoke-RestMethod -Uri $releases -TimeoutSec 15 | Where-Object { -not $_.draft }) | Select-Object -First 1
+        # Into a variable first: Windows PowerShell 5.1 sends Invoke-RestMethod's list down a pipe as one object, not one by one.
+        $all = Invoke-RestMethod -Uri $releases -TimeoutSec 15
+        $latest = $all | Where-Object { -not $_.draft -and $_.tag_name -match '^v?\d+(\.\d+){1,3}$' } |
+            Sort-Object { [version]($_.tag_name -replace '^v', '') } -Descending | Select-Object -First 1
     } catch {
         $code = 0
         try { $code = [int]$_.Exception.Response.StatusCode } catch { }
@@ -80,6 +85,114 @@ if ($CheckUpdate) {
         Write-Host 'Nothing was installed. Close AutoCAD, then run the new HeronAutoCAD-<version>-setup.exe, or unzip the new zip and run its Install.bat.'
     }
     exit 0
+}
+
+# --- Heron's files (D-181) -----------------------------------------------------------------
+# New files are copied beside the old ones under another name, checked, and only then given the
+# place by renaming, which Windows does whole or not at all. The old ones wait under a third name
+# until the new ones are in, so a failure always has something to put back. AutoCAD loads only
+# folders that end in .bundle, so it never sees the other two.
+$fresh = '.heron-new'
+$aside = '.heron-old'
+
+# Is this file a program that runs now? Windows lets nobody open one for writing. Nothing is written.
+function Test-Running([string]$file) {
+    if (-not (Test-Path -LiteralPath $file)) { return $false }
+    try { [IO.File]::Open($file, 'Open', 'ReadWrite', 'ReadWrite, Delete').Dispose(); return $false }
+    catch { return ($_.Exception.InnerException -is [IO.IOException]) }
+}
+
+# Stops, in plain words, when AutoCAD or Heron's server runs. Called before anything is changed.
+function Stop-WhenInUse([string]$unchanged) {
+    $open = Test-OwnAutocad @(Get-AutocadProcesses) "$env:USERDOMAIN\$env:USERNAME" ([Diagnostics.Process]::GetCurrentProcess().SessionId)
+    if ($open) {
+        Write-Host "AutoCAD is open. Close AutoCAD, then run this again. $unchanged" -ForegroundColor Yellow
+        exit 1
+    }
+    if (Test-Running $server) {
+        Write-Host "Claude is using Heron's server. Quit Claude Desktop (right-click its icon by the clock, Quit) and close Claude Code, then run this again. $unchanged" -ForegroundColor Yellow
+        exit 1
+    }
+}
+
+function Remove-IfThere([string]$path) {
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+}
+
+# Another name in the same folder, for a file or a folder: Windows does it whole or not at all.
+# Move-Item does not: with one file in use it moves a folder's other files and leaves a half.
+# An antivirus may still be reading files that were just copied, so it tries for 3 seconds.
+function Rename-Whole([string]$from, [string]$to) {
+    for ($try = 1; $true; $try++) {
+        try { [IO.Directory]::Move($from, $to); return } catch { if ($try -ge 10) { throw } }
+        Start-Sleep -Milliseconds 300
+    }
+}
+
+# An install that was cut off (the power went): the old files may still stand aside. Put them
+# back where nothing took their place; else they are leftovers.
+function Repair-CutOff {
+    foreach ($path in $target, $server) {
+        if ((Test-Path -LiteralPath "$path$aside") -and -not (Test-Path -LiteralPath $path)) { Rename-Whole "$path$aside" $path }
+        Remove-IfThere "$path$aside"
+        Remove-IfThere "$path$fresh"
+    }
+    Remove-IfThere "$previous$fresh"
+}
+
+# Puts the old files back after a failure and says how Heron stands now. $had: what was there before.
+function Undo-Change($had, [string]$was) {
+    $stuck = @()
+    foreach ($path in $target, $server) {
+        try {
+            Remove-IfThere "$path$fresh"
+            if (Test-Path -LiteralPath "$path$aside") {
+                Remove-IfThere $path
+                Rename-Whole "$path$aside" $path
+            } elseif ($had -notcontains $path) { Remove-IfThere $path }
+        } catch { $stuck += $path }
+    }
+    try { Remove-IfThere "$previous$fresh" } catch { }
+    if ($stuck) {
+        Write-Host 'These could not be put back by themselves:' -ForegroundColor Red
+        foreach ($path in $stuck) { Write-Host "  $path   (the old one, if there was one, is beside it with $aside after its name)" -ForegroundColor Red }
+        Write-Host 'Restart Windows and run Install.bat again: it puts them right.' -ForegroundColor Red
+    } elseif ($had) {
+        Write-Host "Everything was put back as it was$(if ($was) { "": Heron $was is still installed"" })." -ForegroundColor Yellow
+    } else {
+        Write-Host 'What was already copied was taken away again: Heron is not installed.' -ForegroundColor Yellow
+    }
+}
+
+function Get-FolderSize([string]$folder) {
+    $all = Get-ChildItem -LiteralPath $folder -Recurse -Force -File | Measure-Object Length -Sum
+    return "$($all.Count) files, $($all.Sum) bytes"
+}
+
+# Puts this bundle and this server in place, or leaves everything as it was and fails.
+function Set-HeronFiles([string]$fromBundle, [string]$fromServer, [string]$was) {
+    $had = @($target, $server | Where-Object { Test-Path -LiteralPath $_ })
+    try {
+        New-Item -ItemType Directory -Force $plugins, $serverDir | Out-Null
+        Copy-Item -LiteralPath $fromBundle "$target$fresh" -Recurse
+        Copy-Item -LiteralPath $fromServer "$server$fresh"
+        # Files of a downloaded zip carry the mark "from the internet", and AutoCAD 2020-2024 may
+        # refuse such a DLL. Only the copies made here lose it.
+        @(Get-ChildItem -LiteralPath "$target$fresh" -Recurse -Force -File) + (Get-Item -LiteralPath "$server$fresh") | Unblock-File
+        if ((Get-FolderSize "$target$fresh") -ne (Get-FolderSize $fromBundle) -or
+            (Get-Item -LiteralPath "$server$fresh").Length -ne (Get-Item -LiteralPath $fromServer).Length) {
+            throw 'the copied files are not the same as the ones they were copied from.'
+        }
+        foreach ($path in $target, $server) {
+            if (Test-Path -LiteralPath $path) { Rename-Whole $path "$path$aside" }
+            Rename-Whole "$path$fresh" $path
+        }
+    } catch {
+        $why = $_
+        Undo-Change $had $was
+        throw $why
+    }
+    foreach ($path in $target, $server) { Remove-Item -LiteralPath "$path$aside" -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 # --- Claude (#233, D-126) ------------------------------------------------------------------
@@ -440,6 +553,8 @@ if ($Uninstall) {
         Write-Host '  (or Start menu > Heron AI for AutoCAD > Remove Heron AI for AutoCAD). Nothing was removed.' -ForegroundColor Yellow
         exit 0
     }
+    Stop-WhenInUse 'Nothing was removed.'
+    Repair-CutOff
     if (-not ((Test-Path $target) -or (Test-Path $server) -or (Test-HeronInClaude))) {
         Write-Host 'Heron AI for AutoCAD is not installed for this Windows user. Nothing to remove.' -ForegroundColor Yellow
         exit 0
@@ -453,20 +568,36 @@ if ($Uninstall) {
     Write-Host 'Your drawings and your other Claude settings are not touched.'
     Write-Host ''
     $answer = Read-Host 'Remove Heron? Type Y and press Enter to remove it, or just press Enter to keep it'
-    if ($answer -notmatch '^\s*(y|yes)\s*$') {
+    # In quotes: with no answer at all (the input ended) $answer is nothing, and "nothing" is not a yes.
+    if ("$answer" -notmatch '^\s*(y|yes)\s*$') {
         Write-Host 'Kept. Nothing was removed.' -ForegroundColor Green
         exit 0
     }
 
-    if (Test-Path $target) { Remove-Item $target -Recurse -Force }
-    if (Test-Path $server) { Remove-Item $server -Force }
-    if (Test-Path $previous) { Remove-Item $previous -Recurse -Force }
-    Disconnect-Claude | ForEach-Object { Write-Host $_ }
+    Stop-WhenInUse 'Nothing was removed.'
+    # Moved aside first: that works for all of it or, when a file is still in use, for none.
+    $was = Get-BundleVersion $target
+    $had = @($target, $server | Where-Object { Test-Path -LiteralPath $_ })
+    try {
+        foreach ($path in $had) { Rename-Whole $path "$path$aside" }
+    } catch {
+        $why = $_
+        Undo-Change $had $was
+        throw $why
+    }
+    foreach ($path in "$target$aside", "$server$aside", $previous) {
+        try { Remove-IfThere $path } catch { Write-Host "Could not delete $path. Nothing uses it: delete it by hand." -ForegroundColor Yellow }
+    }
+    try { Disconnect-Claude | ForEach-Object { Write-Host $_ } } catch {
+        Write-Host "Claude's settings could not be changed ($($_.Exception.Message)). Take the ""autocad"" entry out by hand." -ForegroundColor Yellow
+    }
     Write-Host 'Heron AI for AutoCAD removed. Restart Claude Desktop if it is open.' -ForegroundColor Green
     exit 0
 }
 
 if ($Rollback) {
+    Stop-WhenInUse 'Nothing was changed.'
+    Repair-CutOff
     $oldBundle = Join-Path $previous 'HeronAutoCAD.bundle'
     $oldServer = Join-Path $previous 'autocad-mcp.exe'
     if (-not ((Test-Path $oldBundle) -and (Test-Path $oldServer))) {
@@ -476,13 +607,12 @@ if ($Rollback) {
     Write-Host ('Installed now:  ' + (Get-BundleVersion $target))
     Write-Host ('Kept earlier:   ' + (Get-BundleVersion $oldBundle))
     $answer = Read-Host 'Go back to the earlier version? Type Y and press Enter, or just press Enter to keep this one'
-    if ($answer -notmatch '^\s*(y|yes)\s*$') {
+    if ("$answer" -notmatch '^\s*(y|yes)\s*$') {
         Write-Host 'Kept. Nothing was changed.' -ForegroundColor Green
         exit 0
     }
-    if (Test-Path $target) { Remove-Item $target -Recurse -Force }
-    Copy-Item $oldBundle $target -Recurse
-    Copy-Item $oldServer $server -Force
+    Stop-WhenInUse 'Nothing was changed.'
+    Set-HeronFiles $oldBundle $oldServer (Get-BundleVersion $target)
     Write-Host ('Back on ' + (Get-BundleVersion $target) + '. Restart Claude Desktop if it is open.') -ForegroundColor Green
     exit 0
 }
@@ -495,51 +625,53 @@ if (-not ((Test-Path $bundle) -and (Test-Path $exe))) {
     exit 1
 }
 
+Stop-WhenInUse 'Nothing was changed.'
+Repair-CutOff
 $was = Get-BundleVersion $target
 $now = Get-BundleVersion $bundle
 if ($was) { Write-Host "Updating Heron from $was to $now." } else { Write-Host "Installing Heron $now." }
 
-# 0. keep what is there now, so Rollback.bat can put it back and a failed copy is undone
-New-Item -ItemType Directory -Force $serverDir | Out-Null
-if ($was -and (Test-Path $server)) {
-    if (Test-Path $previous) { Remove-Item $previous -Recurse -Force }
-    New-Item -ItemType Directory -Force $previous | Out-Null
-    Copy-Item $target (Join-Path $previous 'HeronAutoCAD.bundle') -Recurse
-    Copy-Item $server (Join-Path $previous 'autocad-mcp.exe') -Force
-    Write-Host "Earlier version kept: $previous"
-}
-
-try {
-    # 1. plug-in
-    New-Item -ItemType Directory -Force $plugins | Out-Null
-    if (Test-Path $target) { Remove-Item $target -Recurse -Force }
-    Copy-Item $bundle $target -Recurse
-    Write-Host "Plug-in installed:  $target"
-
-    # 2. server
-    Copy-Item $exe $server -Force
-    Write-Host "Server installed:   $server"
-} catch {
-    if ($was -and (Test-Path (Join-Path $previous 'HeronAutoCAD.bundle'))) {
-        if (Test-Path $target) { Remove-Item $target -Recurse -Force }
-        Copy-Item (Join-Path $previous 'HeronAutoCAD.bundle') $target -Recurse
-        Copy-Item (Join-Path $previous 'autocad-mcp.exe') $server -Force
-        Write-Host "The copy failed, so $was was put back." -ForegroundColor Yellow
+# 0. keep what is there now, for Rollback.bat. It replaces the version kept before only at the end.
+$keep = $was -and (Test-Path $server)
+if ($keep) {
+    try {
+        New-Item -ItemType Directory -Force "$previous$fresh" | Out-Null
+        Copy-Item $target (Join-Path "$previous$fresh" 'HeronAutoCAD.bundle') -Recurse
+        Copy-Item $server (Join-Path "$previous$fresh" 'autocad-mcp.exe')
+    } catch {
+        $why = $_
+        Undo-Change @($target, $server) $was
+        throw $why
     }
-    throw
 }
 
-# Check what landed is what was meant to land.
-if ((Get-BundleVersion $target) -ne $now -or -not (Test-Path $server) -or (Get-Item $server).Length -ne (Get-Item $exe).Length) {
-    Write-Host 'The files on disk are not the ones just installed. Run Install.bat again with AutoCAD and Claude closed.' -ForegroundColor Red
-    exit 1
-}
+# 1. the plug-in and the server
+Set-HeronFiles $bundle $exe $was
+Write-Host "Plug-in installed:  $target"
+Write-Host "Server installed:   $server"
 Write-Host "Checked:            plug-in $now and the server are in place"
+if ($keep) {
+    try {
+        Remove-IfThere $previous
+        Rename-Whole "$previous$fresh" $previous
+        Write-Host "Earlier version kept: $previous"
+    } catch {
+        $keep = $false
+        Write-Host "The earlier version could not be kept for Rollback.bat ($($_.Exception.Message))." -ForegroundColor Yellow
+    }
+}
 
-# 3. connect Claude
-Connect-Claude | ForEach-Object { Write-Host $_ }
+# 2. connect Claude
+try { Connect-Claude | ForEach-Object { Write-Host $_ } } catch {
+    Write-Host "Heron is installed, but Claude could not be told ($($_.Exception.Message)). Run Install.bat again, or add by hand: $handEntry" -ForegroundColor Yellow
+}
 
 Write-Host ''
 Write-Host 'Done. Start AutoCAD, open the Heron tab and press Heron to connect.' -ForegroundColor Green
-Write-Host 'To remove Heron later, double-click Uninstall.bat in this folder.'
-if ($was) { Write-Host 'If this version gives trouble, Rollback.bat puts back the one before.' }
+if (Get-ChildItem $serverDir -Filter 'unins*.exe' -ErrorAction SilentlyContinue) {
+    # The setup program was used before: only its own uninstaller takes away all it put in Windows.
+    Write-Host 'To remove Heron later: Windows Settings > Apps > Heron AI for AutoCAD. (Windows shows the setup''s version there, not this one.)'
+} else {
+    Write-Host 'To remove Heron later, double-click Uninstall.bat in this folder.'
+}
+if ($keep) { Write-Host 'If this version gives trouble, Rollback.bat puts back the one before.' }

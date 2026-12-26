@@ -31,6 +31,24 @@ def test_a_raised_version_is_named_with_the_file_to_edit(pair):
     assert "releases.py" in said and "99.0.0" in said and "last line" in said
 
 
+@pytest.mark.parametrize(
+    ("last", "file"),
+    [(("1.11.0", "1.12.0"), "src/autocad_mcp/__init__.py"), (("1.10.0", "1.13.0"), "Directory.Build.props"),
+     (("1.11.0", "1.9.9"), "src/autocad_mcp/__init__.py")],
+    ids=["only the plug-in", "only the server", "the server down"],
+)  # fmt: skip
+def test_raising_only_one_of_the_two_is_refused_with_the_file_to_edit(monkeypatch, last, file):
+    # A plug-in-only release would carry a changed server under its old number (#378).
+    monkeypatch.setattr(releases, "RELEASES", (("1.10.0", "1.12.0"), last))
+    said = releases.unpaired(*last)
+    assert file in said and last[0] in said and last[1] in said and "raise its version too" in said
+
+
+def test_raising_both_passes_also_from_9_to_10(monkeypatch):
+    monkeypatch.setattr(releases, "RELEASES", (("1.9.9", "1.9.9"), ("1.10.0", "1.10.0")))
+    assert releases.unpaired("1.10.0", "1.10.0") == ""
+
+
 def test_the_release_script_stops_before_it_builds_anything(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "tools"))
     spec = importlib.util.spec_from_file_location("make_release_s13", ROOT / "tools" / "make_release.py")
@@ -49,6 +67,16 @@ def test_the_structure_check_asks_too(monkeypatch):
     assert check.version_pair(ROOT) == []
     monkeypatch.setattr(releases, "RELEASES", (("1.0.0", "1.0.0"),))
     assert len(check.version_pair(ROOT)) == 1
+
+
+def test_the_structure_check_reads_pyproject_as_well(tmp_path):
+    spec = importlib.util.spec_from_file_location("check_structure_s18", ROOT / "tools" / "check_structure.py")
+    check = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(check)
+    (tmp_path / "autocad").mkdir()
+    (tmp_path / "autocad" / "Directory.Build.props").write_text(f"<Version>{PLUGIN}</Version>", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text('version = "0.0.1"\n', encoding="utf-8")
+    assert [p for p in check.version_pair(tmp_path) if "pyproject.toml says server 0.0.1" in p]
 
 
 def test_no_pair_and_no_plugin_is_listed_twice():

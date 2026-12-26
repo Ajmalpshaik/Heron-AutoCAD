@@ -79,6 +79,30 @@ a multileader was wrong, and nothing said so.
 
 ---
 
+## D-181 - An installed Heron runs, checks for a newer one and installs as the source does; both versions rise together
+
+**Decided:** 2026-12-26 (#373 to #378). **Status:** in force. Extends D-56, D-68, D-99 and D-175. Tested offline only,
+the installers on made-up Windows profiles ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CH).
+
+1. **The palette's Run.** In a release the server is `autocad-mcp.exe`, no Python. The plug-in no longer gives it
+   `-m autocad_mcp`, told by the file's name because the servers already out write nothing else. The server takes those
+   two words off by itself, for the plug-ins already out. So each new half works with each old one.
+2. **The files the server reads that are not Python are a list** (`core/shipped.py`). The release packs the list, then
+   starts the new exe with `--check-files` and stops when one is missing.
+3. **"Check for a newer Heron"** read GitHub's list as one object (Windows PowerShell 5.1) and always said there was
+   none. It now takes the highest version number that is not a draft.
+4. **The zip's installer looks first**: install, going back and removing stop while AutoCAD is open or Heron's server
+   runs. Heron never closes a program itself. New files are copied beside the old ones, checked and then renamed into
+   place, which Windows does whole or not at all; after a failure the old ones get their place back and it says so.
+5. **Only the copies the installer itself made lose Windows' "from the internet" mark.** The setup's files have none.
+6. **The setup's uninstaller also removes a newer zip's plug-in files**: the `R..` folders and the list in Heron's own
+   bundle, by name. Anything else found there stays, and so does all in `%LOCALAPPDATA%\Heron\autocad` that is the modeller's.
+7. **A new release raises both versions.** The server carries the list of releases, so a release always has a new
+   server. 1.9.1 kept the server's number of 1.9.0; that is refused now (`core/releases.py`).
+8. **A release is built only after all of `ci.yml` passed** on the same code.
+
+---
+
 ## D-180 - Steps say what they did not use and did not finish; a played job stays in its drawing
 
 **Decided:** 2026-12-26 (#370, and #313's comment). **Status:** in force. Closes what

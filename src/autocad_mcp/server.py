@@ -79,8 +79,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--acad-pid", type=int, default=None, help="With --run-saved: the AutoCAD process to run it in."
     )
+    parser.add_argument(
+        "--check-files",
+        action="store_true",
+        help="Used by the release build: say whether every file this server reads came with it, and exit.",
+    )
     parser.add_argument("--version", action="version", version=f"autocad-mcp {__version__}")
     return parser
+
+
+def command_line(words: list[str]) -> list[str]:
+    """The options, without a leading ``-m autocad_mcp``.
+
+    A plug-in of 1.10 or before starts whatever runs the server as if it were a
+    Python: ``autocad-mcp.exe -m autocad_mcp --run-saved ...`` (#373, D-181).
+    """
+    return words[2:] if words[:2] == ["-m", "autocad_mcp"] else words
 
 
 def apply_read_only(server: Any) -> list[str]:
@@ -107,7 +121,13 @@ def apply_options(args: argparse.Namespace) -> None:
 
 
 def main() -> int:
-    args = build_parser().parse_args()
+    args = build_parser().parse_args(command_line(sys.argv[1:]))
+    if args.check_files:
+        from .core import shipped
+
+        gone = shipped.missing()
+        print("\n".join(f"missing: {name}" for name in gone) or "files: OK")
+        return 1 if gone else 0
     apply_options(args)
     register_all()
     if args.read_only:
