@@ -404,4 +404,6 @@ def test_the_setup_check_runs_only_on_a_throwaway_machine_and_checks_each_promis
                     "Uninstall.bat on a setup install", "zip Install.ps1 finished"):  # fmt: skip
         assert promise in check, promise
     assert "exit 1" in check, "a failed check must fail the release"
+    # Its last program is one that is rightly refused (exit 1), and GitHub ends the step with that code.
+    assert check.rstrip().endswith("\nexit 0"), "when every check passed it must say so, or the release stops"
 
