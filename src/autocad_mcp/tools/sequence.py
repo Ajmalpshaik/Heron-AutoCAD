@@ -42,7 +42,7 @@ from ..core import gate, inputs
 from ..core.connection import get_doc, run
 from ..core.drawing_events import switched_in_job
 from ..core.errors import AutocadError, com_message
-from ..core.quiet import QUIET_FIELD, quiet_text
+from ..core.quiet import QUIET_FIELD, quiet_text, say_once
 from ..core.quiet import quiet as quieted
 from ..core.registry import GATE_DRY_RUN, dumps, mcp, tool_errors, tool_meta
 from ..core.risk import Risk, risk_of
@@ -314,7 +314,9 @@ async def autocad_sequence(
         stop_on_error (bool): stop at the first failure (default true).
         dry_run (bool): check everything, run nothing.
         quiet (bool): each step's answer as counts and handles only, without
-            each object's points and measurements; errors stay whole (#44).
+            each object's points and measurements; errors stay whole (#44). A
+            help sentence that repeats is given once: "said_in_step" names the
+            step that gave it (#332).
 
     Returns:
         str: JSON: {
@@ -366,6 +368,7 @@ async def autocad_sequence(
     ran = failed = 0
     stopped = halted = False
     switched: tuple[str, str] | None = None
+    said: dict[tuple[str, str], int] = {}  # the help sentences given so far, for a quiet answer (#332)
     for step in planned:
         if not stopped and rows and await asyncio.to_thread(gate.stopped_by_modeller):
             # The modeller pressed HERONSTOP (D-51): not one more step.
@@ -382,6 +385,7 @@ async def autocad_sequence(
         answer = _payload(text)
         if quiet:
             answer = quieted(answer) if isinstance(answer, dict) else quiet_text(answer)
+            answer = say_once(answer, step["index"], said, step["args"])
         rows.append({**_head(step), "ok": ok, "skipped": False, "result": answer})
         if ok:
             ran += 1
