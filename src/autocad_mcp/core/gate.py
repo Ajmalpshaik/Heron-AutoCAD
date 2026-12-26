@@ -71,7 +71,7 @@ BRIDGE_OFF = (
 )
 DIAGNOSE_HINT = "Read the resource autocad://diagnose: it checks the install, the connection and the versions."
 ERASE_QUESTION_NAME = "Ask before keeping erased objects"
-ERASE_WAITING = "Waiting for the answer in AutoCAD: the job erased {count} object(s), keep them erased? ({seconds} s so far)."
+ERASE_WAITING = "Waiting for the answer in AutoCAD: {count} object(s) were erased while the job ran, keep them erased? ({seconds} s so far)."
 # Jobs whose real effect the plug-in counts (D-50).
 WATCHED = (Risk.CHANGE, Risk.ADMIN, Risk.PUBLISH)
 KEEP_WAITING = "Waiting for the answer in AutoCAD: keep or discard '{what}'? ({seconds} s so far)."

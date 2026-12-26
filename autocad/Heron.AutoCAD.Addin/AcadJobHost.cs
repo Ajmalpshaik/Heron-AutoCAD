@@ -180,9 +180,11 @@ namespace Heron.AutoCAD.Addin
             EraseAnswer? answer;
             try
             {
+                // What they are, so the modeller can tell their own erase from the job's (D-162).
+                var kinds = CountedRows.Say(Counter.Read(request.Job)?.Objects ?? new CountedRow[0], "erased");
                 asked = IdleQueue.TryInvoke(() =>
                 {
-                    var choice = HeronEraseQuestion.Ask(request.Summary, request.Handles.Length, request.Whole);
+                    var choice = HeronEraseQuestion.Ask(request.Summary, request.Handles.Length, request.Whole, kinds);
                     if (choice == "keep_erased") return new EraseAnswer { Answer = "keep_erased" };
                     // A replace job (D-136): the server goes back to its UNDO mark. Bringing the
                     // erased objects back here would leave the old shape on top of the new one.

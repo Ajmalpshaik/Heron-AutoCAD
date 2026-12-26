@@ -558,7 +558,7 @@ class Bridge:
         return found
 
     def ask_erase(self, job: str, summary: str, whole: bool = False) -> dict:
-        """Ask the modeller about what the job erased; the plug-in brings them back unless kept.
+        """Ask the modeller about what was erased while the job ran; the plug-in brings them back unless kept.
 
         {"answer": "keep_erased" | "restored" | "undo_whole" | "nothing_erased" | "unknown",
         "restored": int, "asked": bool}. "unknown" means the plug-in could not be asked: the objects may still

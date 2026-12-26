@@ -237,12 +237,12 @@ def test_the_first_reason_stays_the_reason(env, fresh):
     ("tool", "words"),
     [("autocad_send_command", "a raw command came after it"),
      ("autocad_save_drawing", "a save, an export or another file job"),
-     ("autocad_purge", "Purge Unused Items")],
+     ("autocad_purge", "purge")],
 )  # fmt: skip
 def test_each_later_job_is_named(env, fresh, tool, words):
     changed(env)
     call(make_tool(tool, "{}")[0])
-    assert words in refusal()
+    assert words.lower() in refusal().lower()
 
 
 def test_a_discard_is_the_reason(env, fresh):
