@@ -300,20 +300,27 @@ async def autocad_create_layer(
                 ensure_linetype(doc, linetype)  # first: a wrong name must not leave a new layer behind (#380)
             layer, created = ensure_layer(doc, name)
             previous = str(doc.ActiveLayer.Name)
+            step = ""
             try:
                 if aci is not None:
+                    step = f"the colour {aci}"
                     layer.Color = aci
                 if linetype:
+                    step = f"the linetype '{linetype}'"
                     layer.Linetype = linetype
                 if lineweight is not None:
+                    step = f"the lineweight {lineweight}"
                     layer.Lineweight = int(lineweight)
                 if surface is not None:
+                    step = f"the material '{surface}'"
                     layer.Material = surface
                 if make_current:
+                    step = "the place of the current layer"
                     doc.ActiveLayer = layer
             except BaseException as exc:  # noqa: BLE001 - taken back, then said
                 raise_if_busy(exc)
-                raise _layer_refused(layer, name.strip(), created, now, {"Material": had} if had else {}, exc) from exc
+                more = {"Material": had} if had else {}
+                raise _layer_refused(layer, name.strip(), step, created, now, more, exc) from exc
             if make_current and not same_value(previous, str(layer.Name)):
                 rows.append({"variable": "CLAYER", "property": "current layer", "from": previous, "to": str(layer.Name)})
 
@@ -336,14 +343,14 @@ async def autocad_create_layer(
 
 
 def _layer_refused(
-    layer: Any, name: str, created: bool, was: dict[str, Any] | None, more: dict[str, Any], exc: BaseException
+    layer: Any, name: str, step: str, created: bool, was: dict[str, Any] | None, more: dict[str, Any], exc: BaseException
 ) -> AutocadError:
     """What to say when AutoCAD refused part of a layer: taken back, so nothing changed, or what stayed (#380).
 
     ``was`` is how an existing layer read before, None when it could not be read.
     """
     why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
-    said = f"AutoCAD would not give the layer '{name}' all that was asked: {why.rstrip('.')}."
+    said = f"AutoCAD would not give the layer '{name}' {step}: {why.rstrip('.')}."
     try:
         if created:
             layer.Delete()

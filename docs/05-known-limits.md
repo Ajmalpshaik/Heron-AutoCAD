@@ -786,3 +786,16 @@ NOT RUN.
 - **One record for a job.** Playing it in a second drawing forgets how far it had got in the first; the answer says so.
 - **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
 - **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.
+
+## 41. What stops a layer from being deleted is not all seen beforehand
+
+`autocad_delete_layer` ([D-183](DECISIONS.md)). Tested offline only ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CJ).
+
+- **Looked for first:** a locked layer, the current one, layer 0, an xref's layer, and any use inside a block
+  definition or by an attribute of a block on another layer.
+- **Not looked for:** the hidden definitions AutoCAD makes itself (`*U`, `*D`: arrays, dimensions, dynamic blocks), and
+  a setting or a viewport that holds on to the layer. AutoCAD then refuses after the objects are gone, and the answer
+  says how many were erased and that the layer is still there.
+- **A name with `.`, `#`, `@`, `[` or a leading `~`.** Where wildcards are offered, a layer of exactly that name wins.
+  This is done in the material, centre mark and attribute tools; the query, take-off, text and convert tools still read
+  such a name as a wildcard.

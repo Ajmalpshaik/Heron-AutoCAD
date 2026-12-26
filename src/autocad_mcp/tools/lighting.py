@@ -1236,7 +1236,7 @@ def _place_after_refusal(doc: Any, exc: AutocadError, was: dict[str, Any], names
         return AutocadError(f"{words} The place was put back as it was. Nothing was changed.")
     return OutcomeUnknown(
         f"Outcome unknown: {words} The sun's date and time were not changed, but the place was set, and AutoCAD "
-        "would not put back " + ", ".join(f"{name} (it was {was[name]})" for name in failed) + "."
+        "would not put back " + ", ".join(f"{name} (it was {'not read' if was[name] is None else was[name]})" for name in failed) + "."
     )
 
 

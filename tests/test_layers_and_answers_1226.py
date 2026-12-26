@@ -377,7 +377,8 @@ def test_a_value_refused_late_takes_the_new_layer_back(use, monkeypatch):
     monkeypatch.setattr(LayerRow, "Lineweight", property(lambda s: -3, _no), raising=False)
     real = LayerRow.__setattr__
     monkeypatch.setattr(LayerRow, "__setattr__", lambda s, n, v: _no(s, v) if n == "Lineweight" else real(s, n, v))
-    assert "Nothing was changed" in refused(layers.autocad_create_layer(name="M-NEW", color="red", lineweight=25))
+    said = refused(layers.autocad_create_layer(name="M-NEW", color="red", lineweight=25))
+    assert "the lineweight 25" in said and "Invalid input" in said and said.endswith("Nothing was changed.")
     assert names(doc) == ["0", "M-DUCT"]
     assert "Nothing was changed" in refused(layers.autocad_create_layer(name="M-DUCT", color="red", lineweight=25))
     assert doc.Layers.Item("M-DUCT").Color == 7
