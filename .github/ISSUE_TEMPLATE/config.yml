@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: A message you do not understand
+    url: https://github.com/Ajmalpshaik/Heron-AutoCAD/blob/main/docs/TROUBLESHOOTING.md
+    about: "Help: every message and its fix"
+  - name: A security problem
+    url: https://github.com/Ajmalpshaik/Heron-AutoCAD/security/advisories/new
+    about: Report it here in private, not in a public issue
