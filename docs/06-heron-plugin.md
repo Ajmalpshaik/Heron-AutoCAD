@@ -233,7 +233,8 @@ box takes yes or no. A wrong value is named, and nothing is sent.
 - Heron must be connected, and any chat must have used Heron once on this PC.
 - While a chat holds this AutoCAD, Run is refused with "in use by another chat". Press **Free this AutoCAD**, or wait 3 quiet minutes.
 - The answer is one line under the header: *Done: 'plinth', 2 of 2 step(s).*, or why it was refused. **Next release:** Run stops at a step that did not
-  finish, and says in red when a step did only part of its work ([D-180](DECISIONS.md)).
+  finish, and says in red when a step did only part of its work ([D-180](DECISIONS.md)) or only said what it would do
+  ([D-186](DECISIONS.md)).
 
 <details>
 <summary><b>For developers: how Run works</b></summary>
@@ -282,8 +283,8 @@ itself. AutoCAD does not say whose a change is, so Heron never says "the job era
 - **Bring them back** puts each object back in the drawing it was erased from. What cannot come back (that drawing is closed, or AutoCAD refuses) is
   said, with its count and the reason. A plug-in of 1.10.0 or older looks only in the drawing in front ([D-177](DECISIONS.md)).
 
-**The tools that replace objects** are join, explode, trim and break (a circle becomes an arc), a solid union, subtract or intersect, an associative array, a block made in place of its
-objects, and regions made with `erase_outlines`. A sequence or a saved command with one of these in it counts too, as a whole ([D-136](DECISIONS.md),
+**The tools that replace objects** are join, explode, trim and break (a circle becomes an arc), a solid union, subtract or
+intersect, an associative array, a block made in place of its objects, and regions made with `erase_outlines`. A sequence or a saved command with one of these in it counts too, as a whole ([D-136](DECISIONS.md),
 [D-140](DECISIONS.md)). They write the new shape and erase the old one, so bringing back only the old one would leave both on top of each other. That is why the
 answer goes back to an UNDO mark. These tools always get the mark, and are refused before anything is sent when AutoCAD cannot take one (UNDO off).
 
@@ -315,8 +316,8 @@ are gone. Nothing is asked and nothing is kept. The answer starts `NOTHING CHANG
 
 ### 5. One chat at a time
 
-One chat holds an AutoCAD at a time. Another one is refused with *"This AutoCAD is in use by another chat."* **Next release:** the refusal also says how long ago that
-chat used it, and how to free it. `autocad_status` still answers, with `in_use_by_another_chat: true`.
+One chat holds an AutoCAD at a time. Another one is refused with *"This AutoCAD is in use by another chat."* **Next release:** the refusal also says
+how long ago that chat used it, and how to free it. `autocad_status` still answers, with `in_use_by_another_chat: true`.
 
 "Chat" here means one server. In Claude Code each chat starts its own server. Claude Desktop, and a server over the network, serve several chats from one
 server, and those count as one.

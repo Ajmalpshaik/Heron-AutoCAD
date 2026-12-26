@@ -60,7 +60,7 @@ is always sent ([D-184](DECISIONS.md)).
 
 - A parameter the tool does not have is refused before the gate ([D-161](DECISIONS.md)).
 - `autocad_play_steps` does not hold the gate itself. It sends each step of its file through as a call of its own, with that step's own padlock
-  ([D-176](DECISIONS.md)).
+  ([D-176](DECISIONS.md)). There a step that only reads is held to the job's drawing too ([D-186](DECISIONS.md)).
 - `autocad_why`, `autocad_gaps`, `autocad_read_file`, `autocad_layer_standard` and `autocad_use_autocad` begin no job in a drawing. The first four need
   no AutoCAD at all.
 
