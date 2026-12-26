@@ -11,7 +11,32 @@ namespace Heron.AutoCAD.Bridge
         public const string WrongSession =
             "This chat holds an old or wrong Heron session for this AutoCAD. Press Heron in AutoCAD to connect again. " + NothingSent;
 
-        public const string InUse = "This AutoCAD is in use by another chat. " + NothingSent;
+        /// <summary>How every "in use" refusal starts: the server and the audit go by these words.</summary>
+        public const string InUseStart = "This AutoCAD is in use by another chat.";
+
+        private const string FreeIt = "press Free this AutoCAD on the Heron tab in AutoCAD (or type HERONFREE).";
+
+        /// <summary>
+        /// Another chat has the hold: since when it has been quiet, that it frees
+        /// itself, and how the modeller frees it now (#316, D-165).
+        /// </summary>
+        public static string InUse(HoldLook look)
+        {
+            if (look.Pinned)
+                return InUseStart + " Heron is working for that chat right now: wait until it is done, then try again. " + NothingSent;
+            if (look.Working)
+                return InUseStart + " A job of that chat is running right now: wait until it is done, then try again. If that chat is stuck, "
+                    + FreeIt + " " + NothingSent;
+            return InUseStart + " That chat last used it " + Ago(look.Quiet) + ". It frees itself after "
+                + (int)HeronHold.Idle.TotalMinutes + " quiet minutes. To free it now, " + FreeIt + " " + NothingSent;
+        }
+
+        private static string Ago(System.TimeSpan quiet)
+        {
+            var seconds = (int)quiet.TotalSeconds;
+            if (seconds < 2) return "just now";
+            return seconds < 60 ? seconds + " s ago" : seconds / 60 + " min " + seconds % 60 + " s ago";
+        }
 
         public const string ChangesOff =
             "Changes is off, so Heron may not change this drawing. To allow it, press Settings on the Heron tab in AutoCAD and turn Changes on (or type HERONCHANGES). " + NothingSent;

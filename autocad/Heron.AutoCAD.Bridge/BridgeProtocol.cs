@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -108,7 +109,11 @@ namespace Heron.AutoCAD.Bridge
             lock (_grantGate) _grantConversation = null;
         }
 
-        public string Handle(string line)
+        /// <param name="from">
+        /// The process at the other end of the pipe, as Windows says it (D-165).
+        /// Null when it does not: the hold then frees itself by time only.
+        /// </param>
+        public string Handle(string line, ChatProcess? from = null)
         {
             JsonDocument doc;
             try
@@ -143,6 +148,7 @@ namespace Heron.AutoCAD.Bridge
                                 WritePadlocks(w, _config());
                                 if (CurrentCommand != null) w.WriteString("command", RunningCommand());
                                 w.WriteNumber("quietLimit", QuietLineLimit);
+                                WriteHold(w, _hold.Look(conversation, _clock()));
                             });
                         case "info":
                             return Ok(w =>
@@ -151,22 +157,27 @@ namespace Heron.AutoCAD.Bridge
                                 foreach (var pair in Info) w.WriteString(pair.Key, pair.Value?.ToString());
                             });
                         case "release":
-                            _hold.Release(conversation);
-                            return Ok(null);
+                            // Only the asking chat's own hold, and not under its own running job (#343).
+                            var released = _hold.Release(conversation, _clock());
+                            return Ok(w =>
+                            {
+                                w.WriteBoolean("released", released);
+                                WriteHold(w, _hold.Look(conversation, _clock()));
+                            });
                         case "begin":
-                            return Begin(root, conversation);
+                            return Begin(root, conversation, from);
                         case "end":
                             return End(root, conversation);
                         case "ask_keep":
-                            return AskKeep(root, conversation);
+                            return AskKeep(root, conversation, from);
                         case "send_quiet":
                             return SendQuiet(root, conversation);
                         case "run":
-                            return Run(root, conversation);
+                            return Run(root, conversation, from);
                         case "changes":
                             return Changes(root, conversation);
                         case "ask_erase":
-                            return AskErase(root, conversation);
+                            return AskErase(root, conversation, from);
                         case "since_last":
                             return SinceLast(root, conversation);
                         case "dialogs":
@@ -199,12 +210,13 @@ namespace Heron.AutoCAD.Bridge
             }
         }
 
-        private string Begin(JsonElement root, string conversation)
+        private string Begin(JsonElement root, string conversation, ChatProcess? from)
         {
             if (!RiskNames.TryParse(Str(root, "risk"), out var risk)) return Refuse("Level", Texts.UnknownRisk);
             var blocked = BlockedBy?.Invoke();
             if (blocked != null) return Refuse("Busy", blocked);
-            if (!_hold.TryTake(conversation, _clock())) return Refuse("InUse", Texts.InUse);
+            if (!_hold.TryTake(conversation, _clock(), from)) return RefuseInUse(conversation);
+            EndLostJobs(from);
             var config = _config();
             var refusal = Permissions.Refusal(risk, config);
             if (refusal != null) return Refuse(refusal.RefusedBy, refusal.Message);
@@ -228,7 +240,9 @@ namespace Heron.AutoCAD.Bridge
                 Conversation = conversation,
                 AskToKeep = askToKeep,
             };
-            lock (_running) _running[job.Job] = new RunningJob(conversation, risk, job.Drawing, Drawings?.Seq ?? 0);
+            var began = _clock();
+            _hold.JobBegan(conversation, job.Job, began);
+            lock (_running) _running[job.Job] = new RunningJob(conversation, risk, job.Drawing, Drawings?.Seq ?? 0, job.Summary, began, from);
             try
             {
                 _host.Begin(job);
@@ -248,9 +262,62 @@ namespace Heron.AutoCAD.Bridge
             });
         }
 
+        /// <summary>
+        /// End the jobs whose chat is gone (closed, or killed): their end never
+        /// comes. Until it does, the add-in goes on as if Heron were working, and
+        /// with Publish off it stops the modeller's own save (D-165).
+        ///
+        /// Only once AutoCAD is in no command and no AutoLISP: what a chat typed
+        /// before it was killed runs on without it, and the watch must stay on it
+        /// until then. And only while no other job runs, so the banner never says
+        /// "stopped" over a job that is going on. The server asks every few
+        /// seconds; begin asks too. Any thread but AutoCAD's own.
+        /// </summary>
+        /// <param name="beginner">
+        /// The process beginning a job now, if any. A server runs one job at a
+        /// time, so an earlier one of its own still listed here lost its end.
+        /// </param>
+        public int EndLostJobs(ChatProcess? beginner = null)
+        {
+            bool Lost(RunningJob job) =>
+                job.From != null && (_hold.IsGone(job.From) || (beginner != null && job.From.Same(beginner)));
+
+            KeyValuePair<string, RunningJob>[] lost;
+            lock (_running)
+            {
+                if (_running.Count == 0 || _hold.Pinned) return 0;
+                if (!_running.Values.All(Lost)) return 0;
+                if (RunningCommand() != null) return 0;
+                lost = _running.ToArray();
+                _running.Clear();
+            }
+            foreach (var job in lost)
+            {
+                try
+                {
+                    _host.End(new JobEnd
+                    {
+                        Job = job.Key,
+                        Ok = false,
+                        Outcome = "its end never came",
+                        Summary = job.Value.Summary,
+                        Ms = (int)Math.Min(int.MaxValue, Math.Max(0, (_clock() - job.Value.Began).TotalMilliseconds)),
+                    });
+                }
+                catch (Exception)
+                {
+                    // As in End: the banner and the logs are no gate.
+                }
+            }
+            return lost.Length;
+        }
+
+        private string RefuseInUse(string conversation) =>
+            Refuse("InUse", Texts.InUse(_hold.Look(conversation, _clock())));
+
         private string End(JsonElement root, string conversation)
         {
-            _hold.TryTake(conversation, _clock());
+            _hold.JobEnded(conversation, Str(root, "job"), _clock());
             var end = new JobEnd
             {
                 Job = Str(root, "job"),
@@ -272,7 +339,7 @@ namespace Heron.AutoCAD.Bridge
             return Ok(null);
         }
 
-        private string AskKeep(JsonElement root, string conversation)
+        private string AskKeep(JsonElement root, string conversation, ChatProcess? from)
         {
             // Not asked, so nothing was zoomed: no undo step stands after the job (D-136).
             if (!_config().AskBeforeKeeping) return KeepAnswer("keep", false);
@@ -293,6 +360,9 @@ namespace Heron.AutoCAD.Bridge
 
             string answer;
             var request = new KeepRequest { Job = Str(root, "job"), Summary = Str(root, "summary"), Handles = handles.ToArray() };
+            // Discard goes back to the job's UNDO mark, so no other chat may work here while the question
+            // is open, however long the modeller is away (D-165).
+            var pinned = _hold.TryPin(conversation, _clock(), from);
             try
             {
                 answer = _host.AskKeep(request);
@@ -300,6 +370,10 @@ namespace Heron.AutoCAD.Bridge
             catch (Exception)
             {
                 answer = "discard";
+            }
+            finally
+            {
+                if (pinned) _hold.Unpin(_clock());
             }
             if (answer != "keep" && answer != "keep_rest") answer = "discard";
             if (answer == "keep_rest")
@@ -399,7 +473,7 @@ namespace Heron.AutoCAD.Bridge
         /// checked again, and the one-chat hold is pinned while it runs, so a
         /// long one never lets another chat in half way.
         /// </summary>
-        private string Run(JsonElement root, string conversation)
+        private string Run(JsonElement root, string conversation, ChatProcess? from)
         {
             var running = Running(root, conversation);
             if (running == null) return Refuse("Job", Texts.NoRunJob);
@@ -411,7 +485,7 @@ namespace Heron.AutoCAD.Bridge
             if (refusal != null) return Refuse(refusal.RefusedBy, refusal.Message);
 
             var args = root.TryGetProperty("args", out var given) && given.ValueKind == JsonValueKind.Object ? given.GetRawText() : "{}";
-            if (!_hold.TryPin(conversation, _clock())) return Refuse("InUse", Texts.InUse);
+            if (!_hold.TryPin(conversation, _clock(), from)) return RefuseInUse(conversation);
             RunResult result;
             try
             {
@@ -479,7 +553,7 @@ namespace Heron.AutoCAD.Bridge
         /// here, and anything but a clear keep answers "undo_whole": the server
         /// then goes back to its own UNDO mark.
         /// </summary>
-        private string AskErase(JsonElement root, string conversation)
+        private string AskErase(JsonElement root, string conversation, ChatProcess? from)
         {
             var running = Running(root, conversation);
             if (running == null || running.Risk == Risk.Read || running.Risk == Risk.View) return Refuse("Job", Texts.NoRunJob);
@@ -501,6 +575,7 @@ namespace Heron.AutoCAD.Bridge
             // Only a plain true: an older server sends nothing, and gets the usual question (D-136).
             var whole = root.TryGetProperty("whole", out var wholeFlag) && wholeFlag.ValueKind == JsonValueKind.True;
             EraseAnswer answer;
+            var pinned = _hold.TryPin(conversation, _clock(), from); // as in AskKeep
             try
             {
                 answer = _host.AskErase(new EraseRequest { Job = Str(root, "job"), Summary = Str(root, "summary"), Handles = report.AllErasedHandles, Whole = whole });
@@ -510,6 +585,10 @@ namespace Heron.AutoCAD.Bridge
                 answer = whole
                     ? new EraseAnswer { Answer = EraseWords.UndoWhole, Message = "Heron in AutoCAD could not ask: " + ex.Message }
                     : new EraseAnswer { Answer = "restored", Restored = 0, Message = "Heron in AutoCAD could not ask or put them back: " + ex.Message };
+            }
+            finally
+            {
+                if (pinned) _hold.Unpin(_clock());
             }
             // Anything but a clear keep: the objects come back, or (whole) the server undoes the whole job.
             var said = answer?.Answer == "keep_erased" ? "keep_erased" : whole ? EraseWords.UndoWhole : "restored";
@@ -597,12 +676,15 @@ namespace Heron.AutoCAD.Bridge
 
         private sealed class RunningJob
         {
-            public RunningJob(string conversation, Risk risk, string drawing, long frontSeq)
+            public RunningJob(string conversation, Risk risk, string drawing, long frontSeq, string summary, DateTime began, ChatProcess? from)
             {
                 Conversation = conversation;
                 Risk = risk;
                 Drawing = drawing;
                 FrontSeq = frontSeq;
+                Summary = summary;
+                Began = began;
+                From = from;
             }
 
             public string Conversation { get; }
@@ -610,6 +692,10 @@ namespace Heron.AutoCAD.Bridge
             public string Drawing { get; }
             /// <summary>The newest drawing event when the job began: only what came after counts.</summary>
             public long FrontSeq { get; }
+            public string Summary { get; }
+            public DateTime Began { get; }
+            /// <summary>The chat's process, or null when Windows did not say.</summary>
+            public ChatProcess? From { get; }
         }
 
         private static string Str(JsonElement root, string name) =>
@@ -621,6 +707,22 @@ namespace Heron.AutoCAD.Bridge
             w.WriteString("refusedBy", refusedBy);
             w.WriteString("message", message);
         });
+
+        /// <summary>
+        /// Who has this AutoCAD, as the asking chat sees it (D-165): "free",
+        /// "yours" or "other". Never which other chat.
+        /// </summary>
+        private static void WriteHold(Utf8JsonWriter w, HoldLook look)
+        {
+            w.WriteStartObject("hold");
+            w.WriteString("state", look.State);
+            if (look.State != HoldLook.Free)
+            {
+                w.WriteNumber("quietSeconds", (int)look.Quiet.TotalSeconds);
+                w.WriteBoolean("working", look.Working);
+            }
+            w.WriteEndObject();
+        }
 
         /// <summary>
         /// Which padlocks are on and which a Windows policy holds (D-59, D-60),

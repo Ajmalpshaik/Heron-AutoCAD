@@ -200,12 +200,20 @@ public class FakeHost : IJobHost
     public string Answer { get; set; } = "keep";
 
     public void Begin(JobInfo job) => Begun.Add(job);
-    public void End(JobEnd end) => Ended.Add(end);
+    public Action<JobEnd>? OnEnd { get; set; }
+    public void End(JobEnd end)
+    {
+        Ended.Add(end);
+        OnEnd?.Invoke(end);
+    }
     /// <summary>What the host says about its zoom; null says nothing, as an older host.</summary>
     public bool? KeepZoomed { get; set; }
+    /// <summary>Runs while the Keep, Discard or erase question is open.</summary>
+    public Action? OnAsk { get; set; }
     public string AskKeep(KeepRequest request)
     {
         Asked.Add(request);
+        OnAsk?.Invoke();
         if (KeepZoomed.HasValue) request.Zoomed = KeepZoomed.Value;
         return Answer;
     }
@@ -252,6 +260,7 @@ public class FakeHost : IJobHost
     public EraseAnswer AskErase(EraseRequest request)
     {
         EraseAsked.Add(request);
+        OnAsk?.Invoke();
         if (EraseThrows) throw new InvalidOperationException("the box failed");
         return EraseReply;
     }
@@ -334,7 +343,8 @@ public class ProtocolTests
     {
         Send(Begin("read", "chat-a"));
         var reply = Send(Begin("read", "chat-b"));
-        Assert.Equal(Texts.InUse, reply.GetProperty("message").GetString());
+        Assert.Equal("InUse", reply.GetProperty("refusedBy").GetString());
+        Assert.StartsWith(Texts.InUseStart, reply.GetProperty("message").GetString());
     }
 
     [Fact]
