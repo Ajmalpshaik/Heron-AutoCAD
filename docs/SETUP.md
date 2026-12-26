@@ -7,8 +7,9 @@ Step by step, from nothing to Claude drawing in your AutoCAD.
 > [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases), check its SHA-256, close
 > AutoCAD and Claude, and double-click it. No Python, no .NET SDK, no administrator password: it installs for your
 > Windows user only, sets Claude Code and Claude Desktop up, and is removed from **Windows Settings >
-> Apps**. The zip with `Install.bat` on the same page does the same by hand. Neither has passed its
-> live checks yet ([NEEDS-CHECKING](NEEDS-CHECKING.md) Group AK and Group P).
+> Apps**. The zip with `Install.bat` on the same page does the same by hand. Only part of the setup was checked
+> on a real PC ([NEEDS-CHECKING](NEEDS-CHECKING.md) Group AK: rows AK12 and AK14 to AK16; Group P, the zip, is
+> NOT RUN).
 > [Installing for modellers](#installing-for-modellers-the-setup-program) below says what each changes.
 > The rest of this page is for building Heron from its source.
 
@@ -79,7 +80,7 @@ Open AutoCAD with any drawing, then:
 .venv\Scripts\python.exe tools/smoke_test.py
 ```
 
-This creates its own scratch drawing and exercises every tool in it — it never
+This creates its own scratch drawing and tries the main tools in it — it never
 touches the drawing you already had open. Expect it to end with every check passed (`N/N checks passed`), then
 close the scratch drawing without saving.
 
@@ -120,8 +121,8 @@ claude mcp list
 
 ### Claude Desktop
 
-1. Open `%APPDATA%\Claude\claude_desktop_config.json`. Create it if it does not
-   exist.
+1. Open `claude_desktop_config.json` in the Claude app's data folder
+   ([INSTALL section 5](INSTALL.md#5-connect-claude) says where it is). Create it if it does not exist.
 2. Add the `autocad` entry — see
    [`examples/claude_desktop_config.json`](../examples/claude_desktop_config.json).
    Note that every backslash in a Windows path must be **doubled** in JSON.
@@ -165,8 +166,9 @@ interface over `0.0.0.0`.
 ## Updating
 
 The install is editable (`-e`), so edits to files under `src/` take effect on
-the next server start. After changing anything, restart Claude Desktop or run
-`claude mcp restart autocad` so it picks up the new code.
+the next server start. After changing anything, quit and reopen Claude Desktop, or start a
+new chat in Claude Code, so it picks up the new code. Changed the plug-in (`autocad/`)? Close AutoCAD and do
+[4b](#4b-install-the-heron-plug-in) again.
 
 A release that adds a package says so in the CHANGELOG. Install it by name, with
 Claude closed so no server runs ([05 §1](05-known-limits.md#1-reinstalling-while-the-server-runs)).
@@ -198,15 +200,14 @@ and never downloads it; for another place, set `HERON_ODA_CONVERTER` to its
 - **It stops, and changes nothing, while your AutoCAD is open** (any of your Windows sessions; a
   colleague's AutoCAD on a shared server does not count), or while Claude is using Heron's
   installed server. It checks again just before copying, in case AutoCAD was started meanwhile.
-- **Update:** close AutoCAD, run the newer setup. It replaces the whole plug-in folder. It works
-  over a zip install too.
-- **Go back:** run the older setup from the releases page.
+- **Update and go back:** [INSTALL section 8](INSTALL.md#8-update).
 - **Remove:** Windows Settings > Apps > Heron AI for AutoCAD > Uninstall. It takes the `autocad`
   entry out of Claude first, then removes only what it installed (and the earlier version
   `Install.bat` kept). Saved commands, check lists, logs and the audit in
   `%LOCALAPPDATA%\Heron\autocad` stay. The zip's `Uninstall.bat` sends you here when the setup was used.
 - A log of each run is in `%TEMP%` (`Setup Log <date>.txt`).
 
+To make a release, follow [CONTRIBUTING, A release](../CONTRIBUTING.md#a-release).
 To build it yourself on Windows, after `tools/make_release.py` (needs Inno Setup 6):
 
 ```bash
