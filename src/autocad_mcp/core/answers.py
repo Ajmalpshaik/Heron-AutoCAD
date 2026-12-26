@@ -199,16 +199,10 @@ _WORKED = (
 def _none_worked(text: str) -> bool:
     """Every part of the job failed: the tool lists failures and, beside them, nothing that worked (#359)."""
     payload = _payload(text)
-    if not _part_failed(text) or payload.get("before_after"):
+    if not _part_failed(text) or payload.get("before_after") or payload.get("only_looked"):
         return False
     done = [payload[key] for key in _WORKED if key in payload]
     return bool(done) and not any(done)
-
-
-def _all_only_looked(text: str) -> bool:
-    """A sequence whose failed steps are all ones that only looked."""
-    payload = _payload(text)
-    return isinstance(payload, dict) and bool(payload.get("only_looked")) and payload["only_looked"] == payload.get("failed")
 
 
 def _why_none_worked(text: str) -> str:
@@ -443,6 +437,13 @@ def _steps_in_part(text: str) -> int:
     return count if type(count) is int else 0
 
 
+def _steps_that_looked(text: str) -> int:
+    """How many steps of a sequence only looked."""
+    payload = _payload(text)
+    count = payload.get("only_looked") if isinstance(payload, dict) else None
+    return count if type(count) is int else 0
+
+
 def _published_with_warning(text: str) -> bool:
     """A file was published, but not cleanly: the tool says why in its ``warning`` (#334)."""
     payload = _payload(text)
@@ -530,8 +531,6 @@ def line(facts: Facts) -> str:
         )
     elif not total and (total == 0 or not facts.wrote) and _none_worked(facts.text):
         word, why = NOTHING_CHANGED, "every part of the job failed, see 'failed' below."
-        if _all_only_looked(facts.text):
-            why = "the job only looked at what it would do, see 'hint' below."
     elif total:
         word, why = DONE, counts(facts.counted) + "."
         if _script_stopped(facts.text):
@@ -543,6 +542,9 @@ def line(facts: Facts) -> str:
         word = NOTHING_CHANGED
         if _previewed(facts.text):
             why = "a dry run: the drawing is as it was; the answer says what the job would do."
+        elif looked := _steps_that_looked(facts.text):
+            some = "1 step only looked at what it" if looked == 1 else f"{looked} steps only looked at what they"
+            why = f"{some} would do, see 'hint' below."
         else:
             why = "the job ran and changed nothing in the drawing."
     elif facts.writes_files and not facts.wrote and _previewed(facts.text):

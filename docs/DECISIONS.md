@@ -10,12 +10,13 @@
 **Decided:** 2026-12-26. From #421. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
 ([NEEDS-CHECKING](NEEDS-CHECKING.md) rows CG10 and CG11). Extends D-176 and D-180. No plug-in change.
 
-1. **A step of a sequence or saved command whose answer says `confirmed: false` counts as failed**, as the player of
-   long jobs already judged it, and by the same code (`answers.only_looked`). It said it ran, while the xref, the layer
-   or the objects were still there. `stop_on_error` stops there: the next steps build on what was not done.
-   `only_looked` counts such steps and `hint` names them. The price: a look with steps after it stops the sequence too.
+1. **A step of a sequence or saved command whose answer says `confirmed: false` is told apart, and stops nothing.** It
+   counted as run, while the xref, the layer or the objects were still there. Now it is in neither `ran` nor `failed`:
+   its `ok` is null with a `why`, `only_looked` counts such steps, `hint` names them, and the palette's Run does not
+   call the command done. **The steps after it still run.** Stopping there, as the player of long jobs does, could break
+   a saved command that works today, so that is the owner's to decide. Both judge by `answers.only_looked`.
 2. **`autocad_overkill` with `confirm=true` and nothing to erase answers `confirmed: true`**, as `autocad_delete_entities`
-   does. A clean drawing is no reason to stop a sequence or a job.
+   does. A clean drawing is no reason to stop a job, or to say that a step only looked.
 3. **A read step of a played job is held to the job's drawing.** The gate holds only a change to the drawing Heron
    checked. When the modeller brought another drawing to the front, a list step answered from that one. Its handles went
    to a later step, and when the first drawing was in front again by then, that step changed the objects with the same

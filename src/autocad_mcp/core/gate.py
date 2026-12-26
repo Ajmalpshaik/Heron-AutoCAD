@@ -1868,9 +1868,12 @@ def _said_nothing_changed(result: Any) -> bool:
 
 
 def _one_step(text: str) -> bool:
-    """A sequence or saved command that says it ran exactly one step: then one UNDO step back is all of it (D-180)."""
+    """A sequence or saved command that says it ran exactly one step: then one UNDO step back is all of it (D-180).
+
+    Not with a step beside it that only looked: that one may have left an empty undo step (a selection).
+    """
     payload = _payload(text)
-    return isinstance(payload, dict) and payload.get("ran") == 1 and not payload.get("failed")
+    return isinstance(payload, dict) and payload.get("ran") == 1 and not payload.get("failed") and not payload.get("only_looked")
 
 
 def _came_after(tool: str, risk: Risk, entry: dict[str, Any]) -> str:

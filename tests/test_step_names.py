@@ -13,6 +13,7 @@ import pytest
 import test_play_steps
 import test_sequence
 
+from autocad_mcp import palette
 from autocad_mcp.core import answers, connection, gate
 from autocad_mcp.core.errors import AutocadError, OutcomeUnknown
 from autocad_mcp.core.registry import mcp
@@ -244,27 +245,52 @@ class TestAStepThatOnlyLooked:
         return line, json.loads(body)
 
     @pytest.mark.parametrize("quiet", [False, True])
-    def test_the_sequence_stops_there_and_says_why(self, acad, quiet):
+    @pytest.mark.parametrize("stop_on_error", [False, True])
+    def test_the_steps_after_it_still_run_and_it_is_not_counted_as_done(self, acad, quiet, stop_on_error):
         acad.answer = {2: self.LOOKED}
+        test_play_steps.FakeBridge.counted = {"added": 2, "modified": 0, "erased": 0, "objects": []}
         steps = [self.CIRCLE, {**self.CIRCLE, "label": "detach the survey"}, self.CIRCLE]
-        _, out = self.through_the_gate(steps=steps, quiet=quiet)
-        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (1, 1, 1, 1) and len(acad.ran) == 2
-        assert out["steps"][1]["ok"] is False and out["steps"][1]["why"] == answers.ONLY_LOOKED
-        assert out["steps"][1]["result"]["would_delete"] == 9
-        assert "Stopped at step 2" in out["hint"] and "step 2 (detach the survey) only looked" in out["hint"]
-        assert "part of its work may be in the drawing" not in out["hint"] and "drawn twice" not in out["hint"]
+        line, out = self.through_the_gate(steps=steps, quiet=quiet, stop_on_error=stop_on_error)
+        assert len(acad.ran) == 3 and line.startswith("DONE - 2 added")
+        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (2, 0, 0, 1)
+        row = out["steps"][1]
+        assert row["ok"] is None and row["skipped"] is False and row["why"] == answers.ONLY_LOOKED
+        assert row["result"]["would_delete"] == 9
+        assert "step 2 (detach the survey) only looked" in out["hint"] and "Stopped" not in out["hint"]
 
-    def test_with_stop_on_error_off_the_others_run_and_it_is_still_named(self, acad):
-        acad.answer = {1: self.LOOKED}
-        _, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE], stop_on_error=False)
-        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (1, 1, 0, 1)
-        assert "step 1 (draw circle) only looked" in out["hint"] and "Stopped" not in out["hint"]
+    def test_a_step_that_fails_after_it_is_the_one_it_stopped_at(self, acad):
+        acad.answer = {1: self.LOOKED, 2: AutocadError("locked")}
+        _, out = self.through_the_gate(steps=[self.CIRCLE] * 3)
+        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (0, 1, 1, 1)
+        assert "Stopped at step 2" in out["hint"] and "step 1 (draw circle) only looked" in out["hint"]
 
-    def test_alone_the_first_line_says_nothing_changed(self, acad):
-        test_play_steps.FakeBridge.counted = {"added": 0, "modified": 0, "erased": 0, "objects": []}
-        acad.answer = {1: self.LOOKED}
-        line, out = self.through_the_gate(steps=[self.CIRCLE])
-        assert line.startswith("NOTHING CHANGED") and "only looked" in line and out["only_looked"] == 1
+    def test_the_stop_command_counts_it_among_the_steps_that_were_sent(self, acad, monkeypatch):
+        monkeypatch.setattr(test_play_steps.FakeBridge, "stopped", lambda self: len(acad.ran) == 2)
+        acad.answer = {2: self.LOOKED}
+        _, out = self.through_the_gate(steps=[self.CIRCLE] * 3)
+        assert "after step 2" in out["hint"] and out["skipped"] == 1
+
+    @pytest.mark.parametrize("counted", [None, {"added": 0, "modified": 0, "erased": 0, "objects": []}])
+    def test_alone_the_first_line_says_it_only_looked(self, acad, monkeypatch, counted):
+        monkeypatch.setattr(connection, "mark_writing", lambda: None)  # a tool that only looks writes nothing
+        monkeypatch.setattr(test_play_steps.FakeBridge, "counted", counted)
+        acad.answer = {1: self.LOOKED, 2: self.LOOKED}
+        line, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE])
+        assert line == "NOTHING CHANGED - 2 steps only looked at what they would do, see 'hint' below."
+        assert (out["ran"], out["failed"], out["only_looked"]) == (0, 0, 2)
+        ended = [call[2:] for call in test_play_steps.FakeBridge.calls if call[0] == "end"]
+        assert ended == [(True, "done")]  # the log says as before that the call went well
+
+    def test_undo_is_not_offered_for_more_than_before(self):
+        """A look may leave an empty undo step (a selection), so one step back need not be the change."""
+        assert gate._one_step(json.dumps({"ran": 1, "failed": 0}))
+        assert not gate._one_step(json.dumps({"ran": 1, "failed": 0, "only_looked": 1}))
+
+    def test_the_palette_does_not_call_it_done(self, acad):
+        acad.answer = {2: self.LOOKED}
+        _, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE])
+        said = palette.outcome("Tidy", json.dumps(out))
+        assert said["ok"] is False and "1 of 2 step(s)" in said["message"] and "only looked" in said["message"]
 
     def test_a_step_that_was_confirmed_is_as_before(self, acad):
         acad.answer = {1: {"confirmed": True, "deleted": 9}}

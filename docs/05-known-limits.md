@@ -822,8 +822,9 @@ NOT RUN.
 [D-180](DECISIONS.md) and [D-186](DECISIONS.md); live rows CG1 to CG11 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **A misspelt name beside a step's `args` is taken as a note**, so it is not told. Inside `args` it is refused.
-- **A step that only looks stops the sequence**, also when only looking was what you wanted: some tools list what they
-  would do when `confirm` is left out. Put such a look last, or call it on its own.
+- **A step that only looked does not stop a sequence or a saved command.** With `confirm` left out, some tools say what
+  they would do and change nothing. The answer names such a step in `hint` and leaves it out of `ran`, but the steps after
+  it run, also when they needed its work. A played job stops there.
 
 ## 44. Finding text and listing by a class name have their own limits
 

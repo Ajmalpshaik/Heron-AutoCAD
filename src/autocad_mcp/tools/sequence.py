@@ -338,7 +338,7 @@ async def autocad_sequence(
         Field(
             default=True,
             description=(
-                "Stop at the first step that fails, does not finish or only looked, leaving the rest unrun. "
+                "Stop at the first step that fails or does not finish, leaving the rest unrun. "
                 "On by default: in a sheet set-up, a viewport is no use once the layout "
                 "failed. Turn off for independent steps, such as tidying ten layers."
             ),
@@ -397,7 +397,8 @@ async def autocad_sequence(
         end but says parts of it failed (three objects on a locked layer) still
         counts as ran, and the next one runs: "failed_in_part" counts those steps and
         "hint" names them. A step that only looked, because its tool wants
-        confirm=true, counts as failed: "only_looked" counts those. A tool's parameter
+        confirm=true, changed nothing: its "ok" is null, "only_looked" counts
+        those and not "ran", and the next one runs. A tool's parameter
         written beside a step's 'args' is not used: "warning" and "not_used" name it.
 
     Examples:
@@ -456,7 +457,10 @@ async def autocad_sequence(
         text = await _call(_tool(step["tool"]), step["args"])
         answer = _payload(text)
         why, in_part = _short_of_done(step, answer)
-        ok = why is None and not str(text).startswith("Error:")
+        ok: bool | None = why is None and not str(text).startswith("Error:")
+        if ok and not in_part and step["level"] == Risk.CHANGE.value and isinstance(answer, dict):
+            why = answers.only_looked(answer)
+            ok = None if why else ok  # neither done nor failed: it changed nothing, and the steps after it run (D-186)
         if quiet:
             answer = quieted(answer) if isinstance(answer, dict) else quiet_text(answer)
             answer = say_once(answer, step["index"], said, step["args"])
@@ -464,7 +468,7 @@ async def autocad_sequence(
         rows.append(row | ({"why": why} if why else {}) | ({"failed_in_part": in_part} if in_part else {}) | {"result": answer})
         if ok:
             ran += 1
-        else:
+        elif ok is False:
             failed += 1
             if stop_on_error:
                 stopped = True
@@ -479,17 +483,17 @@ async def autocad_sequence(
         "steps": rows,
     }
     if halted:
-        done = sum(1 for row in rows if row.get("ok") is not None)
+        done = sum(1 for row in rows if not row["skipped"])
         result["hint"] = (
             f"The modeller stopped Heron in AutoCAD (HERONSTOP) after step {done}. The steps before "
             "it are in the drawing; the rest were not run. Do nothing more until the modeller says so."
         )
     elif switched is not None:
-        done = sum(1 for row in rows if row.get("ok") is not None)
+        done = sum(1 for row in rows if not row["skipped"])
         result["hint"] = switched_in_job(switched[0], switched[1], done)
     elif failed and stop_on_error and result["skipped"]:
         last = next(row for row in rows if row.get("ok") is False)
-        if last.get("why") and last["why"] != answers.ONLY_LOOKED:
+        if last.get("why"):
             result["hint"] = (
                 f"Stopped at step {last['index']}, which did not finish: part of its work may be in the drawing. Look at "
                 "it before you run that step again, or it is drawn twice. The steps after it were not run."
@@ -521,13 +525,13 @@ async def autocad_sequence(
 def _short_of_done(step: dict[str, Any], answer: Any) -> tuple[str | None, int]:
     """(why this step did not run to its end, or None; how many parts of it failed), as the step itself says (D-180).
 
-    A step that did not finish, or only looked (no ``confirm``), counts as failed, and stop_on_error stops there:
-    the steps after it build on what it left out. One with parts that failed (three walls on a locked layer) goes on, as it always did:
+    A step that did not finish counts as failed, and stop_on_error stops there: the steps after it build on
+    what it left out. One with parts that failed (three walls on a locked layer) goes on, as it always did:
     saved commands that tidy a drawing are run knowing that. Only for a change: a read's failures are its findings.
     """
     if step["level"] != Risk.CHANGE.value or not isinstance(answer, dict):
         return None, 0
-    why = answers.not_finished(answer) or answers.only_looked(answer)
+    why = answers.not_finished(answer)
     failed = None if why else answers.failed_parts(answer)
     return why, failed[1] if failed else 0
 
