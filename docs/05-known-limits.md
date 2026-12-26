@@ -798,3 +798,16 @@ NOT RUN.
 - **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then UNDO > Back.
 - **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines: a
   list, and a count where both kinds are there, first asks each one for its class over COM.
+
+## 42. Finding text and listing by a class name have their own limits
+
+[D-185](DECISIONS.md); live rows CL1 to CL9 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **Never searched by `autocad_find_text`:** xrefs, attribute definitions, the attributes of a block nested in a block,
+  the block inside a balloon multileader, tolerances, and the measured number of a dimension.
+- **Labels, dimensions and table cells are read one by one over COM**, at most 20,000 in one answer. The answer says
+  what is left; search layer by layer then.
+- **`in_blocks=true` reads every part of every block**, which takes minutes in a drawing with many thousands of parts.
+- **`autocad_count_text` counts text, mtext and attributes only.** It does not say so in its answer yet.
+- **A class name as `entity_type` (`AecDbDuct`) must be written exactly**, and every object is asked for its class.
+  Erasing by a rule does not take one: give the handles.

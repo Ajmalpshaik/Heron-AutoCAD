@@ -1703,7 +1703,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7).
 
 ### `autocad_list_groups`
 
@@ -1826,7 +1826,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9).
 
 ### `autocad_mirror_entities`
 
@@ -2208,7 +2208,7 @@ Lengths are in drawing units (check autocad_status). Splines and ellipses are me
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5).
+**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5, CL9).
 
 ### `autocad_trim_extend`
 
@@ -2652,13 +2652,14 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 
 ### `autocad_find_text`
 
-**What it does.** Search all text, mtext and block attributes for a string.
-This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. An answer is never longer than the chat can read: when the matches asked for do not fit, it stops early and "next_offset" says where to go on. compact=true fits several hundred.
+**What it does.** Search the drawing's texts for a string: text, mtext, attributes, labels, tables.
+This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. Multileaders, table cells and the typed words of a dimension are searched too; the measured number of a dimension is not text. Text drawn inside a block belongs to the block, not to the drawing. It is searched with in_blocks=true; without it a quick look says whether blocks hold a match.
 
 **The problem it solves.**
 - "where does it say FFL on this drawing?"
 - "find the block tagged D-101".
 - "find every pipe size text" -> query="DN*", match="wildcard", compact=true, limit=500.
+- 0 found, and "in_blocks" names blocks with a match -> in_blocks=true.
 - *Not for:* only how many of each value there are is wanted (use autocad_count_text).
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
@@ -2670,16 +2671,16 @@ This is the fastest way to locate something described by its label — a room na
 
 **What it needs from you.**
 - Needs `query`: Text to search for, e.g. 'FFL' or 'ROOM 12'. Matching is case-insensitive and matches any part of the string, unless 'match' says otherwise.
-- Optional: `include_attributes`, `limit`, `layer`, `match`, `compact`, `offset`.
+- Optional: `include_attributes`, `limit`, `layer`, `match`, `compact`, `offset`, `in_blocks`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "total_matching": int, "offset": int, "next_offset": int | null, "matches": [{"handle": str, "type": str, "layer": str, "text": str, "position": [x, y, z], "source": "text" | "mtext" | ...`
+- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "total_matching": int, "offset": int, "next_offset": int | null, "searched": [str], # the places looked in "not_searched": [str], # only when something was left out "in_blocks" ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6, CL1, CL6).
 
 ### `autocad_label_segment_lengths`
 

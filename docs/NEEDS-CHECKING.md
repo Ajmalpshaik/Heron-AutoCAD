@@ -1810,3 +1810,21 @@ the server changed: restart it. Use **copies** of drawings, never the originals.
 | CF3 | CF1 with the drawing pulled out into a floating window (AutoCAD 2022 or later) | The same as CF1, never "another drawing is in front" | NOT RUN |
 | CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
 | CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |
+
+## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-185](DECISIONS.md), #388). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+server changed: restart it. A scratch drawing with the word AHU-01 in: a text, a multileader, a dimension typed over
+as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CL1 | `autocad_find_text` query=AHU-01 | Four matches, `source` text, mleader, dimension and table, each at its place (the label at its arrow); `in_blocks` names the block | NOT RUN |
+| CL2 | CL1 with in_blocks=true | The text in the block is listed under `in_blocks`, with 2 copies | NOT RUN |
+| CL3 | Draw a line yourself, run CL1, press Ctrl+Z once | Your line goes: the search left no undo step | NOT RUN |
+| CL4 | CL1 on a server started with `--no-bridge` | The same matches (Ctrl+Z may need one press more) | NOT RUN |
+| CL5 | A multileader whose content is a block (a balloon) with the word in it, then CL1 | `not_searched` names one multileader with a block | NOT RUN |
+| CL6 | A real drawing with thousands of dimensions: time `autocad_find_text` query=zzz | Write the time; AutoCAD stays usable, no time-out in the chat | NOT RUN |
+| CL7 | AutoCAD MEP or Architecture, one duct or wall: `autocad_list_entities` summary_only=true, then again with entity_type set to the class name it gave, with and without summary_only | The same number each time, and only those objects | NOT RUN |
+| CL8 | CL7 with a letter wrong in the class name | 0, and `type_note` says the name must be written exactly | NOT RUN |
+| CL9 | A layer with two lines, a circle and a spline: `autocad_measure` layer=..., then `autocad_total_length` | measure gives the length of the two lines and names 1 circle and 1 spline; the other tool includes them | NOT RUN |
