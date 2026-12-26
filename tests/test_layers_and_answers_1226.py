@@ -775,6 +775,7 @@ def test_no_tool_gives_a_name_to_a_filter_as_a_wildcard_unasked():
 _UNDO_WORDS_WANTED = {
     ("tools/activity.py", "autocad_undo_last"): "the undo tool itself, refusing: what the modeller can do instead",
     ("tools/activity.py", "work"): "the same",
+    ("tools/activity.py", "undo"): "the same: AutoCAD was in a command, so no UNDO was sent",
     ("tools/activity.py", "_refuse_when_not_safe"): "the same, said before the job and again just before the UNDO",
     ("tools/sheet_set.py", "autocad_sheet_set"): "a whole set that is DONE; no undo instruction stands above it",
     ("tools/sheet_set.py", "work"): "the same",
