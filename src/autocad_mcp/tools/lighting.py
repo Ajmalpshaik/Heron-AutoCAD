@@ -1189,8 +1189,8 @@ async def autocad_set_render_exposure(
 # ---------------------------------------------------------------------------
 
 PRESET_NOTE = (
-    "AutoCAD keeps these with the current render preset, so pick no other preset in the Render Presets "
-    "Manager (RPREF) after this, or its own values may take over. The picture size is set there too."
+    "Before rendering, look in the Render Presets Manager (RPREF) that the current preset shows these values: "
+    "picking another preset afterwards may bring its own back. The picture size is set there too."
 )
 
 
