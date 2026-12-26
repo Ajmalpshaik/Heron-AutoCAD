@@ -54,7 +54,7 @@ How each tool works: [10 - Complex geometry, annotation and 3D](10-geometry-anno
 
 | # | Rule | Tool |
 |---|---|---|
-| 16 | **A named shape is never built from lines.** A slot, a flange, a stair, a reducer's flat pattern: ask for the shape | `autocad_make_shape` (24 shapes; `dry_run` shows the geometry first) |
+| 16 | **A named shape is never built from lines.** A slot, a flange, a stair, a reducer's flat pattern: ask for the shape | `autocad_make_shape` (24 flat shapes, and duct runs and pipe spools in 3D; `dry_run` shows the geometry first) |
 | 17 | **An arc stays part of its object.** A slot, a rounded corner or an elbow is one polyline with bulges, never loose arcs | `bulges` on `autocad_batch_draw`. Every shape already does it |
 | 18 | **Dimension the run, not the single dimension.** A chain, a baseline set or ordinates, in order, at one offset, with the overall above | `autocad_dimension_run` |
 | 19 | **Centre marks on every circle.** A fabricator needs the hole centres | `autocad_add_centre_marks` |

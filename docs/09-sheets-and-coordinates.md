@@ -1,242 +1,312 @@
 # 09 - Sheets, coordinates and shop drawings
 
-The three things a draftsman does that a drawing tool on its own cannot: **work in the coordinate
-system the modeller set**, **lay a sheet out**, and **turn somebody else's model into an issued
-drawing**. Decisions: [D-27](DECISIONS.md), [D-28](DECISIONS.md), [D-29](DECISIONS.md),
-[D-90](DECISIONS.md), [D-91](DECISIONS.md).
+How Heron works in the coordinate system you set, lays out sheets, and turns somebody else's model into an issued drawing. Each section starts
+with what to say to Claude. The tool names and options after it are for power users and AI agents. Decision: [D-27](DECISIONS.md).
+
+New here? Read the short guide first: [Sheets and PDF](guides/sheets-and-pdf.md).
+
+| I want to | Go to |
+|---|---|
+| draw square to my own UCS | [1. The UCS](#1-the-ucs-why-a-line-lands-in-the-wrong-place) |
+| use the same area for a viewport, a plot and a detail | [2. One location](#2-one-location-used-everywhere) |
+| make one sheet, with a title block and a viewport | [3. Laying out a sheet](#3-laying-out-a-sheet) |
+| change a viewport that is already there | [Change a viewport](#change-a-viewport) |
+| copy, rename, renumber or reorder sheets | [Sheets that are already there](#sheets-that-are-already-there) |
+| set the scale, the units and the styles | [4. Drawing settings](#4-drawing-settings-and-styles) |
+| clean up an IFC or Revit export | [5. An export into a shop drawing](#5-an-ifc-or-revit-export-into-a-shop-drawing) |
+| send several steps in one call | [6. `autocad_sequence`](#6-autocad_sequence-autolisps-progn) |
+| copy a whole example | [7. A whole sheet](#7-a-whole-sheet-start-to-finish) |
+| make all the sheets of my drawing list | [8. A whole drawing list](#8-a-whole-drawing-list-in-one-call) |
+| make the PDF | [9. One PDF](#9-one-pdf-of-many-drawings) |
+
+**The levels in the tables:** *Read* works with every padlock off. *Change* needs **Changes** on. *Publish* needs **Changes** and **Publish** on.
+
+**Next release** marks what is not in 1.10.0, the newest release. Most of this page has not been checked in a live AutoCAD yet: what has been, and
+with what result, is in [NEEDS-CHECKING](NEEDS-CHECKING.md) (groups D, AF, BT and BU).
 
 ---
 
 ## 1. The UCS: why a line lands in the wrong place
 
-Every coordinate AutoCAD's Automation API takes or returns is a **World** coordinate. The modeller
-does not work there. They set a UCS — moved to a grid intersection, turned onto a wall, tilted onto
-a sloping roof — and from then on every number they read off the screen is in that system.
+> Is a UCS set in this drawing?
 
-So "draw a line from 0,0 to 5000,0" means two different lines, and the drawing gives no hint which
-one was used.
+> Draw it square to my UCS.
+
+> Set the UCS to that wall.
+
+AutoCAD's programming interface takes and gives every point in **World** coordinates. You may work in a **UCS** (User Coordinate System): moved to
+a grid intersection, turned to a wall, or tilted to a sloping roof. Then every number you read on the screen is in your UCS. So "a line from 0,0 to
+5000,0" can mean two different lines, and nothing in the drawing says which one was used.
 
 | Tool | Level | What it is for |
 |---|---|---|
-| `autocad_get_ucs` | Read | Is a UCS set? Moved, turned how many degrees, tilted, flipped? What is saved in the drawing? |
-| `autocad_set_ucs` | Change | Set it: back to `world`, onto a saved one, to an `origin` and angle, from `3point`, aligned to an `entity`, or flat on the `view`. `save_as` keeps it under a name |
-| `autocad_convert_points` | Read | AutoLISP's `trans`: points (and angles) between the UCS and the world, changing nothing |
+| `autocad_get_ucs` | Read | Is a UCS set? Moved, turned by how many degrees, tilted, flipped? Which ones are saved in the drawing? |
+| `autocad_set_ucs` | Change | Set it. `mode`: back to `world`, a saved one (`named`), an `origin` and an angle, `3point`, on an `entity`, or flat on the `view`. `save_as` keeps it under a name |
+| `autocad_convert_points` | Read | Turn points and angles from the UCS to the world, or back. Nothing changes. AutoLISP calls this `trans` |
 
-**Nothing draws blind.** `autocad_status` now reports the UCS on every drawing, and adds a
-`ucs_advice` sentence when it is not the world one. The gate already forces `autocad_status` before
-any change ([D-19](DECISIONS.md)), so the warning arrives before the first line.
+**Heron tells Claude about the UCS.** `autocad_status` reports it on every drawing, with a `ucs_advice` line when it is not the world one. Heron
+refuses every change until `autocad_status` has run ([D-19](DECISIONS.md)), so Claude knows before the first line.
 
-**Drawing in the UCS.** `autocad_batch_draw` takes `coords="ucs"`: every point is converted and
-every angle picks up the UCS rotation before a single expression is sent, so a rectangle square to
-a turned grid comes out turned. The `elevation` of a polyline, rectangle or hatch is measured from
-the UCS origin. The arithmetic is in
-[`acad/coords.py`](../src/autocad_mcp/acad/coords.py), built from `UCSORG`, `UCSXDIR` and `UCSYDIR`,
-and tested without AutoCAD.
+**Drawing in the UCS.** With `coords="ucs"` a tool takes your numbers as they are on your screen. The drawing tools take it: single objects,
+`autocad_batch_draw`, text, dimensions, multileaders, tables, blocks and 3D objects. Move, copy, rotate, scale, mirror, array, stretch and trim take
+it too ([D-96](DECISIONS.md)). A tool without it, for example `autocad_add_label`, takes world points: use `autocad_convert_points` first.
 
-The single-entity tools take it too ([D-96](DECISIONS.md)): every `autocad_draw_*` tool, text,
-mtext, dimensions and blocks, and move, copy, rotate, scale, mirror and array. Each converts its
-points, its vertex lists and its angles through the same transform. A displacement (move, copy) is
-turned but not moved; a turn (rotate, a polar array's fill) is the same amount on any plan UCS. A
-rectangle comes out square to the UCS, a horizontal dimension measures along the UCS's own X, and a
-rectangular array lays its rows along the UCS's axes (copy by copy, as ARRAY over COM would follow
-the world's). A polyline drawn in a UCS moved up or down gets that height as its Elevation.
+- A rectangle comes out square to your UCS. A horizontal dimension measures along your X. An array lays its rows along your axes.
+- The height (`elevation`) of a polyline, rectangle or hatch is measured from the UCS origin.
+- A distance to move by is turned with the UCS. An amount to turn by stays the same.
 
-**A flipped UCS** (its Z pointing down, a mirror of the plan) turns angles the other way: an arc's
-ends swap and a bulge changes sign, and `autocad_convert_points` turns angles that way too. Text,
-mtext, dimensions, multileaders, tables, blocks, xrefs and super hatches are **refused** on one,
-because over COM they would lie on the world plane and read mirrored in that view, where AutoCAD's
-own commands would lay them on the UCS's plane.
+| UCS | What Heron does |
+|---|---|
+| Moved, or turned in plan | Works |
+| **Tilted** in 3D | **Refuses.** A flat `[x, y]` has no single place there. `autocad_convert_points` gives all three numbers |
+| **Flipped** (Z pointing down, a mirror of the plan) | Turns angles the other way. **Refuses** text, mtext, dimensions, multileaders, tables, blocks, xrefs and super hatches, because they would read mirrored |
 
-**A tilted UCS is refused, not guessed.** On a UCS tilted out of the world XY plane a flat `[x, y]`
-has no single world answer and an on-screen angle is not a world angle, so `coords="ucs"` says so
-and points you at `autocad_convert_points`, which gives all three numbers.
+<details>
+<summary><b>For developers: how a point is converted</b></summary>
+
+<br>
+
+The arithmetic is in [`acad/coords.py`](../src/autocad_mcp/acad/coords.py). It is built from the system variables `UCSORG`, `UCSXDIR` and
+`UCSYDIR`, and its tests need no AutoCAD. On a flipped UCS an arc's ends swap and a bulge changes its sign. A rectangular array in a turned UCS is
+made copy by copy, because AutoCAD's own array over the programming interface follows the world axes.
+
+</details>
 
 ---
 
 ## 2. One location, used everywhere
 
-You window a region to plot it. Then you want a viewport on that region. Then a detail bubble on it.
-Each time the two corners come out slightly different.
+> Save the area round the pump room as DETAIL-A.
 
-A **named view** is AutoCAD's own answer, and here it is a location you name once:
+> Plot DETAIL-A to a PDF at 1:20.
 
-```
-autocad_save_view(name="DETAIL-A", corner1=[...], corner2=[...])   # or handles=[...] + pad
-autocad_export(path="...pdf", area="view", view_name="DETAIL-A")   # plot that exact area
-autocad_add_viewport(view_name="DETAIL-A", scale="1:20")           # a viewport on that exact area
-autocad_list_views()                                              # read the corners back
+You window a region to plot it. Then you want a viewport on it, and then a detail bubble. Each time the two corners come out a little different. A
+**named view** fixes that: it is AutoCAD's own way to give an area a name.
+
+```python
+autocad_save_view(name="DETAIL-A", handles=["1A0", "1A4"], pad=200)   # or corner1=[...], corner2=[...]
+autocad_add_viewport(view_name="DETAIL-A", scale="1:20")               # a viewport on that exact area
+autocad_export(path="D:/Job/DETAIL-A.pdf", area="view", view_name="DETAIL-A", scale="1:20")
+autocad_list_views()                                                  # read the corners back
 ```
 
 | Tool | Level | Notes |
 |---|---|---|
-| `autocad_save_view` | Change | From two corners, or from the objects' own extents with `pad`. `coords="ucs"` converts the window first. `zoom_to` shows it |
-| `autocad_list_views` | Read | Every saved view with its centre, size and **both corners** |
-| `autocad_export` | Publish | `area` is now `extents` (default), `layout`, `limits`, `display`, `window` or `view`, with `scale` |
+| `autocad_save_view` | Change | From two corners, or round objects (`handles`) with a margin (`pad`). `from_screen=true` saves the view that is on the screen, a 3D angle too. `replace` saves over an old one, `zoom_to` shows it |
+| `autocad_list_views` | Read | Every saved view, with its centre, its size and both corners |
+| `autocad_export` | Publish | Writes PDF, DXF, DWF, WMF, SAT, BMP, EPS or STL. For a PDF, `area` is `extents` (the default), `layout`, `limits`, `display`, `window` or `view`, with a `scale` |
+
+A 3D view with a lens, for a render, is a camera view: [10 §4](10-geometry-annotation-3d.md#get-ready-to-render).
 
 ---
 
 ## 3. Laying out a sheet
 
+Ask in this order. Each line is what you say in the chat:
+
+1. *"Save the area round the ground floor plan as GROUND-FLOOR."*
+2. *"Make sheet A-101 on A1, landscape, with monochrome.ctb."*
+3. *"Put our title block TTLB-A1 on it, drawing number A-101."*
+4. *"Add a viewport of GROUND-FLOOR at 1:100."*
+5. *"Show me a picture of sheet A-101."*
+
 | Tool | Level | What it does |
 |---|---|---|
-| `autocad_create_layout` | Change | The sheet: layout, paper size, orientation, plotter, plot style table. Optionally copied from an existing layout, whose page setup it keeps; the copy's tab goes last, or `after` a sheet, or at a `position`. Returns the sheet's arithmetic — frame, drawing space, where the title block goes |
-| `autocad_page_setup` | Change | AutoCAD's Page Setup on one sheet or `all_layouts`: plotter, paper, plot area, scale, `monochrome.ctb`, lineweights. Only what you pass is written |
-| `autocad_place_title_block` | Change | The title block in the corner of one sheet or every sheet, with its attributes filled — including `per_layout_attributes` for sheet numbers |
-| `autocad_add_viewport` | Change | A viewport at a real scale, looking where you say, twisted if the plan is on a slant, clipped to a shape if asked, with its annotation scale, and locked |
-| `autocad_change_viewport` | Change | A viewport already on a sheet: resized, moved, rescaled, aimed again, turned, locked or unlocked, by its handle |
-| `autocad_sheet_set` | Change | A whole drawing list (number, title, scale, view) made into sheets, viewports and filled title blocks in one call and one undo step ([§8](#8-a-whole-drawing-list-in-one-call)) |
+| `autocad_create_layout` | Change | Makes the sheet: `paper_size`, `orientation`, `plotter`, `plot_style_table`. The answer gives the frame, the space for drawing, and where the title block goes |
+| `autocad_page_setup` | Change | AutoCAD's Page Setup, on some sheets (`layouts`) or on all (`all_layouts`): plotter, paper, plot area, scale, plot style table, lineweights. Only what you give is changed |
+| `autocad_place_title_block` | Change | The title block in the corner of one sheet or of every sheet, with its `attributes` filled. `per_layout_attributes` gives each sheet its own number |
+| `autocad_add_viewport` | Change | A viewport at a real scale, on the area you name, locked. It can be turned, and clipped to a shape |
+| `autocad_change_viewport` | Change | A viewport that is already there: its size, place, scale, area, turn or lock. **Next release** |
+| `autocad_list_layouts` | Read | Every sheet in tab order, with its paper size and plotter |
+| `autocad_manage_layouts` | Change | Renames, renumbers and reorders sheets, and copies objects from one sheet to others |
+| `autocad_sheet_set` | Change | All the sheets of a drawing list in one call: [section 8](#8-a-whole-drawing-list-in-one-call) |
 
-### Made by the plug-in
+### The scale is exact
 
-`autocad_create_layout` and `autocad_add_viewport` are done by Heron's plug-in in .NET
-([D-90](DECISIONS.md)): the layout and its page setup in one transaction, the viewport in the
-layout's own block. Over COM both went through `doc.PaperSpace`, which threw on a sheet made with
-`Layouts.Add`, and the page setup went busy part-way ([05 §23](05-known-limits.md#23-sheets-with-a-heavy-3d-xref-and-a-paper-space-that-will-not-answer)).
-The arithmetic is still worked out here, and the plug-in is handed the numbers. With a plug-in older
-than this the work is done over COM as before; every answer's `made_by` says which (`plugin` or
-`com`). `copy_from` copies a sheet with everything on it when the plug-in does it; COM only copies
-its page setup.
+Heron cuts the area to the viewport's own shape first: 180 x 120 mm of paper at 1:50 is exactly 9000 x 6000 drawing units. Then it sets the scale
+itself, not with a zoom, because a zoom only comes close to a round number. So 1:50 is 1:50.
 
-A new sheet gets no viewport of AutoCAD's own (LAYOUTCREATEVIEWPORT is off while it first opens):
-the viewports are cut by `autocad_add_viewport`, at a real scale.
+**No scale given?** Heron takes the largest standard scale that fits, and tells you which.
 
-### Changing a viewport
+### A viewport is locked
+
+`locked=true` is the default. In a viewport that is not locked, the next person who zooms inside it changes the scale, and the scale in the title
+block is no longer true.
+
+### Change a viewport
+
+**Next release.** With 1.10.0 or older, change the viewport by hand.
+
+> Set that viewport to 1:20.
+
+> Make it 160 mm high and centre it on the pump.
 
 ```python
 autocad_change_viewport(handle="2F1", paper_height=160, handles=["1A0", "1A4"])   # taller, centred on the detail, same scale
 autocad_change_viewport(handle="2F1", scale="1:20")                               # same place, same middle, new scale
+autocad_change_viewport(handle="2F1", view_name="DETAIL-A", scale="fit")          # the largest standard scale that shows it all
 ```
 
-Only what you pass changes, and a locked viewport is locked again afterwards. The answer is read from
-the drawing after the change; if the view is not where it was asked to be, it says "Outcome unknown"
-instead of DONE. An area without a scale keeps the scale and says when it does not all show;
-`scale="fit"` takes the largest standard scale that shows it. A clipped viewport's size comes from its
-outline, so change the outline. Done by the plug-in only ([D-166](DECISIONS.md)).
+- Only what you give is changed. A locked viewport is locked again afterwards.
+- A new area with no scale keeps the old scale, and the answer says when the area does not all show.
+- Heron reads the viewport back after the change. If the view is not where it was asked to be, it says "Outcome unknown" and not DONE.
+- **Refused:** the sheet's own main viewport; a new size or place for a clipped one (change its outline instead); a new centre or turn for one that
+  shows a 3D view. This tool needs Heron's plug-in ([D-166](DECISIONS.md)).
 
-### Clipped viewports and annotation scale
+### Clip a viewport
 
-`clip_outline=[[x, y], ...]` (corners on the paper) or `clip_handle` (a closed polyline, circle,
-ellipse, spline or region already on that sheet) clips the viewport the way VPCLIP does; the
-viewport takes the box round the outline as its place, so leave `paper_centre` / `paper_width` /
-`paper_height` out. An outline is checked first: at least three corners, not crossing itself, with
-an area. Clipping needs the plug-in; without it the call is refused and nothing is made.
+> Clip the viewport to this L-shaped polyline.
 
-`annotation_scale="match"` (the default) gives the viewport its own scale as its annotation scale,
-adding it to the drawing's scale list if it is missing, so annotative text and dimensions inside
-show at their paper size. Give a scale name to use another, or `"none"` to leave it.
+Give `clip_handle`: a closed polyline, circle, ellipse, spline or region that is on the sheet. Or give `clip_outline`: the corners on the paper. The
+viewport takes its place and size from the outline, so give no `paper_centre`, `paper_width` or `paper_height`. The outline needs at least three
+corners and must not cross itself. Clipping needs the plug-in.
 
-### What makes the scale right
+### Text at the right size in a viewport
 
-The model window handed to AutoCAD is worked out to the viewport's **own proportions**
-([`acad/sheets.py`](../src/autocad_mcp/acad/sheets.py)): 180 x 120 mm of paper at 1:50 is exactly
-9000 x 6000 drawing units. Nothing is added to make it fit, so 1:50 comes out 1:50. The scale is
-then pinned with the viewport's `CustomScale`, because a zoom to a window can only ever land near a
-round number.
+`annotation_scale="match"` is the default: the viewport's annotation scale is the same as its scale, and is added to the drawing's list when it is
+missing. So annotative text and dimensions show at their paper size. Give another scale name, or `"none"` to leave it as it is.
 
-Leave `scale` out and the **largest standard scale that fits** is chosen and reported — what a
-draftsman does when the sheet size is fixed.
+### A turned plan on an upright sheet
 
-### A rotated plan on an upright sheet
+> The plan is on a 23 degree grid. Make it read upright on the sheet.
 
-`twist` turns the view inside the viewport: the picture turns anticlockwise by it on the sheet
-(AutoCAD's view twist). So a wing drawn on a 23 degree grid reads square at `twist=-23` (or 337).
-`align_to_ucs=true` works that out from the drawing's current UCS. The area AutoCAD is told to fit
-is the upright box around the turned one, so nothing falls outside the frame. The sign is reasoned
-from AutoCAD's display-coordinate rule, not yet measured (NEEDS-CHECKING AF6).
+`align_to_ucs=true` takes the turn from the drawing's UCS. Or give it yourself: `twist` turns the picture anticlockwise, so a plan on a 23 degree
+grid reads square at `twist=-23`. **Look at the result**: which way it turns comes from AutoCAD's own rules, and has not been checked live yet
+([NEEDS-CHECKING](NEEDS-CHECKING.md) AF6).
 
-### Viewports lock by default
+### The frame and the title block
 
-`locked=true` is the default. An unlocked viewport gets scrolled by the next person who zooms inside
-it, and the scale printed on the title block stops being true. The lock is set **after** the view is
-aimed, because AutoCAD refuses the zoom otherwise.
+The frame follows **ISO 5457**: 20 mm on the left edge, for binding, and 10 mm on the other three. The title block goes in the bottom right corner.
+`margins` and `corner` change that. `title_block_width` keeps the viewport clear of the title block.
 
-### Where the sheet's corners are
+`(0, 0)` on a sheet is the lower left corner of the **printable area**. `anchor="paper"` measures from the edge of the paper instead. Every tool
+tells the rectangle it used.
 
-Paper-space `(0, 0)` is treated as the lower-left of the **printable area**, which is where AutoCAD
-puts it for a layout plotted from its own origin. `anchor="paper"` measures from the sheet edge
-instead. The frame defaults to **ISO 5457**: 20 mm on the binding (left) edge, 10 mm on the other
-three, title block bottom-right. Every tool reports the rectangle it used, and `autocad_preview`
-shows the result.
+### Sheets that are already there
 
-The paper size comes from the layout's own `GetPaperSize`; when a plotter is not configured it is read
-out of the canonical media name, which carries the dimensions
+> Renumber the sheets M-101, M-102, M-103.
+
+> Copy sheet M-100 and put the copy after M-103.
+
+| To | Use |
+|---|---|
+| rename, reorder or renumber sheets | `autocad_manage_layouts` with `rename`, `order`, or `renumber_prefix`, `renumber_start` and `renumber_pad` |
+| copy objects from one sheet to others, for example a note | `autocad_manage_layouts` with `copy_handles` and `copy_to` |
+| copy a whole sheet with everything on it | `autocad_create_layout` with `copy_from`. **Next release:** the copy keeps the sheet's page setup, and its tab goes last, or where `after` or `position` says. In 1.10.0 check the copy's page setup |
+| see a sheet on the screen | `autocad_show(layout="M-101")`. **Next release** |
+
+<details>
+<summary><b>For developers: what the plug-in does and what Python does</b></summary>
+
+<br>
+
+The plug-in makes the sheet and the viewport in .NET ([D-90](DECISIONS.md)): the layout and its page setup in one transaction, the viewport in the
+layout's own block. Before, both went over COM through `doc.PaperSpace`, which failed on a sheet made with `Layouts.Add`, and the page setup went
+busy part-way ([05 §23](05-known-limits.md#23-sheets-with-a-heavy-3d-xref-and-a-paper-space-that-will-not-answer)). With an older plug-in the work
+still goes over COM, and `copy_from` then copies only the page setup. `made_by` in the answer says `plugin` or `com`.
+
+The arithmetic is in Python ([`acad/sheets.py`](../src/autocad_mcp/acad/sheets.py)), and the plug-in gets the numbers. The scale is set with the
+viewport's `CustomScale`. The lock is set after the view is aimed, because AutoCAD refuses a zoom in a locked viewport. For a turned plan AutoCAD
+fits the upright box round the turned area, so nothing falls outside the frame.
+
+A new sheet gets no viewport of AutoCAD's own: `LAYOUTCREATEVIEWPORT` is off while it first opens. The paper size comes from the layout's own
+`GetPaperSize`. When the plotter is not set up, it is read from the paper's full name, which holds the size
 (`ISO_full_bleed_A3_(420.00_x_297.00_MM)`).
+
+</details>
 
 ---
 
 ## 4. Drawing settings, and styles
 
+> Set this drawing up in millimetres at 1:50, with 2.5 mm text.
+
 | Tool | Level | What it does |
 |---|---|---|
-| `autocad_drawing_setup` | Change | Units, precision, the drawing scale and everything that follows from it, object snaps, point style, linetype scaling, limits. `dry_run` shows the plan |
-| `autocad_create_styles` | Change | Text, dimension, multileader and table styles with real values |
+| `autocad_drawing_setup` | Change | Units, precision, the drawing scale and all that follows from it, object snaps, point style, linetype scale, limits. `dry_run` shows the plan |
+| `autocad_create_styles` | Change | Text, dimension, multileader and table styles, with real values |
 
-Give the scale once — `scale="1:50"` — and `DIMSCALE`, the annotation scale and `LTSCALE` follow.
-`paper_text_height=2.5` with it sets `TEXTSIZE` to the model height (125 at 1:50).
+Give the scale once. With `scale="1:50"`, `DIMSCALE`, `LTSCALE` and the annotation scale follow. With `paper_text_height=2.5` too, the text height
+(`TEXTSIZE`) is set for the model: 125 at 1:50. Every call tells the old value beside the new one.
 
-**Why these are Change and not Admin.** `autocad_set_variable` is Admin because it will set *any*
-system variable, which is an escape hatch. These two write only from a fixed list kept in
-[`tools/settings.py`](../src/autocad_mcp/tools/settings.py) — drafting settings, and the `DIM`
-variables behind a dimension style. They cannot save a file, run a command, or reach outside that
-list ([D-28](DECISIONS.md)). Every call reports the old value beside the new one.
+- A new **dimension style** holds its own settings. The drawing's own dimension settings are put back afterwards.
+- A new **multileader style** is the owner's TLD label, unless you ask for something else. A new **table style** keeps its text in the vertical
+  middle of each cell. Both need the plug-in ([D-104](DECISIONS.md)).
+- Heron cannot make a **plot style table** (a CTB file). `autocad_page_setup` sets one that is there ([D-105](DECISIONS.md)).
 
-A dimension style is built the way AutoCAD's API requires: the `DIM` variables are set, the style is
-added, the style copies them off the document, and the drawing's own variables are **put back**.
-Multileader and table styles have no Automation API, so Heron's plug-in makes them
-([D-104](DECISIONS.md)): a multileader style is Ajmal's TLD label unless asked otherwise, a table
-style keeps its text in the vertical middle of each cell. A plot style table is a file the .NET API
-cannot write ([D-105](DECISIONS.md)); `autocad_page_setup` sets one that exists.
+These two tools need only Changes, because they write only from a fixed list of drafting settings. They cannot save a file or run a command
+([D-28](DECISIONS.md)). `autocad_set_variable` sets **any** AutoCAD setting, so it needs Admin. The list is in
+[`tools/settings.py`](../src/autocad_mcp/tools/settings.py).
 
 ---
 
 ## 5. An IFC or Revit export into a shop drawing
 
-An export lands as geometry, not as a drawing: layers called `IfcWallStandardCase` or nothing but
-layer 0; colour, linetype and lineweight set on every single object, so changing a layer appears to
-do nothing; a real Z on work that should be flat, so trim and hatch misbehave.
+An export lands as geometry, not as a drawing. Its layers are called `IfcWallStandardCase`, or everything is on layer 0. Colour, linetype and
+lineweight are set on every object, so a change to a layer seems to do nothing. Flat work has odd heights, so trim and hatch go wrong.
+
+Ask in this order:
+
+1. *"Do a dry run: put this import on our layers."* Read the counts and agree them.
+2. *"Now do it, and set everything to ByLayer."*
+3. *"Flatten it to level 0 and take everything off layer 0."*
+4. *"Check it against our layer standard."*
 
 | Tool | Level | What it does |
 |---|---|---|
-| `autocad_remap_layers` | Change | Puts everything on the right layer, and makes those layers with the colour, linetype, lineweight, description and plot setting they should have |
-| `autocad_tidy_entities` | Change | Clears the per-object overrides, flattens to one level, moves geometry off layer 0, deletes the zero-length leftovers |
-| `autocad_merge_layers` | Change | When an import came with three names for one layer: everything moves to the one, inside blocks too, and the empty old layers go. Needs `confirm=true` ([D-81](DECISIONS.md)) |
+| `autocad_remap_layers` | Change | Puts every object on the right layer, and makes those layers with their colour, linetype, lineweight, description and plot setting |
+| `autocad_tidy_entities` | Change | Clears the colours set on single objects, flattens to one level, moves objects off layer 0, deletes leftovers with no length |
+| `autocad_merge_layers` | Change | For three names of one layer: everything moves to the one, inside blocks too, and the empty old layers go. Needs `confirm=true` ([D-81](DECISIONS.md)) |
+| `autocad_check_standards` | Read | Says what is still not to the standard |
 
-Once the layers are right, **save them as a layer state** (`autocad_layer_states(action="save")`),
-so a coordination set-up or the issue set-up comes back in one call; `autocad_isolate_layers` hides
-everything but one service while you work on it, and puts it all back after.
-
-**Both default to `dry_run=true`.** Read the counts and `by_rule`, agree them, then run again with
+**The first two show a dry run unless you say otherwise** (`dry_run=true` is their default). Read the counts and `by_rule`, then run again with
 `dry_run=false`.
 
-A rule matches on any of `name_like` (the object's layer **or** its block name — an exporter puts the
-element type in one or the other and you rarely know which), `source_layer`, `block_name`,
-`entity_type`, `source_color`, `text_contains`. Wildcards work, and `/regex/` between slashes. The
-first matching rule wins, so rule order is part of the rules.
-
-> `color` is the **target layer's** colour. To match an object's own colour use `source_color`. A
-> rule with nothing to match on is refused, because it would sweep the whole drawing onto one layer.
-
-`preset="ifc"` is a **starting point, not a standard**: it maps the usual IFC and Revit class words
-onto AIA-style discipline layers (`A-WALL`, `M-HVAC-DUCT`, `E-CABL-TRAY`, `S-BEAM`...). For an
-office standard pass `rules`, or `rules_path` to a JSON file, and prove the result with
-`autocad_check_standards`.
-
-```
+```python
 autocad_remap_layers(preset="ifc", unmatched_layer="X-REVIEW")              # look
 autocad_remap_layers(preset="ifc", unmatched_layer="X-REVIEW", dry_run=false, set_bylayer=true)
 autocad_tidy_entities(flatten_z=0, off_layer_0="X-REVIEW", dry_run=false)
 autocad_check_standards(rules={"require_bylayer_color": true, "forbid_entities_on_layer_0": true})
 ```
 
+### Which layer things go to
+
+| Give | What it is |
+|---|---|
+| `layer_standard="office"` | Your office's own layer list, once it is loaded: [07](07-drafting-rules.md#the-office-layer-standard) |
+| `rules`, or `rules_path` to a JSON file | Your own rules for this job |
+| `preset="ifc"` | A **starting point, not a standard**: the usual IFC and Revit names go to layers such as `A-WALL`, `M-HVAC-DUCT`, `E-CABL-TRAY` and `S-BEAM` |
+
+A rule can look at these. A rule with none of them is refused, because it would move the whole drawing to one layer:
+
+| Key | Looks at |
+|---|---|
+| `name_like` | The object's layer **or** its block name. An export puts the type in one or the other |
+| `source_layer`, `block_name` | Only the layer, or only the block name |
+| `entity_type` | The kind of object |
+| `source_color` | The object's own colour |
+| `text_contains` | The words in a text |
+
+Wildcards work, and a regular expression between slashes (`/.../`). The **first** rule that fits wins, so the order matters. `color` in a rule is the
+colour of the **new layer**, not of the object.
+
+### What flatten leaves
+
+3D polylines, solids, dimensions, vertical lines and tilted work are not flattened. The answer names them.
+
+### After it
+
+Save the layers as a layer state (`autocad_layer_states` with `action="save"`), so the issue set-up comes back in one call.
+`autocad_isolate_layers` hides everything but one service while you work on it, and puts it all back.
+
 ---
 
 ## 6. `autocad_sequence`: AutoLISP's `progn`
 
-Setting up a sheet is five calls that only make sense together. `autocad_sequence` takes the list,
-**checks every step's arguments against that tool's own schema before the first one runs**, and
-reports each step's own answer.
+For AI agents. A sheet is a few calls that only make sense together. `autocad_sequence` takes the list, **checks every step before the first one
+runs**, and gives each step's own answer.
 
-```
+```python
 autocad_sequence(steps=[
   {"tool": "autocad_create_layout",     "args": {"name": "E-101", "paper_size": "A1"}},
   {"tool": "autocad_place_title_block", "args": {"block": "TTLB-A1", "attributes": {"DWG_NO": "E-101"}}},
@@ -244,24 +314,27 @@ autocad_sequence(steps=[
 ])
 ```
 
-**It cannot raise what you are allowed to do.** The sequence is a Change tool, and it refuses any
-step at the Publish or Admin level, and a sequence inside a sequence ([D-29](DECISIONS.md)). So it
-can draw, modify and delete exactly as the **Changes** padlock already allows, and it can never save
-a file, plot, run a command or evaluate AutoLISP along the way.
+- **It cannot do more than Changes allows.** A step that saves, plots, runs a command or AutoLISP is refused, and so is a sequence in a sequence
+  ([D-29](DECISIONS.md)).
+- **It stops at the first step that fails** (`stop_on_error=true`). `dry_run` checks everything and runs nothing. `quiet` gives counts and handles
+  only.
+- **Undo:** each step is its own undo step, so Ctrl+Z takes them back one at a time. With **Ask to Keep** on, Discard takes back the whole call. A
+  step that replaces objects (join, explode, a solid cut) makes the whole call one undo question ([D-140](DECISIONS.md)).
 
-Each step keeps its own undo step, so Ctrl+Z backs them out one at a time. With **Ask to Keep** on,
-Discard backs out the whole call.
-
-For hundreds of entities use `autocad_batch_draw` instead — it is far faster.
+| For | Use |
+|---|---|
+| a few steps that belong together | `autocad_sequence` |
+| hundreds of objects | `autocad_batch_draw`. It is far faster |
+| a prepared job in a file, with hundreds of steps | `autocad_play_steps`. **Next release.** It has no single undo, so save the drawing first ([D-176](DECISIONS.md)) |
 
 ---
 
 ## 7. A whole sheet, start to finish
 
-```
+```python
 autocad_status()                                              # units, and the UCS
 autocad_drawing_setup(units="millimeters", scale="1:100", paper_text_height=2.5)
-autocad_save_view(name="GROUND-FLOOR", handles=[...], pad=500)
+autocad_save_view(name="GROUND-FLOOR", handles=["1A0", "1A4"], pad=500)
 autocad_sequence(steps=[
   {"tool": "autocad_create_layout",     "args": {"name": "A-101", "paper_size": "A1",
                                                  "plot_style_table": "monochrome.ctb",
@@ -273,20 +346,26 @@ autocad_sequence(steps=[
                                                  "layer": "G-VPRT"}},
 ])
 autocad_preview()                                             # look before saying it is done
-autocad_export(path="...A-101.pdf", area="layout", scale="1:1", paper_size="A1")
+autocad_save_drawing()                                        # the PDF is made from the saved file
+autocad_publish_pdf(path="D:/Job/Issue/A-101.pdf", layouts=["A-101"])
 ```
+
+The last two need **Publish** on. The prompt `make_sheet` gives an AI agent the same steps.
 
 ---
 
 ## 8. A whole drawing list in one call
 
-`autocad_sheet_set` takes the drawing list a coordinator keeps and makes the sheets:
+> Make these sheets on A1 with our title block TTLB-A1. Do a dry run first.
 
-```
+Give Claude the list, with a number, a title, a scale and a view for each sheet. Save the views first
+([section 2](#2-one-location-used-everywhere)).
+
+```python
 autocad_sheet_set(
   sheets=[
     {"number": "M-101", "title": "GROUND FLOOR HVAC", "scale": "1:100", "view": "GF-HVAC"},
-    {"number": "M-102", "title": "FIRST FLOOR HVAC",                  "view": "FF-HVAC"},
+    {"number": "M-102", "title": "FIRST FLOOR HVAC",                    "view": "FF-HVAC"},
     {"number": "M-001", "title": "COVER SHEET"},
   ],
   paper_size="A1", title_block="TTLB-A1", title_block_width=180,
@@ -295,34 +374,56 @@ autocad_sheet_set(
 )
 ```
 
-For each row: a layout named by the number, set up for plotting; a viewport at the row's scale on
-its view, locked, with its annotation scale; the title block in the corner with `DWG_NO`, `TITLE` and
-`SCALE` filled (the tags are `number_tag`, `title_tag`, `scale_tag`). A row without a scale gets the
-largest standard scale that fits, and that scale goes in its title block. A row without a view gets
-a sheet and title block only (a cover or a legend).
+| For each row | What Heron makes |
+|---|---|
+| always | A sheet with that number as its name, set up for plotting, with the title block in the corner |
+| with a view | A locked viewport on that view, at the row's scale, with its annotation scale |
+| with a view and no scale | The largest standard scale that fits. That scale goes in the title block |
+| with no view | A sheet and a title block only, for a cover or a legend |
 
-- **Checked first, all at once.** A number used twice or already a layout, a scale it cannot read, a
-  saved view the drawing does not have, a title block it cannot find: every problem is said and
-  nothing is made. `dry_run=true` shows the plan without making anything.
-- **One undo step.** One Ctrl+Z, or Discard, takes the whole set back. If AutoCAD refuses a sheet
-  part-way, the run stops and the answer lists the sheets made and why.
-- **A template sheet.** `template_layout` copies an existing sheet for each new one, title block and
-  all, keeping its own paper and plotter unless the call names them; the copy's title block is filled
-  in rather than a second one placed.
+The title block's `DWG_NO`, `TITLE` and `SCALE` are filled. If your title block uses other names, give them in `number_tag`, `title_tag` and
+`scale_tag`.
 
-Save the views first (`autocad_save_view`), then make the set, then `autocad_preview` a sheet, then
-`autocad_publish_pdf` to issue them.
+- **The list is checked first.** A number used twice or already a sheet, a scale it cannot read, a view or a title block that is not there: Heron
+  says every problem and makes nothing. `dry_run=true` shows the plan.
+- **One undo.** One Ctrl+Z, or Discard, takes the whole set back. If AutoCAD refuses a sheet part-way, Heron stops and tells which sheets are made
+  and why.
+- **From a sheet you already have.** `template_layout` copies it for each new sheet, title block and all, with its own paper and plotter unless you
+  give others.
+
+Then look at a sheet with `autocad_preview`, and make the PDF.
+
+---
 
 ## 9. One PDF of many drawings
 
-`autocad_publish_pdf(path=..., folder="D:\Job\Issue")` publishes every drawing in a folder into one
-PDF (`recursive=true` for sub-folders), or `drawings=[...]` a list in the order given
-([D-91](DECISIONS.md)). Drawings go in name order the way sheets are numbered (M-2 before M-10),
-each with its sheets in tab order; `layouts` picks the same-named sheets from every drawing.
+> Publish all the sheets to one PDF.
 
-Every drawing is checked before anything is plotted: one open in AutoCAD with unsaved changes, or
-one that attaches an xref whose file cannot be found, is refused by name, and nothing is published.
-An unloaded xref is left as it is; an xref's own xrefs are checked too. Save, repath
-(`autocad_manage_xref`) or unload, then publish again. A Heron plug-in older than this is refused
-before anything is published (it would publish the open drawing instead).
+> One PDF of every drawing in the folder D:\Job\Issue.
 
+Changes and Publish must be on. **Save the drawing first**: Heron makes the PDF from the saved file, and refuses a drawing with changes that are not
+saved.
+
+```python
+autocad_publish_pdf(path="D:/Job/Issue/M-100 set.pdf")                                 # every sheet of the open drawing
+autocad_publish_pdf(path="D:/Job/Issue/Set.pdf", layouts=["M-101", "M-102"])           # only these
+autocad_publish_pdf(path="D:/Job/Issue/All.pdf", folder="D:/Job/Issue")                # every drawing in a folder
+```
+
+With `folder`, `recursive=true` takes its sub-folders too. `drawings=[...]` takes a list, in your order ([D-91](DECISIONS.md)). A folder's drawings
+go in name order, M-2 before M-10, each with its sheets in tab order. `layouts` then takes the sheets with those names from every drawing.
+
+**Every drawing is checked before anything is plotted.** One that is open with changes not saved, or that has an xref whose file is not there, is
+named, and nothing is published. The xrefs of an xref are checked too. An unloaded xref is left as it is. Save the drawing, mend the path with
+`autocad_manage_xref`, or unload the xref, then publish again. A plug-in too old to publish many drawings is refused before anything is published.
+
+**Replacing a PDF** needs `overwrite=true`. **Next release:** the new PDF is made beside the old one, and takes its place only when it is whole. If
+the old one is open in a viewer, the new one is kept as `<name> (new).pdf`, and the answer says so ([D-167](DECISIONS.md)). With 1.10.0 or older, use
+a new file name each time.
+
+**A long set.** 1.10.0 waits only 5 minutes: [what to do then](TROUBLESHOOTING.md#a-pdf-that-takes-more-than-5-minutes). The next release waits 30.
+
+---
+
+**Next:** [10 - Geometry, annotation and 3D](10-geometry-annotation-3d.md) · [Every sheet tool](tools/sheets-and-printing.md) ·
+[All documents](README.md)
