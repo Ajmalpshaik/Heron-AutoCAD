@@ -108,23 +108,27 @@ class TestAnotherCallChecksAnotherDrawing:
         assert play(path, start_at=2)[1]["status"] == "finished" and acad.landed == [A, A, A]
 
     def test_a_call_that_comes_in_at_the_last_moment_waits_for_the_step(self, acad, chat, monkeypatch):  # noqa: F811
-        began = play_record.Record.began
+        look, looks = play_steps._checked_now, []
 
-        def at_the_last_moment(self, number, name):
-            if number == 2:  # the player has looked at the drawing; the step is not at the gate yet
+        def looked():
+            looks.append(look())
+            if len(acad.ran) == 1 and not chat.calls and gate._lock.locked() is False:
+                # The player looks before step 2: these are there from now on, and the step is not at the gate yet.
                 chat.now(chat.switch_to(C), chat.status)
-            began(self, number, name)
+            return looks[-1]
 
-        monkeypatch.setattr(play_record.Record, "began", at_the_last_moment)
+        monkeypatch.setattr(play_steps, "_checked_now", looked)
         out = play(acad.job(CIRCLE, CIRCLE, CIRCLE))[1]
         assert acad.landed == [A, A] and out["stopped_at"]["step"] == 3
 
     def test_a_check_that_comes_in_while_another_call_runs_is_seen_too(self, acad, chat):  # noqa: F811
-        async def switch_then_status():
-            chat.now(chat.status)  # it queues behind the player, which waits for this call
-            return await chat.switch_to(C)()
+        async def switch():
+            chat.now(chat.status)  # it queues behind the player, which waits for this call already
+            await asyncio.sleep(0.01)
+            acad.env["drawing"] = C
+            return "{}"
 
-        chat.at(1, switch_then_status)
+        chat.at(1, lambda: gate.guarded("autocad_switch_drawing", switch))
         assert play(acad.job(CIRCLE, CIRCLE))[1]["stopped_at"]["step"] == 2 and acad.landed == [A]
 
     def test_a_read_step_is_not_sent_either(self, acad, chat):  # noqa: F811
