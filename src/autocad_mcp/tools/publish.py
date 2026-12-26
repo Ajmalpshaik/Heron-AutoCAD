@@ -21,6 +21,7 @@ from typing import Annotated, Any
 from pydantic import Field
 
 from ..acad.publish_files import pdf_drawings, unsaved_among
+from ..core import releases
 from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_app, get_doc, require_idle, run
 from ..core.errors import AutocadError
@@ -195,8 +196,8 @@ async def autocad_publish_pdf(
             _, why_not = plugin_read("active_sheet")
             if why_not and ("does not have the operation" in why_not or why_not == OLD_PLUGIN):
                 raise AutocadError(
-                    "Publishing several drawings needs the Heron plug-in built from #67, and the one "
-                    "running in AutoCAD is older. Rebuild and reinstall it, then restart AutoCAD. "
+                    "Publishing several drawings needs a newer Heron plug-in than the one running in "
+                    f"AutoCAD. To update it, {releases.NEWEST}, then start AutoCAD again. "
                     "Nothing was published."
                 )
             unsaved = unsaved_among(files, _open_drawings())

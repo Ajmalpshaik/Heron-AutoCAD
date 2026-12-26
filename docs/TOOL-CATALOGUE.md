@@ -3966,7 +3966,7 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5, CH4).
 
 ### `autocad_layer_states`
 

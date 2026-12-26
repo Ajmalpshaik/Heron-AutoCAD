@@ -171,6 +171,20 @@ def test_the_new_bat_files_run_the_one_script():
     assert "-CheckUpdate" in (RELEASE / "CheckForUpdate.bat").read_text(encoding="ascii")
 
 
+def test_the_release_is_built_only_after_every_ci_check_passed():
+    flows = ROOT / ".github" / "workflows"
+    text = (flows / "release.yml").read_text(encoding="utf-8")
+    jobs = text[text.index("\njobs:"):]
+    assert "\n  tests:\n" in jobs and "uses: ./.github/workflows/ci.yml" in jobs
+    build = jobs[jobs.index("\n  build:"):jobs.index("\n    steps:")]
+    assert "needs: tests" in build
+    ci = (flows / "ci.yml").read_text(encoding="utf-8")
+    assert "workflow_call:" in ci and 'pytest -m "not live"' in ci
+    # The same concurrency group in both would cancel or block the release that calls it.
+    group = [line.split("group:")[1].strip() for line in (*ci.splitlines(), *text.splitlines()) if line.strip().startswith("group:")]
+    assert len(group) == 2 and group[0] != group[1]
+
+
 def test_the_release_workflow_publishes_only_from_a_tag_matching_the_version():
     text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert 'tags: ["v*"]' in text and "--prerelease" in text

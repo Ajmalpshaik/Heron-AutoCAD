@@ -188,7 +188,7 @@ def clean_path(text: str) -> Path:
     """A path the modeller typed: quotes, %VARIABLES% and ~ undone."""
     cleaned = os.path.expandvars(os.path.expanduser(str(text).strip().strip('"').strip("'")))
     if not cleaned:
-        raise AutocadError("Give the file's full path, e.g. C:\\Jobs\\4355\\M-101.dxf.")
+        raise AutocadError("Give the file's full path, e.g. C:\\Jobs\\1024\\M-101.dxf.")
     return Path(cleaned)
 
 

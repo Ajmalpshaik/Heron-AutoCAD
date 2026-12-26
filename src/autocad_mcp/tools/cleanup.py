@@ -24,6 +24,7 @@ from pydantic import Field, StrictInt
 from ..acad import overkill as overkill_geometry
 from ..acad import transmittal
 from ..acad.entities import resolve_handle
+from ..core import releases
 from ..core.bridge import OLD_PLUGIN, BridgeRefused
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -569,7 +570,7 @@ def gather(doc: Any, full: str, deps: dict[str, Any], plot_style_folders: list[s
 NO_REWRITE = (
     "The Heron plug-in in AutoCAD cannot rewrite the paths saved in the packed drawings (it is "
     "older than this server): the pack relies on AutoCAD finding each xref, image and underlay by "
-    "its bare name beside the drawing, as before. Rebuild and reinstall the plug-in to have them rewritten."
+    f"its bare name beside the drawing, as before. To have them rewritten, {releases.NEWEST}, then start AutoCAD again."
 )
 
 

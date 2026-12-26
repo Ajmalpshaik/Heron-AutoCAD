@@ -15,7 +15,14 @@ import threading
 from pathlib import Path
 
 import pytest
-from test_install_connect import CSC, INSTALL_PS1, POWERSHELL, Profile, no_autocad, pytestmark  # noqa: F401
+from test_install_connect import (  # noqa: F401
+    CSC,
+    INSTALL_PS1,
+    POWERSHELL,
+    Profile,
+    no_autocad,
+    pytestmark,
+)
 
 SLEEPER = "static class S { static void Main() { System.Threading.Thread.Sleep(120000); } }"
 MARK = "[ZoneTransfer]\r\nZoneId=3\r\n"

@@ -5,8 +5,9 @@
   python heron_send.py write cs/build.cs  [key=value ...]
 """
 import json, os, sys, uuid
-sys.path.insert(0, r"D:\06_Development\03_Heron\Heron Ai\mcp\client")
-os.environ.setdefault("HERON_CLIENT_ID", "ajmal-pc")
+# HERON_REVIT_CLIENT: the mcp\client folder of a Heron AI for Revit checkout.
+sys.path.insert(0, os.environ["HERON_REVIT_CLIENT"])
+os.environ.setdefault("HERON_CLIENT_ID", "heron-send")
 import heron_bridge_client as hb
 
 OPS = {"read": "run_fragment_read", "show": "run_fragment_show", "write": "run_fragment_write",

@@ -149,7 +149,7 @@ def doc_and_script_map(root: Path) -> list[str]:
 
 
 def version_pair(root: Path = ROOT) -> list[str]:
-    """The plug-in and server versions in the repository are the newest pair in core/releases.py (#306)."""
+    """The plug-in and server versions in the repository are the newest pair in core/releases.py, both raised together (#306, #378)."""
     props = root / "autocad" / "Directory.Build.props"
     found = re.search(r"<Version>([^<]+)</Version>", props.read_text(encoding="utf-8")) if props.exists() else None
     if not found:
@@ -159,7 +159,12 @@ def version_pair(root: Path = ROOT) -> list[str]:
     from autocad_mcp.core import releases
 
     wrong = releases.unpaired(found.group(1).strip(), __version__)
-    return [wrong] if wrong else []
+    problems = [wrong] if wrong else []
+    project = root / "pyproject.toml"
+    named = re.search(r'^version = "([^"]+)"', project.read_text(encoding="utf-8"), re.M) if project.exists() else None
+    if named and named.group(1) != __version__:
+        problems.append(f"pyproject.toml says server {named.group(1)}, src/autocad_mcp/__init__.py {__version__}: give both the same")
+    return problems
 
 
 def run_all(root: Path = ROOT) -> list[str]:

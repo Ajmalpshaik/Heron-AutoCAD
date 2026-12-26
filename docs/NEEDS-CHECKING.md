@@ -1797,3 +1797,21 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 | CE4 | CE1 with coords="ucs" after `autocad_set_ucs` turned 30 degrees | The lines land where they did before this change, and the warning is the same | NOT RUN |
 | CE5 | `autocad_create_styles` with a text style that has `font_name` in place of `font`; then the same name again with every right option and replace=false | The style is made and `font_name` is named. The second says it is there already and names nothing | NOT RUN |
 | CE6 | `autocad_set_table_cells` with `"text_height": 5` beside a value | The cell's text changes, its height does not, and the warning says so | NOT RUN |
+
+## Group CH - Run, update check and example standard in an installed Heron (D-181) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-181](DECISIONS.md), #373 to #376). Tested offline only. **Nothing here has run in AutoCAD or on
+a real installation.** Needs a **release** of this change, not the source. CH5 to CH8 use the zip, on a PC where the
+setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\autocad\commands` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CH1 | Installed Heron, a chat started once, a saved command with one input. In the palette: Saved commands, fill it, **Run** | The command runs in the drawing and the palette says Done with the step count | NOT RUN |
+| CH2 | CH1 with this plug-in and the server exe of 1.10.0; then the plug-in of 1.10.0 with this server exe | Run works both times | NOT RUN |
+| CH3 | Start menu > Heron AI for AutoCAD > **Check for a newer Heron**, with the newest installed and with an older one | "You have the newest version", then the newer number and its page. Nothing is installed | NOT RUN |
+| CH4 | Installed Heron with no office standard loaded: `autocad_layer_standard` action="show", standard "example" | The example's layers are listed, no "could not read" | NOT RUN |
+| CH5 | AutoCAD closed, a Claude chat with Heron open: run **Install.bat**, **Rollback.bat**, **Uninstall.bat** | Each says to quit Claude Desktop and close Claude Code, and that nothing was changed; the chat still works | NOT RUN |
+| CH6 | Download the zip with a browser, unzip it in Explorer without unblocking, Install.bat; start AutoCAD 2021-2024 | The Heron tab loads. In the installed files' Properties there is no Unblock box | NOT RUN |
+| CH7 | Update with a newer zip, then **Rollback.bat**, then **Uninstall.bat**, all closed | Each says what it did; the old version works again; at the end only your own files are left in `%LOCALAPPDATA%\Heron\autocad` | NOT RUN |
+| CH8 | Install.bat while Explorer or an editor holds a file of the installed bundle open | It says what Windows said and that everything was put back; AutoCAD still loads the earlier version | NOT RUN |
+| CH9 | Setup of one version, then a newer zip's Install.bat over it, then Windows Settings > Apps > Uninstall | No `HeronAutoCAD.bundle` is left; saved commands, notes, check lists and logs are | NOT RUN |
