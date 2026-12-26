@@ -1,11 +1,13 @@
 # 11 - ADN-DevTech repositories study
 
-On 2026-11-04, Ajmal asked for Autodesk Developer Network's AutoCAD sample repositories to be read
-and everything useful made part of Heron. This page is the record: licence, what was read, what
-was built, what was left out and why. Decision: [D-41](DECISIONS.md). Built items are **NOT RUN**
-in AutoCAD until their rows in [NEEDS-CHECKING group I](NEEDS-CHECKING.md) pass. A study of that day, not kept up
-to date: a folder of drawings in one PDF ([D-91](DECISIONS.md)), the document events ([D-98](DECISIONS.md)) and the
-2020 build ([D-159](DECISIONS.md)) came later.
+Which of Autodesk's AutoCAD sample repositories were read, under which licence, what was built from them and what was left out. For
+whoever works on Heron's code: some files name an item number of this page.
+
+| | |
+|---|---|
+| **What it is** | The record of a study of **2026-11-04**, made on the owner's request. Decision: [D-41](DECISIONS.md) |
+| **Is it current?** | The licences and the reasons: as read on that day. What was built since is marked in the tables (checked 2026-12-26) |
+| **Proven?** | Not in AutoCAD: [NEEDS-CHECKING](NEEDS-CHECKING.md) group I is NOT RUN |
 
 ## Licences
 
@@ -39,19 +41,19 @@ Kept from BatchPublish, and one thing **not** copied:
 - The sample renames the user's drawings to strip spaces and moves the first PDF it finds. Heron
   never renames or moves a modeller's files.
 
-## Not built, with the reason
+## Not built that day, with the reason
 
 | # | Idea | Why not (yet) |
 |---|---|---|
 | 2 | Plot through the plot engine instead of `PlotToFile` | `autocad_export`'s route works on 2027 and is pinned by tests ([D-04](DECISIONS.md)); the publisher already covers several sheets. The verified 2027 signatures are kept here in case: `PlotSettingsValidator.Current`, `MatchingPolicy.MatchEnabled`, `BeginPage(PlotPageInfo, PlotInfo, ...)`, `PlotFactory.CreatePublishEngine()` |
 | 5 | Headless tests with `accoreconsole /al ... /isolate` | The add-in uses WPF and `AcMgd`, which accoreconsole cannot load |
-| 7 | Document events for the wrong-drawing guard and a Companion page | On the [ROADMAP](ROADMAP.md); the event hooks are now in place (`CommandWatch`) |
+| 7 | Document events for the wrong-drawing guard and a Companion page | **Built later**, 2026-11-21: the events ([D-98](DECISIONS.md)), and the Companion page as a file per chat ([D-71](DECISIONS.md)) |
 | 8 | `AssemblyMappings` in `PackageContents.xml` | Only if a DLL ever fails to resolve; documented for Design Automation, not desktop |
-| - | A folder of drawings in one PDF | On the [ROADMAP](ROADMAP.md); this drawing's own sheets first |
+| - | A folder of drawings in one PDF | **Built later**, 2026-11-21: `autocad_publish_pdf` takes `folder` or `drawings` ([D-91](DECISIONS.md)) |
 
 ## Already covered by Heron (nothing to take)
 
-- Three builds from one source, `EnableDynamicLoading`, `ExcludeAssets="runtime"`, x64, no
+- One build for each AutoCAD .NET version from one source (three then, four since the 2020 build, [D-159](DECISIONS.md)), `EnableDynamicLoading`, `ExcludeAssets="runtime"`, x64, no
   `RuntimeIdentifier`: `Heron.AutoCAD.Addin.csproj`.
 - The `.bundle` in `ApplicationPlugins` with `SeriesMin` / `SeriesMax` per build:
   `tools/build_plugin.py`.
@@ -83,3 +85,7 @@ Python scripts were searched for network calls, encoded strings, `eval`, registr
 deletes: only calls to Autodesk's APS cloud (their purpose), a local Ollama test, and deletes of
 each script's own temporary output. Nothing hidden. **Not read:** the C++ and VB sources and the
 sample drawings; C++ and VB have no place in Heron.
+
+## See also
+
+[08 - Lee Mac study](08-lee-mac-study.md) · [05 - Known limits](05-known-limits.md) · [DECISIONS](DECISIONS.md)
