@@ -126,6 +126,16 @@ def units(raw: str, mtext: bool) -> tuple[list[Unit], str | None]:
     return found, wrong
 
 
+def seen(raw: str) -> str:
+    """The words on one line as AutoCAD shows them: ``unformat``, with a sign typed as a code (%%c, \\U+00B2) as the sign.
+
+    For matching only (#409): ``unformat`` keeps such a code, as counts and Clean MText always gave it.
+    """
+    if "%%" not in raw and "\\U+" not in raw:
+        return unformat(raw)  # nearly every text: no walk through its characters
+    return " ".join("".join(unit.shown or "" for unit in units(raw, True)[0]).split())
+
+
 def _braces_match(parts: list[Unit]) -> bool:
     depth = 0
     for unit in parts:

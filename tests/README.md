@@ -24,6 +24,7 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_no_autocad_guard.py` | No | The guard in `no_autocad.py`: each road to a real AutoCAD is closed, and a test that swallows the error still fails ([D-179](../docs/DECISIONS.md)) |
 | `test_socketpair_guard.py` | No (Windows only) | The limit in `conftest.py`: a lost local connection is made again and said, never hidden ([D-179](../docs/DECISIONS.md)) |
 | `test_find_and_list.py` | No (fake COM and plug-in) | Blocks by real name, type names, leaders, answers that fit the chat, the text search, extents after an erase ([D-168](../docs/DECISIONS.md)) |
+| `test_find_signs.py` | No (fake COM and plug-in) | A sign typed as a code (`%%c50`) is found as Ø50 and as typed, the answers keep the text as stored, a count says when one text is counted apart ([D-182](../docs/DECISIONS.md)) |
 | `test_find_text_places.py` | No (fake COM and plug-in) | The text search in labels, dimensions, tables and blocks, and what it says it left out; a class name as a type; what measure leaves out ([D-185](../docs/DECISIONS.md)) |
 | `test_layer_material.py` | No (fake COM) | A layer's material set and listed, the layer name filter, the refusal that names `solids_only` ([D-173](../docs/DECISIONS.md)) |
 | `test_block_insides.py` | No (fake COM) | What a block is made of, and its text found and changed ([D-173](../docs/DECISIONS.md)) |

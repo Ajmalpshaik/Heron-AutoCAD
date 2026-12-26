@@ -102,7 +102,7 @@ def test_what_find_text_reads_is_what_a_change_is_matched_on(raw):
 
 @pytest.mark.parametrize("raw, found, replaced", [("%%c50", "%%c50", "Ø50"), (r"25 m\U+00B2", r"25 m\U+00B2", "25 m²"), ("90%%d", "90%%d", "90°")])
 def test_where_the_two_still_differ(raw, found, replaced):
-    """Known limits section 45: a sign typed as a code. autocad_count_text keys go by ``unformat``, so it stays."""
+    """A sign typed as a code: the values of a count go by ``unformat``, so it stays; a search uses ``seen`` (#409)."""
     assert (words.unformat(raw), "".join(u.shown or "" for u in words.units(raw, True)[0])) == (found, replaced)
 
 
