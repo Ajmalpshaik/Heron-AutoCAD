@@ -5,6 +5,33 @@
 
 ---
 
+## D-178 - What is not used inside a list is named, and the work is still done
+
+**Decided:** 2026-12-26 (#366). **Status:** in force. Closes point 4 of [D-161](#d-161---a-parameter-the-tool-does-not-have-is-refused-never-dropped).
+Tested offline only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CE).
+
+`{"type": "line", ..., "linetype": "HIDDEN"}` in a batch drew a continuous line and said DONE. The same for a name
+nobody reads in a hatch hole, a custom pattern's family, a table cell, a spline edit, a text or dimension style, a
+check of a check list, a layer of the standards rules.
+
+1. **Named, not refused.** Batches people run today must keep running, so the work is the same as before. The answer
+   gets `warning`, one plain sentence, and `not_used`: `{where: {name: {count, items, did_you_mean}}}`. Never a value.
+   What is refused today is refused in the same words.
+2. **The code that reads an item is the list of names it takes** (`core/unused.py`). The tool reads the same objects
+   through a dict that remembers what it was asked for; what nobody asked for was not used. There is no second list to
+   keep in step, and a radius on a line, or a diameter beside a radius, comes out right by itself. The price: an item
+   is copied with `.copy()`, and all its names are read before giving up on it.
+3. **Short.** Each name once, with its count and the first 10 items; at most 8 names; a long name is cut. The shape is
+   objects and short lists, which a quiet answer keeps. Items are numbered as that tool's refusals number them, and the
+   sentence says from which number. A name given as null asks for nothing and is not told.
+4. **Two that are not a name nobody reads, but were dropped all the same**: `z` in `autocad_place_from_csv` when it is
+   not 0, and a sheet in `per_layout_attributes` that is not one of those filled.
+5. **A test holds every tool parameter that takes objects**, found from the schemas. A new one fails until it refuses,
+   or reads through `core/unused.py`, or its names are the drawing's own (attribute tags) and the missing ones listed.
+6. **Not done:** the steps of a sequence and the inputs of a saved command, which are checked by the sequence.
+
+---
+
 ## D-175 - Status says what fits, an opened drawing is ready, and a failure is logged as one
 
 **Decided:** 2026-12-26. From #306, #309, #316, #328 and #359. **Status:** in force. Tested offline only;

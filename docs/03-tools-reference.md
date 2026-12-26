@@ -163,7 +163,9 @@ position, height, and the flags `invisible`, `constant` (needs a default) and `p
 
 `autocad_batch_draw` sends one AutoLISP script that creates many entities inside AutoCAD. Use it for
 anything above about ten entities. Every operation is checked in Python first, so a bad batch fails
-naming the operation index without touching the drawing. Supports line, polyline, rectangle, circle,
+naming the operation index without touching the drawing. A field its type does not read (a `linetype`, a
+`radius` on a line) is drawn without and named in `warning` and `not_used`; the other tools that take a
+list of objects do the same or refuse it ([D-178](DECISIONS.md)). Supports line, polyline, rectangle, circle,
 arc, text, point, **mtext** (an attachment point; long text in pieces), **hatch** (a SOLID fill of
 its own outline, arcs and holes included: arrowheads, north points, filled symbols) and linear
 **dimension** (aligned, horizontal, vertical, rotated; the drawing's DIMSCALE) ([D-96](DECISIONS.md)).
