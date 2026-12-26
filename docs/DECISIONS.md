@@ -112,6 +112,15 @@ run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D
    a schedule, length and field labels and tag numbers, which D-183 had left owed. A batch with a bad layer name in one
    step is refused as a whole, as before, but no longer leaves the layers of the other steps behind.
 
+**Follow-up, 2026-12-26 (#409).** Tested offline only (row CI13). `autocad_find_text` and the pattern of
+`autocad_count_text` answered 0 for "Ø50" where the drawing shows it and holds `%%c50`.
+
+- **A search also matches the words as seen** (`seen` in `acad/text.py`): `%%c`, `%%d`, `%%p` and `\U+` as their signs.
+  What matched before still matches, `%%c50` too. Only a wildcard that starts with `~` does not look at the signs: one
+  more reading would let in what it leaves out.
+- **What the answers give did not change**: the text as stored, and the same values in a count. One text counted apart
+  because its sign is spelled in two ways is named in `counted_apart`, with the total of both.
+
 ---
 
 ## D-181 - An installed Heron runs, checks for a newer one and installs as the source does; both versions rise together
