@@ -1,9 +1,10 @@
-"""Write docs/TOOL-CATALOGUE.md: every tool in plain words, made from the live registry.
+"""Write docs/TOOL-CATALOGUE.md and docs/tools/: every tool in plain words, made from the live registry.
 
-    python tools/make_tool_catalogue.py            # rewrite docs/TOOL-CATALOGUE.md
-    python tools/make_tool_catalogue.py --check    # exit 1 if the file on disk is stale
+    python tools/make_tool_catalogue.py            # rewrite the pages
+    python tools/make_tool_catalogue.py --check    # exit 1 if a page on disk is stale
 
-Needs no AutoCAD and changes only that one file. Nothing in the catalogue is typed by hand
+docs/TOOL-CATALOGUE.md lists every tool in one line each; each group has a page of its own in
+docs/tools/ with the full text of its tools. Needs no AutoCAD and changes only those pages. Nothing in the catalogue is typed by hand
 except the group names, the Heron-tab buttons and the fixed sentences in this script: everything
 about a tool comes from the code, so the page cannot drift from it (tests/test_tool_catalogue.py
 fails when a tool is missing or the file is stale):
@@ -30,7 +31,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "TOOL-CATALOGUE.md"
+DOCS = ROOT / "docs"
+INDEX = "TOOL-CATALOGUE.md"
+MADE = ("<!-- Made by tools/make_tool_catalogue.py from the live tool list. Do not edit by hand: "
+        "run `python tools/make_tool_catalogue.py` instead. tests/test_tool_catalogue.py fails when this file is stale. -->")
 
 # --------------------------------------------------------------------------
 # The groups. A tool belongs to exactly one; a new tool must be added here
@@ -314,7 +318,13 @@ def missing_from(text: str, names: list[str]) -> list[str]:
     return [n for n in names if f"### `{n}`" not in text]
 
 
-def build(manifest: dict[str, Any], descriptions: dict[str, str]) -> str:
+def page_of(title: str) -> str:
+    """The page of a group, from the docs folder."""
+    return f"tools/{_anchor(title)}.md"
+
+
+def build(manifest: dict[str, Any], descriptions: dict[str, str]) -> dict[str, str]:
+    """Every page, by its path from the docs folder."""
     rows = {r["name"]: r for r in manifest["tools"]}
     unassigned = sorted(set(rows) - set(GROUP_OF))
     unknown = sorted(set(GROUP_OF) - set(rows))
@@ -328,12 +338,11 @@ def build(manifest: dict[str, Any], descriptions: dict[str, str]) -> str:
     out: list[str] = [
         "# Tool catalogue",
         "",
-        "<!-- Made by tools/make_tool_catalogue.py from the live tool list. Do not edit by hand: "
-        "run `python tools/make_tool_catalogue.py` instead. tests/test_tool_catalogue.py fails when this file is stale. -->",
+        MADE,
         "",
-        f"Every one of Heron's **{total}** tools, in plain words, grouped by the job it does. For each tool: what it does, "
-        "the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to "
-        "expect, its limits, and whether anyone has seen it work in a real AutoCAD.",
+        f"Every one of Heron's **{total}** tools, in plain words, grouped by the job it does. Pick a group, then click a "
+        "tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, "
+        "the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.",
         "",
         "> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied "
         "from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. "
@@ -381,45 +390,71 @@ def build(manifest: dict[str, Any], descriptions: dict[str, str]) -> str:
     ]
     by_group = {key: sorted(n for n, g in GROUP_OF.items() if g == key) for key, _, _ in GROUPS}
     for key, title, about in GROUPS:
-        out.append(f"| [{title}](#{_anchor(title)}) | {len(by_group[key])} | {about} |")
-    out += ["", "## Every tool at a glance", "", "| Tool | Group | Padlocks | Live proof |", "|---|---|---|---|"]
-    title_of = {key: title for key, title, _ in GROUPS}
-    for name in sorted(rows):
-        row = rows[name]
-        words = manifest["padlocks"][row["padlock"]]["words"].replace("none - ", "none: ")
-        out.append(f"| [`{name}`](#{name}) | {title_of[GROUP_OF[name]]} | {words} | {row['proof']['state']} |")
+        out.append(f"| [{title}]({page_of(title)}) | {len(by_group[key])} | {about} |")
+    out += ["", "## Every tool at a glance", "", "Click a tool for its full text. The last column says whether it was seen working in AutoCAD."]
+    pages: dict[str, str] = {}
     for key, title, about in GROUPS:
-        out += ["", f"## {title}", "", about, ""]
+        page = page_of(title)
+        out += ["", f"## {title}", "", about, "", "| Tool | What it does | Padlocks | Live proof |", "|---|---|---|---|"]
         for name in by_group[key]:
-            out += tool_section(rows[name], descriptions[name])
-    text = "\n".join(out).rstrip() + "\n"
-    return text
+            row = rows[name]
+            words = manifest["padlocks"][row["padlock"]]["words"].split(" - ")[0]
+            out.append(f"| [`{name}`]({page}#{name}) | {_cell(row['summary'])} | {words} | {row['proof']['state']} |")
+        group = [f"# {title}", "", MADE, "", about, "",
+                 f"[All tools](../{INDEX}) · [How Heron's tools work](../{INDEX}#how-herons-tools-work-the-same-for-every-tool) · "
+                 "[Buttons and padlocks](../guides/buttons-and-padlocks.md)",
+                 "", "**On this page:** " + " · ".join(f"[`{n}`](#{n})" for n in by_group[key]), ""]
+        for name in by_group[key]:
+            group += tool_section(rows[name], descriptions[name])
+        pages[page] = "\n".join(group).rstrip() + "\n"
+    return {INDEX: "\n".join(out).rstrip() + "\n", **pages}
+
+
+def _cell(text: str) -> str:
+    return _cut(text, 140).replace("|", "\\|")
 
 
 def _anchor(title: str) -> str:
     return re.sub(r"[^a-z0-9 -]", "", title.lower()).replace(" ", "-")
 
 
-def generate() -> str:
+def generate() -> dict[str, str]:
     manifest, descriptions = asyncio.run(_gather())
     return build(manifest, descriptions)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--check", action="store_true", help="fail if docs/TOOL-CATALOGUE.md is stale")
+    parser.add_argument("--check", action="store_true", help="fail if a page is stale")
     args = parser.parse_args()
-    text = generate()
+    pages = generate()
+    stale = stale_pages(pages)
     if args.check:
-        current = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
-        if current != text:
-            print("docs/TOOL-CATALOGUE.md is stale: run python tools/make_tool_catalogue.py", file=sys.stderr)
+        if stale:
+            print(f"Stale: {', '.join(stale)}. Run python tools/make_tool_catalogue.py", file=sys.stderr)
             return 1
-        print("docs/TOOL-CATALOGUE.md is current.")
+        print("The tool catalogue is current.")
         return 0
-    OUT.write_text(text, encoding="utf-8", newline="\n")
-    print(f"Wrote {OUT.relative_to(ROOT)} ({text.count(chr(10))} lines).")
+    for name, text in pages.items():
+        path = DOCS / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    for name in set(on_disk()) - set(pages):
+        (DOCS / name).unlink()  # the page of a group that was renamed or removed
+    print(f"Wrote docs/{INDEX} and {len(pages) - 1} group pages in docs/tools/.")
     return 0
+
+
+def on_disk() -> list[str]:
+    """The pages this script made that are there now."""
+    found = [DOCS / INDEX, *sorted((DOCS / "tools").glob("*.md"))]
+    return [p.relative_to(DOCS).as_posix() for p in found if p.exists() and MADE in p.read_text(encoding="utf-8")]
+
+
+def stale_pages(pages: dict[str, str]) -> list[str]:
+    """The pages that are missing, out of date, or no longer made."""
+    there = {name: (DOCS / name).read_text(encoding="utf-8") for name in on_disk()}
+    return sorted(name for name in set(pages) | set(there) if pages.get(name) != there.get(name))
 
 
 if __name__ == "__main__":

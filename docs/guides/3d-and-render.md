@@ -59,7 +59,7 @@ With two points, a section looks to the **left** when you walk from the first po
 <br>
 
 Every shape and option, with examples you can copy: [10 - Complex geometry, annotation and 3D](../10-geometry-annotation-3d.md). Each tool
-in plain words: [3D, lights and rendering set-up](../TOOL-CATALOGUE.md#3d-lights-and-rendering-set-up) in the tool catalogue.
+in plain words: [3D, lights and rendering set-up](../tools/3d-lights-and-rendering-set-up.md) in the tool catalogue.
 
 </details>
 

@@ -63,7 +63,7 @@ GitHub has no AutoCAD, so **live tests run only on your PC**, with AutoCAD open:
    README and in [docs/SETUP.md](docs/SETUP.md) (`tools/check_structure.py` checks SETUP's).
 6. Name its group in `_G` in [`tools/make_tool_catalogue.py`](tools/make_tool_catalogue.py), then run
    `.venv\Scripts\python.exe tools/make_tool_catalogue.py`: [docs/TOOL-CATALOGUE.md](docs/TOOL-CATALOGUE.md)
-   is made from the tools, and `tests/test_tool_catalogue.py` fails when a tool is missing from it or
+   and the group pages in `docs/tools/` are made from the tools, and `tests/test_tool_catalogue.py` fails when a tool is missing from it or
    the file is stale (it is also stale after you change a docstring or a NEEDS-CHECKING row).
 7. Add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
 
