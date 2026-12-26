@@ -605,6 +605,8 @@ def test_an_object_that_refuses_its_colour_is_said_to_be_there(use):
     said = refused(draw.autocad_draw_line(start=[0, 0], end=[5, 0], color="red"))
     assert f"object {doc.placed[0].Handle} is in the drawing" in said and "the colour 1" in said
     assert "On locked layer" in said and "Do not draw it again" in said and "Nothing was changed" not in said
+    first = line(Facts(said, ok=False, outcome="failed", counted={"added": 1, "modified": 0, "erased": 0}, wrote=True))
+    assert first.startswith("OUTCOME UNKNOWN") and "nothing was changed" not in first
 
 
 # Drawing tools of another session's files: a refusal there says the object is in the drawing; the check before is owed.
@@ -658,6 +660,14 @@ def test_only_the_current_layer_is_called_the_current_layer(use):
     result = call(layers.autocad_set_layer_state(name="M-*", frozen=True))
     assert result["changed"] == ["M-PIPE"] and "it is the current layer" in result["failed"][0]["reason"]
     assert "'M-DUCT' is the current layer" in result["hint"]
+
+
+def test_the_current_layer_that_will_not_go_off_has_autocads_words_only(use):
+    doc = use(Doc("M-DUCT"))
+    doc.ActiveLayer = doc.Layers.Item("M-DUCT")
+    doc.ActiveLayer.refuses.add("LayerOn")
+    result = call(layers.autocad_set_layer_state(name="M-DUCT", on=False))
+    assert "Invalid input" in result["failed"][0]["reason"] and "hint" not in result  # AutoCAD may well turn it off
 
 
 def test_past_the_limit_nothing_is_erased_on_a_guess(use, monkeypatch):

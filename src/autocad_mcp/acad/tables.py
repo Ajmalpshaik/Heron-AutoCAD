@@ -110,7 +110,7 @@ class PropertiesRefused(AutocadError):
             handle = ""
         super().__init__(
             f"The new object{handle} is in the drawing, but AutoCAD would not give it {what}: {reason.rstrip('.')}. "
-            "Do not draw it again: set that with autocad_modify_entity, or erase it with autocad_delete_entities."
+            "Do not draw it again: set that with autocad_modify_entity."
         )
 
 

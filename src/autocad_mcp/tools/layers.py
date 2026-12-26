@@ -519,7 +519,7 @@ async def autocad_set_layer_state(
                         except BaseException as exc:  # noqa: BLE001 - said per layer and state, the rest go on
                             raise_if_busy(exc)
                             why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
-                            if same_value(layer_name, current) and (key, new) in (("frozen", True), ("on", False)):
+                            if key == "frozen" and new and same_value(layer_name, current):
                                 held_as_current = True
                                 why = f"it is the current layer ({why})"
                             failed.append({"name": layer_name, "property": key, "reason": why})
