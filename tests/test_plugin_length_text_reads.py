@@ -227,11 +227,8 @@ class FakePlugin:
 class Doc:
     Blocks = type("Blocks", (), {"Count": 0})  # no block definitions to look into
 
-    def __init__(self, plugin):
-        self.com_selections, self.plugin = 0, plugin
-
-    def HandleToObject(self, handle):  # noqa: N802
-        return next(s.com for s in self.plugin.drawing if s.handle == handle)
+    def __init__(self):
+        self.com_selections = 0
 
     def GetVariable(self, name):  # noqa: N802 - COM's name
         assert name == "INSUNITS"
@@ -241,7 +238,7 @@ class Doc:
 @pytest.fixture
 def cad(monkeypatch):
     plugin = FakePlugin()
-    doc = Doc(plugin)
+    doc = Doc()
 
     async def run(fn):
         return fn()
@@ -540,10 +537,10 @@ class TestFindTextTheSameEitherWay:
         found = json.loads(answer(query.autocad_find_text(query="room")))["matches"]
         assert found[0]["text"] == "{\\fArial|b1;ROOM 12}\\PFFL 0.00" and found[0]["position"] == [300.0, 400.0, 0.0]
         valve = json.loads(answer(query.autocad_find_text(query="v-101")))["matches"]
-        # The block's real name, looked up by its handle (D-168), not the *U one of a changed dynamic block.
+        # The block's own Name, the *U one of a changed dynamic block, as COM gives it.
         assert valve == [{"handle": DRAWING[-4].handle, "type": "block", "layer": "M-EQUIP", "text": "V-101",
                           "position": [50.0, 60.0, 0.0], "source": "attribute", "attribute_tag": "TAG",
-                          "block_name": "VALVE"}]
+                          "block_name": "*U7"}]
 
 
 class TestWhatTheTextToolsSend:

@@ -30,6 +30,12 @@ a multileader was wrong, and nothing said so.
 7. **`autocad_measure` keeps its total.** That a circle, an ellipse and a spline add no length was kept on purpose
    (D-134), and people compare those numbers. The answer now counts them in `length_not_counted` and names
    `autocad_total_length`, which measures them.
+8. **A layer or a block of exactly the name given is that one alone** in the list, the search, the measuring and the
+   counts (D-183 point 1; `block_pattern` does it for blocks). Layer M.DUCT was also M-DUCT there. A list and a delete by
+   a rule now mean the same objects.
+
+---
+
 ## D-183 - Deleting a layer touches only that layer, and an answer gives the true reason
 
 **Decided:** 2026-12-26 (#379 to #387). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**

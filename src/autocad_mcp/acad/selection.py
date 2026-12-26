@@ -157,6 +157,23 @@ def literal_pattern(name: str) -> str:
     return "".join("`" + c if c in _SPECIAL else c for c in name)
 
 
+def block_pattern(doc: Any, block_name: str) -> str:
+    """The block a modeller named, as the value a selection takes: a block of exactly that name means only that one.
+
+    Block DOOR.1 is never also DOOR-1, though '.' is a wildcard. Anything else
+    keeps AutoCAD's wildcards ('DOOR*'). As _shared.layer_pattern for layers (#379).
+    """
+    wanted = block_name.strip()
+    if not any(c in wanted for c in "#@.~["):
+        return wanted
+    try:
+        real = str(doc.Blocks.Item(wanted).Name)
+    except BaseException as exc:  # noqa: BLE001 - no such block: a pattern
+        raise_if_busy(exc)
+        return wanted
+    return literal_pattern(real) if real.casefold() == wanted.casefold() else wanted
+
+
 def _alternatives(pattern: str) -> list[str]:
     """The pattern cut at its commas; one after a ` or inside [...] does not cut."""
     parts, start, i, inside = [], 0, 0, False
@@ -297,17 +314,20 @@ class OneClass(NamedBlocks):
     """The objects of a selection that are of one class, read like a selection set (#363).
 
     One that will not say its class stays in: the tool that reads it says so,
-    and none is left out without a word.
+    and none is left out without a word. With keep_silent=False, for a selection
+    no filter narrowed first, it stays out and is counted in ``silent``.
     """
 
-    def __init__(self, sel_set: Any, class_name: str) -> None:
+    def __init__(self, sel_set: Any, class_name: str, keep_silent: bool = True) -> None:
         list.__init__(self)
+        self.silent = 0
         for entity in iter_selection(sel_set):
             try:
                 other = str(entity.ObjectName) != class_name
             except BaseException as exc:  # noqa: BLE001 - it will not say
                 raise_if_busy(exc)
-                other = False
+                self.silent += 1
+                other = not keep_silent
             if not other:
                 self.append(entity)
 

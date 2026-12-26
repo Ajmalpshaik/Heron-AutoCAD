@@ -809,12 +809,12 @@ NOT RUN.
   a setting or a viewport that holds on to the layer. AutoCAD then refuses after the objects are gone, and the answer
   says how many were erased and that the layer is still there.
 - **A name with `.`, `#`, `@`, `[` or a leading `~`.** Where wildcards are offered, a layer of exactly that name wins.
-  This is done in the material, centre mark and attribute tools; the query, take-off, text and convert tools still read
+  This is done in the material, centre mark, attribute, query and take-off tools; the text and convert tools still read
   such a name as a wildcard.
 
 ## 43. Finding text and listing by a class name have their own limits
 
-[D-185](DECISIONS.md); live rows CL1 to CL9 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-185](DECISIONS.md); live rows CL1 to CL10 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **Never searched by `autocad_find_text`:** xrefs, attribute definitions, the attributes of a block nested in a block,
   the block inside a balloon multileader, tolerances, and the measured number of a dimension.
@@ -823,4 +823,4 @@ NOT RUN.
 - **`in_blocks=true` reads every part of every block**, which takes minutes in a drawing with many thousands of parts.
 - **`autocad_count_text` counts text, mtext and attributes only.** It does not say so in its answer yet.
 - **A class name as `entity_type` (`AecDbDuct`) must be written exactly**, and every object is asked for its class.
-  Erasing by a rule does not take one: give the handles.
+  One that will not say it is counted in `type_note`, not listed. Erasing by a rule does not take one: give the handles.

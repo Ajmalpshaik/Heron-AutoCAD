@@ -10,7 +10,7 @@ import pytest
 from autocad_mcp.acad import answer_size
 from autocad_mcp.acad.selection import dxf_type_for, wildcard_match
 from autocad_mcp.core.registry import GATE_DRY_RUN
-from autocad_mcp.tools import _erase_rule, modify
+from autocad_mcp.tools import _erase_rule, modify, query
 
 CLASSES = {"text": "AcDbText", "mtext": "AcDbMText", "line": "AcDbLine", "block": "AcDbBlockReference",
            "viewport": "AcDbViewport", "leader": "AcDbLeader"}
@@ -281,6 +281,25 @@ def test_a_name_that_exists_means_only_that_one(doc):
     for words in ("1,200", "1", "200"):
         doc.text(words)
     assert ask(text="1,200")["by_text"] == {"1,200": 1}
+
+
+@pytest.mark.parametrize("rule", [{"layer": "A.B"}, {"layer": "a-b"}, {"layer": "A?B"}, {"block_name": "V#1"}, {"block_name": "V*"}])
+def test_the_list_and_the_erase_mean_the_same_objects(doc, monkeypatch, rule):
+    """What autocad_list_entities counts for a layer or a block is what a delete by that rule takes (#388)."""
+
+    async def now(fn):
+        return fn()
+
+    monkeypatch.setattr(query, "run", now)
+    monkeypatch.setattr(query, "get_doc", lambda: doc)
+    monkeypatch.setattr(query, "faster_read", lambda operation, args: None)
+    monkeypatch.setattr(query, "plugin_placed_blocks", lambda *args: None)
+    for layer, block in (("A.B", "V#1"), ("A-B", "V21"), ("A-B", "V21")):
+        doc.add("line", layer)
+        doc.block(block)
+    listed = json.loads(asyncio.run(query.autocad_list_entities(**rule, summary_only=True)))
+    asked = ask(**rule)
+    assert listed["total_matching"] == asked["would_delete"] and listed["by_layer"] == asked["by_layer"]
 
 
 def test_an_exact_text_that_must_stay_does_not_let_its_pieces_go(doc):

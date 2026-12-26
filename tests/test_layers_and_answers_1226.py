@@ -547,7 +547,7 @@ _FILTERS = {
     "plugin_placed_blocks": ((0, "block_name"), (1, "layer")),
     "plugin_attribute_blocks": ((1, "layer"),),
 }
-_PLAIN = {"literal_pattern", "layer_pattern", "escape_wildcards", "_plain_name"}
+_PLAIN = {"literal_pattern", "layer_pattern", "escape_wildcards", "_plain_name", "block_pattern"}
 # The tools that hand the modeller's words on as they are, because a wildcard is offered there.
 # Add one only with that reason; an entry whose tool now uses layer_pattern may simply go.
 _WILDCARD_WANTED = {
@@ -558,8 +558,6 @@ _WILDCARD_WANTED = {
     ("tools/convert.py", None): "wildcards offered; layer_pattern owed",
     ("tools/geometry_tools.py", None): "wildcards offered; layer_pattern owed",
     ("tools/text_tools.py", None): "wildcards offered; layer_pattern owed",
-    ("tools/query.py", None): "wildcards offered; layer_pattern owed, and the sheet's name is given raw",
-    ("tools/takeoff.py", None): "wildcards offered; layer_pattern owed",
 }
 
 

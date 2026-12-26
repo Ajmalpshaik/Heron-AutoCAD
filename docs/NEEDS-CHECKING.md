@@ -1845,3 +1845,4 @@ as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
 | CL7 | AutoCAD MEP or Architecture, one duct or wall: `autocad_list_entities` summary_only=true, then again with entity_type set to the class name it gave, with and without summary_only | The same number each time, and only those objects | NOT RUN |
 | CL8 | CL7 with a letter wrong in the class name | 0, and `type_note` says the name must be written exactly | NOT RUN |
 | CL9 | A layer with two lines, a circle and a spline: `autocad_measure` layer=..., then `autocad_total_length` | measure gives the length of the two lines and names 1 circle and 1 spline; the other tool includes them | NOT RUN |
+| CL10 | Layers `M.DUCT` and `M-DUCT`, two lines on the first and three on the other: `autocad_list_entities` layer=M.DUCT, `autocad_measure` and `autocad_total_length` on it, then `autocad_delete_entities` layer=M.DUCT without confirm | 2 every time, and only on M.DUCT | NOT RUN |

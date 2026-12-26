@@ -24,7 +24,7 @@ from ..acad.selection import (
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.gate import stopped_by_modeller
 from ..core.variants import point_to_list
-from ._shared import faster_read
+from ._shared import faster_read, layer_pattern
 from .text_tools import _BlockSearch, _named_blocks_with, _that_fit
 
 KINDS = ("mleader", "dimension", "table")
@@ -79,13 +79,13 @@ def _counted(counts: Counter[str]) -> str:
     return ", ".join(f"{n} {kind}{'' if n == 1 else 's'}" for kind, n in counts.items())
 
 
-def _handles(layer: str | None) -> list[list[str]] | None:
+def _handles(filters: list[list[tuple[int, Any]]]) -> list[list[str]] | None:
     """The handles of each kind from the plug-in, or None: select them over COM.
 
     entity_texts gives a handle for everything a filter picks, the words only
     for texts. A selection over COM would cost the modeller an undo step.
     """
-    read = faster_read("entity_texts", {"filters": [[[code, value] for code, value in filter_pairs(kind, layer)] for kind in KINDS]})
+    read = faster_read("entity_texts", {"filters": [[[code, value] for code, value in pairs] for pairs in filters]})
     try:
         groups = [[str(row[0]) for row in group] for group in (read or {})["groups"]]
     except (KeyError, IndexError, TypeError):  # no plug-in, or an answer of another shape
@@ -103,7 +103,8 @@ class OtherPlaces:
         self.left: Counter[str] = Counter()  # not looked at: too many
         self.unread: Counter[str] = Counter()  # AutoCAD would not read them
         self.balloons = 0  # multileaders that hold a block in place of text
-        handles = _handles(layer) if plugin else None
+        on = layer_pattern(doc, layer) if layer else None
+        handles = _handles([filter_pairs(kind, on) for kind in KINDS]) if plugin else None
         for i, kind in enumerate(KINDS):
             if handles is not None:
                 for n, handle in enumerate(handles[i]):
@@ -119,7 +120,7 @@ class OtherPlaces:
                     self._look(entity, kind, hits, keep)
                 continue
             name = f"MCP_FIND_{kind}"
-            sel = select_filtered(doc, kind, layer, name=name)
+            sel = select_filtered(doc, kind, on, name=name)
             try:
                 for n, entity in enumerate(iter_selection(sel)):
                     if self.read >= MOST_READ:
@@ -174,6 +175,7 @@ def inside_blocks(doc: Any, layer: str | None, hits: Hits, look: bool) -> dict[s
     matches: no selection sees it, and every copy of the block shows it (#341).
     """
     found: list[dict[str, Any]] = []
+    wanted = layer_pattern(doc, layer) if layer else None
     silent: Counter[str] = Counter()  # would not be read
 
     def unread() -> dict[str, str]:
@@ -186,7 +188,7 @@ def inside_blocks(doc: Any, layer: str | None, hits: Hits, look: bool) -> dict[s
             return
         try:
             on = str(part.Layer)
-            if layer and not wildcard_match(layer.strip(), on):
+            if wanted and not wildcard_match(wanted, on):
                 return
             who = {"block": block, "part": str(part.Handle), "source": kind, "layer": on}
             for cell, words in _texts(part, kind):

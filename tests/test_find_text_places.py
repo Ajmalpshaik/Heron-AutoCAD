@@ -23,7 +23,7 @@ from test_find_and_list import (
 from test_find_and_list import cad as listing  # noqa: F401 - a fixture
 
 from autocad_mcp.core import errors
-from autocad_mcp.tools import _placed_blocks, _text_places, query
+from autocad_mcp.tools import _placed_blocks, _text_places, query, takeoff
 
 DXF.update(AcDbMLeader="MULTILEADER", AcDbTable="ACAD_TABLE", AcDbCircle="CIRCLE", AcDbSpline="SPLINE", AcDbEllipse="ELLIPSE",
            AcDbArc="ARC", AecDbDuct="AEC_WHAT_IT_IS_CALLED", AecDbSpace="AEC_SPACE")  # fmt: skip
@@ -320,3 +320,96 @@ def test_measure_says_which_curves_are_not_in_the_total_length(cad, monkeypatch)
     assert "open polyline" in out["note"]
     out = answer(query.autocad_measure(handles=["A1", "A5"]))
     assert "length_not_counted" not in out and "length_note" not in out
+
+
+# --- a layer or a block with a wildcard character in its name (#379) -----------------
+
+
+class Table(list):
+    def Item(self, name):  # noqa: N802
+        return next(row for row in self if row.Name.casefold() == str(name).casefold())
+
+
+@pytest.fixture
+def dotted(cad, monkeypatch):
+    """Layer M.DUCT beside M-DUCT, block DOOR.1 beside DOOR-1: '.' is a wildcard to AutoCAD's filter."""
+    named = lambda *names: Table(type("Row", (), {"Name": n}) for n in names)  # noqa: E731
+    cad.doc.Layers = named("0", "M.DUCT", "M-DUCT")
+    cad.doc.Blocks = type("Blocks", (Table,), {"Count": 0})(named("DOOR.1", "DOOR-1"))
+
+    async def run(fn):
+        return fn()
+
+    monkeypatch.setattr(takeoff, "run", run)
+    monkeypatch.setattr(takeoff, "get_doc", lambda: cad.doc)
+    cad.draw([line("A1", "M.DUCT"), line("A2", "M-DUCT"), line("A3", "M-DUCT"), text("T1", "NTS", "M.DUCT"), text("T2", "NTS", "M-DUCT"),
+              label("L1", "NTS", "M.DUCT"), label("L2", "NTS", "M-DUCT"),
+              block("B1", "DOOR.1", layer="M.DUCT"), block("B2", "DOOR-1", layer="M-DUCT")])  # fmt: skip
+    return cad
+
+
+@pytest.mark.parametrize("plugin", [True, False])
+def test_a_layer_that_exists_is_that_layer_alone(dotted, plugin):
+    dotted.use(plugin)
+    listed = answer(query.autocad_list_entities(layer="m.duct"))
+    assert [e["handle"] for e in listed["entities"]] == ["A1", "T1", "L1", "B1"]
+    counted = answer(query.autocad_list_entities(layer="M.DUCT", summary_only=True))
+    assert counted["by_layer"] == {"M.DUCT": 4}
+    assert [m["handle"] for m in find("NTS", layer="M.DUCT")["matches"]] == ["T1", "L1"]
+    dotted.use(False)  # this stand-in has no plug-in read of lengths
+    assert answer(query.autocad_measure(layer="M.DUCT"))["entity_count"] == 4
+    assert [r["count"] for r in answer(takeoff.autocad_total_length(layer="M.DUCT"))["rows"]] == [1]
+    assert answer(takeoff.autocad_count_blocks(layer="M.DUCT"))["total"] == 1
+
+
+def test_the_wildcards_work_as_before(dotted):
+    assert answer(query.autocad_list_entities(layer="M?DUCT", summary_only=True))["total_matching"] == 9
+    assert answer(query.autocad_list_entities(layer="~M.DUC", summary_only=True))["total_matching"] == 9  # no such layer: a pattern
+    assert len(find("NTS", layer="M*")["matches"]) == 4
+
+
+def test_the_plugin_gets_the_layer_as_a_plain_name_too(dotted, monkeypatch):
+    sent = []
+    for module in (query, takeoff):
+        monkeypatch.setattr(module, "faster_read", lambda operation, args: sent.append(args["filter"]))
+    query._measure_layer(dotted.doc, "M.DUCT", model_only=True)
+    takeoff._plugin_refs("M.DUCT", nested=False)
+    assert sent == [[[8, "M`.DUCT"], [410, "Model"]], [[0, "INSERT"], [8, "M`.DUCT"]]]
+
+
+@pytest.mark.parametrize("plugin", [True, False])
+def test_a_block_that_exists_is_that_block_alone(dotted, plugin):
+    dotted.use(plugin)
+    assert [e["handle"] for e in answer(query.autocad_list_entities(block_name="door.1"))["entities"]] == ["B1"]
+    assert answer(query.autocad_list_entities(block_name="DOOR?1", summary_only=True))["total_matching"] == 2
+
+
+def test_the_text_in_blocks_keeps_to_that_layer(dotted):
+    dotted.doc.Blocks = Blocks([Definition("LEGEND", [text("P1", "KEY", "M.DUCT"), text("P2", "KEY", "M-DUCT")])])
+    assert find("KEY", layer="M.DUCT", in_blocks=True)["in_blocks"]["match_count"] == 1
+
+
+# --- an object that will not say its class ---------------------------------------------
+
+
+@pytest.mark.parametrize("name, listed", [("AecDbDuct", 2), ("AecDbDuckt", 0)])
+def test_an_object_that_will_not_say_its_class_is_not_given_as_a_duct(cad, monkeypatch, name, listed):
+    cad.use(False)
+
+    class Shy:
+        Handle = "A9"
+
+        @property
+        def ObjectName(self):  # noqa: N802
+            raise RuntimeError("no")
+
+    monkeypatch.setattr(query, "select_filtered", lambda *a, **k: FakeSet([*PLANT, Shy()]))
+    out = answer(query.autocad_list_entities(entity_type=name))
+    assert out["total_matching"] == listed and "1 object" in out["type_note"]
+
+
+class FakeSet(list):
+    Count = property(len)
+
+    def Item(self, i):  # noqa: N802
+        return self[i]

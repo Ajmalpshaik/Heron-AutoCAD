@@ -30,6 +30,7 @@ from ..acad.entities import (
 from ..acad.selection import (
     ENTITY_TYPE_ALIASES,
     OneClass,
+    block_pattern,
     class_asked_for,
     discard_selection_set,
     dxf_type_for,
@@ -47,7 +48,7 @@ from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta
 from ..core.variants import point_to_list
 from ._placed_blocks import plugin_placed_blocks
-from ._shared import faster_read
+from ._shared import faster_read, layer_pattern
 from ._text_places import BLOCK_ROWS_ROOM, KINDS, OtherPlaces, inside_blocks
 from .takeoff import plugin_lengths
 from .text_tools import plugin_texts
@@ -178,9 +179,9 @@ NOTHING_ATTACHED = (
 )
 
 
-def _filter_args(*args: Any) -> dict[str, Any]:
+def _filter_args(pairs: list[tuple[int, Any]]) -> dict[str, Any]:
     """The selection filter as the plug-in takes it: [[code, value], ...] (D-114)."""
-    return {"filter": [[code, value] for code, value in filter_pairs(*args)]}
+    return {"filter": [[code, value] for code, value in pairs]}
 
 
 def _layer_empty(layer: str) -> AutocadError:
@@ -218,12 +219,14 @@ ONLY_ON_SHEETS = (
 )
 
 
-def _measure_layer(doc: Any, layer: str, space: str | None) -> tuple[int, tuple[list[float], list[float]] | None]:
-    """(how many objects the layer has in that space, their box): by the plug-in in one go, else over COM (D-114)."""
-    measured = faster_read("entity_extents", _filter_args(None, layer, None, None, space))
+def _measure_layer(doc: Any, layer: str, model_only: bool) -> tuple[int, tuple[list[float], list[float]] | None]:
+    """(how many objects the layer has in model space, or in every space, their box): by the plug-in, else over COM (D-114)."""
+    on = layer_pattern(doc, layer)
+    space = "Model" if model_only else None
+    measured = faster_read("entity_extents", _filter_args(filter_pairs(None, on, None, None, space)))
     if measured is not None:
         return int(measured.get("total", 0)), _plugin_box(measured)
-    sel = select_filtered(doc, None, layer, None, None, space=space)
+    sel = select_filtered(doc, None, on, None, None, space=space)
     try:
         count = int(sel.Count)
         return count, box_around(bounding_box(entity) for entity in iter_selection(sel)) if count else None
@@ -411,15 +414,19 @@ async def autocad_list_entities(
         )
     resolved_type = entity_type or ("block" if block_name else None)
     filter_type = None if odd_class else resolved_type
+    silent = 0  # objects that would not say their class, when a class name is asked for
 
     def noted(answer: dict[str, Any]) -> dict[str, Any]:
         """A class name that found nothing may be misspelt: said, never only counted as none."""
+        notes = []
         if odd_class and not answer["total_matching"]:
-            answer["type_note"] = (
+            notes.append(
                 f"No object found is of the class '{odd_class}'. A class name must be written exactly as an answer gives "
                 "it; summary_only=true without entity_type lists the ones in the drawing."
             )
-        return answer
+        if silent:
+            notes.append(f"{silent} object(s) would not say what they are, so they are not in this answer.")
+        return {**answer, "type_note": " ".join(notes)} if notes else answer
 
     def by_name() -> bool:
         """Block references asked for by name: only their real name tells (#301)."""
@@ -464,20 +471,23 @@ async def autocad_list_entities(
         return answer
 
     def work() -> dict[str, Any]:
-        if by_name():
+        nonlocal silent
+        doc = get_doc()
+        on = layer_pattern(doc, layer) if layer else None
+        named = block_pattern(doc, block_name) if block_name else None
+        if named and by_name():
             # The plug-in gives every block's real name in one go; COM, a few
             # round trips each, only for an older one.
-            placed = plugin_placed_blocks(str(block_name), layer, aci)
+            placed = plugin_placed_blocks(named, on, aci)
             if placed is not None:
                 if summary_only:
                     classes = [("AcDbBlockReference", len(placed))] if placed else []
                     return cut_to_fit(entity_summary(len(placed), classes, [(b.layer, 1) for b in placed]))
-                doc = get_doc()
                 return page(len(placed), lambda i: resolve_handle(doc, placed[i].handle))
         elif summary_only or odd_class:
             # Every object in the drawing is looked at: the plug-in counts them
             # in one go; COM, three round trips each, only for an older one.
-            counted = faster_read("count_entities", _filter_args(filter_type, layer, block_name, aci))
+            counted = faster_read("count_entities", _filter_args(filter_pairs(filter_type, on, named, aci)))
             if counted is not None:
                 counted = _of_one_class(counted, odd_class or class_asked_for(resolved_type))
             if odd_class and counted is not None and not counted["total"] and not summary_only:
@@ -487,11 +497,11 @@ async def autocad_list_entities(
                     entity_summary(counted.get("total", 0), counted.get("by_class", []), counted.get("by_layer", []))
                 )
 
-        doc = get_doc()
-        sel = select_filtered(doc, filter_type, layer, block_name, aci)
+        sel = select_filtered(doc, filter_type, on, named, aci)
         try:
             if odd_class:
-                sel = OneClass(sel, odd_class)
+                sel = OneClass(sel, odd_class, keep_silent=False)
+                silent = sel.silent
             total = int(sel.Count)
             if not summary_only:
                 return page(total, sel.Item)
@@ -862,7 +872,9 @@ async def autocad_find_text(
         # Every text and every attribute is looked at: the plug-in reads them in
         # one go, as the COM objects they stand for (D-134), and the same loop
         # below reads them; COM, a round trip per property, only for an older one.
-        found = plugin_texts([filter_pairs(kind, layer) for kind in kinds], kinds)
+        doc = get_doc()
+        on = layer_pattern(doc, layer) if layer else None
+        found = plugin_texts([filter_pairs(kind, on) for kind in kinds], kinds)
 
         def keep(make: Callable[[], dict[str, Any]]) -> None:
             """Count a match, and add it when it is on this page and fits."""
@@ -923,13 +935,12 @@ async def autocad_find_text(
                             }
                         )
 
-        doc = get_doc()
         if found is not None:
             for kind, entities in zip(kinds, found, strict=True):
                 scan(kind, entities)
         else:
             for kind in kinds:
-                sel = select_filtered(doc, kind, layer, name=f"MCP_FIND_{kind}")
+                sel = select_filtered(doc, kind, on, name=f"MCP_FIND_{kind}")
                 try:
                     scan(kind, iter_selection(sel))
                 finally:
@@ -1026,9 +1037,9 @@ async def autocad_get_extents(
         note: str | None = None
         if layer:
             # Model space alone, as for the whole drawing: a sheet has coordinates of its own.
-            count, found = _measure_layer(doc, layer, "Model")
+            count, found = _measure_layer(doc, layer, model_only=True)
             if count == 0:
-                count, found = _measure_layer(doc, layer, None)
+                count, found = _measure_layer(doc, layer, model_only=False)
                 note = ONLY_ON_SHEETS if count else None
             if count == 0:
                 raise _layer_empty(layer)
@@ -1184,9 +1195,10 @@ async def autocad_measure(
             # Every object on the layer is read: the plug-in in one go, as the
             # COM objects they stand for (D-134); COM, a few round trips each,
             # only for an older plug-in or a class it cannot stand for.
-            targets = plugin_lengths(filter_pairs(None, layer, None, None))
+            on = layer_pattern(doc, layer) if layer else None
+            targets = plugin_lengths(filter_pairs(None, on, None, None))
             if targets is None:
-                sel = select_filtered(doc, None, layer, None, None)
+                sel = select_filtered(doc, None, on, None, None)
                 try:
                     targets = list(iter_selection(sel))
                 finally:

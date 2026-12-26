@@ -30,7 +30,7 @@ from ..acad.selection import (
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
-from ._shared import before_after, faster_read, same_value
+from ._shared import before_after, faster_read, layer_pattern, same_value
 
 BlockGroup = Literal["name", "name_layer", "name_visibility", "name_properties"]
 LengthGroup = Literal["layer", "type", "none"]
@@ -409,7 +409,8 @@ def refs_from_plugin(read: dict[str, Any], nested: bool) -> list[dict[str, Any]]
 
 def _plugin_refs(layer: str | None, nested: bool) -> list[dict[str, Any]] | None:
     """Every placed block, read by the plug-in in one go (#192); None: read them over COM."""
-    args: dict[str, Any] = {"filter": [[code, value] for code, value in filter_pairs("insert", layer)]}
+    on = layer_pattern(get_doc(), layer) if layer else None
+    args: dict[str, Any] = {"filter": [[code, value] for code, value in filter_pairs("insert", on)]}
     if nested:
         args["nested"] = True
     read = faster_read("block_references", args)
@@ -424,7 +425,8 @@ def _plugin_refs(layer: str | None, nested: bool) -> list[dict[str, Any]] | None
 def _com_refs(layer: str | None, nested: bool) -> list[dict[str, Any]]:
     """Every placed block over COM: about five round trips each, and three per dynamic property."""
     doc = get_doc()
-    sel = select_filtered(doc, entity_type="insert", layer=layer)
+    on = layer_pattern(doc, layer) if layer else None
+    sel = select_filtered(doc, entity_type="insert", layer=on)
     refs: list[dict[str, Any]] = []
     try:
         for ref in iter_selection(sel):
@@ -501,13 +503,14 @@ async def autocad_total_length(
     """
 
     def work() -> list[dict[str, Any]]:
+        doc = get_doc()
+        on = layer_pattern(doc, layer) if layer else None
         # Every curve is read: the plug-in in one go, COM 7-10 round trips each, only for an older one.
-        entities = plugin_lengths(filter_pairs(entity_type, layer), _CURVES)
+        entities = plugin_lengths(filter_pairs(entity_type, on), _CURVES)
         if entities is not None:
             one = class_asked_for(entity_type)  # its filter takes 2D and 3D polylines together (#363)
             return _length_items(e for e in entities if one is None or str(e.ObjectName) == one)
-        doc = get_doc()
-        sel = select_filtered(doc, entity_type=entity_type, layer=layer)
+        sel = select_filtered(doc, entity_type=entity_type, layer=on)
         try:
             return _length_items(iter_selection(sel))
         finally:
