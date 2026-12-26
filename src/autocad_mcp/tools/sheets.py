@@ -1291,7 +1291,9 @@ async def autocad_place_title_block(
              "attributes_set": [str], "attributes_not_found": [str],
              "replaced": int, "not_replaced"?: [{"handle", "reason"}]}],
              "block": str}, with "warning" and "not_used"
-             when per_layout_attributes names a sheet that was not one of these
+             when per_layout_attributes names a sheet that was not one of these,
+             and "named_twice": [str] for sheets given more than once (one
+             title block each)
 
     Examples:
         - Use when: "put our A1 title block on all 42 sheets and number them".
@@ -1330,6 +1332,11 @@ async def autocad_place_title_block(
         else:
             targets = [_pick_layout(doc, None)]
 
+        # A sheet named twice gets one title block, not two on top of each other (#402).
+        once = {str(layout.Name).casefold(): layout for layout in reversed(targets)}
+        seen = [str(layout.Name).casefold() for layout in targets]
+        targets = [once[key] for key in dict.fromkeys(seen)]
+        twice = [str(layout.Name) for layout in targets if seen.count(str(layout.Name).casefold()) > 1]
         labels = [str(layout.Name) for layout in targets]
         not_used = [
             unused.Unused("per_layout_attributes", name, meant=inputs.closest(name, labels))
@@ -1362,6 +1369,10 @@ async def autocad_place_title_block(
                 f"The old title block would not go on {', '.join(under)}, so it is still there under the new one. "
                 "Its reason is in 'not_replaced'."
             )
+        if twice:
+            result["named_twice"] = twice
+            told = f"Named more than once, and given one title block each: {', '.join(twice)}."
+            result["warning"] = f"{result['warning']} {told}" if result.get("warning") else told
         return unused.say(result, not_used)
 
     return dumps(await run(work))

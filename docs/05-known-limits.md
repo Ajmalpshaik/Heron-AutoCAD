@@ -812,6 +812,8 @@ NOT RUN.
 - **Not looked for:** the hidden definitions AutoCAD makes itself (`*U`, `*D`: arrays, dimensions, dynamic blocks), and
   a setting or a viewport that holds on to the layer. AutoCAD then refuses after the objects are gone, and the answer
   says how many were erased and that the layer is still there.
+- **More than 5,000 objects inside blocks on the layer** (a dimension has several of its own): Heron stops looking and
+  refuses, with nothing erased. Erase the objects first, or merge the layer into another one.
 - **A name with `.`, `#`, `@`, `[` or a leading `~`.** Where wildcards are offered, a layer of exactly that name wins.
   This is done in the material, centre mark, attribute, query, take-off, text, tidy and geometry tools.
 

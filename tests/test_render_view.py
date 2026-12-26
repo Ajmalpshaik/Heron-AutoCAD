@@ -394,8 +394,10 @@ class TestSwitchLights:
     def test_a_variable_that_does_not_take_is_said(self, plugin):
         plugin.doc.ignore.add("SUNSTATUS")
         plugin.doc.vars["SUNSTATUS"] = 0
-        out = call(lighting.autocad_switch_lights(sun=True))
-        assert "SUNSTATUS (it reads 0 after being set to 1)" in out["not_set"]
+        out = call(lighting.autocad_switch_lights(sun=True, default_lighting=True))
+        assert "SUNSTATUS (it reads 0 after being set to 1)" in out["not_set"] and out["default_lighting"] is True
+        answer = error(lighting.autocad_switch_lights(sun=True))  # #402: nothing else asked, so nothing was done
+        assert "SUNSTATUS (it reads 0 after being set to 1)" in answer and "Nothing was changed" in answer
 
     def test_default_lighting_left_on_is_warned(self, plugin):
         plugin.doc.vars["DEFAULTLIGHTING"] = 1
@@ -465,8 +467,15 @@ class TestSetSun:
 
     def test_a_place_that_does_not_take_is_said(self, plugin):
         plugin.doc.ignore.add("LATITUDE")
-        out = call(lighting.autocad_set_sun(latitude=25.29))
+        out = call(lighting.autocad_set_sun(latitude=25.29, longitude=51.53))
         assert any(item.startswith("LATITUDE (it reads 37.795") for item in out["not_set"])
+
+    @pytest.mark.parametrize("how", ["refuse", "ignore"])
+    def test_a_place_and_a_sun_not_taken_at_all_are_an_error(self, plugin, how):
+        plugin.doc.vars["SUNSTATUS"] = 0
+        getattr(plugin.doc, how).update({"LATITUDE", "SUNSTATUS"})
+        answer = error(lighting.autocad_set_sun(latitude=25.29, on=True))
+        assert "LATITUDE" in answer and "SUNSTATUS" in answer and answer.endswith("Nothing was changed.")
 
     def test_the_sun_refused_after_the_place_was_set_puts_the_place_back(self, plugin):
         """#385: settings are not counted, so the first line said nothing was changed over a changed place."""
@@ -594,10 +603,21 @@ class TestRenderExposure:
         assert "RENDEREXPOSURE" in answer and "Nothing was changed" in answer
         assert plugin.doc.written == []
 
-    def test_a_value_that_does_not_take_is_said(self, plugin):
+    def test_a_value_that_does_not_take_beside_one_that_does_is_said(self, plugin):
         plugin.doc.ignore.add("EXPVALUE")
-        out = call(lighting.autocad_set_render_exposure(exposure=12))
+        out = call(lighting.autocad_set_render_exposure(exposure=12, white_balance=4200))
         assert "EXPVALUE (it reads 8.8 after being set to 12)" in out["not_set"]
+        assert [row["variable"] for row in out["before_after"]] == ["EXPWHITEBALANCE"]
+
+    @pytest.mark.parametrize("how", ["refuse", "ignore"])
+    def test_not_one_taken_is_an_error_not_done(self, plugin, how):
+        """#402: every variable refused still answered with both values and read as DONE."""
+        getattr(plugin.doc, how).update({"EXPVALUE", "EXPWHITEBALANCE"})
+        answer = error(lighting.autocad_set_render_exposure(exposure=12, white_balance=4200))
+        assert "EXPVALUE" in answer and "EXPWHITEBALANCE" in answer and answer.endswith("Nothing was changed.")
+
+    def test_what_it_already_was_lists_no_change(self, plugin):
+        assert call(lighting.autocad_set_render_exposure(exposure=8.8))["before_after"] == []
 
     @pytest.mark.parametrize("kwargs,words", [
         ({}, "Nothing to set"),

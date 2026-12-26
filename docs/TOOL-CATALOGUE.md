@@ -714,7 +714,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
 
 ### `autocad_draw_multiline`
 
@@ -1305,7 +1305,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CL10).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
 
 ### `autocad_draw_order`
 
@@ -3903,7 +3903,7 @@ AutoCAD will not delete layer 0, the current layer, an xref's layer, or a layer 
 - If AutoCAD refuses after the contents were erased, the error says how many are erased, which would not go, and that the layer is still there.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1, CJ14).
 
 ### `autocad_isolate_layers`
 
@@ -4161,13 +4161,13 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"matched": int, "changed": [str], "state": {...}, "before_after": [{layer, property, from, to}], "already": int, "failed": [{"name": str, "reason": str}]}`
+- Technical shape of the answer: `JSON: {"matched": int, "changed": [str], "state": {...}, "before_after": [{layer, property, from, to}], "already": int, "failed": [{"name": str, "property": str, "reason": str}]} A layer AutoCAD changed in part is in "changed" and in ...`
 
 **Limits and versions.**
-- The current layer cannot be frozen or turned off; AutoCAD refuses it and the reason is reported per layer rather than failing the call.
+- A state AutoCAD refuses is in "failed" with its reason, one row per layer and state, and the rest are done. It will not freeze the current layer; the hint says so only when that was the one refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, CJ12).
 
 
 ## Sheets and printing
@@ -4435,7 +4435,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 - With replace_existing, an old title block on a locked layer refuses the call before anything changes, naming the sheets and the layer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7).
+**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7, CJ13).
 
 ### `autocad_publish_pdf`
 
@@ -5578,14 +5578,15 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"exposure": {"from", "to"}?, "white_balance": {"from", "to"}?, "not_set"?: [str], "note": str}`
+- Technical shape of the answer: `JSON: {"exposure": {"from", "to"}?, "white_balance": {"from", "to"}?, "before_after": [{"variable", "property", "from", "to"}], "not_set"?: [str], "note": str}`
 
 **Limits and versions.**
 - Values outside the ranges are refused before anything changes.
 - A variable this AutoCAD does not have refuses the call, naming the palette instead; nothing is changed.
+- When AutoCAD takes not one of the values, the answer is an error.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3, CJ11).
 
 ### `autocad_set_render_quality`
 
@@ -5823,7 +5824,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 **Limits and versions.**
 - A light name that is not in the drawing refuses the whole switch and lists the names there are; nothing is changed.
 - A light on a locked layer refuses the switch: unlock the layer.
-- A variable AutoCAD refuses is in "not_set"; the rest are set.
+- A variable AutoCAD refuses is in "not_set"; the rest are set. When nothing at all was taken, the answer is an error.
 - The plug-in does part of the work (`switch_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE10, AE11, AE12, BR7).
