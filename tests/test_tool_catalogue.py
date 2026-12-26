@@ -16,15 +16,19 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("make_tool_catalogue", ROOT / "tools" / "make_tool_catalogue.py")
+def _load(name="make_tool_catalogue"):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
-    sys.modules["make_tool_catalogue"] = module
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
 
 maker = _load()
+
+
+def _capabilities():
+    return _load("export_capabilities")
 
 
 @pytest.fixture(scope="module")
@@ -114,3 +118,16 @@ def test_no_page_comes_near_githubs_render_limit(pages):
     # GitHub stops rendering a Markdown file at 512 KB, and a page is hard to read long before that.
     for name, text in pages.items():
         assert len(text.encode("utf-8")) < 200_000, f"{name}: split its group in _G"
+
+
+def test_every_plugin_operation_has_the_release_it_first_came_in():
+    # A new operation has to be added under None ("in no release yet"), and moved to its number at the release.
+    listed = [name for names in maker.OPERATIONS_SINCE.values() for name in names]
+    assert len(listed) == len(set(listed))
+    assert set(listed) == set(_capabilities().plugin_operations())
+
+
+def test_the_newest_operation_decides_which_plugin_a_tool_needs():
+    assert maker.first_plugin(["add_light"]) == "1.8.0"
+    assert maker.first_plugin(["add_light", "add_wipeout"]) == "1.9.2"
+    assert maker.first_plugin(["change_light", "add_light"]) is None

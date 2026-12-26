@@ -666,7 +666,7 @@ async def autocad_create_styles(
                 '"scale": "1:50", "current": true}\n'
                 "Sizes are as they plot; 'scale' (50 or '1:50') makes them drawing sizes, as "
                 "the Multileader Style dialog does. Only name and text_height are needed: the "
-                "rest is Ajmal's TLD label — the leader ends under the text "
+                "rest is the TLD label — the leader ends under the text "
                 "(underline_bottom_line), arrow and dogleg as big as the text. 'arrow' is one "
                 "of AutoCAD's arrowheads: closed_filled, closed_blank, closed, dot, "
                 "architectural_tick, oblique, open, right_angle, dot_small, box_filled, none... "
@@ -707,7 +707,7 @@ async def autocad_create_styles(
     Multileader and table styles have no Automation call, so Heron's plug-in
     makes them through AutoCAD's .NET API (D-104), after the text styles of
     the same call, so a style can use a text style made with it. Each comes
-    back as AutoCAD then holds it. A multileader style is Ajmal's TLD label
+    back as AutoCAD then holds it. A multileader style is the TLD label
     unless asked otherwise: the leader ends under the text. A table style
     keeps text in the vertical middle of every cell.
 

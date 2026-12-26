@@ -67,7 +67,7 @@ plug-in operation with its level, the resources, and how many tools are in each 
   words, so `autocad_draw_line` is not counted as proven even though those rows passed. That is
   the safe way round: a tool is never called proven on a guess. The fix is to name the tool in the
   row (`` `autocad_draw_line` ``) when it is next run.
-- **Which plug-in release first had each operation is not recorded.** `version_needed` is the
+- **The manifest does not say which plug-in release first had each operation** (the [tool catalogue](TOOL-CATALOGUE.md) does). `version_needed` is the
   plug-in built from the same code, which surely has them. An older plug-in refuses an operation it
   does not have, and nothing is sent.
 - **A tool that runs other tools** (`autocad_sequence`, `autocad_saved_command`, `autocad_play_steps`) is listed as

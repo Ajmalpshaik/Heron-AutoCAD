@@ -5,7 +5,7 @@ To build Heron from its source, read [SETUP](SETUP.md).
 
 > [!WARNING]
 > **This is an early release (v1.10.0), not a finished product.** Only some pieces were checked live, in AutoCAD 2027.
-> Nothing was run in AutoCAD 2020 to 2026. Use it for testing, on drawings you can afford to undo.
+> The plug-in was never run in AutoCAD 2020 to 2026. Use it for testing, on drawings you can afford to undo.
 > [What was checked, row by row](NEEDS-CHECKING.md)
 
 **The short way**

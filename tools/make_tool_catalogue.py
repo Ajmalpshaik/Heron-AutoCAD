@@ -213,13 +213,53 @@ def _proof_text(row: dict[str, Any]) -> str:
     return "**NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD."
 
 
+# The release that first had each plug-in operation, read from PluginOperations.cs at each tag.
+# None = in no release yet: write the number here when it is released. A test holds this list complete.
+OPERATIONS_SINCE: dict[str | None, frozenset[str]] = {
+    "1.8.0": frozenset({
+        "active_sheet", "add_camera_view", "add_cv_spline", "add_light", "add_mesh", "add_polysolid",
+        "add_pyramid", "add_viewport", "annotation_scales", "associative_array", "attach_underlay",
+        "chamfer_edges", "clip_reference", "close_multiline", "count_entities", "create_layout",
+        "create_material", "current_view", "delete_faces", "dimension_lines", "edit_spline_fit_points",
+        "entity_extents", "excel_table", "fillet_edges", "flat_views", "geo_location", "imprint_solid",
+        "layer_state", "layer_state_names", "list_dependencies", "list_lights", "loft", "loft_surface",
+        "move_dimension_lines", "move_faces", "multileader_style", "network_surface", "offset_faces",
+        "planar_surface", "press_pull", "publish_pdf", "section_plane", "separate_solid",
+        "set_annotation_scales", "set_geo_location", "set_sun", "shell", "show", "solid_topology",
+        "super_hatch", "switch_lights", "sync_attributes", "table_style", "taper_faces", "thicken",
+        "trace_boundary", "update_table_links",
+    }),
+    "1.9.0": frozenset({
+        "block_attributes", "block_definitions", "block_references", "entity_lengths", "entity_properties",
+        "entity_texts", "layer_objects", "merge_layers", "retarget_pack_paths", "write_attributes",
+    }),
+    "1.9.2": frozenset({
+        "add_wipeout",
+    }),
+    None: frozenset({
+        "change_light", "change_viewport", "read_viewport",
+    }),
+}
+
+
+def first_plugin(operations: list[str]) -> str | None:
+    """The first release whose plug-in has all of these operations. None: no release has them all yet."""
+    found: str | None = None
+    for release, names in OPERATIONS_SINCE.items():  # oldest first
+        if names & set(operations):
+            found = release
+    return found
+
+
 def _plugin_text(row: dict[str, Any]) -> str:
     plugin = row["plugin"]
     if plugin["role"] == "operations":
         ops = ", ".join(f"`{o}`" for o in plugin["operations"]) or "its own steps"
+        since = first_plugin(plugin["operations"]) if plugin["operations"] else "1.8.0"
+        where = f"in the plug-in since **{since}**" if since else "**in no release yet**: it comes with the next one"
         return (
-            f"The plug-in does part of the work ({ops}); it needs plug-in **{plugin['version_needed']}** or newer. "
-            "An older plug-in refuses it and nothing is sent."
+            f"The plug-in does part of the work ({ops}), {where}. "
+            "A plug-in that does not have it refuses it, and nothing is sent."
         )
     if plugin["role"] == "when_there":
         extra = f" (from plug-in {plugin['faster_from']})" if plugin.get("faster_from") else ""

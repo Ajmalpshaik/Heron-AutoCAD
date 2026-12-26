@@ -100,7 +100,7 @@ More: [Security](SECURITY.md) and the [Disclaimer](DISCLAIMER.md).
 
 ## What has really been checked
 
-**Only AutoCAD 2027 has been used live, and only for some of the tools.** For 2020 to 2026 the plug-in is built but was never
+**Only AutoCAD 2027 has been checked live, and only for some of the tools.** For 2020 to 2026 the plug-in is built but was never
 run, because there is no PC with those versions here. A piece counts as checked only when a row in
 [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) says PASS.
 

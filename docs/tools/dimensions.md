@@ -67,7 +67,7 @@ The dimension takes the drawing's current dimension style, so it follows the she
 
 **Limits and versions.**
 - Names the specific missing argument when a dimension type needs a point that was not supplied.
-- The plug-in does part of the work (`set_annotation_scales`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB10, AI2).
 
@@ -138,7 +138,7 @@ This is the dimensioning a drawing actually needs. Give the feature points along
 - A dim_style the drawing does not have is refused before anything is drawn, naming the styles it has.
 - Points that land on top of each other along the axis are skipped rather than making a zero dimension; if none are left, that is said.
 - A dimension AutoCAD rejects is reported in "failed" with its index; the rest of the run still lands.
-- The plug-in does part of the work (`set_annotation_scales`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E11, AB1, AB10, Z5, S7).
 
@@ -174,6 +174,6 @@ The base dimension stays put. Every other one keeps the side of it that it is on
 **Limits and versions.**
 - A dimension that is not parallel to the base is left where it is and listed in "skipped"; one that is not linear or aligned is skipped too.
 - Fewer than two dimensions, a base that is not in the list, or a negative spacing is refused before anything moves.
-- The plug-in does part of the work (`dimension_lines`, `move_dimension_lines`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`dimension_lines`, `move_dimension_lines`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB2).

@@ -139,7 +139,7 @@ AutoCAD's LAYISO and LAYUNISO. Before the first isolate, Heron saves the layers 
 - 'unisolate' with nothing isolated by Heron says so and changes nothing.
 - A layer name the drawing has not got is refused before anything changes.
 - others='freeze' with only xref layers kept, and the current layer among the ones to hide, is refused before anything is saved or changed: AutoCAD can neither make an xref layer current nor freeze the current layer.
-- The plug-in does part of the work (`layer_state`, `layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`layer_state`, `layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB6, BC10, BC11, BM1).
 
@@ -207,7 +207,7 @@ A layer state remembers which layers are on, frozen and locked (and, unless you 
 **Limits and versions.**
 - Saving over a state that is there already needs overwrite=true.
 - Restoring or deleting a state the drawing has not got is refused, naming autocad_list_layers.
-- The plug-in does part of the work (`layer_state`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`layer_state`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB5).
 
@@ -237,7 +237,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 - Technical shape of the answer: `JSON: {"count": int, "total_layers": int, "current_layer": str, "layers": [ {"name": str, "color": int, "linetype": str, "lineweight": int, "on": bool, "frozen": bool, "locked": bool, "plottable": bool, "material": str | null ...`
 
 **Limits and versions.**
-- The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
 

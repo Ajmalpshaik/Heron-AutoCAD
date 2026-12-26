@@ -42,7 +42,7 @@ Edit the run and the label updates on the next regen. Several objects give their
 ### `autocad_add_label`
 
 **What it does.** Place a label that points at something: text plus a leader with an arrow.
-Use for every label on a drawing. Default is Ajmal's TLD style: MTEXT, and a LEADER that ends under the text. 'L' gives a square leg, 'angled' a straight one; pick 'angled' when several labels sit in a column. kind='mleader' gives one MULTILEADER instead. Put the text where it is easy to read, clear of the drawing; the arrow goes on the object. AutoCAD draws no arrowhead on a leader whose first segment is under about twice the arrow size.
+Use for every label on a drawing. Default is the TLD style: MTEXT, and a LEADER that ends under the text. 'L' gives a square leg, 'angled' a straight one; pick 'angled' when several labels sit in a column. kind='mleader' gives one MULTILEADER instead. Put the text where it is easy to read, clear of the drawing; the arrow goes on the object. AutoCAD draws no arrowhead on a leader whose first segment is under about twice the arrow size.
 
 **The problem it solves.**
 - "point a label at that bracket saying 100x100x10 ANGLE".
@@ -102,7 +102,7 @@ Use this for general notes, specification blocks and any text longer than a few 
 - Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "mtext", "layer": str, "height": float, "width": float} With annotative: also "annotative", "annotation_scales" and "paper_height".`
 
 **Limits and versions.**
-- The plug-in does part of the work (`set_annotation_scales`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
 
@@ -138,7 +138,7 @@ Use it when a single note serves several things — "4 No. M16 BOLTS" with an ar
 - Needs text or block, and says so if neither is given.
 - A style or block the drawing does not have is named; the leader is not left half-made.
 - Properties a locked style refuses come back in "not_set" rather than failing the call.
-- The plug-in does part of the work (`set_annotation_scales`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E16, E17, AB10, AN2, AN13).
 
@@ -208,7 +208,7 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 - Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "text", "layer": str, "text": str, "height": float} With annotative: also "annotative", "annotation_scales" and "paper_height" (the height on paper at the current scale).`
 
 **Limits and versions.**
-- The plug-in does part of the work (`set_annotation_scales`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB9, AI1, AI3).
 
@@ -275,7 +275,7 @@ An annotative note carries one size per scale: give it 1:50 and 1:100 and it rea
 **Limits and versions.**
 - A removal that would leave an annotative object with no scale is refused, and nothing is changed.
 - A scale the drawing has not got is refused, unless add_missing_to_drawing is true and it is written like 1:25.
-- The plug-in does part of the work (`set_annotation_scales`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB9, AB11).
 
@@ -371,7 +371,7 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 - A style name already in the drawing is refused unless replace=true.
 - A font AutoCAD cannot find is reported against that style; the other styles are still made.
 - The drawing's own DIM variables are put back even if a style fails.
-- The plug-in does part of the work (`multileader_style`, `table_style`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`multileader_style`, `table_style`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1, CE5).
 
@@ -498,7 +498,7 @@ An annotative object shows only in a viewport whose scale it carries (with ANNOA
 - Technical shape of the answer: `JSON: {"current": {"name", "paper", "drawing"}, "cannoscale": str, "scales": [{"name", "paper", "drawing"}], "anno_all_visible": bool, "objects": [{"handle", "type", "annotative": "yes"|"no"|"cannot", "scales": [str], "height" ...`
 
 **Limits and versions.**
-- The plug-in does part of the work (`annotation_scales`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB9).
 
@@ -626,7 +626,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 
 **Limits and versions.**
 - A file, sheet or range that is not there, or a range bigger than 500 rows, 40 columns or 5,000 cells, is refused before anything is made.
-- The plug-in does part of the work (`excel_table`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`excel_table`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC5b, AC7, AC9, BD4, AV2).
 
@@ -686,6 +686,6 @@ After the workbook behind a linked table was edited and saved, this reads it aga
 - Technical shape of the answer: `JSON: {"updated": [{handle, source}], "not_linked": [handle], "note": str (only when no table is linked)}. A workbook that cannot be read refuses the whole job and nothing is changed (D-83), so there is no per-table failure list.`
 
 **Limits and versions.**
-- The plug-in does part of the work (`update_table_links`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`update_table_links`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC8, AQ17).

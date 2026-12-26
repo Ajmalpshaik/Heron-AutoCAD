@@ -41,7 +41,7 @@ mcp = MCPServer(
         "advice — the geometry lands somewhere nobody meant.\n\n"
         "Entities are identified by their drawing 'handle', which every creation "
         "and query tool returns and every modify tool accepts.\n\n"
-        "FINDING THE RIGHT TOOL. There are over a hundred. Ask "
+        "FINDING THE RIGHT TOOL. There are about 200. Ask "
         "autocad://tools/find/{phrase} in plain words - 'how many metres of "
         "DN50 pipe on this layer', 'does the ductwork clash with the steel' - "
         "and it answers with the tool, its padlock and why it matched. For the "

@@ -490,7 +490,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**: Select and Z
 - A tab name that is not there is refused with the tabs there are.
 - Handles that are not in the drawing come back in not_found; the rest are still shown.
 - Handles need Heron's plug-in in AutoCAD (it does the selecting).
-- The plug-in does part of the work (`show`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`show`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows M1, O3, AZ6, AD1, BR6).
 

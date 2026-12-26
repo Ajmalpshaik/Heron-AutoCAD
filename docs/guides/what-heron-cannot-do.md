@@ -46,7 +46,7 @@ The next release corrects these. Until you have it:
 
 ## Not tried yet
 
-Heron has been used live **only in AutoCAD 2027**, and only for some tools. For 2020 to 2026 it is built but was never run. Each tool shows
+Heron has been checked live **only in AutoCAD 2027**, and only for some tools. For 2020 to 2026 it is built but was never run. Each tool shows
 its own state in the [tool catalogue](../TOOL-CATALOGUE.md#every-tool-at-a-glance).
 
 ---

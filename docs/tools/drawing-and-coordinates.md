@@ -204,7 +204,7 @@ A WIPEOUT, in the space that is current (model or the active layout). Typical: c
 - Fewer than three corners, corners in a line, an open polyline or one with arcs are refused before AutoCAD is touched.
 - Needs Heron's plug-in; with the server on --no-bridge it is refused.
 - If the plug-in refuses the outline, nothing is made.
-- The plug-in does part of the work (`add_wipeout`, `show`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_wipeout`, `show`), in the plug-in since **1.9.2**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G5, G6).
 
@@ -502,7 +502,7 @@ One object for a run of wall, a double-line duct or a road in plan, with its sty
 - A style the drawing does not have is refused before anything is drawn, naming MLSTYLE and autocad_import_from_drawing.
 - Automation has no "close" for a multiline, so a closed one is drawn open and Heron's plug-in closes it the way MLINE's Close does, mitring the last corner ("mitred": true).
 - The drawing's current multiline style is put back afterwards.
-- The plug-in does part of the work (`close_multiline`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`close_multiline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G3, AI8).
 
@@ -633,7 +633,7 @@ By fit points (the SPLINE command's default): the curve goes through every point
 - Fewer than two points, points all at one place, or a zero tangent are refused before anything is drawn.
 - By control points: too few points for the degree, two in a row at one place, or tangents given are refused before anything is drawn; so is running without the plug-in.
 - A closed spline AutoCAD will not close is drawn open and says so in "not_set".
-- The plug-in does part of the work (`add_cv_spline`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_cv_spline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G1, AI10).
 
@@ -845,7 +845,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - An open, tilted or non-curve outline is refused before anything is made.
 - A block that is not in the drawing points at autocad_list_blocks.
 - More than 10,000 tiles (2,000 image tiles) is refused: make the spacing or scale bigger.
-- The plug-in does part of the work (`super_hatch`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`super_hatch`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **PARTLY**: rows AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
 
@@ -882,6 +882,6 @@ For a room or zone outline to measure its area, hatch it or label it. Done by th
 - A point outside its window, or a window with no size, is refused before AutoCAD is asked.
 - More objects in view than most_objects: nothing is traced; give a smaller window or freeze layers.
 - No closed outline round the point: nothing is made, and it says so.
-- The plug-in does part of the work (`trace_boundary`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`trace_boundary`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD7).

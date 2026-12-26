@@ -40,7 +40,7 @@ Say where to look — a point, a window, a saved view, or a set of objects — a
 **Limits and versions.**
 - An area that will not fit the viewport at any standard scale says so and names the smallest one tried.
 - A saved view the drawing does not have is reported with the ones it has.
-- The plug-in does part of the work (`add_viewport`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_viewport`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **PARTLY**: rows D16 passed in AutoCAD 2027; the rest are NOT RUN (rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AF11, AF19, AQ7, AL7, S9).
 
@@ -76,7 +76,7 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 - The sheet's own main viewport, and a handle that is not a viewport, are refused, and so are a new size or place for a clipped viewport and a new centre or twist for one that shows a 3D view.
 - If the view reads back different from what was asked, the answer is "Outcome unknown" and says both.
 - Done by Heron's plug-in in AutoCAD; an older one is told to update.
-- The plug-in does part of the work (`change_viewport`, `read_viewport`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`change_viewport`, `read_viewport`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BT5, BT9).
 
@@ -111,7 +111,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 **Limits and versions.**
 - A name already in the drawing is refused before anything is made.
 - copy_from naming a layout that is not there lists the ones that are.
-- The plug-in does part of the work (`create_layout`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4, BT3, BT4).
 
@@ -305,7 +305,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - A drawing never saved, or with unsaved changes, is refused: save it with autocad_save_drawing first.
 - With folder / drawings: a file that is not there, not a .dwg, open with unsaved changes, or with an xref that cannot be found, is named, and nothing is published.
 - A layout name that is not in the drawing(s) is named.
-- The plug-in does part of the work (`active_sheet`, `publish_pdf`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`active_sheet`, `publish_pdf`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12, BQ4, BU1, CK14).
 
@@ -377,6 +377,6 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 **Limits and versions.**
 - A number used twice or already a layout, a scale it cannot read, a view the drawing does not have, a title block it cannot find: all said at once, and nothing is made.
 - A sheet AutoCAD refuses part-way stops the run: the answer lists the sheets made and why it stopped; one Ctrl+Z takes them all back.
-- The plug-in does part of the work (`add_viewport`, `create_layout`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+- The plug-in does part of the work (`add_viewport`, `create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AF9, CD9).

@@ -49,13 +49,12 @@ GitHub runs the first two for every pull request.
 
 | Script | Before you start it | What it does |
 |---|---|---|
-| `smoke_test.py` | A drawing open, Heron pressed, Changes on | A quick run through the main tools in a new drawing of its own, then cleans up |
+| `smoke_test.py` | A drawing open, Heron pressed, Changes and Admin on | A quick run through the main tools in a new drawing of its own. That drawing stays open: close it without saving |
 | `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 305 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 446 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
 | `protocol_check.py` | AutoCAD open | Starts the server the way Claude does, and talks to it the same way |
 | `memory_check.py` | A drawing open, Heron pressed | Reads how much memory AutoCAD uses over 100 rounds of Heron reads (`--rounds` for more). PASS when the last reading is within 10 % of the first (row I7) |
 
-They expect the server at `.venv\Scripts\autocad-mcp.exe`. Without the plug-in, they run against a server started with
-`--no-bridge`.
+They expect the server in `.venv`. To run `smoke_test.py` without the plug-in, set `HERON_AUTOCAD_BRIDGE=off` for that run.
 
 <details>
 <summary><b>The files that <code>live_check.py</code> uses (you never start these yourself)</b></summary>
