@@ -753,3 +753,14 @@ NOT RUN.
 - **A material on a layer reaches a part inside a block only if that part is ByLayer.** `contents` shows which are.
 - **Erasing by `text` is for text and mtext.** Attributes, multileader and table text go by handle.
 - **A rule is counted over COM**: thousands of objects take a while, twice (once to count, once to erase).
+
+## 39. Bringing objects back, disconnecting in a job, and the shared log have their own limits
+
+- **A drawing closed before you answer gets nothing back**, and one closed and opened again counts as another
+  drawing. The answer says so ([D-177](DECISIONS.md)). If the drawing was not saved after the erase, the file still
+  has the objects.
+- **A disconnect does not stop the chat.** Commands and AutoLISP it had already sent run on, and what it still sends
+  to AutoCAD after its job was ended (3 seconds in no command) is no longer counted, asked about or kept from saving.
+- **A chat Windows did not name** has its job ended by time only, after 20 minutes.
+- **An AutoCAD with a plug-in of 1.10.0 or older** can still lose its own log line when two write at once.
+- None of it is proven in AutoCAD yet ([NEEDS-CHECKING group CD](NEEDS-CHECKING.md)).

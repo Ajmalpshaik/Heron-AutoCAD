@@ -1600,7 +1600,7 @@ In AutoCAD, Ctrl+click on the object opens the link: a supplier's data sheet on 
 - An object that refuses (a locked layer) is listed under "failed"; the rest are still done.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ8).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ8, CD10).
 
 ### `autocad_join_curves`
 
@@ -4535,7 +4535,7 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 - A sheet AutoCAD refuses part-way stops the run: the answer lists the sheets made and why it stopped; one Ctrl+Z takes them all back.
 - The plug-in does part of the work (`add_viewport`, `create_layout`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AF9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AF9, CD9).
 
 
 ## 3D, lights and rendering set-up
@@ -6038,7 +6038,7 @@ Purging only removes definitions nothing references, so it cannot delete visible
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, S6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, S6, CD4).
 
 ### `autocad_share_checklist`
 
@@ -6611,7 +6611,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CD1, CD6).
 
 ### `autocad_saved_command`
 

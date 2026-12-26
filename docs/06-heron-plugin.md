@@ -151,6 +151,9 @@ chat used it and how to free it. The hold is per AutoCAD and ends ([D-165](DECIS
 - after 3 quiet minutes, which do not count while its job runs or a question to you is open;
 - when you press **Free this AutoCAD** (`HERONFREE`) or disconnect.
 
+Disconnect in the middle of a job and Heron ends that job by itself, once AutoCAD has been in no command
+for 3 seconds: the banner goes, and your own Ctrl+S saves again ([D-177](DECISIONS.md)).
+
 With several AutoCADs open, press Heron in each one a chat may work in. Each chat works in the one picked
 for it; Heron never guesses and never moves on by itself ([D-49](DECISIONS.md), [D-164](DECISIONS.md)).
 
@@ -295,7 +298,7 @@ A plug-in built before this has no `drawings` op: the guard then compares names 
 | The banner on or off (AutoCAD never connects at start, [D-73](DECISIONS.md)) | `%APPDATA%\Heron\autocad\heron-autocad.config` |
 | Padlock policy (administrator) | `HKLM\SOFTWARE\Policies\Heron\AutoCAD` ([D-60](DECISIONS.md)) |
 | Address files | `%LOCALAPPDATA%\Heron\autocad\bridges\` |
-| Add-in log | `%LOCALAPPDATA%\Heron\autocad\logs\addin-YYYYMMDD.log` |
+| Add-in log | `%LOCALAPPDATA%\Heron\autocad\logs\addin-YYYYMMDD.log`, one a day for every AutoCAD on this PC. A line is the time (UTC), `[process:thread]`, the message; up to 1.10.0 only `[thread]` ([D-177](DECISIONS.md)) |
 | Audit (server) | `%LOCALAPPDATA%\Heron\autocad\audit\audit-YYYYMM.jsonl` |
 | Saved commands (server) | `%LOCALAPPDATA%\Heron\autocad\commands\*.json` |
 | Where the server runs from (for the palette) | `%LOCALAPPDATA%\Heron\autocad\server.json` |
@@ -331,6 +334,11 @@ in a Heron box, **whether Ask to Keep is on or off**: *Bring them back* (Enter, 
 or no answer in 9 minutes) or *Keep them erased*. When Ask to Keep is on, its Keep or Discard
 question already covers the erase, so it is not asked twice. A chat can set `confirm=true` by
 itself; it cannot answer this box.
+
+*Bring them back* puts each object back in the drawing it was erased from, in front or not
+([D-177](DECISIONS.md)). What cannot come back (that drawing is closed now, or AutoCAD refuses) is said with
+its count, drawing and reason, to the chat and on the command line. A plug-in of 1.10.0 or older looks only
+in the drawing in front.
 
 Four tools replace objects: join, explode, and a circle trimmed or broken into an arc write the new
 shape, then erase the old one. For them the box asks *Undo the whole change* (Enter, Esc, closing
