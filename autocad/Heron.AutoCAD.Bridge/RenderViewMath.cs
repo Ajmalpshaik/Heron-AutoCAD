@@ -88,6 +88,66 @@ namespace Heron.AutoCAD.Bridge
         public string Name { get; }
     }
 
+    /// <summary>What a light is, as far as changing it goes (D-169).</summary>
+    public readonly struct LightKind
+    {
+        public LightKind(string label, string kind, string unit, string block)
+        {
+            Label = label ?? "";
+            Kind = kind ?? "";
+            Unit = unit ?? "";
+            Block = block ?? "";
+        }
+
+        public string Label { get; }
+
+        /// <summary>point, spot, web or distant.</summary>
+        public string Kind { get; }
+
+        /// <summary>cd, lm or lux: what its brightness is given in now.</summary>
+        public string Unit { get; }
+
+        /// <summary>The block definition it is in; empty in model space.</summary>
+        public string Block { get; }
+
+        /// <summary>It shines at a point: a spot or a web light.</summary>
+        public bool Aimed => Kind == "spot" || Kind == "web";
+    }
+
+    /// <summary>
+    /// What an existing light cannot be given (#325, D-169), said before anything
+    /// is written. Pure, so it is tested offline.
+    /// </summary>
+    public static class LightChange
+    {
+        /// <summary>Null when every light can take the change, else why not.</summary>
+        /// <param name="unit">The unit asked for, or empty to keep each light's own.</param>
+        public static string? Check(IReadOnlyList<LightKind> lights, bool position, bool target, bool direction, string unit)
+        {
+            if (position && lights.Count > 1)
+                return "A new place is for one light, and " + lights.Count + " were named. Change them one at a time.";
+            foreach (var light in lights)
+            {
+                var who = "'" + light.Label + "'";
+                var distant = light.Kind == "distant";
+                if (light.Block.Length > 0 && (position || target || direction))
+                    return who + " is inside the block '" + light.Block + "', where a place or an aim is the block's own and turns with every insert. "
+                        + "Move or aim it in the Block Editor; its brightness, colour and shadows can be changed here.";
+                if (light.Kind == "point" && (target || direction))
+                    return who + " is a point light: it shines all round and has no aim.";
+                if (distant && target && !position)
+                    return who + " is a distant light: it has a direction, not a place, so a target alone does not aim it. Give direction, or position and target together.";
+                if (distant && position && !target)
+                    return who + " is a distant light: it has no place, only a direction. Give direction instead of position.";
+                if (distant && unit.Length > 0 && unit != "lux")
+                    return who + " is a distant light, which is set in lux, not " + unit + ".";
+                if (!distant && unit == "lux" && light.Unit != "lux")
+                    return who + " is a " + light.Kind + " light, which is set in lm (lumens) or cd (candela), not lux.";
+            }
+            return null;
+        }
+    }
+
     /// <summary>
     /// Which lights the chat means (D-87): a word is the light with that handle,
     /// else every light of that name (a light inside a block definition repeats

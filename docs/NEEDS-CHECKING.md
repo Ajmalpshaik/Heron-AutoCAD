@@ -1708,3 +1708,38 @@ BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style tha
 | BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | NOT RUN |
 | BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
 | BY8 | The same table with none of the three new options | As before this change | NOT RUN |
+
+## Group CB - Status, an opened drawing, the log, a silent AutoCAD (D-175) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-175](DECISIONS.md), #306, #309, #316, #328, #359). Tested offline only. **Nothing here has run
+in AutoCAD.** Only the server changed: restart it. Use a **copy** of a drawing, never the original.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CB1 | `autocad_status` with the plug-in of this release, then with an older one installed | `versions` begins MATCH, then DIFFERENT RELEASES and names the plug-in as the part to update | NOT RUN |
+| CB2 | Two chats: draw in the first, then `autocad_status` in the second within 3 minutes | `connected: true`, `in_use_by_another_chat: true`, how to free it, nothing about the drawing | NOT RUN |
+| CB3 | `autocad_open_drawing` on a copy, then draw a line at once | `checked: true` with the units; the line is drawn | NOT RUN |
+| CB4 | After CB3 close that drawing and open it again by hand; draw. The same with a drawing opened only by hand, and with one Heron opened read-only | Refused each time: call `autocad_status` first | NOT RUN |
+| CB5 | `autocad_run_lisp` with `(car 5)`; then `autocad_gaps` | The answer's first line says it failed, and the gaps report counts one failed `autocad_run_lisp` | NOT RUN |
+| CB6 | Start a long RENDER by hand and ask for `autocad_list_layers` while it runs | It says AutoCAD is busy or still running, with the command's name if the plug-in gives it; it never says AutoCAD is gone | NOT RUN |
+| CB7 | Save all, close AutoCAD while the chat is connected, then ask for `autocad_list_layers` | It says AutoCAD is closed or not connected; never "still running" | NOT RUN |
+| CB8 | A layer with objects in model space and on a sheet: `autocad_get_extents` with that layer; then a layer used only on a sheet | The first box fits the model space objects alone; the second has a `note` about the sheets | NOT RUN |
+
+## Group BW - The sun's angle, where lights aim, changing a light, render quality (D-169) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-169](DECISIONS.md), #321, #325, #326, #331). Built and tested offline only. **Nothing
+here has run in AutoCAD.** Server and plug-in both changed: BW1, BW7 and BW8 need only the server restarted, BW2 to
+BW6 the new plug-in, BW9 the old one. Changes on, **Ask to Keep off**, a scratch 3D drawing on the Model tab with
+LIGHTINGUNITS 2, `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BW1 | `autocad_set_sun(date='2026-03-21', time='10:00', latitude=25.29, longitude=51.53, utc_offset=3, on=true)`, then time='16:00', then latitude=9.93 alone; `autocad_list_lights` after each | Each time the azimuth and altitude are the same in both answers (about 132.4 / 55.2, then -101.0 / 22.5), as in Sun Properties. An `angle_note` instead of an angle: write down which call | NOT RUN |
+| BW2 | Add a distant light position [0,0,10000], target [5000,0,0], shadows=false; a spot with a target; a point. In AutoCAD make a FREESPOT and a spot whose lamp colour is a preset. `autocad_list_lights` | Distant: `direction` [0.447, 0, -0.894], `shadows` false. Spot: its `target`. Point: neither. Free spot: `targeted` false; write down whether its `target` is where it shines. All as in Properties | NOT RUN |
+| BW3 | `autocad_change_light` on the distant light: intensity=45000; then direction=[0,0,-1], kelvin=4000, shadows=true | Each value before and after is right, Properties agrees, nothing else moved; one Ctrl+Z per call takes it all back | NOT RUN |
+| BW4 | On the spot: position=[...] alone; then target=[...]; then direction=[0,0,-1]; then rgb=[255,0,0]; then kelvin=3000 | It goes on aiming at the same point when moved; then aims as asked; the filter is red and stays with the new Kelvin, with a warning; rgb=[255,255,255] takes it off | NOT RUN |
+| BW5 | A light inside a block inserted three times: kelvin=4000, then target=[...]. A light on a locked layer: intensity | All three inserts change colour; the target is refused, naming the block; the locked one is refused; nothing changed | NOT RUN |
+| BW6 | Negative: target for a point light; position alone for a distant one; intensity_unit='lux' for a spot; two lights of which one name is wrong | Each refused in plain words, nothing changed | NOT RUN |
+| BW7 | `autocad_set_render_quality(quality='best')`; then levels=20; then minutes=2; then quality='draft'. RPREF open beside it | The palette shows by level 10 with High; 20; by time 2 min; level 1 with Low, as the answers say. Write down the preset it names (a new custom one?). One Ctrl+Z per call | NOT RUN |
+| BW8 | Pick the Medium preset by hand, then minutes=1, then **the owner presses Render** | The render stops after about a minute. If it runs 5 levels instead, the preset wins: write it down, the tool then needs another way | NOT RUN |
+| BW9 | With the plug-in from before this change: BW1's second call; `autocad_list_lights`; `autocad_change_light` on any light | The new angle; the list as before with a note to update Heron; the change says a newer Heron plug-in is needed and nothing changed | NOT RUN |

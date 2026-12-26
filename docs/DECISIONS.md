@@ -5,6 +5,34 @@
 
 ---
 
+## D-175 - Status says what fits, an opened drawing is ready, and a failure is logged as one
+
+**Decided:** 2026-12-26. From #306, #309, #316, #328 and #359. **Status:** in force. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CB).
+
+1. **Which versions belong together is written once**, in `core/releases.py`: one line per release. `autocad_status`
+   says it in `versions`: MATCH, DIFFERENT RELEASES (and which part to update), or NOT KNOWN. The two parts are
+   numbered separately, so different numbers alone mean nothing; a pair not in the list is "not known", never a
+   mismatch. `make_release.py` and `check_structure.py` stop when a version is raised without its line.
+2. **AutoCAD held by another chat is connected.** `autocad_status` then answers `connected: true` with
+   `in_use_by_another_chat: true` and how to free it. It reads nothing from the drawing, so the drawing stays unchecked.
+3. **A drawing `autocad_open_drawing` opened counts as checked**, when its units were read, it can be written to, and
+   the plug-in's events show this call opened it. `checked` says so. The guard (#48, D-98) is unchanged for a drawing
+   the modeller opens, the same one opened again by hand, a read-only one, and one that was already open.
+   `autocad_create_drawing` counted already. `autocad_switch_drawing` does **not**: it brings forward a drawing the
+   modeller opened, and reads no units.
+4. **The log agrees with the first line of the answer (#359).** A LISP error, a job of which nothing worked, and a
+   time-out come back as ordinary answers; they were logged as done. Now they are logged as failed or unknown, so
+   `autocad_gaps` counts them. A job that worked in part is still done. A command still waiting is OUTCOME UNKNOWN.
+5. **A change undone whole counts nothing.** The answer no longer shows the old erased count beside "undid the whole change".
+6. **Gone, or running and silent (#328).** When COM does not answer, Windows says whether that AutoCAD still runs and
+   the plug-in, over its own pipe, in which command it is; the message says only that. **Why COM went silent once with
+   AutoCAD running is not known**, so no cause is named and nothing is tried more often than before.
+7. **A layer's extents are model space's (`autocad_get_extents`)**, as the whole drawing's were. A layer that is only
+   on sheets is measured there, and `note` says so.
+
+---
+
 ## D-174 - Erasing by a rule: counted first, and only at the count that was agreed
 
 **Decided:** 2026-12-26. From #305. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
@@ -108,6 +136,41 @@ AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BY). Server only: no plug-i
    orange ring to someone using the keys.
 
 ---
+
+## D-169 - The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
+
+**Decided:** 2026-12-26 (#321, #325, #326, #331). **Status:** in force; adds to D-86 and D-87. Tested offline
+only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BW). Heron still never renders.
+
+1. **The sun's angle comes from a second read (#321).** `autocad_set_sun` gave the azimuth and altitude from
+   before the change, 4 times out of 4, while `autocad_list_lights` right after gave the new ones. The likely
+   cause is that the plug-in read them in the transaction that sets the time; that is **not proven**. So the server
+   no longer uses that angle at all: it reads the lights again once the change is in, with any plug-in that has
+   `set_sun`. An angle that cannot be read again, or that is still exactly the old one though the sun moved, is left
+   out with `angle_note`. The plug-in's own answer keeps its fields, so an older server still shows the old angle:
+   it is the server that needs the update.
+2. **The light list gives the aim and the shadows (#326).** New fields only: `target` for a spot or web light
+   (`targeted: false` when it has no target grip), `direction` for a distant light, `shadows`, `filter_rgb` and
+   `lamp_preset`. A distant light gets no position: AutoCAD uses only its direction. What AutoCAD does not hold is
+   left out, and an older plug-in is named in `note`.
+3. **`autocad_change_light` is a tool of its own (#325),** not options on `autocad_switch_lights`: switching is on
+   or off for many lights and lists what it switched, while a change has values before and after, as
+   `autocad_change_viewport` does (D-166). Changes padlock, one plug-in operation, one transaction, all of the
+   lights or none. Lights are named as in `autocad_switch_lights`. Only what is passed changes, so `kelvin` leaves
+   a filter colour on (the answer says so) and `rgb` leaves the lamp. A spot that is moved goes on aiming at the
+   same point. Refused: an aim for a point light, a place alone for a distant one, a place or aim for a light inside
+   a block (it would be the block's own, turned with each insert). It is read again afterwards, and a value that
+   reads back different is "Outcome unknown". An older plug-in is told to update; COM has no light object.
+4. **`autocad_set_render_quality` writes four variables together (#331).** Autodesk's help says the same for 2016
+   and for each release from 2020 to 2027 (pages RENDERTARGET, RENDERLEVEL, RENDERTIME and RENDERLIGHTCALC, read
+   on 2026-12-26): RENDERTARGET 0 is by levels, 1 by time, 2 until stopped; levels 0-50; minutes 1-32767; light
+   accuracy 0 simplified, 1 basic, 2 advanced. Levels or minutes always bring their own RENDERTARGET, which is what
+   went wrong by hand. `draft`, `good` and `best` are **Heron's own** bundles: 1, 5 and 10 levels, as Autodesk
+   describes its Low, Medium and High presets, with simplified, basic and advanced light. The light words are not
+   the palette's (Low, Draft, High), because its Draft is the middle one and would be taken for `quality='draft'`.
+   If AutoCAD refuses one, or it does not take, all go back. **Changes padlock, not Admin**: a fixed list of
+   variables is not the escape hatch `autocad_set_variable` is (`tools/settings.py`). Not proven: that Render obeys
+   the variables when a standard preset is current (BW8).
 
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 

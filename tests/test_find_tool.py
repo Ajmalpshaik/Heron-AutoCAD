@@ -180,6 +180,8 @@ CASES = [
     ("which lights are on in the villa", "autocad_list_lights"),
     ("night render: sun off and all the downlights on", "autocad_switch_lights"),
     ("the render is too dark, change the exposure", "autocad_set_render_exposure"),
+    ("make the south-west light stronger", "autocad_change_light"),
+    ("set up the best render quality", "autocad_set_render_quality"),
     # Blocks, attributes and tables (D-82, D-83; issues #115, #117, #106).
     ("make a tag block with a TAG attribute", "autocad_make_block"),
     ("I added an attribute to the block, update all the inserts", "autocad_sync_attributes"),

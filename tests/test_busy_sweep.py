@@ -130,6 +130,12 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "redraws the screen after the draw order is written; a refusal there must not hide that the change was made"),
     ("tools/lighting.py", "autocad_switch_lights.work"): (
         1, "only redraws the screen after the switch is done; a refusal there must not turn a finished switch into a failure"),
+    ("tools/lighting.py", "autocad_change_light.work"): (
+        1, "only redraws the screen after the light is changed; a refusal there must not turn a finished change into a failure"),
+    ("tools/lighting.py", "_set_together"): (
+        1, "puts every render setting back before it answers (D-169): with all of them back a busy refusal is a plain, known answer, and with one not back it is 'Outcome unknown' naming that one"),
+    ("tools/lighting.py", "_put_back"): (
+        1, "goes on to the other render settings when one will not take its old value; the ones that would not are named in 'Outcome unknown'"),
     ("tools/modify.py", "autocad_modify_entity.work"): (
         1, "locks again the layers it unlocked, after the work; a refusal there must not hide the answer"),
     ("tools/patterns.py", "autocad_create_linetype.work"): (

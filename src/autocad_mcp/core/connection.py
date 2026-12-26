@@ -201,6 +201,56 @@ def mark_writing(unknown: str | None = None) -> None:
     _writes += 1
 
 
+def _worked_in() -> int | None:
+    """The process number of the AutoCAD this chat last worked in, or None. A look at a variable, no more."""
+    from . import sessions
+
+    return sessions.worked_in()
+
+
+def _not_answering(pid: int | None, window: float, last: BaseException) -> str:
+    """What is known when AutoCAD's COM interface did not answer (#328, D-175): gone, or running and silent.
+
+    Only facts: Windows says whether the process is there, and the plug-in,
+    whose pipe has a thread of its own, whether it answers and in which command
+    AutoCAD is. Why COM did not answer is not known, so no cause is named.
+    """
+    from . import answers, bridge
+
+    lost = f"Lost the COM connection to AutoCAD and could not re-establish it within {window:.0f}s"
+    details = f"(details: {last})"
+    if pid is None:
+        return (
+            f"{lost}. Heron cannot tell whether AutoCAD is still running, so look at it. If it is there, let what it is doing "
+            "finish and close any open box, then try again. If it has closed, start it, open the drawing and press Heron. "
+            f"{details}"
+        )
+    program = processes.program(pid)
+    if not bridge._alive(pid) or (program is not None and not program.startswith("acad")):
+        return (
+            f"{lost}: it is no longer running (process {pid}). Start AutoCAD, open the drawing (it may offer a recovered "
+            f"copy) and press Heron, then try again. {details}"
+        )
+    plugin, look = "", "look in AutoCAD for an open box, close it or press Esc, then try again."
+    if bridge.bridge_enabled():
+        try:
+            reply = bridge.Bridge(pid).call("ping")
+        except AutocadError:
+            plugin = " Heron's plug-in did not answer either."
+            look = "look in AutoCAD for an open box, an error or a recovery box; close it or press Esc, then try again."
+        else:
+            where = answers.busy_where("command" in reply, reply.get("command"))
+            plugin = f" Heron's plug-in in it does answer{': ' + where if where else ''}."
+    return (
+        f"AutoCAD is still running (process {pid}) but {NO_ANSWER} for {window:.0f}s.{plugin} Let what it is doing finish, or "
+        f"{look} {details}"
+    )
+
+
+# Said when AutoCAD runs and its COM interface is silent; answers.line knows it by these words.
+NO_ANSWER = "did not answer Heron"
+
+
 def _with_retry(fn: Callable[[], T]) -> T:
     """Call ``fn``, retrying for as long as AutoCAD reports it is busy.
 
@@ -209,6 +259,7 @@ def _with_retry(fn: Callable[[], T]) -> T:
     tries and RETRY_WINDOW seconds, whichever comes first.
     """
     last: BaseException | None = None
+    before = _worked_in()  # a closed AutoCAD is forgotten on the first try
     started = time.monotonic()
     for _ in range(RETRY_ATTEMPTS):
         _attempt.writing = False
@@ -234,12 +285,7 @@ def _with_retry(fn: Callable[[], T]) -> T:
 
     window = max(time.monotonic() - started, RETRY_DELAY)
     if last is not None and is_dispatch_failure(last):
-        raise AutocadError(
-            f"Lost the COM connection to AutoCAD and could not re-establish it "
-            f"within {window:.0f}s. Check that AutoCAD is still running and has "
-            "not shown a crash or recovery dialog. If it was restarted, this "
-            f"server will reconnect on the next call. (details: {last})"
-        )
+        raise AutocadError(_not_answering(_worked_in() or before, window, last))
     note_busy()
     raise AutocadError(
         f"AutoCAD stayed busy for {window:.0f}s and never accepted the request. "

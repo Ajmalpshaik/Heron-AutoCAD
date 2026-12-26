@@ -290,10 +290,16 @@ caught first). If a command was running when the error came, it is still cancell
   in the same call (`default_lighting=false`) to avoid it.
 - A light is switched by handle or by name; a name inside a light block switches that light in
   every insert of the block. Lights in xrefs are not listed or switched.
+- `autocad_change_light` and the aim and shadows in the light list need the plug-in built from
+  [D-169](DECISIONS.md); an older one is told to update. A light **inside a block** can change its
+  brightness, colour and shadows, not its place or aim: those are the block's own.
+- **Render quality** is four variables kept with the drawing. Whether Render obeys them while a
+  standard preset is current is not proven (BW8), and picking another preset afterwards may bring its
+  own values back. The picture's size has no variable: it is picked in the Render Presets Manager.
 - **Exposure** is written to EXPVALUE and EXPWHITEBALANCE, documented for AutoCAD 2016-2023. If an
   AutoCAD does not answer for one, the tool changes nothing and names the Render Environment &
   Exposure palette (RENDEREXPOSURE) instead. Not proven in 2027 (AE14).
-- None of the render set-up is proven in AutoCAD yet ([NEEDS-CHECKING group AE](NEEDS-CHECKING.md)).
+- None of the render set-up is proven in AutoCAD yet ([NEEDS-CHECKING groups AE and BW](NEEDS-CHECKING.md)).
 
 ## 23. Sheets with a heavy 3D xref, and a paper space that will not answer
 
@@ -534,7 +540,9 @@ From [D-98](DECISIONS.md) (#48); all NOT RUN live (NEEDS-CHECKING group AJ).
   idle through more than 200 opens, switches, saves and closes misses some; what is left is still
   judged, a Save As is then not followed, and the names are compared as before #48.
 - **A drawing opened since the check needs `autocad_status`**, as for one closed: a Save As and
-  then the old file opened again, or a second (read-only) copy of the same file.
+  then the old file opened again, or a second (read-only) copy of the same file. Only a drawing that
+  `autocad_open_drawing` opened itself, not read-only, is ready at once ([D-175](DECISIONS.md)); with a
+  plug-in that records no events it is not, because Heron cannot tell who opened it.
 - **A plug-in built before this change** does not record events: the guard compares names only
   (a Save As then needs a new `autocad_status`), and a batch goes in 600-character pieces.
 

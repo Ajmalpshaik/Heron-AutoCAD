@@ -24,6 +24,7 @@ DXF_BLOCK_NAME = 2
 DXF_LINETYPE = 6
 DXF_LAYER = 8
 DXF_COLOR = 62
+DXF_SPACE = 410  # "Model", or a sheet's name
 
 # AutoCAD AcSelect modes.
 SELECT_WINDOW = 0
@@ -270,6 +271,7 @@ def filter_pairs(
     layer: str | None = None,
     block_name: str | None = None,
     color: int | None = None,
+    space: str | None = None,
 ) -> list[tuple[int, Any]]:
     """The (DXF code, value) pairs a selection filters on; empty selects everything.
 
@@ -285,6 +287,10 @@ def filter_pairs(
     tells apart (block_name_filter). select_filtered keeps the right ones; a
     plug-in read must do it with block_name_matches. block_name means block
     references unless another type is given.
+
+    space is "Model" or a sheet's name; without it every space is in. A
+    plug-in of 1.8.1 or older refuses that pair (READS_1_9), so the read then
+    goes over COM.
     """
     pairs: list[tuple[int, Any]] = []
     if block_name and not entity_type:
@@ -298,6 +304,8 @@ def filter_pairs(
         pairs.append((DXF_BLOCK_NAME, block_name_filter(block_name) if blocks else block_name.strip()))
     if color is not None:
         pairs.append((DXF_COLOR, int(color)))
+    if space:
+        pairs.append((DXF_SPACE, space))
     return pairs
 
 
@@ -306,13 +314,14 @@ def build_filter(
     layer: str | None = None,
     block_name: str | None = None,
     color: int | None = None,
+    space: str | None = None,
 ) -> tuple[Any | None, Any | None]:
     """Build the (codes, values) VARIANT pair a selection set filters on.
 
     Returns (None, None) when nothing was requested, which tells AutoCAD to
     select everything.
     """
-    pairs = filter_pairs(entity_type, layer, block_name, color)
+    pairs = filter_pairs(entity_type, layer, block_name, color, space)
     if not pairs:
         return None, None
     return int_array([code for code, _ in pairs]), variant_array([value for _, value in pairs])
@@ -358,6 +367,7 @@ def select_filtered(
     block_name: str | None = None,
     color: int | None = None,
     name: str = TEMP_SELSET_NAME,
+    space: str | None = None,
 ) -> Any:
     """Select every entity in the drawing matching the given filter.
 
@@ -366,7 +376,7 @@ def select_filtered(
     (*U12) included (#301).
     """
     sel = make_selection_set(doc, name)
-    codes, values = build_filter(entity_type, layer, block_name, color)
+    codes, values = build_filter(entity_type, layer, block_name, color, space)
     if codes is None:
         sel.Select(SELECT_ALL)
     else:

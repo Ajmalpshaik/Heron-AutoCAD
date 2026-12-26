@@ -218,6 +218,12 @@ class TestThePadlocksComeFirst:
         assert code == 2
         assert "Turn Changes on in Settings" in said and "Nothing was run" in said
 
+    def test_an_autocad_another_chat_holds_stops_the_run(self, monkeypatch, capsys):
+        # Connected, but the other chat's (#316): the runner must not draw in it.
+        self.STATUS = '{"heron": {"connected": true, "in_use_by_another_chat": true, "message": "In use by another chat."}}'
+        code, _ = self._ready(monkeypatch, {"changes": True, "publish": False, "admin": False, "ask_to_keep": False})
+        assert code == 1 and "In use by another chat." in capsys.readouterr().out
+
     def test_ask_to_keep_on_stops_the_run(self, monkeypatch, capsys):
         code, _ = self._ready(monkeypatch, {"changes": True, "publish": False, "admin": False, "ask_to_keep": True})
         assert code == 2 and "Turn Ask to Keep off" in capsys.readouterr().out
