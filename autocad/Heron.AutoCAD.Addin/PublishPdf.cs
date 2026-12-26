@@ -207,7 +207,7 @@ namespace Heron.AutoCAD.Addin
             w.WriteString("path", target);
             w.WriteBoolean("replaced", written.Replaced);
             w.WriteNumber("size_bytes", written.Bytes);
-            if (written.Note != null) w.WriteString("note", written.Note);
+            if (written.Leftover != null) w.WriteString("leftover", written.Leftover);
         }
 
         /// <summary>

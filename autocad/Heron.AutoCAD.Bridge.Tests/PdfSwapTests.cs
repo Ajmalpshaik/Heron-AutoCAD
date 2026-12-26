@@ -47,7 +47,7 @@ public sealed class PdfSwapTests : IDisposable
             Put(path, New);
         });
         Assert.True(written.Replaced);
-        Assert.Null(written.Note);
+        Assert.Null(written.Leftover);
         Assert.Equal(New.Length, written.Bytes);
         Assert.Equal(New, Text(_target));
         Assert.True(File.GetLastWriteTimeUtc(_target) > earlier.AddMinutes(30)); // the server tells the new one by it
@@ -128,7 +128,7 @@ public sealed class PdfSwapTests : IDisposable
             var written = Make(path => { Put(path, New); viewer = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read); });
             Assert.True(written.Replaced);
             Assert.Equal(New, Text(_target));
-            Assert.Contains("delete it by hand", written.Note); // the viewer still holds its copy
+            Assert.Contains("delete it by hand", written.Leftover); // the viewer still holds its copy
         }
         finally
         {

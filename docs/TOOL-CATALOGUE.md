@@ -4410,7 +4410,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.
-- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings "replaced" is true when an earlier PDF was replaced, "note" ...`
+- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings A plug-in built from D-167 adds "replaced" (an earlier PDF was ...`
 
 **Limits and versions.**
 - A drawing never saved, or with unsaved changes, is refused: save it with autocad_save_drawing first.

@@ -23,18 +23,18 @@ namespace Heron.AutoCAD.Bridge
 
         public sealed class Written
         {
-            public Written(bool replaced, long bytes, string? note)
+            public Written(bool replaced, long bytes, string? leftover)
             {
                 Replaced = replaced;
                 Bytes = bytes;
-                Note = note;
+                Leftover = leftover;
             }
 
             /// <summary>An earlier PDF was at the path, and this one took its place.</summary>
             public bool Replaced { get; }
             public long Bytes { get; }
-            /// <summary>Something left over for the modeller to know, or null.</summary>
-            public string? Note { get; }
+            /// <summary>What to say when Heron's temporary folder would not go, or null.</summary>
+            public string? Leftover { get; }
         }
 
         /// <summary>

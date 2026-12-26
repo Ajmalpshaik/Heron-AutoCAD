@@ -130,9 +130,10 @@ async def autocad_publish_pdf(
         str: JSON: {"published": true, "path": str, "count": int,
              "sheets": [str], "drawings": int,
              "pages": [{"drawing": str, "layout": str}]}  # pages and drawings with folder / drawings
-             "replaced" is true when an earlier PDF was replaced, "note" names
-             a temporary folder Heron could not remove, and "warning" says
-             AutoCAD opened a box that Heron closed: look at the PDF first.
+             A plug-in built from D-167 adds "replaced" (an earlier PDF was
+             replaced), "size_bytes", and "leftover" when Heron could not remove
+             its temporary folder. "warning" says AutoCAD opened a box that
+             Heron closed: look at the PDF first.
 
     Examples:
         - Use when: "publish all the sheets to one PDF for issue".

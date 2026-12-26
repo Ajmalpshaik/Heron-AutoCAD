@@ -1594,4 +1594,4 @@ drawing with 3 sheets, a test folder, `autocad_status` first.
 | BU4 | P marked read-only, publish again with overwrite=true | Refused at once, nothing plotted; P unchanged | NOT RUN |
 | BU5 | Press Esc or Cancel in AutoCAD's plot progress while BU1's second publish runs (3 or more sheets) | Best: an error and P is still the old one. If the answer is `replaced` with pages missing, write it down: Heron cannot see that cancel | NOT RUN |
 | BU6 | BU1 with P on a network drive, and in a OneDrive or Desktop Connector folder | As BU1 | NOT RUN |
-| BU7 | BU1 with plug-in 1.10.0 and this server | An error, "NOT published ... still the earlier PDF", and to update the plug-in; P unchanged | NOT RUN |
+| BU7 | BU1 with the released plug-in 1.10.0 (built before D-167) and this server | An error, "NOT published ... still the earlier PDF", and to update the plug-in; P unchanged | NOT RUN |
