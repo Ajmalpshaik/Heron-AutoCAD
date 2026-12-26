@@ -182,7 +182,7 @@ For each tool call the server ([`core/gate.py`](../src/autocad_mcp/core/gate.py)
 3. sends `begin {tool, risk, summary, drawing}`: the plug-in checks token, hold and padlock, shows
    the banner and answers whether it will ask Keep or Discard (`askToKeep`), or refuses naming the
    padlock;
-4. runs the tool over COM, as one undo group - or, for what COM has no call for, asks the plug-in
+4. runs the tool over COM, as one undo group (`autocad_sequence`: one per step) - or, for what COM has no call for, asks the plug-in
    to do it with `run` (section 6a);
 5. if `begin` said it will ask and the call wrote something, sends `ask_keep`; on Discard, UNDO back to the mark put down before step 4, only when the drawing with that mark is in front ([D-179](DECISIONS.md));
 6. sends `end` (with `marked`: whether its UNDO mark is really there, [D-130](DECISIONS.md)), and writes the audit line.
@@ -193,8 +193,8 @@ drawing is active (for the guard and the audit line).
 
 ## 6a. What the plug-in does itself (plug-in 1.2.0)
 
-Loft, solid edges and faces, thicken and super hatch have no COM call, so the plug-in does them
-through AutoCAD's .NET API ([D-40](DECISIONS.md)). The server sends
+Some jobs have no COM call (loft, solid edges and faces, lights, linked Excel tables, ...), and some reads are much
+slower over COM. The plug-in does those through AutoCAD's .NET API ([D-40](DECISIONS.md)). The server sends
 `run {job, operation, args}`; the plug-in:
 
 1. refuses unless `job` is this chat's running job and its level covers the operation (a Read job
@@ -224,6 +224,18 @@ through AutoCAD's .NET API ([D-40](DECISIONS.md)). The server sends
 | `imprint_solid` | `autocad_imprint_solid` | `Solid3d.ImprintEntity` |
 | `separate_solid` | `autocad_separate_solid` | `Solid3d.SeparateBody` |
 | `super_hatch` | `autocad_super_hatch` | a block of tiles, one reference, a spatial filter (XCLIP) |
+| `add_light`, `change_light`, `switch_lights`, `list_lights` (Read) | `autocad_add_light`, `autocad_change_light`, `autocad_switch_lights`, `autocad_list_lights` | `Light` ([D-42](DECISIONS.md), [D-87](DECISIONS.md), [D-169](DECISIONS.md)) |
+| `create_material` | `autocad_create_material` | `Material` ([D-42](DECISIONS.md)) |
+| `set_sun`, `add_camera_view` | `autocad_set_sun`, `autocad_add_camera_view` | `Sun`; a named `ViewTableRecord` ([D-86](DECISIONS.md), [D-87](DECISIONS.md)) |
+| `current_view` (Read) | `autocad_set_3d_view`, `autocad_preview` | the view on screen and its visual style ([D-86](DECISIONS.md)) |
+| `create_layout`, `active_sheet` (Read) | `autocad_create_layout`, `autocad_sheet_set`; `autocad_status`, `autocad_publish_pdf` | `LayoutManager` ([D-90](DECISIONS.md), [D-166](DECISIONS.md)) |
+| `add_viewport`, `change_viewport`, `read_viewport` (Read) | `autocad_add_viewport`, `autocad_sheet_set`, `autocad_change_viewport` | `Viewport` ([D-90](DECISIONS.md), [D-166](DECISIONS.md)) |
+| `flat_views`, `section_plane` | `autocad_flatten_views`, `autocad_section_plane` | `Section` ([D-95](DECISIONS.md)) |
+| `loft_surface`, `planar_surface`, `network_surface`, `add_mesh` | `autocad_loft`, `autocad_add_surface`, `autocad_add_mesh` | `Surface`, `PlaneSurface`, `SubDMesh` ([D-95](DECISIONS.md)) |
+| `associative_array` | `autocad_associative_array` | `AssocArray.CreateArray` ([D-110](DECISIONS.md)) |
+| `geo_location` (Read), `set_geo_location` | `autocad_get_geo_location`, `autocad_geo_location` | `GeoLocationData` ([D-111](DECISIONS.md)) |
+| `publish_pdf` (Publish) | `autocad_publish_pdf` | `Publisher.PublishExecute`; an old PDF is swapped by `Bridge/PdfSwap.cs` ([D-41](DECISIONS.md), [D-91](DECISIONS.md), [D-167](DECISIONS.md)) |
+| `show` (View) | the palette's Select and Zoom, `autocad_show` | `Editor.SetImpliedSelection`, the current view |
 | `layer_state_names` (Read) | `autocad_list_layers`, `autocad_isolate_layers` | `LayerStateManager.GetLayerStateNames`, its mask and description ([D-81](DECISIONS.md)) |
 | `layer_state` | `autocad_layer_states`, `autocad_isolate_layers` | `LayerStateManager.SaveLayerState` / `RestoreLayerState` / `DeleteLayerState` |
 | `layer_objects` (Read) | `autocad_merge_layers` (#199) | `Editor.SelectAll` with each old layer's filter, every `BlockTableRecord` but layouts and xrefs, every block reference's `AttributeCollection`: each object on an old layer as handle, layer and place; `unsure` for an attribute whose definition defines none ([D-147](DECISIONS.md)) |
@@ -435,6 +447,9 @@ When it is shown, the press still refuses, and says why, when:
 After a palette Undo, a chat's `autocad_undo_last` is refused: the drawing changed since.
 
 ### Saved commands
+
+> **Run does not work in an installed release up to 1.10.0**, only when Heron runs from its source folder: the palette
+> starts the installed server in a way it does not understand. Ask Claude in the chat to run the saved command.
 
 The commands saved in a chat (`autocad_saved_command`, D-55). One saved in a chat shows here within
 about 2 seconds, without a restart. Type in **Search** to narrow the list; pick one; fill its inputs
