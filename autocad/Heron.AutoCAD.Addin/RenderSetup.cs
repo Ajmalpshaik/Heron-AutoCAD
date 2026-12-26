@@ -40,14 +40,7 @@ namespace Heron.AutoCAD.Addin
             var position = Point(args, "position");
             var intensity = args.Number("intensity");
             if (!(intensity > 0)) throw new RunRefusal("The intensity must be above zero.");
-            PhysicalIntensityMethod method;
-            switch (args.Text("intensity_method", "peak_intensity"))
-            {
-                case "peak_intensity": method = PhysicalIntensityMethod.PeakIntensity; break;
-                case "flux": method = PhysicalIntensityMethod.Flux; break;
-                case "illuminance": method = PhysicalIntensityMethod.Illuminance; break;
-                default: throw new RunRefusal("The intensity unit must be cd, lm or lux.");
-            }
+            var method = Method(args.Text("intensity_method", "peak_intensity"));
 
             var target = position;
             var aim = -Vector3d.ZAxis;
@@ -141,6 +134,18 @@ namespace Heron.AutoCAD.Addin
                 if (web.Length > 0) w.WriteString("web_file", light.WebFile);
                 RunDrawing.Style(light, db, tr, args, w);
             });
+        }
+
+        /// <summary>AutoCAD's way of measuring a light's brightness, from the server's word for it.</summary>
+        internal static PhysicalIntensityMethod Method(string word)
+        {
+            switch (word)
+            {
+                case "peak_intensity": return PhysicalIntensityMethod.PeakIntensity;
+                case "flux": return PhysicalIntensityMethod.Flux;
+                case "illuminance": return PhysicalIntensityMethod.Illuminance;
+                default: throw new RunRefusal("The intensity unit must be cd, lm or lux.");
+            }
         }
 
         public static RunResult CreateMaterial(Database db, Transaction tr, RunArgs args)

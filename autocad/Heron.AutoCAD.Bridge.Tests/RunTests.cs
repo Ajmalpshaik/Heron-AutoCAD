@@ -58,6 +58,7 @@ public class RunTests
 
     [Theory]
     [InlineData("switch_lights")]
+    [InlineData("change_light")]
     [InlineData("set_sun")]
     [InlineData("add_camera_view")]
     public void A_render_set_up_change_is_refused_inside_a_read_or_view_job(string operation)
@@ -182,7 +183,7 @@ public class RunTests
             Assert.True(PluginOperations.TryLevel(name, out var level), name);
             Assert.Equal(Risk.Read, level);
         }
-        foreach (var name in new[] { "loft", "fillet_edges", "chamfer_edges", "shell", "press_pull", "thicken", "super_hatch", "add_light", "create_material", "switch_lights", "set_sun", "add_camera_view", "sync_attributes", "excel_table", "update_table_links", "flat_views", "section_plane", "loft_surface", "planar_surface", "network_surface", "add_mesh", "multileader_style", "table_style", "attach_underlay", "clip_reference", "trace_boundary" })
+        foreach (var name in new[] { "loft", "fillet_edges", "chamfer_edges", "shell", "press_pull", "thicken", "super_hatch", "add_light", "create_material", "switch_lights", "change_light", "set_sun", "add_camera_view", "sync_attributes", "excel_table", "update_table_links", "flat_views", "section_plane", "loft_surface", "planar_surface", "network_surface", "add_mesh", "multileader_style", "table_style", "attach_underlay", "clip_reference", "trace_boundary" })
         {
             Assert.True(PluginOperations.TryLevel(name, out var level), name);
             Assert.Equal(Risk.Change, level);
