@@ -189,10 +189,9 @@ namespace Heron.AutoCAD.Addin
                     // A replace job (D-136): the server goes back to its UNDO mark. Bringing the
                     // erased objects back here would leave the old shape on top of the new one.
                     if (request.Whole) return new EraseAnswer { Answer = EraseWords.UndoWhole };
-                    var doc = AcApp.DocumentManager.MdiActiveDocument;
-                    var back = doc == null ? 0 : HeronEraseQuestion.Restore(doc, request.Handles);
-                    HeronLog.Write("brought back " + back + " of " + request.Handles.Length + " erased object(s)");
-                    return new EraseAnswer { Answer = "restored", Restored = back };
+                    var back = HeronEraseQuestion.Restore(request.Erased);
+                    // What did not come back, and why, goes in the message every server already passes on.
+                    return new EraseAnswer { Answer = "restored", Restored = back.Back, Message = back.Message };
                 }, KeepWait, out answer);
             }
             finally
@@ -211,11 +210,8 @@ namespace Heron.AutoCAD.Addin
             if (request.Whole) return new EraseAnswer { Answer = EraseWords.UndoWhole, Message = "Heron could not show the question in time." };
             Activity.BroughtBack(request.Job);
             // Could not even ask: put them back, on the main thread, as soon as AutoCAD is free.
-            IdleQueue.Post(() =>
-            {
-                var doc = AcApp.DocumentManager.MdiActiveDocument;
-                if (doc != null) HeronEraseQuestion.Restore(doc, request.Handles);
-            });
+            // The drawings are looked up then, not now: one may be closed by that time.
+            IdleQueue.Post(() => HeronEraseQuestion.Restore(request.Erased));
             return new EraseAnswer { Answer = "restored", Message = "Heron could not show the question in time, so it is bringing them back." };
         }
 

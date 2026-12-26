@@ -1743,3 +1743,23 @@ LIGHTINGUNITS 2, `autocad_status` first.
 | BW7 | `autocad_set_render_quality(quality='best')`; then levels=20; then minutes=2; then quality='draft'. RPREF open beside it | The palette shows by level 10 with High; 20; by time 2 min; level 1 with Low, as the answers say. Write down the preset it names (a new custom one?). One Ctrl+Z per call | NOT RUN |
 | BW8 | Pick the Medium preset by hand, then minutes=1, then **the owner presses Render** | The render stops after about a minute. If it runs 5 levels instead, the preset wins: write it down, the tool then needs another way | NOT RUN |
 | BW9 | With the plug-in from before this change: BW1's second call; `autocad_list_lights`; `autocad_change_light` on any light | The new angle; the list as before with a note to update Heron; the change says a newer Heron plug-in is needed and nothing changed | NOT RUN |
+
+## Group CD - Bring back in the right drawing, disconnect in a job, the shared log (D-177) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-177](DECISIONS.md), #358). Built and tested offline only. **Nothing here has run in AutoCAD.**
+Set-up, once: **build and install the plug-in from this change with every AutoCAD closed**, start AutoCAD, open
+**copies** of two drawings, A and B, in one AutoCAD. Press **Heron**; Changes and Admin on, Publish off, Ask to Keep
+off, Ask before keeping erased objects on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CD1 | Draw one circle by hand in A and one in B. With B in front ask for `autocad_run_lisp` that erases B's circle through ActiveX, `(vla-delete (vlax-ename->vla-object (entlast)))`, then A's the same way through A's own document in `(vla-get-documents (vlax-get-acad-object))`. In the box press **Bring them back** | The box says 2 objects. Both circles are back, each in its own drawing; the answer says 2 brought back | NOT RUN |
+| CD2 | CD1, but first erase another object by hand in B and save B | Only the two circles come back; the object erased by hand stays erased | NOT RUN |
+| CD3 | CD1 with A read-only (open it as read-only) and A's circle on a locked layer | Both back. If AutoCAD refuses one, the answer and the command line say how many, in which drawing and why | NOT RUN |
+| CD4 | In B erase with Heron a block that has attributes, then **Bring them back**; the same for a job that erases a block definition's contents (`autocad_purge` of an unused block) | The block is back with its attributes, and the answer says all came back. After the purge the block is in the list again and can be inserted whole | NOT RUN |
+| CD5 | Ctrl+Z once in each drawing after CD1 | Note what one Ctrl+Z takes back in each; no crash, no lock left | NOT RUN |
+| CD6 | Ask for a long `autocad_run_lisp` (for example 20,000 circles). While it runs, or as soon as AutoCAD lets you, press **Heron** and disconnect. When AutoCAD is idle wait 10 seconds, press Ctrl+S | It saves; no "Publish is off" message; the banner is gone and tabs can be changed | NOT RUN |
+| CD7 | CD6 with `(command "_.QSAVE")` at the end of the AutoLISP | That save is still stopped; your own Ctrl+S 10 seconds later works | NOT RUN |
+| CD8 | Two AutoCADs connected, a job in each at the same time; open today's `addin-` file in `%LOCALAPPDATA%\Heron\autocad\logs` | Whole lines from both, each with its AutoCAD's process number, the one Bridge Status shows | NOT RUN |
+| CD9 | `autocad_sheet_set` for three new sheets; press Ctrl+Z **once** | All three sheets are gone, as the tool promises | NOT RUN |
+| CD10 | `autocad_hyperlinks` gives five objects a link, then in one call another link; press Ctrl+Z **once** | All five have their first link again, which the tool counts on when it cannot put a link back itself | NOT RUN |

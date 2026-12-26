@@ -191,6 +191,8 @@ namespace Heron.AutoCAD.Bridge
 
         private static string Handle(string key) => key.Substring(key.LastIndexOf(DrawingEnds) + 1);
 
+        private static string Drawing(string key) => key.Substring(0, Math.Max(0, key.LastIndexOf(DrawingEnds)));
+
         /// <summary>What the object is. An object that cannot say is still counted.</summary>
         private static CountedNote Noted(Func<CountedNote>? note)
         {
@@ -217,6 +219,7 @@ namespace Heron.AutoCAD.Bridge
                     Erased = _erased.Count,
                     ErasedHandles = _erased.Take(MostHandles).Select(Handle).ToArray(),
                     AllErasedHandles = _erased.Select(Handle).ToArray(),
+                    AllErased = _erased.Select(key => new ErasedObject(Drawing(key), Handle(key))).ToArray(),
                     AddedHandles = _added.Take(MostShown).Select(Handle).ToArray(),
                     ModifiedHandles = _modified.Keys.Take(MostShown).Select(Handle).ToArray(),
                     Objects = CountedRows.Of("modified", _modified.Select(o => new KeyValuePair<string, CountedNote>(Handle(o.Key), o.Value)))
@@ -234,8 +237,10 @@ namespace Heron.AutoCAD.Bridge
         public int Erased { get; set; }
         /// <summary>At most <see cref="JobChanges.MostHandles"/>, for the chat.</summary>
         public string[] ErasedHandles { get; set; } = new string[0];
-        /// <summary>Every erased handle, for putting them back.</summary>
+        /// <summary>Every erased handle, whichever drawing it was in: how many there are to ask about.</summary>
         public string[] AllErasedHandles { get; set; } = new string[0];
+        /// <summary>Every erased object with the drawing it was in, for putting them back (#358).</summary>
+        public ErasedObject[] AllErased { get; set; } = new ErasedObject[0];
         /// <summary>At most <see cref="JobChanges.MostShown"/>, for the palette (D-68).</summary>
         public string[] AddedHandles { get; set; } = new string[0];
         /// <summary>At most <see cref="JobChanges.MostShown"/>, for the palette (D-68).</summary>
@@ -249,6 +254,8 @@ namespace Heron.AutoCAD.Bridge
         public string Job { get; set; } = "";
         public string Summary { get; set; } = "";
         public string[] Handles { get; set; } = new string[0];
+        /// <summary>The same objects with their drawings: only this may bring them back (#358).</summary>
+        public ErasedObject[] Erased { get; set; } = new ErasedObject[0];
         /// <summary>
         /// The job replaced objects (join, explode, a circle trimmed or broken into
         /// an arc) and the server holds its UNDO mark (D-136): ask "Keep the change
