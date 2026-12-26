@@ -10,7 +10,9 @@ namespace Heron.AutoCAD.Bridge.Tests;
 /// The one-chat hold when the chat that had it is gone (#316, D-165), over a
 /// real pipe and from a real other process: what the plug-in reads itself is
 /// the only thing that counts, never what a chat says about itself.
+/// Alone, because it waits seconds for that process to start.
 /// </summary>
+[Collection(Alone.Name)]
 public class KilledChatTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "heron-kill-" + Guid.NewGuid().ToString("N"));

@@ -103,7 +103,12 @@ namespace Heron.AutoCAD.Bridge
                 {
                     var protocol = Protocol;
                     var token = _stop.Token;
-                    _loops.Add(Task.Run(() => Listen(protocol, token)));
+                    // The pipe is there before the address is written, and each loop starts on a thread of
+                    // its own: .NET's worker threads are shared with every other add-in, and while those are
+                    // all taken a chat found the address and no pipe behind it (D-164).
+                    var first = FirstPipe();
+                    _loops.Add(Task.Factory.StartNew(() => Listen(protocol, token, first), CancellationToken.None,
+                        TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap());
                 }
                 var serving = Protocol;
                 _lostJobs = new Timer(_ => EndLostJobs(serving), null, LostJobsEvery, LostJobsEvery);
@@ -233,14 +238,29 @@ namespace Heron.AutoCAD.Bridge
 #endif
         }
 
-        private async Task Listen(BridgeProtocol protocol, CancellationToken stop)
+        /// <summary>A pipe for a loop to begin with, or null when Windows refuses now: the loop then tries again.</summary>
+        private NamedPipeServerStream? FirstPipe()
+        {
+            try
+            {
+                return CreatePipe();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Problem?.Invoke("Open Heron's pipe", ex);
+                return null;
+            }
+        }
+
+        private async Task Listen(BridgeProtocol protocol, CancellationToken stop, NamedPipeServerStream? first)
         {
             while (!stop.IsCancellationRequested)
             {
                 NamedPipeServerStream pipe;
                 try
                 {
-                    pipe = CreatePipe();
+                    pipe = first ?? CreatePipe();
+                    first = null;
                 }
                 catch (IOException)
                 {
@@ -269,6 +289,7 @@ namespace Heron.AutoCAD.Bridge
                     }
                 }
             }
+            first?.Dispose(); // disconnected before this loop began
         }
 
         private static async Task Serve(NamedPipeServerStream pipe, BridgeProtocol protocol, CancellationToken stop)

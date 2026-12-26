@@ -46,7 +46,8 @@ Tested offline only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHEC
 2. **Never under work.** While Heron itself works in AutoCAD for the holder, nothing frees the hold, a dead chat
    included. A job that runs over COM says nothing to the plug-in between its begin and its end, so after
    3 minutes another chat could get in half-way; now such a job keeps the hold for as long as its chat is
-   there, 20 minutes at most. So does an open Keep, Discard or erase question. **Free this AutoCAD is unchanged.**
+   there, 20 minutes at most. So does an open Keep, Discard or erase question: **Free this AutoCAD** waits for your
+   answer too, as it already waited for Heron's own work in AutoCAD. Otherwise it frees at once, as before.
 3. **The job of a killed chat is ended.** Its `end` never came, so with Publish off the add-in went on stopping
    the modeller's own Ctrl+S until AutoCAD was restarted. The plug-in now ends it itself, once AutoCAD is in no
    command and no AutoLISP (what the chat typed runs on without it, and stays watched until then).
@@ -87,6 +88,11 @@ Tested offline with two and three stand-in AutoCADs, real Windows processes; **n
 6. **Moving on lets go.** A chat that picks another AutoCAD lets go of its own hold on the one it leaves.
 7. **Administrator.** The address file says whether that AutoCAD runs as Administrator; Windows keeps it apart
    from a chat that does not. The refusal and `autocad://diagnose` say so.
+
+8. **The address is written once the pipes are there.** The plug-in wrote its address file and left opening the
+   pipes to .NET's shared worker threads. With all of those taken (another add-in, a loaded PC) a chat found the
+   address and no pipe, for 5 seconds and more in the tests. The pipes are now opened first, on threads of
+   Heron's own.
 
 **Older parts.** An older server works with this plug-in as before. With a plug-in of 1.10.0 or older, a second
 AutoCAD still needs a saved drawing open; the refusal says so and says to update.

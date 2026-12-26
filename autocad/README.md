@@ -13,7 +13,8 @@ Every project builds four ways: `net47` (AutoCAD 2020, [D-159](../docs/DECISIONS
 (2021-2024), `net8.0-windows` (2025-2026), `net10.0-windows` (2027). The AutoCAD DLLs come from
 Autodesk's `AutoCAD.NET` NuGet packages (23.1.0 / 24.0.0 / 25.0.1 / 26.0.0) as reference only;
 AutoCAD supplies them at run time. The tests run on `net472` (the lowest the xUnit runner takes,
-given the bridge's `net47` build), `net48` and `net10.0-windows`.
+given the bridge's `net47` build), `net48` and `net10.0-windows`. The two that use the real Python client need the
+repo's `.venv`, or a Python named in `HERON_TEST_PYTHON` (with `PYTHONPATH` at `src`); without one they pass by unrun.
 
 | File in the add-in | Owns |
 |---|---|

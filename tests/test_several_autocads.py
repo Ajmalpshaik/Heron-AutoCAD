@@ -12,14 +12,17 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
 import pythoncom
+import win32file
+import win32pipe
 from conftest import script_env
 
 from autocad_mcp.core import bridge, connection, diagnose, gate, processes, sessions
-from autocad_mcp.core.bridge import NOTHING_SENT, Bridge, BridgeRefused
+from autocad_mcp.core.bridge import NOTHING_SENT
 from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.tools import activity, document
 
@@ -268,9 +271,9 @@ def test_the_bridge_too_never_talks_to_a_left_over_address(tmp_path, monkeypatch
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     folder = tmp_path / "Heron" / "autocad" / "bridges"
     left = _address(folder, 2222, processCreated=999)
-    assert Bridge(2222).find() is None and not left.exists()
+    assert bridge.Bridge(2222).find() is None and not left.exists()
     _address(folder, 1111, processCreated=1000)
-    assert Bridge(1111).find() is not None
+    assert bridge.Bridge(1111).find() is not None
 
 
 def test_a_number_now_held_by_a_windows_service_is_not_an_autocad(tmp_path, monkeypatch):
@@ -293,7 +296,7 @@ def test_a_number_now_held_by_a_windows_service_is_not_an_autocad(tmp_path, monk
 def in_front(monkeypatch):
     """The drawing in front of each AutoCAD, as its plug-in says it: None when it cannot."""
     drawings: dict[int, str | None] = {}
-    monkeypatch.setattr(Bridge, "front_drawing", lambda self, timeout=1.0: drawings.get(self.pid))
+    monkeypatch.setattr(bridge.Bridge, "front_drawing", lambda self, timeout=1.0: drawings.get(self.pid))
     return drawings
 
 
@@ -403,7 +406,7 @@ def plugins(monkeypatch):
             raise reply
         return reply if reply is not None else {"ok": True, "known": False}
 
-    monkeypatch.setattr(Bridge, "call", call)
+    monkeypatch.setattr(bridge.Bridge, "call", call)
     return type("Plugins", (), {"answers": answers, "asked": asked})()
 
 
@@ -441,7 +444,7 @@ def test_release_with_an_older_plug_in_says_what_it_does_not_know(connected, plu
 
 def test_release_that_could_not_be_asked_says_so(connected, plugins):
     connected.append(acad(1111))
-    plugins.answers[(1111, "release")] = BridgeRefused("Could not reach Heron in AutoCAD.")
+    plugins.answers[(1111, "release")] = bridge.BridgeRefused("Could not reach Heron in AutoCAD.")
     answer = json.loads(asyncio.run(document.autocad_use_autocad(release=True)))
     assert answer["released"] == [] and "Could not reach Heron" in answer["note"]
 
@@ -459,8 +462,8 @@ def test_moving_to_another_autocad_lets_go_of_the_one_left(connected, plugins):
 def test_an_older_plug_ins_refusal_is_told_how_to_free_it(plugins):
     plugins.answers[(1111, "begin")] = {"ok": False, "refusedBy": "InUse",
                                         "message": "This AutoCAD is in use by another chat. Nothing was sent to AutoCAD."}  # fmt: skip
-    with pytest.raises(BridgeRefused) as caught:
-        Bridge(1111).begin("autocad_draw_line", "change", "Draw Line", "a.dwg")
+    with pytest.raises(bridge.BridgeRefused) as caught:
+        bridge.Bridge(1111).begin("autocad_draw_line", "change", "Draw Line", "a.dwg")
     words = str(caught.value)
     assert words.startswith("This AutoCAD is in use by another chat.") and words.endswith(NOTHING_SENT)
     assert "Free this AutoCAD" in words and "3 quiet minutes" in words
@@ -471,8 +474,8 @@ def test_a_newer_plug_ins_refusal_is_passed_on_as_it_is(plugins):
     said = ("This AutoCAD is in use by another chat. That chat last used it 40 s ago. It frees itself after 3 quiet minutes. "
             "To free it now, press Free this AutoCAD on the Heron tab in AutoCAD (or type HERONFREE). Nothing was sent to AutoCAD.")
     plugins.answers[(1111, "begin")] = {"ok": False, "refusedBy": "InUse", "message": said}
-    with pytest.raises(BridgeRefused) as caught:
-        Bridge(1111).begin("autocad_draw_line", "change", "Draw Line", "a.dwg")
+    with pytest.raises(bridge.BridgeRefused) as caught:
+        bridge.Bridge(1111).begin("autocad_draw_line", "change", "Draw Line", "a.dwg")
     assert str(caught.value) == said
 
 
@@ -480,3 +483,49 @@ def test_the_audit_still_knows_every_new_refusal():
     from autocad_mcp.core.audit import reason_of
 
     assert reason_of("Error: This AutoCAD is in use by another chat. A job of that chat is running right now.") == "in_use"
+
+
+# ---------------------------------------------------------------------------
+# A real pipe that nobody serves, or that never answers
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def pipes(tmp_path, monkeypatch):
+    """Real address files under a folder of the test's own; every process number counts as a live AutoCAD."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(bridge, "_alive", lambda pid: True)
+    monkeypatch.setattr(processes, "is_another", lambda pid, address: False)
+    folder = tmp_path / "Heron" / "autocad" / "bridges"
+    silent = []
+
+    def address(pid: int, *, silent_pipe: bool = False) -> None:
+        name = f"heron.autocad.test.{os.getpid()}.{pid}"
+        if silent_pipe:
+            silent.append(win32pipe.CreateNamedPipe(rf"\\.\pipe\{name}", win32pipe.PIPE_ACCESS_DUPLEX, 0, 1, 4096, 4096, 0, None))
+        _address(folder, pid, pipeName=name)
+
+    yield address
+    for handle in silent:
+        win32file.CloseHandle(handle)
+
+
+@on_windows
+def test_an_autocad_that_does_not_answer_never_hides_the_choice(connected, pipes):
+    """One pipe is gone, the other never answers: still "which one?", in about a second each."""
+    connected.extend([acad(1111), acad(2222)])
+    pipes(1111)
+    pipes(2222, silent_pipe=True)
+    began = time.monotonic()
+    with pytest.raises(AutocadError) as caught:
+        sessions.target()
+    assert time.monotonic() - began < 5
+    assert "AutoCAD 2027 (process 1111); AutoCAD 2027 (process 2222)" in str(caught.value)
+
+
+@on_windows
+def test_letting_go_of_an_autocad_nobody_answers_in_is_said_in_words(connected, pipes):
+    connected.append(acad(1111))
+    pipes(1111)
+    answer = json.loads(asyncio.run(document.autocad_use_autocad(release=True)))
+    assert answer["released"] == [] and "Process 1111: Could not reach Heron in AutoCAD." in answer["note"]
