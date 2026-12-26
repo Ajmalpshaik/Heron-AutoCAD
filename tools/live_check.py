@@ -1349,7 +1349,8 @@ RUNNER_GROUPS = (
     "D", "E", "F", "M", "N", "O", "P", "Q", "R", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AE",
     "AD", "AG", "AH", "AJ", "AL", "AM", "AN", "AO", "AP", "AQ", "AS", "RV",
     "AF", "AI", "AK", "AR", "AT", "AY", "AU", "AV", "AW", "AX", "AZ", "BA", "BB", "BC", "BD", "BE", "BF",
-    "BG", "BH", "BI", "BJ", "BK", "BL", "CK",
+    "BG", "BH", "BI", "BJ", "BK", "BL", "BQ", "BR", "BT", "BV", "BW", "CI",
+    "CJ", "CK", "CL",
 )
 
 CHANGES_OFF = (

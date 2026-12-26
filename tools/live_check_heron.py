@@ -1026,7 +1026,6 @@ BY_EYE: dict[str, str] = {
     "R10": _RESTART,
     "T1": "needs Claude Code quit and the same chat resumed with claude --resume",
     "T3": _ASK_TO_KEEP,
-    "T7": "what the Undo drop-down shows is read on screen",
     "U8": "Excel opening the file without a repair message is seen in Excel and a browser",
     "U9": "how the chat words its answer is read in the chat",
     "V2": "needs AutoCAD's Options dialog opened by hand and left open",

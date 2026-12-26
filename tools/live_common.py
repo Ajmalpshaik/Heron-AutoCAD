@@ -335,10 +335,164 @@ async def by_hand_layer(ctx: Context, name: str) -> None:
     await _by_hand(ctx, "make a layer", lambda doc: str(doc.Layers.Add(name).Name))
 
 
-def _doc_named(app: Any, name: str) -> Any:
+async def by_hand_erase(ctx: Context, handle: str) -> None:
+    """Erase one object as the modeller does with E: no Heron, so no erase question."""
+    await _by_hand(ctx, "erase an object", lambda doc: doc.HandleToObject(handle).Delete())
+
+
+async def by_hand_undo(ctx: Context) -> None:
+    """One Ctrl+Z (the U command) in the runner's own drawing, waited for. Never leaves a command open."""
+    import time
+
+    def undo(doc: Any) -> None:
+        doc.SendCommand("_.U ")
+        deadline = time.monotonic() + 10.0
+        while int(doc.GetVariable("CMDACTIVE") or 0):
+            if time.monotonic() >= deadline:
+                doc.SendCommand("\x1b\x1b")
+                raise Refused("AutoCAD was still in a command 10 s after one Ctrl+Z, and the runner pressed Esc")
+            time.sleep(0.1)
+
+    await _by_hand(ctx, "press Ctrl+Z once", undo)
+
+
+async def by_hand_variable(ctx: Context, name: str, value: Any) -> Any:
+    """Type a setting as the modeller does (CTAB, LIGHTINGUNITS, a render setting). What it was before."""
+
+    def write(doc: Any) -> Any:
+        was = doc.GetVariable(name)
+        doc.SetVariable(name, value)
+        return _plain(was)
+
+    return await _by_hand(ctx, f"set {name}", write)
+
+
+async def by_hand_leader(ctx: Context, points: list[list[float]], words: str | None) -> dict[str, Any]:
+    """An old-style LEADER as the modeller types one, with an MText on it or with none. {"leader", "text"}: handles."""
+
+    def draw(doc: Any) -> dict[str, Any]:
+        import pythoncom
+        from win32com.client import VARIANT
+
+        from autocad_mcp.core.variants import apoint, double_array
+
+        space = doc.ModelSpace
+        text = space.AddMText(apoint(*points[-1]), 1000.0, words) if words is not None else None
+        note = VARIANT(pythoncom.VT_DISPATCH, None) if text is None else text
+        leader = space.AddLeader(double_array([v for point in points for v in point]), note, 2)  # acLineWithArrow
+        return {"leader": str(leader.Handle), "text": None if text is None else str(text.Handle)}
+
+    return await _by_hand(ctx, "draw a leader", draw)
+
+
+async def by_hand_attribute(ctx: Context, handle: str, values: dict[str, Any]) -> dict[str, Any]:
+    """Set properties of a placed block's first attribute, as in Properties, and read them back (with its place)."""
+
+    def write(doc: Any) -> dict[str, Any]:
+        attribute = doc.HandleToObject(handle).GetAttributes()[0]
+        for name, value in values.items():
+            setattr(attribute, name, value)
+        return {name: _plain(getattr(attribute, name)) for name in (*values, "TextString", "InsertionPoint", "Layer")}
+
+    return await _by_hand(ctx, "change an attribute", write)
+
+
+async def table_cell(ctx: Context, handle: str, *words: str) -> str:
+    """The text of the first cell that holds one of the words, with its format codes when AutoCAD gives them; '' for none."""
+
+    def find(doc: Any) -> str:
+        table = doc.HandleToObject(handle)
+        for row in range(int(table.Rows)):
+            for column in range(int(table.Columns)):
+                text = str(table.GetText(row, column))
+                if any(word in text for word in words):
+                    return text
+        return ""
+
+    return await _by_hand(ctx, "read a table cell", find)
+
+
+async def by_hand_look(ctx: Context, handle: str, direction: list[float]) -> None:
+    """Turn the view inside a viewport (an isometric one, say), as the modeller does with the ViewCube in it."""
+    from autocad_mcp.core.variants import apoint
+
+    def turn(doc: Any) -> None:
+        doc.HandleToObject(handle).Direction = apoint(*direction)
+
+    await _by_hand(ctx, "turn a viewport's view", turn)
+
+
+async def main_viewport(ctx: Context, sheet: str) -> str:
+    """The handle of a sheet's own main viewport: the first object AutoCAD keeps on every sheet that was opened."""
+
+    def find(doc: Any) -> str:
+        first = doc.Layouts.Item(sheet).Block.Item(0)
+        if str(first.ObjectName) != "AcDbViewport":
+            raise LookupError(f"the first object on the sheet is a {first.ObjectName}")
+        return str(first.Handle)
+
+    return await _by_hand(ctx, "find the sheet's main viewport", find)
+
+
+async def tabs(ctx: Context) -> list[str]:
+    """The sheets' names in the order of their tabs, model space left out."""
+
+    def names(doc: Any) -> list[str]:
+        found = [doc.Layouts.Item(i) for i in range(int(doc.Layouts.Count))]
+        return [str(t.Name) for t in sorted(found, key=lambda t: int(t.TabOrder)) if str(t.Name) != "Model"]
+
+    return await _by_hand(ctx, "list the sheets", names)
+
+
+async def page_setups(ctx: Context, sheets: list[str]) -> dict[str, dict[str, Any]]:
+    """What Page Setup shows for each sheet, read from AutoCAD itself; a value it will not give is left out."""
+
+    def read(doc: Any) -> dict[str, dict[str, Any]]:
+        found: dict[str, dict[str, Any]] = {}
+        for sheet in sheets:
+            layout = doc.Layouts.Item(sheet)
+            facts: dict[str, Any] = {}
+            for name in ("ConfigName", "CanonicalMediaName", "StyleSheet", "PlotType", "CenterPlot", "UseStandardScale",
+                         "StandardScale", "PlotRotation"):
+                try:
+                    facts[name] = _plain(getattr(layout, name))
+                except Exception:  # noqa: BLE001 - one value less
+                    continue
+            for name, ask in (("CustomScale", "GetCustomScale"), ("Window", "GetWindowToPlot")):
+                try:
+                    facts[name] = _plain(getattr(layout, ask)())
+                except Exception:  # noqa: BLE001 - this AutoCAD does not give it to a script
+                    continue
+            found[sheet] = facts
+        return found
+
+    return await _by_hand(ctx, "read the page setups", read)
+
+
+async def saved_page_setups(ctx: Context) -> list[str]:
+    """The names in the Page Setup Manager."""
+    return await _by_hand(
+        ctx, "list the saved page setups",
+        lambda doc: [str(doc.PlotConfigurations.Item(i).Name) for i in range(int(doc.PlotConfigurations.Count))],
+    )
+
+
+async def dynamic_block_files(ctx: Context) -> list[str]:
+    """AutoCAD's own sample drawings of dynamic blocks, metric ones first; [] when they are not installed."""
+
+    def find(doc: Any) -> list[str]:
+        folder = Path(str(doc.Application.Path)) / "Sample"
+        found = [str(p) for p in folder.glob("*/Dynamic Blocks/*.dwg")] if folder.is_dir() else []
+        return sorted(found, key=lambda p: ("Metric" not in p, p))
+
+    return await _by_hand(ctx, "look for AutoCAD's own sample blocks", find)
+
+
+def _doc_named(ctx: Context, app: Any, name: str) -> Any:
+    """The runner's own drawing of that name, never one of the modeller's with the same name."""
     for i in range(int(app.Documents.Count)):
         doc = app.Documents.Item(i)
-        if str(doc.Name) == name:
+        if str(doc.Name) == name and is_ours(ctx, doc):
             return doc
     return None
 
@@ -361,8 +515,9 @@ async def save_scratch(ctx: Context) -> Path:
         return target
 
     def save() -> str:
-        app = get_app()
-        doc = _doc_named(app, ctx.scratch) if ctx.scratch else app.ActiveDocument
+        doc = _doc_named(ctx, get_app(), str(ctx.scratch))
+        if doc is None:
+            raise Failed(f"the runner's own drawing {ctx.scratch} is not open any more")
         doc.Activate()
         doc.SaveAs(str(target))
         return str(doc.Name)
@@ -413,15 +568,13 @@ async def new_drawing(ctx: Context) -> str:
 
 async def save_active(ctx: Context) -> None:
     """Save the active drawing where it is: only ever one of the runner's own, already saved in its folder."""
-    from autocad_mcp.core.connection import get_doc, run
 
-    def save() -> None:
-        doc = get_doc()
-        if str(doc.Name) not in [ctx.scratch, *ctx.extra] or ctx.folder is None or not str(doc.FullName).startswith(str(ctx.folder)):
-            raise Failed(f"the runner saves only its own drawings, not {doc.Name}")
+    def save(doc: Any) -> None:
+        if not os.path.dirname(str(doc.FullName or "")):
+            raise Failed(f"the runner's own drawing {doc.Name} was never saved in its folder")
         doc.Save()
 
-    await run(save)
+    await _by_hand(ctx, "save its own drawing", save)
 
 
 async def save_as(ctx: Context, target: Path) -> str:
@@ -483,7 +636,7 @@ async def activate(ctx: Context, name: str | None = None) -> None:
     wanted = name or ctx.scratch
 
     def go() -> None:
-        doc = _doc_named(get_app(), str(wanted))
+        doc = _doc_named(ctx, get_app(), str(wanted))
         if doc is None:
             raise Failed(f"the drawing {wanted} is not open any more")
         doc.Activate()
