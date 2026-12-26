@@ -784,6 +784,10 @@ NOT RUN.
 - **Handles kept from an earlier part are not looked at again.** If the drawing was closed without saving, or undone,
   since that part, those handles are gone or belong to something else: play the job from step 1.
 - **One record for a job.** Playing it in a second drawing forgets how far it had got in the first; the answer says so.
+  Under another drawing name it asks first, since Heron cannot tell a Save As from another drawing in a new chat
+  ([D-180](DECISIONS.md)).
+- **A read step reads the drawing in front.** Only a change is held to the drawing Heron checked. If you bring another
+  drawing to the front while a job plays, a list step answers from that one; the next change is refused.
 - **`AutoCAD opened a box` may be a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
 - **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.
 
@@ -811,3 +815,12 @@ NOT RUN.
 - **A name with `.`, `#`, `@`, `[` or a leading `~`.** Where wildcards are offered, a layer of exactly that name wins.
   This is done in the material, centre mark and attribute tools; the query, take-off, text and convert tools still read
   such a name as a wildcard.
+
+## 43. What a sequence or a saved command does not tell
+
+[D-180](DECISIONS.md); live rows CG1 to CG9 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **A misspelt name beside a step's `args` is taken as a note**, so it is not told. Inside `args` it is refused.
+- **A step that only looked is not told apart.** With `confirm` left out, some tools list what they would do and change
+  nothing: a sequence counts that step as run. A played job stops there.
+- **`autocad_saved_command` does not name its own parameters that an action does not use**, such as `steps` with run.

@@ -225,7 +225,10 @@ def _plugin_text(row: dict[str, Any]) -> str:
 
 # What the result line says of a change tool, unless the tool is named below.
 ONE_UNDO = "It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark."
+STEP_UNDO = "Each step that ran is an undo step of its own. `dry_run=true` checks every step and runs none"
 OWN_UNDO = {
+    "autocad_sequence": f"{STEP_UNDO}.",
+    "autocad_saved_command": f"{STEP_UNDO}; with *save* or *delete* it says what would change and changes nothing.",
     "autocad_play_steps": "There is no single undo: each step is a call of its own, with its own padlock. `dry_run=true` checks the file "
     "and sends nothing to AutoCAD.",
 }
@@ -362,7 +365,7 @@ def build(manifest: dict[str, Any], descriptions: dict[str, str]) -> str:
         out.append(f"| {key.capitalize()} ({count} tools) | {words} | {cover} |")
     out += [
         "",
-        "- **Every change answers with one line first**: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Every change is one undo step.",
+        "- **Every change answers with one line first**: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. A change is one undo step; a sequence, a saved command and a played job have one for each step.",
         "- **Coordinates are in the drawing's own units**, and angles are degrees. Claude checks the units first with `autocad_status`.",
         "- **AutoCAD versions.** The plug-in is built for AutoCAD **2020 to 2027** (full AutoCAD, not LT): 2020 on .NET Framework 4.7, "
         "2021-2024 on .NET Framework 4.8, 2025-2026 on .NET 8, 2027 on .NET 10. It has only ever been run in **2027**, and only "
