@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **2** tools PASS, **21** PARTLY, **162** NOT RUN, **0** FAIL, **19** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **2** tools PASS, **21** PARTLY, **164** NOT RUN, **0** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -152,7 +152,7 @@ Every one of Heron's **204** tools, in plain words, grouped by the job it does. 
 | [`autocad_insert_block`](#autocad_insert_block) | Blocks, attributes and references | Changes | PARTLY |
 | [`autocad_isolate_layers`](#autocad_isolate_layers) | Layers and linetypes | Changes | NOT RUN |
 | [`autocad_join_curves`](#autocad_join_curves) | Editing and reading objects | Changes | NOT RUN |
-| [`autocad_label_segment_lengths`](#autocad_label_segment_lengths) | Text, labels and tables | Changes | NO ROW |
+| [`autocad_label_segment_lengths`](#autocad_label_segment_lengths) | Text, labels and tables | Changes | NOT RUN |
 | [`autocad_layer_standard`](#autocad_layer_standard) | Layers and linetypes | none: reads the drawing | NOT RUN |
 | [`autocad_layer_states`](#autocad_layer_states) | Layers and linetypes | Changes | NOT RUN |
 | [`autocad_lengthen`](#autocad_lengthen) | Editing and reading objects | Changes | NOT RUN |
@@ -185,7 +185,7 @@ Every one of Heron's **204** tools, in plain words, grouped by the job it does. 
 | [`autocad_open_drawing`](#autocad_open_drawing) | Files and drawings | none: changes only what is on screen | NOT RUN |
 | [`autocad_overkill`](#autocad_overkill) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_page_setup`](#autocad_page_setup) | Sheets and printing | Changes | NOT RUN |
-| [`autocad_place_along`](#autocad_place_along) | Blocks, attributes and references | Changes | NO ROW |
+| [`autocad_place_along`](#autocad_place_along) | Blocks, attributes and references | Changes | NOT RUN |
 | [`autocad_place_from_csv`](#autocad_place_from_csv) | Blocks, attributes and references | Changes | NO ROW |
 | [`autocad_place_title_block`](#autocad_place_title_block) | Sheets and printing | Changes | PARTLY |
 | [`autocad_play_steps`](#autocad_play_steps) | Heron itself, looking, commands and settings | Changes | NOT RUN |
@@ -488,7 +488,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CK4).
+**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
 
 ### `autocad_convert_points`
 
@@ -714,7 +714,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
 
 ### `autocad_draw_multiline`
 
@@ -1056,7 +1056,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - mode='3point' with three points in a line is refused: they define no plane.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D5, D6, E13, AO7, AI3, BO3, CE4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
 
 ### `autocad_super_hatch`
 
@@ -1305,7 +1305,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
 
 ### `autocad_draw_order`
 
@@ -1504,7 +1504,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4, CI9).
 
 ### `autocad_get_extents`
 
@@ -1703,7 +1703,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7, CL10).
 
 ### `autocad_list_groups`
 
@@ -1826,7 +1826,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
 
 ### `autocad_mirror_entities`
 
@@ -2173,14 +2173,14 @@ The second half of turning an export into a shop drawing. An IFC or Revit drawin
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: { "dry_run": bool, "read": int, "counts": {"color_bylayer": 1240, "flatten_z": 980, ...}, "done": {...}, "failed": [{"handle", "do", "reason"}], "deleted": int, "sample": [{...}] }`
+- Technical shape of the answer: `JSON: { "dry_run": bool, "read": int, "counts": {"color_bylayer": 1240, "flatten_z": 980, ...}, "done": {...}, "failed": [{"handle", "do", "reason"}], "deleted": int, "sample": [{...}], "not_flattened": {"count", "by_reason", "first" ...`
 
 **Limits and versions.**
-- A locked or frozen layer is reported per object in "failed"; the rest still lands.
+- A locked or frozen layer is reported per object in "failed"; the rest still lands. A flattened object is read back: "done" counts only what is on the level.
 - Nothing is deleted unless delete_empty is passed, and never on a dry run.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D26).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D26, CI1).
 
 ### `autocad_total_length`
 
@@ -2208,7 +2208,7 @@ Lengths are in drawing units (check autocad_status). Splines and ellipses are me
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5).
+**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5, CL9, CL10).
 
 ### `autocad_trim_extend`
 
@@ -2573,12 +2573,12 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"total", "distinct", "counts": {value: n}, "sum"?}`
+- Technical shape of the answer: `JSON: {"total", "distinct", "counts": {value: n}, "sum"?, "not_counted": [the places left out, in words]}`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB7, BB8, BB9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB7, BB8, BB9, CI11).
 
 ### `autocad_create_styles`
 
@@ -2620,7 +2620,7 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 ### `autocad_find_replace_text`
 
 **What it does.** Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables.
-Use for revisions: a renamed room, a changed size, a new project name. Try dry_run first on a large drawing. One undo step. Plain text drawn inside a block belongs to the block, not to the drawing: it is searched only with in_blocks=true, and the answer always says whether it was. Never searched there: xrefs, attribute definitions, attributes of a block nested in a block, and arrays.
+Use for revisions: a renamed room, a changed size, a new project name. Try dry_run first on a large drawing. One undo step. Only the words you see are matched, and all formatting stays: "25" never changes a text height, and a word whose colour changes half way is found. %%c is matched as the diameter sign, %%d as the degree sign. To change a code itself, put it in 'find' (%%c, \P). What cannot be replaced without breaking a stacked fraction or a code is left and named in "not_replaced".
 
 **The problem it solves.**
 - "change every REV A to REV B across the whole sheet set", including attributes and dimension overrides.
@@ -2648,17 +2648,18 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7, CA5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7, CA5, CI6, CI10).
 
 ### `autocad_find_text`
 
-**What it does.** Search all text, mtext and block attributes for a string.
-This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. An answer is never longer than the chat can read: when the matches asked for do not fit, it stops early and "next_offset" says where to go on. compact=true fits several hundred.
+**What it does.** Search all text for a string: text, mtext, attributes, multileaders and tables.
+This is the fastest way to locate something described by its label — a room name, a level marker, a drawing note, an equipment tag. Multileaders, table cells and the typed words of a dimension are searched too; the measured number of a dimension is not text. Text drawn inside a block belongs to the block, not to the drawing. It is searched with in_blocks=true; without it a quick look says whether blocks hold a match.
 
 **The problem it solves.**
 - "where does it say FFL on this drawing?"
 - "find the block tagged D-101".
 - "find every pipe size text" -> query="DN*", match="wildcard", compact=true, limit=500.
+- 0 found, and "in_blocks" names blocks with a match -> in_blocks=true.
 - *Not for:* only how many of each value there are is wanted (use autocad_count_text).
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
@@ -2670,16 +2671,16 @@ This is the fastest way to locate something described by its label — a room na
 
 **What it needs from you.**
 - Needs `query`: Text to search for, e.g. 'FFL' or 'ROOM 12'. Matching is case-insensitive and matches any part of the string, unless 'match' says otherwise.
-- Optional: `include_attributes`, `limit`, `layer`, `match`, `compact`, `offset`.
+- Optional: `include_attributes`, `limit`, `layer`, `match`, `compact`, `offset`, `in_blocks`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "total_matching": int, "offset": int, "next_offset": int | null, "matches": [{"handle": str, "type": str, "layer": str, "text": str, "position": [x, y, z], "source": "text" | "mtext" | ...`
+- Technical shape of the answer: `JSON: {"query": str, "count": int, "truncated": bool, "total_matching": int, "offset": int, "next_offset": int | null, "searched": [str], # the places looked in "not_searched": [str], # only when something was left out "in_blocks" ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6, CI11, CL1, CL6).
 
 ### `autocad_label_segment_lengths`
 
@@ -2711,7 +2712,7 @@ Optionally between crossings with another layer (lengths between tees and branch
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CI4).
 
 ### `autocad_list_annotation_scales`
 
@@ -2893,7 +2894,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"cleaned": n, "items": [{handle, before, after}]}`
+- Technical shape of the answer: `JSON: {"cleaned": n, "items": [{handle, before, after}]}, with "failed": [{handle, reason}] when some could not be changed. A brace or backslash that is part of the words stays visible.`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
@@ -3220,7 +3221,7 @@ The architect's plan under the services, a survey under the site plan: the other
 ### `autocad_break_at_blocks`
 
 **What it does.** Cut the lines and polylines that run through blocks, so a symbol sits in a clean gap.
-Uses each block's extents (square to the drawing), plus 'gap'. A polyline with arcs is cut too: each arc is cut where it crosses the box and keeps its centre and radius, so a bend stays a bend either side of the gap. A closed polyline cut once comes out as one open run. One undo step.
+Uses each block's extents (square to the drawing), plus 'gap'. A polyline with arcs is cut too: each arc is cut where it crosses the box and keeps its centre and radius, so a bend stays a bend either side of the gap. A closed polyline cut once comes out as one open run. One undo step. Only lines in the block's own space (model space, or its sheet) are cut, and a cut line keeps its height all along.
 
 **The problem it solves.**
 - A symbol sits on top of the line it belongs to and the drawing reads badly: cut a clean gap round every block.
@@ -3247,7 +3248,7 @@ Uses each block's extents (square to the drawing), plus 'gap'. A polyline with a
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI7, CI5).
 
 ### `autocad_clip_reference`
 
@@ -3562,13 +3563,13 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "block": name, "handle": insert handle (null when keep_originals), "attributes": [{tag, default, invisible, constant, preset}] when given}`
+- Technical shape of the answer: `JSON: {"created": true, "block": name, "handle": insert handle (null when keep_originals), "space": "model" or the sheet the objects are on, where the insert went too, "attributes": [{tag, default, invisible, constant, preset}] when given}`
 
 **Limits and versions.**
 - A tag with a space, a tag given twice, a constant attribute with no default, or constant and preset together are refused before anything is made.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A25 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5).
+**Live proof.** **PARTLY**: rows A25 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
 
 ### `autocad_manage_xref`
 
@@ -3632,12 +3633,12 @@ For sprinklers, lights, diffusers, supports and cameras along a corridor. Number
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"placed": n, "handles", "spacing", "run_length"}`
+- Technical shape of the answer: `JSON: {"placed": n, "handles", "space", "spacing", "run_length"}; the blocks go into the space the run is in: "model", or its sheet`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CI4, CI12).
 
 ### `autocad_place_from_csv`
 
@@ -3902,7 +3903,7 @@ AutoCAD will not delete layer 0, the current layer, an xref's layer, or a layer 
 - If AutoCAD refuses after the contents were erased, the error says how many are erased, which would not go, and that the layer is still there.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1, CJ14).
 
 ### `autocad_isolate_layers`
 
@@ -3969,7 +3970,7 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5, CH4).
 
 ### `autocad_layer_states`
 
@@ -4160,13 +4161,13 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"matched": int, "changed": [str], "state": {...}, "before_after": [{layer, property, from, to}], "already": int, "failed": [{"name": str, "reason": str}]}`
+- Technical shape of the answer: `JSON: {"matched": int, "changed": [str], "state": {...}, "before_after": [{layer, property, from, to}], "already": int, "failed": [{"name": str, "property": str, "reason": str}]} A layer AutoCAD changed in part is in "changed" and in ...`
 
 **Limits and versions.**
-- The current layer cannot be frozen or turned off; AutoCAD refuses it and the reason is reported per layer rather than failing the call.
+- A state AutoCAD refuses is in "failed" with its reason, one row per layer and state, and the rest are done. It will not freeze the current layer; the hint says so only when that was the one refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, CJ12).
 
 
 ## Sheets and printing
@@ -4434,7 +4435,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 - With replace_existing, an old title block on a locked layer refuses the call before anything changes, naming the sheets and the layer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7).
+**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7, CJ13).
 
 ### `autocad_publish_pdf`
 
@@ -5577,14 +5578,15 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"exposure": {"from", "to"}?, "white_balance": {"from", "to"}?, "not_set"?: [str], "note": str}`
+- Technical shape of the answer: `JSON: {"exposure": {"from", "to"}?, "white_balance": {"from", "to"}?, "before_after": [{"variable", "property", "from", "to"}], "not_set"?: [str], "note": str}`
 
 **Limits and versions.**
 - Values outside the ranges are refused before anything changes.
 - A variable this AutoCAD does not have refuses the call, naming the palette instead; nothing is changed.
+- When AutoCAD takes not one of the values, the answer is an error.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3, CJ11).
 
 ### `autocad_set_render_quality`
 
@@ -5822,7 +5824,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 **Limits and versions.**
 - A light name that is not in the drawing refuses the whole switch and lists the names there are; nothing is changed.
 - A light on a locked layer refuses the switch: unlock the layer.
-- A variable AutoCAD refuses is in "not_set"; the rest are set.
+- A variable AutoCAD refuses is in "not_set"; the rest are set. When nothing at all was taken, the answer is an error.
 - The plug-in does part of the work (`switch_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE10, AE11, AE12, BR7).
@@ -5997,7 +5999,7 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
 
 ### `autocad_checklist`
 

@@ -706,7 +706,8 @@ class TestPublishSeveralDrawings:
         plugin, folder, _, tmp_path = pdf
         plugin.old = True
         answer = error(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf"), folder=str(folder)))
-        assert "older" in answer and "Nothing was published" in answer and plugin.published() == []
+        assert "needs a newer Heron plug-in" in answer and "install the newest Heron release" in answer
+        assert "Nothing was published" in answer and plugin.published() == []
 
     def test_an_answer_without_the_pages_is_not_taken_for_the_set(self, pdf, monkeypatch):
         plugin, folder, _, tmp_path = pdf

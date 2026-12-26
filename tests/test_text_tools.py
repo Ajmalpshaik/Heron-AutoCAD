@@ -7,9 +7,11 @@ written fresh for Heron.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
-from autocad_mcp.acad.text import unformat
+from autocad_mcp.acad.text import replace_words, unformat
 from autocad_mcp.tools import text_tools as t
 
 
@@ -80,9 +82,11 @@ def test_tally_counts_and_sums():
 
 
 def test_replace_plain_regex_and_case():
-    assert t.replace_text("Pipe pipe PIPE", "pipe", "DUCT", regex=False, case_sensitive=False) == ("DUCT DUCT DUCT", 3)
-    assert t.replace_text("Pipe pipe", "pipe", "DUCT", regex=False, case_sensitive=True) == ("Pipe DUCT", 1)
-    assert t.replace_text("CAM-1 CAM-22", r"CAM-(\d+)", r"C\1", regex=True, case_sensitive=True) == ("C1 C22", 2)
+    any_case, regex = re.compile("pipe", re.IGNORECASE), re.compile(r"CAM-(\d+)")
+    for mtext in (False, True):
+        assert replace_words("Pipe pipe PIPE", any_case, lambda m: "DUCT", mtext) == ("DUCT DUCT DUCT", 3, 0, [])
+        assert replace_words("Pipe pipe", re.compile("pipe"), lambda m: "DUCT", mtext) == ("Pipe DUCT", 1, 0, [])
+        assert replace_words("CAM-1 CAM-22", regex, lambda m: m.expand(r"C\1"), mtext) == ("C1 C22", 2, 0, [])
 
 
 BOXES = {"a": (0, 0, 10, 2), "b": (3, 10, 20, 12), "c": (-5, 30, 4, 32)}

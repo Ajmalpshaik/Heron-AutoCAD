@@ -30,7 +30,7 @@ from autocad_mcp.acad.selection import filter_pairs
 from autocad_mcp.core import bridge
 from autocad_mcp.core.bridge import OLD_PLUGIN, READS_1_9, READS_SINCE, BridgeRefused
 from autocad_mcp.core.errors import AutocadError
-from autocad_mcp.tools import _shared, query, takeoff, text_tools
+from autocad_mcp.tools import _shared, _text_places, query, takeoff, text_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 OPERATIONS = ("entity_lengths", "entity_texts")
@@ -225,6 +225,8 @@ class FakePlugin:
 
 
 class Doc:
+    Blocks = type("Blocks", (), {"Count": 0})  # no block definitions to look into
+
     def __init__(self):
         self.com_selections = 0
 
@@ -249,6 +251,7 @@ def cad(monkeypatch):
     for module in (takeoff, query, text_tools):
         monkeypatch.setattr(module, "run", run)
         monkeypatch.setattr(module, "get_doc", lambda: doc)
+    for module in (takeoff, query, text_tools, _text_places):
         monkeypatch.setattr(module, "select_filtered", select_filtered)
         monkeypatch.setattr(module, "iter_selection", lambda sel: iter(list(sel)))
         monkeypatch.setattr(module, "discard_selection_set", lambda d, name=None: None)
@@ -549,7 +552,10 @@ class TestWhatTheTextToolsSend:
 
     def test_find_text_without_attributes_asks_for_no_blocks(self, cad):
         answer(query.autocad_find_text(query="x", include_attributes=False))
-        assert cad.calls[-1] == ("entity_texts", {"filters": [[[0, "TEXT"]], [[0, "MTEXT"]]]})
+        assert cad.calls[0] == ("entity_texts", {"filters": [[[0, "TEXT"]], [[0, "MTEXT"]]]})
+        # Labels, dimensions and tables are asked for apart, for their handles alone (#388).
+        assert [[pairs[0][1] for pairs in args["filters"]] for _, args in cad.calls[1:]] == [
+            ["MULTILEADER", "DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION", "ACAD_TABLE"]]
 
 
 TEXT_TOOLS = [
@@ -580,7 +586,8 @@ class TestTextsFallBackToCom:
     def test_an_older_plugin_is_not_asked(self, cad, monkeypatch, make):
         monkeypatch.setattr(_shared, "plugin_version", lambda: "1.7.0")
         answer(make())
-        assert cad.calls == [] and cad.doc.com_selections == 3
+        # find_text also looks at labels, dimensions and tables (#388)
+        assert cad.calls == [] and cad.doc.com_selections == (3 if make is TEXT_TOOLS[0] else 6)
 
     @pytest.mark.parametrize("flags", [(True, False), (False, True)], ids=["multiline", "constant"])
     @pytest.mark.parametrize("make", TEXT_TOOLS, ids=["count_text", "find_text"])

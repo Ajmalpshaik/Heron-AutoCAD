@@ -5,6 +5,37 @@
 
 ---
 
+## D-185 - Find text looks wherever words are drawn, and says where it did not
+
+**Decided:** 2026-12-26. From #388. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CL). Extends D-134, D-168, D-173 and D-179. No plug-in change.
+
+`autocad_find_text` said it searched all text, but read only text, mtext and block attributes. "0 found" for a word in
+a multileader was wrong, and nothing said so.
+
+1. **Multileaders, the typed words of a dimension and table cells are searched too**, after the texts, so the earlier
+   pages of a long answer stay as they were. `source` has three new values: `mleader`, `dimension`, `table`; a table
+   gives one match for each cell, with `cell` as "row,column" from 0.
+2. **No selection over COM for them when the plug-in is there.** A selection costs the modeller an undo step. The
+   plug-in's `entity_texts` (1.9.0 and later) already gives a handle for any object a filter picks; the words are then
+   read by handle. An older plug-in: a selection over COM, as for texts.
+3. **Text drawn inside a block is never in the list of matches**, since it belongs to the block. As in
+   `autocad_find_replace_text` (D-173), a quick look says whether blocks hold a match, and `in_blocks=true` gives them.
+4. **What was not searched is in the answer**: `searched` names the places, `not_searched` what was left out and why
+   (more than 20,000 reads, a balloon with a block in it, an object that would not be read).
+5. **`contains` also looks at the words without their formatting codes**, as wildcard and regex already did.
+6. **A class name an answer gives (`AecDbDuct`) works as `entity_type` in `autocad_list_entities`.** No DXF name for it is known,
+   so everything is selected and the class kept. Only there: erasing by a rule still refuses it. A class nobody has
+   gets `type_note`, never a plain 0.
+7. **`autocad_measure` keeps its total.** That a circle, an ellipse and a spline add no length was kept on purpose
+   (D-134), and people compare those numbers. The answer now counts them in `length_not_counted` and names
+   `autocad_total_length`, which measures them.
+8. **A layer or a block of exactly the name given is that one alone** in the list, the search, the measuring and the
+   counts (D-183 point 1; `block_pattern` does it for blocks). Layer M.DUCT was also M-DUCT there. A list and a delete by
+   a rule now mean the same objects.
+
+---
+
 ## D-184 - A stopped chat ends its job, and undo never takes the modeller's work
 
 **Decided:** 2026-12-26 (#396 to #400). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
@@ -71,7 +102,80 @@ boxes were cancelled, other chats were kept out, for up to 20 minutes or until t
    `autocad_undo_last`.
 8. **Two tests read every tool file**, for a layer, block or sheet name given to a filter unescaped, and
    for undo advice. What is allowed is listed there with its reason.
-9. **Not done:** `layer_pattern` in convert, geometry_tools, text_tools, query and takeoff.
+9. **Not done:** `layer_pattern` in convert, geometry_tools and text_tools (query and takeoff have it since D-185).
+
+**Follow-up, 2026-12-26 (#402).** Tested offline only (rows CJ10 to CJ15).
+
+- **No half-made object.** A creation tool calls `ready_properties` (`acad/tables.py`) before its first `Add...`: a layer
+  name or linetype AutoCAD cannot take is refused with nothing drawn. What AutoCAD refuses after that is said with the
+  object's handle and what it lacks (`PropertiesRefused`); it is not erased, since the object itself is right. A test
+  holds every creation tool to it. Owed in blocks, geometry_tools and text_tools, where only the second half works.
+- **Not one value taken is an error, not DONE**: render exposure, and the sun and light switches when nothing else was
+  asked. Exposure lists its changes in `before_after`.
+- **A layer state has its own reason**, per layer and state. The current layer is blamed only when it is the one refused.
+- **A sheet named twice gets one title block**, and `named_twice` says it.
+- **A linetype loaded for a refused layer goes out again.** If it will not, "nothing was changed" is not said.
+- **The look for uses inside blocks stops at 5,000 objects**, and one whose block cannot be told counts as not known.
+  Unless a real use was found, the layer is then refused with nothing erased, and the answer gives two ways on.
+
+---
+
+## D-182 - A drawing tool changes the whole object, in its own space, or leaves it and says why
+
+**Decided:** 2026-12-26 (#389 to #394, #402, #404, #408). **Status:** in force. Tested offline only; **nothing was
+run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D-96 and D-178. No plug-in change.
+
+1. **Flatten** (`autocad_tidy_entities`) looks at both ends of a line and sets both; it is read back before it counts
+   as done. A 3D polyline, a solid, a dimension, a vertical line or work on a tilted plane is not moved but named in
+   `not_flattened`, with AutoCAD's own FLATTEN as the way.
+2. **What belongs together stays in one space.** `autocad_make_block` inserts where the originals are,
+   `autocad_place_along` and `autocad_label_segment_lengths` where the run is, and `autocad_break_at_blocks` cuts only
+   in the block's own space. Before, a sheet's work landed in model space at paper coordinates.
+3. **All of one object, or none of it.** Make block refuses two spaces and a locked original before it writes, and puts
+   the insert in before it erases; if AutoCAD refuses the insert, the new definition goes too. A line that cannot be cut
+   is whole and in `skipped`, and the others are cut. A cut line keeps its height along its length.
+4. **Find and replace matches what is seen** (`acad/text.py`, `replace_words`). The text is cut into characters and
+   codes; the match is made on the characters and every code is written back. A match across a change of format takes
+   the format where it began, and the answer says so (`across_format`). One that would break a stacked fraction or join
+   its neighbours into a code is left and named (`not_replaced`). A `find` that names a code (`%%c`, `\P`) and matches
+   no words is matched on the codes, as before.
+5. **A batch in a set UCS makes what it makes in world**: a rectangle never bulges, and `elevation` is measured from the
+   UCS origin. World results did not move. So the z of a vertex of a polyline, rectangle or hatch, which world never
+   used, is no longer used in a UCS either; both name it in `not_used` and point to `elevation`.
+6. **An old-style 2D polyline gives three numbers a corner**, x, y and one AutoCAD ignores
+   ([Autodesk's help](https://help.autodesk.com/cloudhelp/2015/ENU/AutoCAD-ActiveX/files/GUID-11CAC0D6-DFCF-4653-8403-CF5AFD689773.htm)).
+7. **A layer of exactly the name given wins** (`layer_pattern`, [D-183](#d-183---deleting-a-layer-touches-only-that-layer-and-an-answer-gives-the-true-reason)
+   point 9) in the text, tidy and geometry tools too. Wildcards stay where they were offered.
+8. **A count says what it did not count** (#408): `not_counted` in `autocad_count_text`. The number itself stays as it
+   was, and `autocad_find_text` ([D-185](#d-185---find-text-looks-wherever-words-are-drawn-and-says-where-it-did-not))
+   looks in the other places.
+9. **The names are checked before the first object** (`ready_properties`, #402) in make block, blocks along a run and from
+   a schedule, length and field labels and tag numbers, which D-183 had left owed. A batch with a bad layer name in one
+   step is refused as a whole, as before, but no longer leaves the layers of the other steps behind.
+
+---
+
+## D-181 - An installed Heron runs, checks for a newer one and installs as the source does; both versions rise together
+
+**Decided:** 2026-12-26 (#373 to #378). **Status:** in force. Extends D-56, D-68, D-99 and D-175. Tested offline only,
+the installers on made-up Windows profiles ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CH).
+
+1. **The palette's Run.** In a release the server is `autocad-mcp.exe`, no Python. The plug-in no longer gives it
+   `-m autocad_mcp`, told by the file's name because the servers already out write nothing else. The server takes those
+   two words off by itself, for the plug-ins already out. So each new half works with each old one.
+2. **The files the server reads that are not Python are a list** (`core/shipped.py`). The release packs the list, then
+   starts the new exe with `--check-files` and stops when one is missing.
+3. **"Check for a newer Heron"** read GitHub's list as one object (Windows PowerShell 5.1) and always said there was
+   none. It now takes the highest version number that is not a draft.
+4. **The zip's installer looks first**: install, going back and removing stop while AutoCAD is open or Heron's server
+   runs. Heron never closes a program itself. New files are copied beside the old ones, checked and then renamed into
+   place, which Windows does whole or not at all; after a failure the old ones get their place back and it says so.
+5. **Only the copies the installer itself made lose Windows' "from the internet" mark.** The setup's files have none.
+6. **The setup's uninstaller also removes a newer zip's plug-in files**: the `R..` folders and the list in Heron's own
+   bundle, by name. Anything else found there stays, and so does all in `%LOCALAPPDATA%\Heron\autocad` that is the modeller's.
+7. **A new release raises both versions.** The server carries the list of releases, so a release always has a new
+   server. 1.9.1 kept the server's number of 1.9.0; that is refused now (`core/releases.py`).
+8. **A release is built only after all of `ci.yml` passed** on the same code.
 
 ---
 

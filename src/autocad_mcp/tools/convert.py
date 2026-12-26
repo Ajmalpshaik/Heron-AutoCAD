@@ -35,6 +35,7 @@ import fnmatch
 import json
 import os
 import re
+from collections import Counter
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
@@ -48,11 +49,14 @@ from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint
 from . import layer_standard as layer_files
+from ._shared import layer_pattern
 
 BYLAYER_COLOR = 256
 BYLAYER = "ByLayer"
 # AutoCAD's own "take the lineweight from the layer" value.
 LW_BYLAYER = -1
+# Different reasons named for what could not be flattened; "count" is always whole.
+MOST_REASONS = 12
 
 # What an IFC or Revit export usually calls things, mapped onto AIA-style
 # discipline layers. Order matters: the first rule that matches wins, so
@@ -258,6 +262,7 @@ def plan_tidy(entities: list[dict[str, Any]], options: dict[str, Any]) -> dict[s
     """What tidying would do to each object, worked out before anything is written."""
     jobs: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
+    cannot: list[dict[str, Any]] = []
 
     def note(handle: str, kind: str, detail: Any = None) -> None:
         jobs.append({"handle": handle, "do": kind, "detail": detail})
@@ -277,15 +282,28 @@ def plan_tidy(entities: list[dict[str, Any]], options: dict[str, Any]) -> dict[s
         if options.get("zero_thickness") and float(entity.get("thickness") or 0.0) != 0.0:
             note(handle, "zero_thickness", entity.get("thickness"))
         if flat_to is not None:
-            level = entity.get("elevation")
-            if level is not None and abs(float(level) - float(flat_to)) > 1e-9:
-                note(handle, "flatten_z", round(float(level), 6))
+            levels = entity.get("levels")
+            if levels is None:
+                levels = [] if entity.get("elevation") is None else [entity["elevation"]]
+            off = any(abs(float(level) - float(flat_to)) > 1e-9 for level in levels)
+            if entity.get("not_flat"):
+                if off or not levels:
+                    cannot.append({"handle": handle, "type": entity.get("type"), "reason": entity["not_flat"]})
+            elif off:
+                told = list(dict.fromkeys(round(float(level), 6) for level in levels))
+                note(handle, "flatten_z", told[0] if len(told) == 1 else told)
         if layer_0_to and str(entity.get("layer", "")).strip() == "0":
             note(handle, "off_layer_0", layer_0_to)
         if options.get("delete_empty") and entity.get("empty"):
             note(handle, "delete_empty", entity.get("type"))
 
-    return {"jobs": jobs, "counts": counts, "read": len(entities)}
+    return {"jobs": jobs, "counts": counts, "read": len(entities), "cannot": cannot}
+
+
+def not_flattened(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """What flatten_z left as it is, for the answer: how many, why, and the first of them."""
+    reasons = Counter(f"{row['type']}: {row['reason']}" for row in rows)
+    return {"count": len(rows), "by_reason": dict(reasons.most_common(MOST_REASONS)), "first": rows[:25]}
 
 
 def standard_rules(layer_standard: str) -> list[dict[str, Any]]:
@@ -357,7 +375,7 @@ def _read(target: Any, name: str, default: Any = None) -> Any:
         return default
 
 
-def _snapshot(entity: Any, deep: bool = False) -> dict[str, Any]:
+def _snapshot(entity: Any, deep: bool = False, heights: bool = False) -> dict[str, Any]:
     """One object as the flat dict the planners read."""
     row: dict[str, Any] = {
         "handle": str(_read(entity, "Handle", "")),
@@ -374,31 +392,54 @@ def _snapshot(entity: Any, deep: bool = False) -> dict[str, Any]:
         return row
     row["lineweight"] = _read(entity, "Lineweight")
     row["thickness"] = _read(entity, "Thickness")
-    row["elevation"] = _level_of(entity)
+    if heights:
+        row["levels"], row["not_flat"] = _heights(entity, row["type"])
     row["empty"] = _is_empty(entity, row)
     return row
 
 
-def _level_of(entity: Any) -> float | None:
-    """The Z an object sits at, however its type spells it."""
-    for name in ("Elevation",):
-        value = _read(entity, name)
-        if value is not None:
-            try:
-                return float(value)
-            except (TypeError, ValueError):
-                pass
-    for name in ("InsertionPoint", "Center", "StartPoint", "Coordinates"):
-        value = _read(entity, name)
-        if value is None:
-            continue
-        try:
-            flat = [float(v) for v in value]
-        except (TypeError, ValueError):
-            continue
-        if len(flat) >= 3:
-            return flat[2]
-    return None
+# What flatten_z can bring to one level (D-182): the kinds whose height is one
+# number, by where they keep it. Everything else that is off the level is named.
+_BY_ELEVATION = ("polyline", "polyline2d", "hatch")
+_BY_POINT = {
+    "circle": "Center", "arc": "Center", "ellipse": "Center", "point": "Coordinates",
+    "text": "InsertionPoint", "mtext": "InsertionPoint", "block": "InsertionPoint",
+    "attdef": "InsertionPoint", "table": "InsertionPoint", "AcDbShape": "InsertionPoint", "AcDbFcf": "InsertionPoint",
+}
+_OFF_LEVEL = 1e-6
+
+
+def _heights(entity: Any, kind: str) -> tuple[list[float], str | None]:
+    """The world Z values an object lies between, and why it cannot be brought to one level (None: it can)."""
+    try:
+        if kind == "line":
+            s, e = [float(v) for v in entity.StartPoint], [float(v) for v in entity.EndPoint]
+            upright = abs(s[2] - e[2]) > _OFF_LEVEL and max(abs(s[0] - e[0]), abs(s[1] - e[1])) <= _OFF_LEVEL
+            return [s[2], e[2]], "it is a vertical line: flat, nothing would be left of it" if upright else None
+        if kind in _BY_ELEVATION or kind in _BY_POINT:
+            up = 1.0 if kind == "point" else 0.0
+            if kind == "table":  # it has no Normal: a flat one has a flat box
+                low, high = entity.GetBoundingBox()
+                up = 1.0 if float(high[2]) - float(low[2]) <= _OFF_LEVEL else 0.0
+            elif kind != "point":
+                up = float(entity.Normal[2])
+            if abs(abs(up) - 1.0) > 1e-9:
+                return [], "it is drawn on a tilted plane, so it has no one level"
+            if kind in _BY_ELEVATION:
+                return [float(entity.Elevation) * up], None  # its own plane may face down
+            return [float(getattr(entity, _BY_POINT[kind])[2])], None
+        if kind in ("ray", "xline"):
+            if abs(float(entity.DirectionVector[2])) > 1e-9:
+                return [], "it runs on without end at a slope"
+            return [float(entity.BasePoint[2])], f"Heron does not change the height of this type ({kind})"
+        low, high = entity.GetBoundingBox()
+        bottom, top = float(low[2]), float(high[2])
+    except BaseException as exc:  # noqa: BLE001 - said in the answer, not guessed at
+        raise_if_busy(exc)
+        return [], "AutoCAD would not say its height"
+    if top - bottom > _OFF_LEVEL:
+        return [bottom, top], f"it is not flat: it runs from Z {bottom:g} to {top:g}"
+    return [bottom], f"Heron does not change the height of this type ({kind})"
 
 
 def _is_empty(entity: Any, row: dict[str, Any]) -> bool:
@@ -416,24 +457,24 @@ def _is_empty(entity: Any, row: dict[str, Any]) -> bool:
 
 
 def _gather(doc: Any, layer: str | None, entity_type: str | None, handles: list[str] | None,
-            limit: int, deep: bool) -> tuple[list[dict[str, Any]], dict[str, Any], bool]:
+            limit: int, deep: bool, heights: bool = False) -> tuple[list[dict[str, Any]], dict[str, Any], bool]:
     """Read the objects in scope, as plain dicts plus the COM objects by handle."""
     rows: list[dict[str, Any]] = []
     objects: dict[str, Any] = {}
     capped = False
     if handles:
         for entity in resolve_handles(doc, handles):
-            row = _snapshot(entity, deep)
+            row = _snapshot(entity, deep, heights)
             rows.append(row)
             objects[row["handle"]] = entity
         return rows, objects, capped
-    sel = select_filtered(doc, entity_type=entity_type, layer=layer)
+    sel = select_filtered(doc, entity_type=entity_type, layer=layer_pattern(doc, layer) if layer else None)
     try:
         for entity in iter_selection(sel):
             if len(rows) >= limit:
                 capped = True
                 break
-            row = _snapshot(entity, deep)
+            row = _snapshot(entity, deep, heights)
             rows.append(row)
             objects[row["handle"]] = entity
     finally:
@@ -677,7 +718,11 @@ async def autocad_tidy_entities(
     Args:
         color_bylayer / linetype_bylayer / lineweight_bylayer (bool): clear the
             per-object overrides (all on by default).
-        flatten_z (Optional[float]): bring everything to one level.
+        flatten_z (Optional[float]): bring everything to one level: both ends
+            of a line, and circles, arcs, flat polylines, hatches, texts,
+            tables and blocks (a block by its insertion point; what is drawn inside it
+            keeps its own heights). A 3D polyline, a solid, a dimension, a
+            vertical line or work on a tilted plane is left and named.
         zero_thickness (bool): clear extruded thickness.
         off_layer_0 (Optional[str]): move layer-0 geometry here.
         delete_empty (bool): delete zero-length and blank objects.
@@ -690,7 +735,9 @@ async def autocad_tidy_entities(
           "dry_run": bool, "read": int,
           "counts": {"color_bylayer": 1240, "flatten_z": 980, ...},
           "done": {...}, "failed": [{"handle", "do", "reason"}],
-          "deleted": int, "sample": [{...}]
+          "deleted": int, "sample": [{...}],
+          "not_flattened": {"count", "by_reason", "first": [{handle, type, reason}]}
+                           # only when something off the level cannot be flat
         }
 
     Examples:
@@ -703,7 +750,8 @@ async def autocad_tidy_entities(
 
     Error Handling:
         - A locked or frozen layer is reported per object in "failed"; the rest
-          still lands.
+          still lands. A flattened object is read back: "done" counts only what
+          is on the level.
         - Nothing is deleted unless delete_empty is passed, and never on a
           dry run.
     """
@@ -716,7 +764,7 @@ async def autocad_tidy_entities(
         "off_layer_0": off_layer_0,
         "delete_empty": delete_empty,
     }
-    if not any(v for v in options.values() if v is not None and v is not False):
+    if flatten_z is None and not any(options.values()):  # flatten_z=0 is a level, not "off"
         raise AutocadError(
             "Nothing to tidy. Turn on at least one of: color_bylayer, linetype_bylayer, "
             "lineweight_bylayer, flatten_z, zero_thickness, off_layer_0, delete_empty."
@@ -727,7 +775,7 @@ async def autocad_tidy_entities(
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
-        rows, objects, capped = _gather(doc, layer, entity_type, handles, max_entities, deep=True)
+        rows, objects, capped = _gather(doc, layer, entity_type, handles, max_entities, deep=True, heights=flatten_z is not None)
         report = plan_tidy(rows, options)
 
         result: dict[str, Any] = {
@@ -741,6 +789,13 @@ async def autocad_tidy_entities(
                 f"Only the first {max_entities} objects were read; raise max_entities to cover "
                 "the whole drawing."
             )
+        if report["cannot"]:
+            result["not_flattened"] = not_flattened(report["cannot"])
+            left = (
+                f"{len(report['cannot'])} object(s) off that level cannot be brought to it and are left as they "
+                "are; not_flattened says why. AutoCAD's own FLATTEN command redraws such work flat."
+            )
+            result["warning"] = f"{result['warning']} {left}" if "warning" in result else left
         if dry_run:
             result["hint"] = "Nothing was changed. Call again with dry_run=false to do it."
             return result
@@ -765,12 +820,18 @@ async def autocad_tidy_entities(
                         raise_if_busy(exc)
                         failed.append({"handle": job["handle"], "do": kind, "reason": com_message(exc)})
                     continue
+                if kind == "flatten_z":
+                    why = _flatten(entity, float(flatten_z))
+                    if why is None:
+                        done[kind] = done.get(kind, 0) + 1
+                    else:
+                        failed.append({"handle": job["handle"], "do": kind, "reason": why})
+                    continue
                 ok = {
                     "color_bylayer": lambda e: _set(e, "Color", BYLAYER_COLOR),
                     "linetype_bylayer": lambda e: _set(e, "Linetype", BYLAYER),
                     "lineweight_bylayer": lambda e: _set(e, "Lineweight", LW_BYLAYER),
                     "zero_thickness": lambda e: _set(e, "Thickness", 0.0),
-                    "flatten_z": lambda e: _flatten(e, float(flatten_z)),
                     "off_layer_0": lambda e: _set(e, "Layer", str(off_layer_0).strip()),
                 }[kind](entity)
                 if ok:
@@ -788,20 +849,40 @@ async def autocad_tidy_entities(
     return dumps(await run(work))
 
 
-def _flatten(entity: Any, level: float) -> bool:
-    """Bring one object to a level, however its type holds its Z."""
-    if _set(entity, "Elevation", level):
-        return True
-    for name in ("InsertionPoint", "Center", "StartPoint"):
-        value = _read(entity, name)
-        if value is None:
-            continue
+def _flatten(entity: Any, level: float) -> str | None:
+    """Bring one object to a level, and read it back; None, or why it is not there."""
+    kind = short_type(entity)
+    try:
+        if kind == "line":
+            _flatten_line(entity, level)
+        elif kind in _BY_ELEVATION:
+            entity.Elevation = level * (1.0 if float(entity.Normal[2]) > 0 else -1.0)
+        else:
+            # Moved, not given a new point: a centred text refuses a new insertion
+            # point, and a block's attributes go along.
+            now = float(getattr(entity, _BY_POINT[kind])[2])
+            entity.Move(apoint(0.0, 0.0, now), apoint(0.0, 0.0, level))
+    except BaseException as exc:  # noqa: BLE001 - a locked layer does not stop the others
+        raise_if_busy(exc)
+        return str(exc) if isinstance(exc, AutocadError) else com_message(exc)
+    levels, _ = _heights(entity, kind)
+    off = next((z for z in levels if abs(z - level) > _OFF_LEVEL), None)
+    if levels and off is None:
+        return None
+    return "it could not be read back after the change" if off is None else f"it is still at Z {off:g} after the change"
+
+
+def _flatten_line(entity: Any, level: float) -> None:
+    """Both ends of a line to the level, or neither."""
+    s, e = [float(v) for v in entity.StartPoint], [float(v) for v in entity.EndPoint]
+    entity.StartPoint = apoint(s[0], s[1], level)
+    try:
+        entity.EndPoint = apoint(e[0], e[1], level)
+    except BaseException as exc:
         try:
-            flat = [float(v) for v in value]
-        except (TypeError, ValueError):
-            continue
-        if len(flat) < 3:
-            continue
-        if _set(entity, name, apoint(flat[0], flat[1], level)):
-            return True
-    return False
+            entity.StartPoint = apoint(*s)
+        except BaseException:  # noqa: BLE001 - said with the first refusal
+            raise AutocadError(
+                f"only its start went to the level ({com_message(exc)}) and would not go back: undo this change in AutoCAD"
+            ) from exc
+        raise

@@ -152,10 +152,10 @@ def test_checklist_and_notes_need_no_padlock():
 
 @needs_windows_paths
 def test_a_project_is_its_folder_and_two_folders_never_share():
-    project_notes.write(r"C:\Jobs\4355\M-101.dwg", "scale", "1:50", said="it's 1:50 for this job")
-    assert project_notes.for_status(r"C:\Jobs\4355\M-102.dwg") == {"scale": "1:50"}
+    project_notes.write(r"C:\Jobs\1024\M-101.dwg", "scale", "1:50", said="it's 1:50 for this job")
+    assert project_notes.for_status(r"C:\Jobs\1024\M-102.dwg") == {"scale": "1:50"}
     assert project_notes.for_status(r"C:\Jobs\4400\M-101.dwg") is None
-    note = project_notes.read(r"C:\Jobs\4355\X.dwg")["notes"]["scale"]
+    note = project_notes.read(r"C:\Jobs\1024\X.dwg")["notes"]["scale"]
     assert note["said"] == "it's 1:50 for this job"
 
 

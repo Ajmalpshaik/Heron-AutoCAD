@@ -17,7 +17,7 @@ from ..acad.entities import describe
 from ..acad.selection import literal_pattern
 from ..core.bridge import OLD_PLUGIN, READS_SINCE, BridgeRefused, older
 from ..core.connection import mark_writing
-from ..core.errors import AutocadError, raise_if_busy
+from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.gate import plugin_runner, plugin_version
 from ..core.variants import apoint
 
@@ -240,6 +240,36 @@ PLUGIN_ONLY = (
     "call for it, and this server is running with the plug-in switched off (--no-bridge). "
     "Start it with the bridge on and press Heron in AutoCAD."
 )
+
+
+def space_of(doc: Any, entities: Sequence[Any], nothing: str = "Nothing was changed.") -> tuple[Any, str]:
+    """The one space these objects are drawn in, to draw in it too, and its name: "model", or the sheet's (D-182).
+
+    Read before anything is written: objects in two spaces are refused, because
+    paper and model coordinates have nothing to do with each other.
+    """
+    try:
+        owners = {str(entity.OwnerID): entity.OwnerID for entity in entities}
+        if len(owners) == 1:
+            space = doc.ObjectIdToObject(next(iter(owners.values())))
+            name = str(space.Layout.Name) if space.IsLayout else f"block {space.Name}"
+            return space, "model" if name.lower() == "model" else name
+    except BaseException as exc:  # noqa: BLE001 - said below: never a guess at model space
+        raise_if_busy(exc)
+        raise AutocadError(
+            f"AutoCAD would not say which space the objects are in ({com_message(exc)}). {nothing}"
+        ) from exc
+    raise AutocadError(f"Those objects are not all in one space (model space, or one sheet). {nothing}")
+
+
+def locked_layer(doc: Any, entity: Any) -> str | None:
+    """The name of the entity's layer when it is locked; None when it is not, or cannot be told (AutoCAD refuses then)."""
+    try:
+        layer = str(entity.Layer)
+        return layer if doc.Layers.Item(layer).Lock else None
+    except BaseException as exc:  # noqa: BLE001
+        raise_if_busy(exc)
+        return None
 
 
 def discard_new(obj: Any) -> bool:

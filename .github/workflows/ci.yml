@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The weekly run calls this whole file against today's packages (weekly.yml).
+  # The weekly run calls this whole file against today's packages (weekly.yml), and a release
+  # calls it before it builds anything (release.yml).
   workflow_call:
 
 # Read-only: CI builds and tests, it never writes to the repository.
@@ -13,7 +14,9 @@ permissions:
 
 # A newer push to the same branch or pull request makes the older run pointless: cancel it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # "ci-" keeps it apart from the group of a workflow that calls this one (release.yml): inside a
+  # call github.workflow is the caller's name, and the same group would cancel or block the caller.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,7 +32,8 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install
-        run: python -m pip install -e ".[dev]"
+        # openpyxl only to read back, in tests/test_attribute_sheet.py, a workbook Heron wrote.
+        run: python -m pip install -e ".[dev]" openpyxl
       - name: Secrets
         # Public repository: a key that reaches GitHub is published to every clone.
         run: python tools/check_secrets.py

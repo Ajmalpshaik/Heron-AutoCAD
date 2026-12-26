@@ -4,7 +4,7 @@ The MCP server. Installed as the `autocad-mcp` command (`pyproject.toml` -> `ser
 
 | Folder / file | Owns | Knows about |
 |---|---|---|
-| `server.py` | Command line: `--transport stdio/http`, `--host`, `--port`, `--list-tools`, `--read-only`, `--no-bridge`, `--run-saved` | everything below |
+| `server.py` | Command line: `--transport stdio/http`, `--host`, `--port`, `--list-tools`, `--read-only`, `--no-bridge`, `--run-saved`, `--check-files` | everything below |
 | `palette.py` | The Heron palette's Run (D-68): one saved command through the gate, and `server.json` so the palette finds the server | `tools`, `core` |
 | `tools/` | The MCP tools, resources and prompts, one file per subject (`--list-tools` counts them) | MCP, `acad`, `core` |
 | `acad/` | AutoCAD domain: entities, selections, tables, AutoLISP (and cutting long code between its forms, `lisp_forms.py`), units, the UCS transform, sheet arithmetic, the shape library, the 2D edit geometry | `core` only |
@@ -20,6 +20,7 @@ The MCP server. Installed as the `autocad-mcp` command (`pyproject.toml` -> `ser
 | `tools/query.py` | list, get, selection, find text, extents, measure; answers are kept short enough for the chat by `acad/answer_size.py` (D-168) |
 | `tools/_placed_blocks.py` | Placed blocks by their real name, a dynamic block's changed copies included, read by the plug-in in one go; over COM `select_filtered(block_name=...)` does it (D-168) |
 | `tools/_block_insides.py` | What is inside a block definition: its parts counted, and which definitions are the drawing's own (D-173) |
+| `tools/_text_places.py` | Where `autocad_find_text` looks beside texts and attributes: labels, dimensions, tables, inside blocks; and what it says it left out (D-185) |
 | `tools/_erase_rule.py` | Erasing by a rule: what it picks, what it leaves alone, the count agreed to (D-174) |
 | `tools/modify.py` | move, copy, rotate, scale, mirror, offset, array, modify, delete |
 | `tools/arrays.py` | `autocad_associative_array`: ARRAY's editable path, grid and ring array, by the plug-in (D-110) |

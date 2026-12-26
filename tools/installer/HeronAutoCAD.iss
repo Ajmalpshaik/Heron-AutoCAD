@@ -10,7 +10,7 @@
 ;   the server  -> %LOCALAPPDATA%\Heron\autocad\autocad-mcp.exe
 ; and then runs Install.ps1 -Connect, the same lines Install.bat uses to tell Claude Code
 ; and Claude Desktop where the server is. Its uninstaller runs Install.ps1 -Disconnect,
-; then removes only the files it installed: saved commands, check lists, logs and the
+; then removes only Heron's own files (also a newer zip's, put over this setup): saved commands, check lists, logs and the
 ; audit in %LOCALAPPDATA%\Heron\autocad are the modeller's and stay.
 ; Setup and its uninstaller both refuse while this user's AutoCAD is open (another user's, on a
 ; shared server, does not count).
@@ -81,7 +81,17 @@ Name: "{autoprograms}\Heron AI for AutoCAD\Remove Heron AI for AutoCAD"; Filenam
 ; The earlier version Install.bat keeps for Rollback.bat, when the zip was used before, and an
 ; earlier plug-in the setup moved aside, if an install was ever cut off.
 Type: filesandordirs; Name: "{app}\previous"
+Type: filesandordirs; Name: "{app}\previous.heron-new"
+Type: files; Name: "{app}\autocad-mcp.exe.heron-*"
 Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle.heron-old"
+Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle.heron-new"
+; A newer zip installed over this setup puts plug-in files here that this setup does not know
+; (#376). Only what is surely Heron's: the build folders of its own bundle (R23, R24, ...) and the
+; bundle's list. Anything else someone put in the bundle stays, and so do the folders around it.
+Type: filesandordirs; Name: "{userappdata}\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle\Contents\R??"
+Type: files; Name: "{userappdata}\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle\PackageContents.xml"
+Type: dirifempty; Name: "{userappdata}\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle\Contents"
+Type: dirifempty; Name: "{userappdata}\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle"
 
 [Code]
 var

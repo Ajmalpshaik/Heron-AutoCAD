@@ -124,6 +124,19 @@ def known_type(entity_type: str) -> bool:
     return _known_dxf(entity_type) is not None or entity_type.strip().isupper()
 
 
+_CLASS_NAME = re.compile(r"[A-Z][A-Za-z]{1,7}Db[A-Z0-9]\w*")
+
+
+def unmapped_class(entity_type: str | None) -> str | None:
+    """A class name an answer gives for which this server knows no DXF name ('AecDbDuct'), else None (#388).
+
+    No filter can hold it: select without the type, and keep that class
+    (OneClass). A tool that changes or erases does not take such a name.
+    """
+    name = (entity_type or "").strip()
+    return name if name and not known_type(name) and _CLASS_NAME.fullmatch(name) else None
+
+
 def class_asked_for(entity_type: str | None) -> str | None:
     """The one AutoCAD class this type means when AutoCAD's filter cannot tell it from others; None: it can."""
     return _ONE_CLASS.get(entity_type.strip().lower()) if entity_type else None
@@ -142,6 +155,23 @@ _SPECIAL = frozenset("#@.*?~[]-`,")
 def literal_pattern(name: str) -> str:
     """A name as a selection filter value that matches only that name (` makes the next character plain)."""
     return "".join("`" + c if c in _SPECIAL else c for c in name)
+
+
+def block_pattern(doc: Any, block_name: str) -> str:
+    """The block a modeller named, as the value a selection takes: a block of exactly that name means only that one.
+
+    Block DOOR.1 is never also DOOR-1, though '.' is a wildcard. Anything else
+    keeps AutoCAD's wildcards ('DOOR*'). As _shared.layer_pattern for layers (#379).
+    """
+    wanted = block_name.strip()
+    if not any(c in wanted for c in "#@.~["):
+        return wanted
+    try:
+        real = str(doc.Blocks.Item(wanted).Name)
+    except BaseException as exc:  # noqa: BLE001 - no such block: a pattern
+        raise_if_busy(exc)
+        return wanted
+    return literal_pattern(real) if real.casefold() == wanted.casefold() else wanted
 
 
 def _alternatives(pattern: str) -> list[str]:
@@ -284,17 +314,20 @@ class OneClass(NamedBlocks):
     """The objects of a selection that are of one class, read like a selection set (#363).
 
     One that will not say its class stays in: the tool that reads it says so,
-    and none is left out without a word.
+    and none is left out without a word. With keep_silent=False, for a selection
+    no filter narrowed first, it stays out and is counted in ``silent``.
     """
 
-    def __init__(self, sel_set: Any, class_name: str) -> None:
+    def __init__(self, sel_set: Any, class_name: str, keep_silent: bool = True) -> None:
         list.__init__(self)
+        self.silent = 0
         for entity in iter_selection(sel_set):
             try:
                 other = str(entity.ObjectName) != class_name
             except BaseException as exc:  # noqa: BLE001 - it will not say
                 raise_if_busy(exc)
-                other = False
+                self.silent += 1
+                other = not keep_silent
             if not other:
                 self.append(entity)
 

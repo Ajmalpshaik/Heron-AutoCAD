@@ -7,7 +7,10 @@ Python, not a data file, so the server built as one .exe always carries it.
 
 Raising either version means adding a line at the end, in the same change:
 ``unpaired`` is what tools/check_structure.py (CI) and tools/make_release.py
-ask, and neither passes until the last line is the pair in the repository.
+ask, and neither passes until the last line is the pair in the repository. A new
+line raises **both**: the server carries this list, so a new line is already
+another server, and one that keeps its old number cannot be told from the last
+(1.9.0 and 1.9.1 had that; from D-181 on it is refused).
 """
 
 from __future__ import annotations
@@ -55,10 +58,34 @@ def pairing(plugin: str, server: str) -> str:
     )
 
 
-def unpaired(plugin: str, server: str) -> str:
-    """What is wrong when the newest line is not the pair in the repository; "" when it is right."""
-    if RELEASES[-1] == (plugin, server):
+def _number(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split(".") if part.isdigit())
+
+
+def _not_raised(plugin: str, server: str) -> str:
+    """Which half of the newest line is not higher than in the line before it; "" when both are."""
+    if len(RELEASES) < 2:
         return ""
+    was_plugin, was_server = RELEASES[-2]
+    if _number(server) <= _number(was_server):
+        return (
+            f"The plug-in went from {was_plugin} to {plugin}, but the server is {server} and was {was_server}. Its own "
+            "list of releases is new, so it is a new server: raise its version too, in src/autocad_mcp/__init__.py "
+            "and pyproject.toml, and in the last line of src/autocad_mcp/core/releases.py."
+        )
+    if _number(plugin) <= _number(was_plugin):
+        return (
+            f"The server went from {was_server} to {server}, but the plug-in is {plugin} and was {was_plugin}. A release "
+            "is named after the plug-in: raise its version too, in autocad/Directory.Build.props, and in the last "
+            "line of src/autocad_mcp/core/releases.py."
+        )
+    return ""
+
+
+def unpaired(plugin: str, server: str) -> str:
+    """What is wrong when the newest line is not the pair in the repository, or raises only one of the two; "" when right."""
+    if RELEASES[-1] == (plugin, server):
+        return _not_raised(plugin, server)
     return (
         f"src/autocad_mcp/core/releases.py ends with plug-in {RELEASES[-1][0]} and server {RELEASES[-1][1]}, but the "
         f"repository has plug-in {plugin} (autocad/Directory.Build.props) and server {server} "

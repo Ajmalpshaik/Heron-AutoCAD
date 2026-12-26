@@ -79,8 +79,10 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "puts every sheet's page setup back before it answers (D-166): with all of them back a busy refusal is a plain, known answer, and with one not back it is 'Outcome unknown' naming that sheet"),
     ("tools/sheets.py", "_put_pages_back"): (
         1, "goes on to the other sheets when one will not take its page setup back; the ones that would not are named in 'Outcome unknown'"),
+    ("acad/tables.py", "PropertiesRefused.__init__"): (
+        1, "words of an error already being raised: the handle is left out when AutoCAD will not give it"),
     ("tools/layers.py", "_layer_refused"): (
-        1, "takes a half-made layer back before it answers (D-183), after the first refusal was looked at for busy; what would not go back is said in 'Outcome unknown'"),
+        2, "takes a half-made layer back before it answers (D-183), after the first refusal was looked at for busy; what would not go back is said in 'Outcome unknown'"),
     ("tools/sheets.py", "_place_tab"): (
         1, "moves the tab of a sheet that is already made (#340); raising would make a retry be told the name is taken, so it is said in tab_order_note"),
     ("tools/sheets.py", "_keep_source_page"): (
@@ -120,6 +122,14 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "deletes a wrongly styled dimension while already reporting a failure; a refusal there must not hide the real error"),
     ("tools/sheets.py", "_plot_not_turned"): (
         2, "takes a template's plot turn off a sheet the plug-in has already made (D-125); a busy refusal there (#40) must not turn a made sheet into a failure, whose retry is only told the name is taken; it is said in plot_rotation_note"),
+    ("tools/blocks.py", "_take_away"): (
+        1, "takes a half-made block out again, on the way to the real answer; a refusal there must not replace it"),
+    ("tools/blocks.py", "autocad_make_block.work"): (
+        1, "the insert is in when the originals are erased; raising there would hide that, so each one that stayed is named in 'not_erased' with AutoCAD's reason, busy included"),
+    ("tools/convert.py", "_flatten_line"): (
+        1, "puts the start of a line back after its end was refused; a refusal there is said in words, with the first one"),
+    ("tools/geometry_tools.py", "_put_runs"): (
+        1, "erases the copies and gives the line its old shape after a refused cut, all of them; what would not go back is said in words"),
     ("tools/document.py", "_restore_plot_state"): (
         1, "puts the page setup, BACKGROUNDPLOT and the plot error mode back; a refusal there must not hide the plot's own answer or skip the other restores"),
     ("tools/document.py", "_put_view_back"): (

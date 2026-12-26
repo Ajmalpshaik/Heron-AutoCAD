@@ -28,7 +28,8 @@ any change ([D-19](DECISIONS.md)), so the warning arrives before the first line.
 
 **Drawing in the UCS.** `autocad_batch_draw` takes `coords="ucs"`: every point is converted and
 every angle picks up the UCS rotation before a single expression is sent, so a rectangle square to
-a turned grid comes out turned. The arithmetic is in
+a turned grid comes out turned. The `elevation` of a polyline, rectangle or hatch is measured from
+the UCS origin. The arithmetic is in
 [`acad/coords.py`](../src/autocad_mcp/acad/coords.py), built from `UCSORG`, `UCSXDIR` and `UCSYDIR`,
 and tested without AutoCAD.
 

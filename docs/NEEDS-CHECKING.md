@@ -1828,6 +1828,44 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 | CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | NOT RUN |
 | CG9 | A job whose one step erases two objects; in the erase question press **Bring them back** | The job stops at that step and says the modeller did not keep all of its work | NOT RUN |
 
+## Group CH - Run, update check and example standard in an installed Heron (D-181) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-181](DECISIONS.md), #373 to #376). Tested offline only. **Nothing here has run in AutoCAD or on
+a real installation.** Needs a **release** of this change, not the source. CH5 to CH8 use the zip, on a PC where the
+setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\autocad\commands` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CH1 | Installed Heron, a chat started once, a saved command with one input. In the palette: Saved commands, fill it, **Run** | The command runs in the drawing and the palette says Done with the step count | NOT RUN |
+| CH2 | CH1 with this plug-in and the server exe of 1.10.0; then the plug-in of 1.10.0 with this server exe | Run works both times | NOT RUN |
+| CH3 | Start menu > Heron AI for AutoCAD > **Check for a newer Heron**, with the newest installed and with an older one | "You have the newest version", then the newer number and its page. Nothing is installed | NOT RUN |
+| CH4 | Installed Heron, no office standard loaded: `autocad_layer_standard`, then `autocad_check_standards` with layer_standard="example" | Both use the example that ships with Heron; no "Could not read the layer standard" | NOT RUN |
+| CH5 | AutoCAD closed, a Claude chat with Heron open: run **Install.bat**, **Rollback.bat**, **Uninstall.bat** | Each says to quit Claude Desktop and close Claude Code, and that nothing was changed; the chat still works | NOT RUN |
+| CH6 | Download the zip with a browser, unzip it in Explorer without unblocking, Install.bat; start AutoCAD 2021-2024 | The Heron tab loads. In the installed files' Properties there is no Unblock box | NOT RUN |
+| CH7 | Update with a newer zip, then **Rollback.bat**, then **Uninstall.bat**, all closed | Each says what it did; the old version works again; at the end only your own files are left in `%LOCALAPPDATA%\Heron\autocad` | NOT RUN |
+| CH8 | Install.bat while Explorer or an editor holds a file of the installed bundle open | It says what Windows said and that everything was put back; AutoCAD still loads the earlier version | NOT RUN |
+| CH9 | Setup of one version, then a newer zip's Install.bat over it, then Windows Settings > Apps > Uninstall | No `HeronAutoCAD.bundle` is left; saved commands, notes, check lists and logs are | NOT RUN |
+
+## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #402, #404, #408). Tested offline only. **Nothing here has run in AutoCAD.** Only
+the server changed: restart it. A scratch drawing in millimetres, `autocad_status` first, Changes on.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CI1 | Draw a line from 0,0,500 to 1000,0,900, a circle at Z 300, a centred text at Z 300, an attributed block at Z 300, a 3DPOLY that climbs and a line straight up. `autocad_tidy_entities` with flatten_z=0, first dry, then dry_run=false | Properties shows Z 0 for both ends of the line, the circle, the text and the block with its attributes; none moved in plan. The 3DPOLY and the vertical line are untouched and in `not_flattened`, each with its reason | NOT RUN |
+| CI2 | On a sheet, draw a circle and a line; `autocad_make_block` with both handles | The block is on the sheet at the same place, nothing new in model space, `space` names the sheet. One Undo brings the circle and line back | NOT RUN |
+| CI3 | CI2 with one object on a locked layer; then with one object from model space | Refused both times before anything is made: INSERT does not list the name | NOT RUN |
+| CI4 | `autocad_place_along` and `autocad_label_segment_lengths` on a line on the sheet | The blocks and the label are on the sheet, on the line | NOT RUN |
+| CI5 | Model space: a valve block over a pipe line at Z 3000, a second line under it on a locked layer. The sheet: a frame line at the same x and y. `autocad_break_at_blocks` | The pipe has a gap and all four ends are at Z 3000. The locked line is whole and in `skipped` with its layer. The frame is whole | NOT RUN |
+| CI6 | An MText with "ROOM 25", 25 high by its own format, and one word "FCU-01" with 01 in red. `autocad_find_replace_text` 25 to 30, then FCU-01 to AHU-07 | ROOM 30 in the same height; AHU-07 in the colour FCU had, and `across_format` 1 | NOT RUN |
+| CI7 | The same find in a multileader, a table cell with its own format, a dimension override and a multiline attribute | Only the words change; the look stays. **Not known offline:** whether a table cell and a multiline attribute give their codes over COM. If one loses its format, write down which | NOT RUN |
+| CI8 | `autocad_batch_draw` with a rectangle (`"bulges"` and `"elevation": 100` on it), a polyline and a hatch with elevation 100, in world; then `autocad_set_ucs` with the origin at Z 1000 and the same with coords="ucs" | The same shapes, square corners both times; Z 100, then Z 1100. `bulges` is named as not used both times | NOT RUN |
+| CI9 | PLINETYPE 0, then PLINE with four corners. `autocad_get_entity` on it | Four corners, with the x and y of the drawing | NOT RUN |
+| CI10 | Layers M.DUCT and M-DUCT, a text "25" on each. `autocad_find_replace_text` 25 to 30 with layer="M.DUCT", then the same with layer="M?DUCT" | First only the text on M.DUCT changes, then the other one too | NOT RUN |
+| CI11 | A drawing with "DN50" as a text, in a multileader and in a table. `autocad_count_text(pattern="DN50")`, then `autocad_find_text(query="DN50")` | The count is 1 and `not_counted` names the labels and tables; the search finds all three | NOT RUN |
+| CI12 | `autocad_make_block` and `autocad_place_along` named POST, with layer="A/B"; then `autocad_batch_draw` with two points, on layers NEW-A and "B/AD" | Each refused with nothing drawn, no block POST and no layer NEW-A in the drawing | NOT RUN |
+
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-183](DECISIONS.md), #379 to #387). Tested offline only. **Nothing here has run in AutoCAD.**
@@ -1844,6 +1882,12 @@ Only the server changed: restart it. A scratch drawing, `autocad_status` first, 
 | CJ7 | `autocad_place_title_block` with replace_existing on a sheet whose old title block is on a locked layer; unlock and repeat | Refused, the sheet has one title block; then replaced, still one | NOT RUN |
 | CJ8 | `autocad_page_setup` for the same sheet twice and a second sheet, with a plot style that does not exist | Refused, and both sheets read the page setup they had | NOT RUN |
 | CJ9 | `autocad_set_sun` with a place and a time in a normal drawing | Both are set as before. The put-back needs a refusal by AutoCAD: note it if one happens | NOT RUN |
+| CJ10 | `autocad_draw_line` with `linetype` HIDEN, then with layer `A/B`, then with linetype HIDDEN on a new layer (#402) | Twice an error and no line in the drawing; then one line, dashed, on the new layer | NOT RUN |
+| CJ11 | `autocad_set_render_exposure` to 12, then again to 12, then back | The first line names EXPVALUE and both values; the second says nothing was changed | NOT RUN |
+| CJ12 | M-DUCT current, M-PIPE not: `autocad_set_layer_state` name M-*, frozen=true; then on=false | Frozen: M-PIPE done, M-DUCT in `failed` as the current layer, with the hint. Off: note whether AutoCAD takes it for the current layer | NOT RUN |
+| CJ13 | `autocad_place_title_block` with the same sheet twice in `layouts` | One title block, and the warning names the sheet | NOT RUN |
+| CJ14 | A layer with 50 dimensions and nothing else on it: `autocad_delete_layer` with delete_contents and confirm. Time it | It goes, layer and all; note the seconds | NOT RUN |
+| CJ15 | CJ14 with about 1,500 dimensions | Refused with "on a guess", nothing erased. `autocad_delete_entities` for the layer, then delete the empty layer: it goes, or AutoCAD's reason is told | NOT RUN |
 
 ## Group CK - A stopped chat, and undo beside your own work (D-184) (AutoCAD 2027, this PC)
 
@@ -1865,3 +1909,22 @@ AutoCAD.** The server and the plug-in both changed: install both. A scratch draw
 | CK10 | `autocad_create_layer` with a linetype that does not exist | REFUSED, and there is no new layer | NOT RUN |
 | CK11 | Start AutoCAD as Administrator and press Heron; the chat runs as usual. Read `autocad://diagnose`, then look in `%LOCALAPPDATA%\Heron\autocad\bridges` | The file with that AutoCAD's process number is still there | NOT RUN |
 | CK12 | One job longer than 20 minutes, if you have one (a PDF of many heavy sheets) | The guard stays until it ends: no other chat gets in while it works | NOT RUN |
+
+## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-185](DECISIONS.md), #388). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+server changed: restart it. A scratch drawing with the word AHU-01 in: a text, a multileader, a dimension typed over
+as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CL1 | `autocad_find_text` query=AHU-01 | Four matches, `source` text, mleader, dimension and table, each at its place (the label at its arrow); `in_blocks` names the block | NOT RUN |
+| CL2 | CL1 with in_blocks=true | The text in the block is listed under `in_blocks`, with 2 copies | NOT RUN |
+| CL3 | Draw a line yourself, run CL1, press Ctrl+Z once | Your line goes: the search left no undo step | NOT RUN |
+| CL4 | CL1 on a server started with `--no-bridge` | The same matches (Ctrl+Z may need one press more) | NOT RUN |
+| CL5 | A multileader whose content is a block (a balloon) with the word in it, then CL1 | `not_searched` names one multileader with a block | NOT RUN |
+| CL6 | A real drawing with thousands of dimensions: time `autocad_find_text` query=zzz | Write the time; AutoCAD stays usable, no time-out in the chat | NOT RUN |
+| CL7 | AutoCAD MEP or Architecture, one duct or wall: `autocad_list_entities` summary_only=true, then again with entity_type set to the class name it gave, with and without summary_only | The same number each time, and only those objects | NOT RUN |
+| CL8 | CL7 with a letter wrong in the class name | 0, and `type_note` says the name must be written exactly | NOT RUN |
+| CL9 | A layer with two lines, a circle and a spline: `autocad_measure` layer=..., then `autocad_total_length` | measure gives the length of the two lines and names 1 circle and 1 spline; the other tool includes them | NOT RUN |
+| CL10 | Layers `M.DUCT` and `M-DUCT`, two lines on the first and three on the other: `autocad_list_entities` layer=M.DUCT, `autocad_measure` and `autocad_total_length` on it, then `autocad_delete_entities` layer=M.DUCT without confirm | 2 every time, and only on M.DUCT | NOT RUN |

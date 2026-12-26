@@ -181,9 +181,12 @@ def describe(entity: Any, include_geometry: bool = True) -> dict[str, Any]:
         info["arc_length"] = round_or_none(_try(lambda: entity.ArcLength))
 
     elif kind in {"polyline", "polyline2d", "polyline3d"}:
-        stride = 3 if kind == "polyline3d" else 2
+        # Two numbers a vertex on a lightweight polyline, three on the others. An
+        # old-style 2D polyline's third is not its height: AutoCAD ignores it (D-182).
         coords = _try(lambda: entity.Coordinates, [])
-        vertices = group_coordinates(coords, stride)
+        vertices = group_coordinates(coords, 2 if kind == "polyline" else 3)
+        if kind == "polyline2d":
+            vertices = [v[:2] for v in vertices]
         info["vertices"] = vertices
         info["vertex_count"] = len(vertices)
         info["closed"] = bool(_try(lambda: entity.Closed, False))

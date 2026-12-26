@@ -15,6 +15,7 @@ import re
 
 import pytest
 
+from autocad_mcp.acad.tables import validate_name
 from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.tools import batch
 
@@ -144,3 +145,19 @@ def test_space_is_offered_on_the_tools_that_draw_through_the_batch():
         fn = getattr(tool, "__wrapped__", tool)
         params = inspect.signature(fn).parameters
         assert "space" in params and params["space"].default == "model", tool
+
+
+def test_a_bad_layer_name_in_one_step_leaves_no_new_layer_behind(monkeypatch):
+    """Still refused as a whole, and now before the layers of the good steps are made (#402)."""
+    made = []
+
+    async def run(fn):
+        return fn()
+
+    monkeypatch.setattr(batch, "run", run)
+    monkeypatch.setattr(batch, "get_doc", TabDoc)
+    monkeypatch.setattr(batch, "require_idle", lambda d: None)
+    monkeypatch.setattr(batch, "ensure_layer", lambda d, name: made.append(validate_name(name, "layer")) or (None, True))
+    steps = [{"type": "point", "position": [0, 0], "layer": layer} for layer in ("A-GOOD", "B/AD")]
+    said = asyncio.run(batch.autocad_batch_draw(operations=steps))
+    assert said.startswith("Error") and "B/AD" in said and "Operation 1" in said and made == []
