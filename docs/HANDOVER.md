@@ -12,7 +12,7 @@
 
 **In short:** the newest release is still v1.10.0 (plug-in 1.10.0, server 1.12.0). Since then most of the open
 issues were fixed on `main`, tested offline only. What a user notices, line by line: "Unreleased" in the
-[CHANGELOG](../CHANGELOG.md). Why each thing is as it is: D-161 to D-179 in [DECISIONS](DECISIONS.md).
+[CHANGELOG](../CHANGELOG.md). Why each thing is as it is: D-161 to D-185 in [DECISIONS](DECISIONS.md).
 
 | Merged | What |
 |---|---|
@@ -21,18 +21,19 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 | #352, #354, #365 | Honest change counts and undo advice, failure reasons, a clearer status (D-162, D-175) |
 | #347, #357, #362 | Finding and listing, inside blocks, layer materials, delete by rule, labels and tables (D-168, D-171, D-173, D-174) |
 | #349, #350, #356, #361 | Preview, sheets and viewports, publish over an old PDF, lights, sun and render quality (D-163, D-166, D-167, D-169) |
-| #355, #367 | The Settings window; a long prepared job played from a file (D-170, D-176) |
+| #355, #367, #401 | The Settings window; a long prepared job played from a file, and steps that say what they left out (D-170, D-176, D-180) |
+| #395, #407 | Deleting a layer touches only that layer; no half-made object; answers give the true reason (D-183) |
+| #405, #406 | Flatten, break at blocks, make block, find and replace; find text looks everywhere (D-182, D-185) |
+| #403 | The palette's **Run**, the update check and the zip's installer work in an installed Heron, from the next release (D-181) |
 
-**Found by reading the code again the same day, being fixed next:** "Check for a newer Heron" and the palette's
-**Run** do not work in the installed releases ([INSTALL section 8](INSTALL.md#8-update),
-[06 section 10](06-heron-plugin.md#saved-commands)).
+**Still being worked on:** #396 to #400 (a stopped chat, a safe "undo last", the first line of an answer).
 
 **Open issues, and why they are open:**
 
 | Issues | Why |
 |---|---|
 | #303, #310, #319, #321, #328, #338, #344, #346, #358, #369 | Done or explained in code; each waits for a live check in AutoCAD |
-| #370 | Found in the check of this work; being fixed |
+| #396, #397, #398, #399, #400 | Found in the check of this work; being fixed |
 | #360 | **The owner decides:** should saving over another drawing be refused unless you say overwrite? Recommended: yes |
 | #263, #216, #75, #70 | Later. #263 waits for live row T7, #216 for group AQ, #75 for Heron AI, #70 for the owner's layer list |
 
@@ -41,9 +42,15 @@ issues were fixed on `main`, tested offline only. What a user notices, line by l
 
 1. **BP4** first: an ordinary job from Claude Desktop and from Claude Code. If a client adds an option of its own,
    every call would now be refused.
-2. BS2 to BS4 (several AutoCADs), then CD1 to CD4 and CF1 to CF3 (bring back and undo in the right drawing).
-3. BU1 (a PDF replaced), BW1 and BW8 (sun, render minutes), BQ3 to BQ5 (change counts), BR8 (preview speed).
-4. BV3 and BV4 (leaders), BT5 and BT7 (viewports), CA7 to CA9 (delete by rule), BY1 (label arrows), then CB and CC.
+2. BS2 to BS4 (several AutoCADs), then CD1 to CD4 and CF1 to CF3 (bring back and undo in the right drawing). Run A8, A8b
+   and A8c again too: they passed in October, but the code behind Discard has changed (#371).
+3. **CJ3 and CJ14** early: they decide whether a layer with dimensions or attributes can be deleted at all. If AutoCAD does
+   not tell what an object inside a block belongs to, it is refused every time (nothing is lost, and the answer gives
+   two other ways).
+4. BU1 (a PDF replaced), BW1 and BW8 (sun, render minutes), BQ3 to BQ5 (change counts), BR8 (preview speed).
+5. BV3 and BV4 (leaders), BT5 and BT7 (viewports), CA7 to CA9 (delete by rule), BY1 (label arrows), then CB and CC.
+6. CG5 to CG8 (a job stays in its drawing), CL3, CL6 and CL7 (find text: undo, speed, class names), CI1, CI5 and CI7
+   (flatten, break, formats). Group CH needs a real release.
 
 **Next:** finish the fixes above; build the plug-in, install it with AutoCAD closed, run the rows above; then the owner
 decides on a release ([how](../CONTRIBUTING.md#a-release)). The rows need the new plug-in: v1.10.0 does not

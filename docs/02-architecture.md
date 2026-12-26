@@ -68,6 +68,7 @@ The main files (the tool files are listed in [src/autocad_mcp/README](../src/aut
 | `core/answers.py`, `core/quiet.py` | The plain first line of a change's answer (D-62); quiet answers |
 | `core/drawing_events.py` | Opened, switched, saved, closed: what the plug-in saw, for the wrong-drawing guard (D-98) |
 | `core/diagnose.py`, `core/releases.py` | What is wrong with this installation; which plug-in and server belong together (D-175) |
+| `core/shipped.py` | The files besides Python that a release must carry (D-181) |
 | `core/folders.py`, `core/project_notes.py`, `core/companion.py`, `core/progress.py` | Where Heron keeps its files; the project's notes; the Companion page; how far a long job is |
 | `core/audit.py` | One JSON line per call |
 | `acad/entities.py` | Entity serialisation, handle lookup |

@@ -22,6 +22,9 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_no_autocad_guard.py` | No | The guard in `no_autocad.py`: each road to a real AutoCAD is closed, and a test that swallows the error still fails ([D-179](../docs/DECISIONS.md)) |
 | `test_socketpair_guard.py` | No (Windows only) | The limit in `conftest.py`: a lost local connection is made again and said, never hidden ([D-179](../docs/DECISIONS.md)) |
 | `test_find_and_list.py` | No (fake COM and plug-in) | Blocks by real name, type names, leaders, answers that fit the chat, the text search, extents after an erase ([D-168](../docs/DECISIONS.md)) |
+| `test_install_files.py` | No (Windows; made-up user folders) | The real `Install.ps1`: install, update, go back, remove, a failure half-way put back, the update check ([D-181](../docs/DECISIONS.md)) |
+| `test_installed_server.py` | No | The installed server: the palette's Run from a new and an old plug-in, and the files a release must carry ([D-181](../docs/DECISIONS.md)) |
+| `test_step_names.py`, `test_step_outcomes.py`, `test_play_drawing.py` | No (faked bridge and COM) | What a step does not use is named, a step that did not finish counts as failed, a played job stays in its drawing ([D-180](../docs/DECISIONS.md)) |
 | `test_find_text_places.py` | No (fake COM and plug-in) | The text search in labels, dimensions, tables and blocks, and what it says it left out; a class name as a type; what measure leaves out ([D-185](../docs/DECISIONS.md)) |
 | `test_layer_material.py` | No (fake COM) | A layer's material set and listed, the layer name filter, the refusal that names `solids_only` ([D-173](../docs/DECISIONS.md)) |
 | `test_block_insides.py` | No (fake COM) | What a block is made of, and its text found and changed ([D-173](../docs/DECISIONS.md)) |

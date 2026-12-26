@@ -66,6 +66,7 @@ flowchart TD
 | [`pyproject.toml`](../pyproject.toml) | Package, dependencies, pytest and ruff |
 | [`autocad/Directory.Build.props`](../autocad/Directory.Build.props) | The plug-in's version and shared C# settings |
 | [`src/autocad_mcp/core/releases.py`](../src/autocad_mcp/core/releases.py) | Which plug-in and server were released together: one line per release ([how](../CONTRIBUTING.md#a-release)) |
+| [`src/autocad_mcp/core/shipped.py`](../src/autocad_mcp/core/shipped.py) | The files besides Python that a release must carry ([D-181](DECISIONS.md)) |
 | `%APPDATA%\Heron\autocad\heron-autocad.config` | The banner only; the padlocks live in AutoCAD's memory ([D-59](DECISIONS.md)) and AutoCAD never connects at start ([D-73](DECISIONS.md)) |
 | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/guard_padlocks.py`](../.claude/hooks/guard_padlocks.py) | Claude Code guard: refuses writing that file or the Heron policy key |
 
