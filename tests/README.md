@@ -1,5 +1,7 @@
 # tests
 
+The main files. There are many more, about one for each tool or fix: the first lines of each say what it covers.
+
 | File | Needs AutoCAD | Covers |
 |---|---|---|
 | `test_offline.py` | No | Tool registration, input checks, LISP generation, VARIANT and unit helpers |
@@ -24,6 +26,7 @@
 | `test_block_insides.py` | No (fake COM) | What a block is made of, and its text found and changed ([D-173](../docs/DECISIONS.md)) |
 | `test_delete_by_rule.py` | No (fake COM) | Erasing by handle as always, and by a rule: refusals, the agreed count, what stays ([D-174](../docs/DECISIONS.md)) |
 | `test_unused_names.py` | No (fake COM and plug-in) | Every tool parameter that takes objects: a name it does not read is refused, or named in the answer ([D-178](../docs/DECISIONS.md)) |
+| `test_layers_and_answers_1226.py` | No (fake COM) | Deleting a layer touches only that layer; refusals with their true reason; and over all tool files: no name given to a filter as a wildcard unasked, no undo advice beside the gate's ([D-183](../docs/DECISIONS.md)) |
 | `test_standards.py` | No | Standards rules, attribute CSV, resources and prompts |
 | `test_checklists_qa.py` | No | Check lists: NO DATA, coverage, office and project lists, reports never overwriting, PASS wording (D-64, D-65) |
 | `test_plugin_bundle.py` | No | Bundle layout, PackageContents.xml, installer refusing while AutoCAD runs |
@@ -47,7 +50,7 @@ The C# tests are in [`autocad/Heron.AutoCAD.Bridge.Tests`](../autocad/README.md)
 dotnet test autocad/Heron.AutoCAD.Bridge.Tests
 ```
 
-On Linux the same suites run with `PYTHONPATH=src python -m pytest -m "not live"`; 19 tests that
+On Linux the same suites run with `PYTHONPATH=src python -m pytest -m "not live"`; the tests that
 need Windows itself are reported skipped with the reason, and the bridge's named-pipe test is
 skipped the same way (`[WindowsFact]`). Windows CI runs them all.
 

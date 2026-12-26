@@ -211,6 +211,8 @@ UCS, a base point is moved through it, and a rectangular array's rows follow its
 
 `autocad_modify_entity` also sets **lineweight** (0.25, 0.35 ... mm as AutoCAD lists them, or
 ByLayer / ByBlock / Default) and **transparency** (0-90, ByLayer, ByBlock) per object ([D-79](DECISIONS.md)).
+A change AutoCAD refuses is in `failed` with its reason (a locked layer is named); `skipped` is only a property
+that kind of object does not have ([D-183](DECISIONS.md)).
 
 ## Everyday 2D edits (Change; listing groups is Read)
 
@@ -245,6 +247,9 @@ step; an object on a locked layer is refused before anything is written. Not pro
 `autocad_list_layers` takes a `name` filter and shows each layer's material; `autocad_create_layer` sets it, on
 a layer that exists too. `autocad_list_blocks(contents=...)` says what a block is made of: its parts by type,
 layer, colour and material, and the blocks nested in it ([D-173](DECISIONS.md)).
+
+`autocad_delete_layer` takes that one layer, whatever characters are in its name. A layer that is locked or used
+inside a block is refused **before** anything is erased; the preview says so too ([D-183](DECISIONS.md)).
 
 | Tool | Level | Purpose |
 |---|---|---|
@@ -312,7 +317,7 @@ A sheet from nothing in four calls, or one `autocad_sequence`. Detail:
 |---|---|
 | `autocad_create_layout` | New sheet: paper size, orientation, plotter, plot style table, optionally copied from another layout (with everything on it, by the plug-in, and its page setup kept except what you name). A copy goes last, or `after` a sheet or at a `position` ([D-166](DECISIONS.md)). Returns the frame, the drawing space and where the title block goes. Made by the plug-in in .NET, over COM with an older one; `made_by` says which ([D-90](DECISIONS.md)) |
 | `autocad_page_setup` | Page Setup on one sheet or `all_layouts`: plotter, paper, `plot_area`, scale, `monochrome.ctb`, lineweights. Only what you pass is written; if AutoCAD refuses a step, every sheet is put back ([D-166](DECISIONS.md)) |
-| `autocad_place_title_block` | The title block in the sheet's corner (ISO 5457 bottom-right by default) with its attributes filled; `all_layouts` and `per_layout_attributes` do a whole set |
+| `autocad_place_title_block` | The title block in the sheet's corner (ISO 5457 bottom-right by default) with its attributes filled; `all_layouts` and `per_layout_attributes` do a whole set. `replace_existing` is refused before anything changes when the old one is on a locked layer |
 | `autocad_add_viewport` | A viewport at a real scale (`"1:50"`, or omitted to fit) looking at a point, a window, a saved view or a set of objects; `twist` / `align_to_ucs` for a rotated plan; locked by default. `clip_outline` / `clip_handle` clip it to a shape (plug-in only); `annotation_scale` (default `match`) sets its annotation scale. In the layout's own block by the plug-in ([D-90](DECISIONS.md)) |
 | `autocad_change_viewport` | A viewport already on a sheet, by handle: its place and size on the paper, scale, centre or area, twist, locked. Only what you pass changes; a new size keeps the scale. Read back after the change; plug-in only ([D-166](DECISIONS.md)) |
 | `autocad_sheet_set` | **A drawing list into sheets in one call:** per row (number, title, scale, view) a layout, a viewport at that scale on that view, and the title block filled with number, title and scale. The whole list is checked first; one undo step; `dry_run` shows the plan; `template_layout` copies a sheet for each ([D-90](DECISIONS.md)) |
@@ -514,7 +519,7 @@ camera and the sun's date, which COM has no call for. Not proven in AutoCAD yet:
 | `autocad_add_light` | Change | A photometric point, spot, web (IES) or distant light: lumens or candela, Kelvin, a spot's cones in degrees ([D-42](DECISIONS.md)) |
 | `autocad_create_material` | Change | A material from its settings: colour, texture with its real size, bump, gloss, transparency, glow ([D-42](DECISIONS.md), [D-46](DECISIONS.md)) |
 | `autocad_add_camera_view` | Change | A named perspective camera: eye, target and lens (24 mm inside a room), put on screen so Render can be pressed. A view record with perspective on, never DVIEW |
-| `autocad_set_sun` | Change | The sun's date and clock time (on the model viewport's sun) and the place (LATITUDE, LONGITUDE, TIMEZONE from a UTC offset), read back with the sun's azimuth and altitude once the change is in ([D-169](DECISIONS.md)) |
+| `autocad_set_sun` | Change | The sun's date and clock time (on the model viewport's sun) and the place (LATITUDE, LONGITUDE, TIMEZONE from a UTC offset), read back with the sun's azimuth and altitude once the change is in ([D-169](DECISIONS.md)). A date AutoCAD refuses puts the place back ([D-183](DECISIONS.md)) |
 | `autocad_list_lights` | Read | Every light, in model space and in light blocks, with on / off, intensity and unit, Kelvin, shadows, and where it aims (`target` of a spot or web light, `direction` of a distant one); plus the sun, DEFAULTLIGHTING, LIGHTINGUNITS and the exposure, and why a render may be dark |
 | `autocad_switch_lights` | Change | Lights on or off by name or handle, or all; the sun (SUNSTATUS) and default lighting (DEFAULTLIGHTING) on or off. One unknown name switches nothing |
 | `autocad_change_light` | Change | A light already there, by name or handle: brightness, Kelvin, filter colour, aim, place, shadows. Only what you pass changes; before and after for each value; plug-in only ([D-169](DECISIONS.md)) |
@@ -554,6 +559,8 @@ which COM has no call for; the rest is COM. Not proven in AutoCAD yet:
 | `autocad://drawing/blocks` | `autocad_list_blocks` |
 | `autocad://drawing/styles` | `autocad_list_styles` |
 | `autocad://tools` | **the toolbox index** — not a drawing read, so it needs no AutoCAD |
+| `autocad://tools/find/{phrase}` | the right tool for a job said in plain words; needs no AutoCAD |
+| `autocad://diagnose` | is Heron set up right on this PC, and what to fix; needs no AutoCAD |
 
 The four drawing resources call the gated tools, so they are refused the same way while AutoCAD is
 not connected.

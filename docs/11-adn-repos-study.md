@@ -3,7 +3,9 @@
 On 2026-11-04, Ajmal asked for Autodesk Developer Network's AutoCAD sample repositories to be read
 and everything useful made part of Heron. This page is the record: licence, what was read, what
 was built, what was left out and why. Decision: [D-41](DECISIONS.md). Built items are **NOT RUN**
-in AutoCAD until their rows in [NEEDS-CHECKING group I](NEEDS-CHECKING.md) pass.
+in AutoCAD until their rows in [NEEDS-CHECKING group I](NEEDS-CHECKING.md) pass. A study of that day, not kept up
+to date: a folder of drawings in one PDF ([D-91](DECISIONS.md)), the document events ([D-98](DECISIONS.md)) and the
+2020 build ([D-159](DECISIONS.md)) came later.
 
 ## Licences
 

@@ -5,6 +5,35 @@
 
 ---
 
+## D-183 - Deleting a layer touches only that layer, and an answer gives the true reason
+
+**Decided:** 2026-12-26 (#379 to #387). **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CJ). Extends D-158, D-162 and D-166.
+
+`autocad_delete_layer` for M.DUCT also erased what was on M-DUCT: `.` is a wildcard to AutoCAD's selection filter.
+
+1. **A name is a name.** A tool that means one layer escapes it (`literal_pattern`). A tool that offers wildcards uses
+   `layer_pattern` (`tools/_shared.py`): a layer of exactly that name wins, anything else is the pattern it always was.
+2. **What would stop AutoCAD is looked for before anything is erased**: a locked layer, a use inside a block, an
+   attribute of a block on another layer. It is refused then, and the preview has it in `cannot_delete`. When AutoCAD
+   still refuses, the error says how many objects are gone, which would not go, and that the layer is still there.
+3. **A layer is made whole or not at all.** Linetype and lineweight are checked first; a value refused later takes
+   the new layer, or the old values, back. `current` is read from the drawing.
+4. **`skipped` and `failed` are two things.** Skipped: that kind of object has no such property. Failed: AutoCAD
+   refused, with its reason, and the locked layer named. The hint about locks comes only with a locked layer.
+   `originals_deleted` of a mirror is true only when all are gone.
+5. **Sheets.** Page setups go back last first, so a sheet named twice gets its first one. An old title block on a
+   locked layer refuses `replace_existing`; one that would not go for another reason is in `not_replaced` with a warning.
+6. **The sun's place goes back when its date is refused.** Settings are not in the plug-in's count, so an error alone
+   stood under "nothing was changed". What will not go back is "Outcome unknown", by name.
+7. **One undo instruction, the gate's.** No tool text says Ctrl+Z beside it. A warning on finished work points to
+   `autocad_undo_last`.
+8. **Two tests read every tool file**, for a layer, block or sheet name given to a filter unescaped, and
+   for undo advice. What is allowed is listed there with its reason.
+9. **Not done:** `layer_pattern` in convert, geometry_tools, text_tools, query and takeoff.
+
+---
+
 ## D-179 - Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 
 **Decided:** 2026-12-26. From #369 and #363. **Status:** in force. Tested offline only; **nothing was run in
@@ -607,7 +636,7 @@ build's and one project cannot build it twice; 2020 needs only 4.7.
 ## D-158 - A layer or layer state a tool makes is listed, so the plain line says DONE and names it
 
 **Decided:** 2026-12-06, from a live run on plug-in 1.9.2 / server 1.11.1: three new layers
-(TRG_ARC_GRID_BUBBLE, _TEXT, _AXIS) each came back `"created": true` under **NOTHING CHANGED**, with
+(XYZ_ARC_GRID_BUBBLE, _TEXT, _AXIS) each came back `"created": true` under **NOTHING CHANGED**, with
 `heron_changes` all 0 and `before_after` empty; `autocad_list_layers` showed all three there (61 -> 64).
 **Status:** in force. **Tested offline only; row BM1 is NOT RUN.**
 
@@ -625,7 +654,7 @@ but a new layer added no row, so its list was empty after a real write.
 2. `autocad_create_layer` on an existing layer it could not read first leaves `before_after` out: what
    it changed is unknown, and an empty list would claim nothing.
 3. The plain line names what the tool listed when the plug-in counted no drawing object: "DONE - layer
-   TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased." At most three rows,
+   XYZ_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased." At most three rows,
    then "and N more". Without a list it says what it said before.
 
 NOTHING CHANGED still comes when the layer was already exactly as asked: then nothing is written.
@@ -1887,7 +1916,7 @@ server. Tidying the generators is on the [ROADMAP](ROADMAP.md).
 ## D-07 - Generator paths come from `generators/paths.py`
 
 **Decided:** 2026-10-26. **Status:** in force.
-Five scripts carried a typed `D:\06_Development\...` path. They now import `SERVER`, `AHU_OUT`,
+Five scripts carried a typed `D:\...` path. They now import `SERVER`, `AHU_OUT`,
 `CCTV_OUT`, `ENCL_OUT` from `paths.py`, worked out from the file's own location, so the repository
 runs from any folder or PC.
 

@@ -60,7 +60,7 @@ def _restore(entity: Any, links: list[dict[str, str]]) -> bool:
         for link in links:
             entity.Hyperlinks.Add(link["url"], link["description"], link["location"])
         return _links(entity) == links
-    except BaseException as exc:  # noqa: BLE001 - the caller says it could not, and Ctrl+Z can
+    except BaseException as exc:  # noqa: BLE001 - the caller says it could not, and what the link was
         raise_if_busy(exc)
         return False
 
@@ -112,7 +112,7 @@ async def autocad_hyperlinks(
     Returns:
         str: JSON: {"action": str, "changed": int, "handles": [str],
              "objects": [{"handle", "type", "before": [link], "after": [link]}],
-             "failed"?: [{"handle", "reason"}]}
+             "failed"?: [{"handle", "reason", "lost"?: [link]}]}
 
     Examples:
         - Use when: "link the AHU block to its data sheet" — handles=[the
@@ -141,7 +141,7 @@ async def autocad_hyperlinks(
         doc = get_doc()
         require_idle(doc)
         rows: list[dict[str, Any]] = []
-        failed: list[dict[str, str]] = []
+        failed: list[dict[str, Any]] = []
         with undo_mark(doc):
             for handle in wanted:
                 entity = resolve_handle(doc, handle)
@@ -158,10 +158,11 @@ async def autocad_hyperlinks(
                     after = _links(entity)
                 except BaseException as exc:  # noqa: BLE001 - report it, put the old link back, go on
                     raise_if_busy(exc)
-                    reason = com_message(exc)
+                    row = {"handle": handle, "reason": com_message(exc)}
                     if not _restore(entity, before):
-                        reason += " Its old link could not be put back: one Ctrl+Z does."
-                    failed.append({"handle": handle, "reason": reason})
+                        row["reason"] += " Its old link could not be put back; 'lost' has it, to set it again."
+                        row["lost"] = before
+                    failed.append(row)
                     continue
                 rows.append({"handle": handle, "type": short_type(entity), "before": before, "after": after})
         changed = [row for row in rows if row["before"] != row["after"]]
