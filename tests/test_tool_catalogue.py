@@ -79,7 +79,15 @@ def test_a_played_job_is_not_called_one_undo_step(generated):
     section = generated.split("\n### `autocad_play_steps`")[1].split("\n### `")[0]
     assert "It is one undo step" not in section and "UNDO mark" not in section
     assert "no single undo" in section and "sends nothing" in section
-    assert "It is one undo step" in generated.split("\n### `autocad_sequence`")[1].split("\n### `")[0]
+    assert "It is one undo step" in generated.split("\n### `autocad_batch_draw`")[1].split("\n### `")[0]
+
+
+def test_a_sequence_and_a_saved_command_are_not_one_undo_step_either(generated):
+    # Each step keeps its own (tools/sequence.py), and their dry run checks the steps and runs none (D-180).
+    for tool in ("autocad_sequence", "autocad_saved_command"):
+        section = generated.split(f"\n### `{tool}`")[1].split("\n### `")[0]
+        assert "It is one undo step" not in section and "UNDO mark" not in section, tool
+        assert "an undo step of its own" in section and "runs none" in section, tool
 
 
 def test_catalogue_stays_under_githubs_render_limit():
