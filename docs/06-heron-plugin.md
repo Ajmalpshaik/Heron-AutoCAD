@@ -156,8 +156,12 @@ Disconnect in the middle of a job and Heron ends that job by itself, once AutoCA
 for 3 seconds: the banner goes, and your own Ctrl+S saves again ([D-177](DECISIONS.md)).
 
 Stop a call in the chat (Esc or Stop) and its job ends too, once what AutoCAD had begun is finished. A question that is
-open stays yours to answer ([D-184](DECISIONS.md)). **Both are in no release yet.** With 1.10.0 or older your own save or
-plot can stay refused: [what helps](TROUBLESHOOTING.md#after-you-stop-a-chat-your-own-save-or-plot-is-refused).
+open stays yours to answer ([D-184](DECISIONS.md)). **Both are in no release yet.** With 1.10.0 or older:
+
+- your own save or plot can stay refused: [what helps](TROUBLESHOOTING.md#after-you-stop-a-chat-your-own-save-or-plot-is-refused);
+- a PDF of more than 5 minutes is not watched to its end: publish it to a new file name and
+  [look at every sheet](TROUBLESHOOTING.md#a-pdf-that-takes-more-than-5-minutes);
+- use Ctrl+Z, not "undo that", once you have [done anything yourself](TROUBLESHOOTING.md#undo-that-is-refused).
 
 With several AutoCADs open, press Heron in each one a chat may work in. Each chat works in the one picked
 for it; Heron never guesses and never moves on by itself ([D-49](DECISIONS.md), [D-164](DECISIONS.md)).
@@ -427,8 +431,10 @@ space in front ([D-132](DECISIONS.md)): a style, a layer, an object on another l
 tab, or one inside a block definition is left out, and the line under the list says how many and
 why. A job whose only objects are a style's arrow block says "Nothing of this job can be selected
 here". **Undo is yours**, like Ctrl+Z: no padlock is
-needed and it works on any chat's job, but only by the D-54 rule, so your own work is never taken
-with it. The button is not shown when:
+needed and it works on any chat's job, but only by the D-54 rule, so that your own work is not taken
+with it. **A plug-in of 1.10.0 or older sees only drawn objects:** use Ctrl+Z after a layer, style or setting of
+your own ([what stays unseen](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)). The button is
+not shown when:
 
 - it is not Heron's newest change here, or the job is still running;
 - it ran an AutoCAD command, AutoLISP or a save (Admin or Publish), was discarded, did not finish

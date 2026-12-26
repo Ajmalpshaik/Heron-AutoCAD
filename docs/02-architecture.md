@@ -70,6 +70,7 @@ The main files (the tool files are listed in [src/autocad_mcp/README](../src/aut
 | `core/diagnose.py`, `core/releases.py` | What is wrong with this installation; which plug-in and server belong together (D-175) |
 | `core/shipped.py` | The files besides Python that a release must carry (D-181) |
 | `core/own_thread.py` | A question to the plug-in that never holds up the server's exit (D-184) |
+| `core/undo_trace.py` | What a drawing shows of work that is not Heron's, looked at before an undo, where an older plug-in does not see it (D-184) |
 | `core/folders.py`, `core/project_notes.py`, `core/companion.py`, `core/progress.py` | Where Heron keeps its files; the project's notes; the Companion page; how far a long job is |
 | `core/audit.py` | One JSON line per call |
 | `acad/entities.py` | Entity serialisation, handle lookup |

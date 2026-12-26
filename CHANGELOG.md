@@ -57,8 +57,9 @@ job it cannot do says so.
 
 **Heron now stops, or leaves something alone, where it used to go on**
 - **"Undo that" is refused more often. Use Ctrl+Z then, and do not ask again.** Refused when Heron is not sure that
-  only its own last change would go: after a setting or an audit, after your own drawing, after one refusal (until
-  Heron's next change), and after a job of several steps with Ask to Keep off (#397, #398).
+  only its own last change would go: after your own work, after a setting, an audit, a save or another file job, and
+  after one refusal (until Heron's next change). With Ask to Keep off also after a zoom, and after a job of several
+  steps (#397, #398, #417).
 - **After you stop a call in the chat, the next one may say that a question is still open.** Answer the question in
   AutoCAD; then the chat can go on (#396).
 - **A saved command or a sequence stops at a step that did not finish**, such as a batch that drew only half. The next
@@ -128,11 +129,16 @@ job it cannot do says so.
   `not_replaced` (#392).
 - A batch draws the same shapes with a UCS set as without one (#393).
 - An old-style 2D polyline gives its right corners (#394).
+- A linetype or hatch pattern written over an earlier one no longer spoils it when the write fails (#417).
 - Find text and count text find Ø50, 45° and ±5 as you see them, also when the drawing holds them as `%%c50`, `45%%d`
   and `%%p5`. Count text says when one text is counted apart because its sign is written in two ways (#409).
 - Clean MText keeps braces and backslashes that you see, and no longer stops at the first locked text (PR #405).
 
 **Sheets and PDFs**
+- A long PDF, or another long operation, is watched to its real end: the count and the box watch no longer stop while
+  AutoCAD still works, and for a job that changes the drawing the guard on saving stays on too (#413 to #415)
+  **[plug-in]**. A PDF is now waited for 30 minutes, not 5.
+- A folder pack (eTransmit) that failed half-way is named as such, so you do not send it (#417).
 - Publishing a PDF again with `overwrite=true` now really replaces it. Before, Heron could say "published" with the old file
   still there. If the PDF is open in a viewer, the new one is kept as `<name> (new).pdf` (#334) **[plug-in]**. With an
   older plug-in the server now says NOT published.
@@ -172,9 +178,16 @@ job it cannot do says so.
   get in. A question that was open stays yours: press Discard late, and the work is still taken back (#396). With the
   new plug-in, a job it hears nothing of for 20 minutes is ended too, and the guard stays until AutoCAD is done when
   the chat's program closes **[plug-in]**.
-- "Undo that" no longer takes your own work when it is asked a second time. It looks whether what Heron made is really
-  gone, and a job of several steps is no longer called undone after one step (#397). It also sees when another chat's job
-  came in between **[plug-in]**.
+- A call that waited behind a stopped one hears why after about 10 seconds (#419).
+- "Undo that" no longer takes work you drew yourself when it is asked a second time. It looks whether what Heron made is
+  really gone, and a job of several steps is no longer called undone after one step (#397).
+- "Undo that" no longer takes your own layer, style, setting, page setup or draw order, also when made while Heron was
+  only reading, and it sees when another chat's job came in between (#397, #416, #418) **[plug-in]**. With a plug-in of
+  1.10.0 or older, a layer you only renamed, froze or recoloured, a page setup and a draw order are not seen: use
+  Ctrl+Z after such work. A page setup applied inside the Plot box is not seen with any plug-in
+  ([known limits](docs/05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)).
+- A save, a PDF or another file job that fails says whether a file may have been written, and never tells you to press
+  Ctrl+Z for it. A save you stopped stays stopped (#417).
 - After an unknown outcome there is one undo instruction, not two that disagree (#337, #386), and a refused undo says which
   job came after (#327).
 
