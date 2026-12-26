@@ -17,7 +17,8 @@ The MCP server. Installed as the `autocad-mcp` command (`pyproject.toml` -> `ser
 | `tools/document.py` | status, drawings, open, save, switch, export, zoom, variables |
 | `tools/draw.py` | the 12 single-entity drawing tools |
 | `tools/batch.py` | `autocad_batch_draw` |
-| `tools/query.py` | list, get, selection, find text, extents, measure |
+| `tools/query.py` | list, get, selection, find text, extents, measure; answers are kept short enough for the chat by `acad/answer_size.py` (D-168) |
+| `tools/_placed_blocks.py` | Placed blocks by their real name, a dynamic block's changed copies included, read by the plug-in in one go; over COM `select_filtered(block_name=...)` does it (D-168) |
 | `tools/modify.py` | move, copy, rotate, scale, mirror, offset, array, modify, delete |
 | `tools/arrays.py` | `autocad_associative_array`: ARRAY's editable path, grid and ring array, by the plug-in (D-110) |
 | `tools/model_viewports.py` | `autocad_tiled_viewports`: the Model tab in 1-4 tiled viewports (COM; the words for each split are `acad/tiles.py`) |

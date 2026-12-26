@@ -22,7 +22,13 @@ from pathlib import Path
 import pytest
 
 from autocad_mcp.acad.entities import OBJECT_NAME_MAP, short_type, short_type_name
-from autocad_mcp.acad.selection import ENTITY_TYPE_ALIASES, build_filter, filter_pairs
+from autocad_mcp.acad.selection import (
+    ENTITY_TYPE_ALIASES,
+    NamedBlocks,
+    build_filter,
+    filter_pairs,
+    wildcard_match,
+)
 from autocad_mcp.core import bridge, gate
 from autocad_mcp.core.bridge import (
     NEWER_READS,
@@ -71,11 +77,11 @@ DXF = {
 def matches(entity, pairs):
     """What AutoCAD's selection filter does with these pairs, wildcards and all (case-insensitive)."""
     for code, value in pairs:
-        if code == 0 and DXF.get(entity.ObjectName, "?") != value:
+        if code == 0 and DXF.get(entity.ObjectName, "?") not in value.split(","):
             return False
         if code == 8 and not fnmatch.fnmatch(entity.Layer.casefold(), str(value).casefold()):
             return False
-        if code == 2 and not (entity.Name and fnmatch.fnmatch(entity.Name.casefold(), str(value).casefold())):
+        if code == 2 and not (entity.Name and wildcard_match(str(value), entity.Name)):
             return False
         if code == 62 and entity.Color != value:
             return False
@@ -126,6 +132,8 @@ class FakePlugin:
             return {"total": len(chosen), "measured": len(boxes),
                     "min": [min(b[0][i] for b in boxes) for i in range(3)],
                     "max": [max(b[1][i] for b in boxes) for i in range(3)]}
+        if operation == "block_attributes":
+            return {"blocks": [[f"{i:X}", e.Name, e.Name, e.Layer] for i, e in enumerate(chosen)]}
         raise AssertionError(operation)
 
 
@@ -152,7 +160,8 @@ def cad(monkeypatch):
 
     def select_filtered(doc_, entity_type=None, layer=None, block_name=None, color=None, **kw):
         doc_.com_selections = getattr(doc_, "com_selections", 0) + 1
-        return Selection(e for e in doc_.entities if matches(e, filter_pairs(entity_type, layer, block_name, color)))
+        sel = Selection(e for e in doc_.entities if matches(e, filter_pairs(entity_type, layer, block_name, color)))
+        return NamedBlocks(sel, block_name) if block_name else sel
 
     monkeypatch.setattr(query, "run", run)
     monkeypatch.setattr(query, "get_doc", lambda: doc)
@@ -244,8 +253,10 @@ class TestWhatGoesToThePlugin:
     def test_the_filter_is_the_one_com_selects_with(self, cad):
         answer(query.autocad_list_entities(summary_only=True, block_name="VAV*", layer="M-*", color="green"))
         operation, args = cad.calls[-1]
-        assert operation == "count_entities"
-        assert args == {"filter": [[0, "INSERT"], [8, "M-*"], [2, "VAV*"], [62, 3]]}
+        # A block's name is told apart by its real name, so the read that gives it is asked, with a filter
+        # that lets every dynamic copy (*U12) in (#301): count_entities on "VAV*" alone missed those.
+        assert operation == "block_attributes"
+        assert args == {"filter": [[0, "INSERT"], [8, "M-*"], [2, "VAV*,VAV`*,`*U*"], [62, 3]]}
 
     def test_no_filter_sends_an_empty_one(self, cad):
         answer(query.autocad_list_entities(summary_only=True))
@@ -260,8 +271,8 @@ class TestWhatGoesToThePlugin:
         answer(query.autocad_get_extents(layer="M-DUCT"))
         assert getattr(query.get_doc(), "com_selections", 0) == 0
 
-    def test_a_full_listing_and_the_whole_drawing_stay_on_com(self, cad, monkeypatch):
-        # Per-object detail and EXTMIN/EXTMAX gain nothing from the plug-in (yet): docs/13.
+    def test_a_full_listing_stays_on_com(self, cad, monkeypatch):
+        # Per-object detail gains nothing from the plug-in (yet): docs/13.
         monkeypatch.setattr(query, "describe", lambda e, include_geometry=True: {"type": short_type(e)})
         answer(query.autocad_list_entities(limit=3))
         assert cad.calls == []
