@@ -339,7 +339,8 @@ lights and the exposure, and you press Render. `autocad_render`, which typed `-r
 command waits on prompts and can stall AutoCAD ([D-87](DECISIONS.md),
 [#158](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/158)).
 
-The lights, the camera view, the sun's date and time, and making a material need the plug-in ([D-42](DECISIONS.md), [D-86](DECISIONS.md), [D-87](DECISIONS.md)).
+The lights, the camera view, the sun's date and time, and making a material need the plug-in
+([D-42](DECISIONS.md), [D-86](DECISIONS.md), [D-87](DECISIONS.md)).
 
 **Lights**
 
@@ -400,7 +401,7 @@ The lights, the camera view, the sun's date and time, and making a material need
 The plug-in now makes sheets and viewports itself and does not use the call that failed ([D-90](DECISIONS.md)). NOT
 RUN (AF1 to AF11).
 
-<details><summary>What else changed, for who works on the sheet code</summary>
+<details><summary>What else changed, for people who work on the sheet code</summary>
 
 - After that hang `doc.PaperSpace` gave a bare Automation error on a sheet made with `Layouts.Add`, while
   `ActiveLayout.Block` still answered. The plug-in works in the layout's own block; title blocks go into
@@ -433,7 +434,7 @@ runs a tool that has written nothing yet again for up to 10 seconds ([D-57](DECI
 
 NOT RUN (groups Q, AL and Z6 to Z9).
 
-<details><summary>How Heron tells "busy" from a real refusal, for who works on the code</summary>
+<details><summary>How Heron tells "busy" from a real refusal, for people who work on the code</summary>
 
 - **A refusal that outlasts the 3 seconds goes up as it is** from every tool ([D-100](DECISIONS.md), #36). It never
   turns into a made-up failure ("Could not ..."), or into a wrong value: a layer read as off, the world UCS in place
