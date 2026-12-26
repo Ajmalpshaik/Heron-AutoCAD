@@ -1813,7 +1813,7 @@ the server changed: restart it. Use **copies** of drawings, never the originals.
 
 ## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394). Tested offline only. **Nothing here has run in AutoCAD.** Only
+Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #404). Tested offline only. **Nothing here has run in AutoCAD.** Only
 the server changed: restart it. A scratch drawing in millimetres, `autocad_status` first, Changes on.
 
 | Row | Do | Pass looks like | Result |
@@ -1827,6 +1827,7 @@ the server changed: restart it. A scratch drawing in millimetres, `autocad_statu
 | CI7 | The same find in a multileader, a table cell with its own format, a dimension override and a multiline attribute | Only the words change; the look stays. **Not known offline:** whether a table cell and a multiline attribute give their codes over COM. If one loses its format, write down which | NOT RUN |
 | CI8 | `autocad_batch_draw` with a rectangle (`"bulges"` and `"elevation": 100` on it), a polyline and a hatch with elevation 100, in world; then `autocad_set_ucs` with the origin at Z 1000 and the same with coords="ucs" | The same shapes, square corners both times; Z 100, then Z 1100. `bulges` is named as not used both times | NOT RUN |
 | CI9 | PLINETYPE 0, then PLINE with four corners. `autocad_get_entity` on it | Four corners, with the x and y of the drawing | NOT RUN |
+| CI10 | Layers M.DUCT and M-DUCT, a text "25" on each. `autocad_find_replace_text` 25 to 30 with layer="M.DUCT", then the same with layer="M?DUCT" | First only the text on M.DUCT changes, then the other one too | NOT RUN |
 
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 

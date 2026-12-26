@@ -27,7 +27,7 @@ from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, double_array, group_coordinates
-from ._shared import LAYER_OPT, locked_layer, point, space_of
+from ._shared import LAYER_OPT, layer_pattern, locked_layer, point, space_of
 from .edit2d import _width as one_width
 
 AC_EXTEND_NONE = 0
@@ -251,8 +251,9 @@ _CURVES = ("line", "lwpolyline", "arc", "polyline2d")
 
 def _gather_curves(doc: Any, layer: str | None) -> list[Any]:
     out = []
+    on = layer_pattern(doc, layer) if layer else None
     for kind in ("line", "lwpolyline", "arc"):
-        sel = select_filtered(doc, entity_type=kind, layer=layer)
+        sel = select_filtered(doc, entity_type=kind, layer=on)
         try:
             out.extend(iter_selection(sel))
         finally:
@@ -549,10 +550,11 @@ async def autocad_break_at_blocks(
             except BaseException as exc:  # noqa: BLE001 - an empty block has no extents: the others are cut
                 raise_if_busy(exc)
                 skip(str(given), exc)
+        on = layer_pattern(doc, layer) if layer else None
         with undo_mark(doc):
             for owner, box in boxes:
                 for kind in ("line", "lwpolyline"):
-                    sel = select_filtered(doc, entity_type=kind, layer=layer)
+                    sel = select_filtered(doc, entity_type=kind, layer=on)
                     try:
                         curves = list(iter_selection(sel))
                     finally:

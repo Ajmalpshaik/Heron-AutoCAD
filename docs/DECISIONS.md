@@ -36,7 +36,7 @@
 
 ## D-182 - A drawing tool changes the whole object, in its own space, or leaves it and says why
 
-**Decided:** 2026-12-26 (#389, #390, #391, #392, #393, #394). **Status:** in force. Tested offline only; **nothing was
+**Decided:** 2026-12-26 (#389 to #394, #404). **Status:** in force. Tested offline only; **nothing was
 run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D-96 and D-178. No plug-in change.
 
 1. **Flatten** (`autocad_tidy_entities`) looks at both ends of a line and sets both; it is read back before it counts
@@ -58,6 +58,8 @@ run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D
    used, is no longer used in a UCS either; both name it in `not_used` and point to `elevation`.
 6. **An old-style 2D polyline gives three numbers a corner**, x, y and one AutoCAD ignores
    ([Autodesk's help](https://help.autodesk.com/cloudhelp/2015/ENU/AutoCAD-ActiveX/files/GUID-11CAC0D6-DFCF-4653-8403-CF5AFD689773.htm)).
+7. **A layer of exactly the name given wins** (`layer_pattern`, [D-183](#d-183---deleting-a-layer-touches-only-that-layer-and-an-answer-gives-the-true-reason)
+   point 9) in the text, tidy and geometry tools too. Wildcards stay where they were offered.
 
 ---
 

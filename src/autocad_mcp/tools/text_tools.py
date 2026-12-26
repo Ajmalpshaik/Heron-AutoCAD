@@ -51,6 +51,7 @@ from ._shared import (
     before_after,
     faster_change,
     faster_read,
+    layer_pattern,
     point,
 )
 from .drafting import _try
@@ -297,12 +298,13 @@ def plugin_write_attributes(changes: list[dict[str, Any]], objects: Any) -> bool
 def _attribute_refs(doc: Any, block_name: str | None, layer: str | None) -> tuple[list[dict], Any]:
     # Every block reference is read: the plug-in in one go, as the COM objects
     # they stand for (D-138); COM, 7-9 round trips each, only for an older one.
-    blocks = plugin_attribute_blocks(block_name, layer)
+    on = layer_pattern(doc, layer) if layer else None
+    blocks = plugin_attribute_blocks(block_name, on)
     if blocks is not None:
         refs = [_attribute_row(ref, name, lambda r: r.layout) for ref, name in attribute_blocks(blocks, block_name)]
         return refs, ComRefs(doc)
     refs, objects = [], {}
-    sel = select_filtered(doc, entity_type="insert", layer=layer)
+    sel = select_filtered(doc, entity_type="insert", layer=on)
     try:
         for ref, name in attribute_blocks(iter_selection(sel), block_name):
             refs.append(_attribute_row(ref, name, lambda r: _layout_of(doc, r)))
@@ -690,14 +692,15 @@ async def autocad_count_text(
 
         # Every text and attribute is read: the plug-in in one go, as the COM
         # objects they stand for (D-134); COM, a round trip each, only for an older one.
-        found = plugin_texts([filter_pairs(kind, layer) for kind in kinds], kinds)
+        on = layer_pattern(get_doc(), layer) if layer else None
+        found = plugin_texts([filter_pairs(kind, on) for kind in kinds], kinds)
         if found is not None:
             for kind, entities in zip(kinds, found, strict=True):
                 read(kind, entities)
             return values
         doc = get_doc()
         for kind in kinds:
-            sel = select_filtered(doc, entity_type=kind, layer=layer)
+            sel = select_filtered(doc, entity_type=kind, layer=on)
             try:
                 read(kind, iter_selection(sel))
             finally:
@@ -739,7 +742,7 @@ async def autocad_text_clean(
         if handles:
             targets = resolve_handles(doc, handles)
         else:
-            sel = select_filtered(doc, entity_type="mtext", layer=layer)
+            sel = select_filtered(doc, entity_type="mtext", layer=layer_pattern(doc, layer) if layer else None)
             try:
                 targets = list(iter_selection(sel))
             finally:
@@ -989,6 +992,7 @@ async def autocad_find_replace_text(
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
+        on = layer_pattern(doc, layer) if layer else None
         hits: list[dict[str, Any]] = []
         inside: list[dict[str, Any]] = []
         kept: list[dict[str, Any]] = []  # what holds a match, or may, and was left as it is
@@ -1015,7 +1019,7 @@ async def autocad_find_replace_text(
         for dxf, kind in plan:
             if kind not in wanted:
                 continue
-            sel = select_filtered(doc, entity_type=dxf, layer=layer)
+            sel = select_filtered(doc, entity_type=dxf, layer=on)
             try:
                 for e in iter_selection(sel):
                     look(e, kind, {"handle": str(e.Handle)}, hits)
@@ -1028,7 +1032,7 @@ async def autocad_find_replace_text(
             if kind not in wanted or kind == "attribute":
                 return
             try:
-                if layer and not wildcard_match(layer.strip(), str(part.Layer)):
+                if on and not wildcard_match(on, str(part.Layer)):
                     return
                 who = {"block": block, "part": str(part.Handle)}
             except BaseException as exc:  # noqa: BLE001 - one odd object does not stop the search

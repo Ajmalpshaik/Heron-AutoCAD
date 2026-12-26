@@ -809,12 +809,12 @@ NOT RUN.
   a setting or a viewport that holds on to the layer. AutoCAD then refuses after the objects are gone, and the answer
   says how many were erased and that the layer is still there.
 - **A name with `.`, `#`, `@`, `[` or a leading `~`.** Where wildcards are offered, a layer of exactly that name wins.
-  This is done in the material, centre mark and attribute tools; the query, take-off, text and convert tools still read
-  such a name as a wildcard.
+  This is done in the material, centre mark, attribute, text, tidy and geometry tools; the query and take-off tools
+  still read such a name as a wildcard.
 
 ## 43. Flatten, break at blocks, and find and replace have their own limits
 
-[D-182](DECISIONS.md); live rows CI1 to CI9 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-182](DECISIONS.md); live rows CI1 to CI10 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **`flatten_z` moves, it does not redraw.** A 3D polyline, a solid, a dimension, a leader or work on a tilted plane is
   named in `not_flattened`; AutoCAD's own FLATTEN redraws such work. A block goes by its insertion point: what is drawn

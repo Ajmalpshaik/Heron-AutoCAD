@@ -49,6 +49,7 @@ from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint
 from . import layer_standard as layer_files
+from ._shared import layer_pattern
 
 BYLAYER_COLOR = 256
 BYLAYER = "ByLayer"
@@ -461,7 +462,7 @@ def _gather(doc: Any, layer: str | None, entity_type: str | None, handles: list[
             rows.append(row)
             objects[row["handle"]] = entity
         return rows, objects, capped
-    sel = select_filtered(doc, entity_type=entity_type, layer=layer)
+    sel = select_filtered(doc, entity_type=entity_type, layer=layer_pattern(doc, layer) if layer else None)
     try:
         for entity in iter_selection(sel):
             if len(rows) >= limit:

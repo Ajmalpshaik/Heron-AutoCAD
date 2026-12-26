@@ -2648,7 +2648,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7, CA5, CI6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7, CA5, CI6, CI10).
 
 ### `autocad_find_text`
 

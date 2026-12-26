@@ -555,9 +555,6 @@ _WILDCARD_WANTED = {
     ("tools/_placed_blocks.py", "plugin_placed_blocks"): "passes on what its caller gives",
     ("tools/text_tools.py", "plugin_attribute_blocks"): "passes on what its caller gives",
     ("tools/layer_states.py", "_pairs"): "passes on what its caller gives",
-    ("tools/convert.py", None): "wildcards offered; layer_pattern owed",
-    ("tools/geometry_tools.py", None): "wildcards offered; layer_pattern owed",
-    ("tools/text_tools.py", None): "wildcards offered; layer_pattern owed",
     ("tools/query.py", None): "wildcards offered; layer_pattern owed, and the sheet's name is given raw",
     ("tools/takeoff.py", None): "wildcards offered; layer_pattern owed",
 }

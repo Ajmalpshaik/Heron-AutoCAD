@@ -26,6 +26,7 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_block_insides.py` | No (fake COM) | What a block is made of, and its text found and changed ([D-173](../docs/DECISIONS.md)) |
 | `test_delete_by_rule.py` | No (fake COM) | Erasing by handle as always, and by a rule: refusals, the agreed count, what stays ([D-174](../docs/DECISIONS.md)) |
 | `test_flatten_heights.py` | No (fake COM) | `flatten_z`: both ends of a line, and what cannot be flat is named ([D-182](../docs/DECISIONS.md)) |
+| `test_layer_names_as_given.py` | No (fake COM) | A layer named with `.` or `#` is that layer only, in the text, tidy and geometry tools ([D-182](../docs/DECISIONS.md)) |
 | `test_own_space.py` | No (fake COM) | Blocks along a run and length labels stay on the sheet they are on ([D-182](../docs/DECISIONS.md)) |
 | `test_replace_visible_words.py` | No (fake COM) | Find and replace on the words seen, every format code kept ([D-182](../docs/DECISIONS.md)) |
 | `test_batch_ucs_same.py` | No | A batch step is the same object in world and in a set UCS, with the same names unused ([D-182](../docs/DECISIONS.md)) |
