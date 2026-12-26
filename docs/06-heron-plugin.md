@@ -14,7 +14,7 @@ objects](guides/keep-and-undo.md) and [Several AutoCADs and several chats](guide
 For the office's IT: [a Windows policy can hold a padlock off](#a-windows-policy-can-hold-a-padlock-off).
 
 - Other pages point at the section numbers, so section 10 keeps its number though it stands with the first part.
-- **Next release** marks what is not in 1.10.0, the newest release.
+- **Next release** marks what is not in 1.10.0, the newest release. So does a decision numbered **D-160 or higher**.
 - What was checked in a live AutoCAD, and with what result, is only in [NEEDS-CHECKING](NEEDS-CHECKING.md).
 - The code is in [`autocad/`](../autocad/README.md). The first decisions: [D-12 to D-14](DECISIONS.md).
 
@@ -269,7 +269,8 @@ If the plug-in cannot be asked at all, because the connection broke, the change 
 
 While a Change, Admin or Publish job runs, the plug-in counts every object that is added, changed or erased, whoever did it: a tool, a command,
 AutoLISP or a purge. **Whoever did it includes you.** An object you move by hand while a job runs is in the count, and so is what AutoCAD updates by
-itself. AutoCAD does not say whose a change is, so Heron never says "the job erased" ([D-162](DECISIONS.md)).
+itself. AutoCAD does not say whose a change is. So the box speaks of what was erased **while this job ran** ([D-162](DECISIONS.md), **next release**). In 1.10.0 it
+says "Heron erased 3 objects", also when one of them was yours.
 
 **Anything erased is asked about**, whether Ask to Keep is on or off:
 
@@ -365,7 +366,7 @@ For developers and AI agents. The server is a Python program outside AutoCAD; th
 **Units first ([D-19](DECISIONS.md)).** Nothing is changed in a drawing until Heron has run `autocad_status` on it, which reports its units. A switch to another
 drawing needs a new status check before the next change. So does the same drawing closed and opened again, or a restarted AutoCAD. A Save As of it does
 not ([section 6b](#6b-drawing-events-plug-in-d-98-48)). A drawing Heron itself made or opened is ready when the answer says so: `autocad_open_drawing`
-reads its units and gives `checked: true` ([D-175](DECISIONS.md)).
+reads its units and gives `checked: true` ([D-175](DECISIONS.md), **next release**).
 
 For each tool call the server ([`core/gate.py`](../src/autocad_mcp/core/gate.py)):
 
@@ -402,7 +403,7 @@ is look up which AutoCAD and which drawing is active, for the guard and the audi
 | `dialogs` | The boxes the dialog watch closed in this job ([D-66](DECISIONS.md)) |
 | `expect_dialog` | An Admin job names one button for one box it expects ([D-74](DECISIONS.md)) |
 | `drawings` | The drawing events after a number, read only: [section 6b](#6b-drawing-events-plug-in-d-98-48) ([D-98](DECISIONS.md)) |
-| `release` | Lets go of the asking chat's own hold. `released` says whether it did |
+| `release` | Lets go of the asking chat's own hold. `released` says whether it did ([D-165](DECISIONS.md)) |
 
 </details>
 

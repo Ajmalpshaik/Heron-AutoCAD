@@ -4,6 +4,9 @@ How a request from the chat becomes work in AutoCAD, and why it is built this wa
 
 New to the code? Start with the [project map](PROJECT-MAP.md): which folder owns what.
 
+This page describes the code in `main`. What comes with a decision numbered **D-160 or higher** is not in 1.10.0, the newest release, and comes with the
+next one.
+
 | I want to know | Go to |
 |---|---|
 | which way a call takes to AutoCAD | [How a call reaches AutoCAD](#how-a-call-reaches-autocad) |
@@ -27,8 +30,8 @@ flowchart TD
     G <-->|"named pipe:<br/>begin, Keep or Discard, end"| P["<b>The plug-in</b> (C#)<br/>connection, padlocks, banner"]
     G -->|"allowed"| W["<b>One COM worker thread</b><br/>core/connection.py"]
     W -->|"typed calls over COM,<br/>one round trip each"| D(["<b>Your open drawing</b>"])
-    W -->|"AutoLISP for a whole batch,<br/>typed by the plug-in"| D
-    W -->|"plug-in operations<br/>through .NET"| D
+    W -->|"named pipe:<br/>run, send_quiet"| P
+    P -->|"its own operations through .NET,<br/>AutoLISP for a whole batch"| D
 ```
 
 | Way into the drawing | Used for | How it gets there |

@@ -10,7 +10,7 @@ Which folder owns what, where a change starts, and which source wins when two di
 | which file holds a setting | [D](#d-configuration-files) |
 | what to believe when two pages disagree | [E](#e-which-source-wins) |
 
-Which *document* covers what is in [README.md](README.md).
+Which *document* covers what is in [README.md](README.md). This page describes the code in `main`, which is ahead of the newest release.
 
 ---
 
@@ -47,6 +47,7 @@ The same in words, and why it is so: [02 - Architecture](02-architecture.md).
 | [`tools/`](../tools/README.md) | Scripts: build, install, release, live checks, repository checks | The table in its README |
 | [`tests/`](../tests/README.md) | Python tests | `test_gate.py`, `test_bridge.py` |
 | [`docs/`](README.md) | All documentation. `guides/` is for modellers; `tools/` is made by a script, never edited by hand | [README.md](README.md) |
+| `docs/history/` | Old full texts, for example [the changelog of 1.9 and 1.10](history/changelog-1.9-and-1.10.md). A record, not kept up to date | Do not edit |
 | [`examples/`](../examples/README.md) | The Claude Desktop entry, and things to ask | |
 | [`archive/`](../archive/README.md) | Stopped experiments | Do not build on it |
 | [`.github/`](../.github/workflows/ci.yml) | CI, the release, issue and pull request templates | `workflows/ci.yml`, `workflows/release.yml` |
@@ -77,7 +78,7 @@ To add a tool or change the plug-in, follow the steps in [CONTRIBUTING](../CONTR
 | Repository rules | `python tools/check_structure.py` |
 | No password or key in a tracked file | `python tools/check_secrets.py` |
 | The main tools, in a real AutoCAD | `python tools/smoke_test.py` ([what it needs](SETUP.md#7-run-the-smoke-test)) |
-| The live rows of [NEEDS-CHECKING](NEEDS-CHECKING.md) | `python tools/live_check.py --list` |
+| The live rows of [NEEDS-CHECKING](NEEDS-CHECKING.md) | `python tools/live_check.py --list` shows them. The rest is in [tools/README](../tools/README.md) |
 
 **Build**
 

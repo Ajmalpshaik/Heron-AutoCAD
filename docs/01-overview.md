@@ -16,7 +16,7 @@ AutoCAD member of the Heron AI family ([D-12](DECISIONS.md)).
 | # | Principle | What it means for you |
 |---|---|---|
 | 1 | **Your drawing, live** | Heron works on the drawing you have open, never in a hidden copy |
-| 2 | **One call, one undo** | One Ctrl+Z takes back one change, even 500 objects. A sequence, a saved command and a prepared job are undone one step at a time |
+| 2 | **One call, one undo** | One Ctrl+Z takes back one change, even 500 objects. A sequence or a saved command is undone one step at a time |
 | 3 | **Ask before destroying** | A delete first shows what would go (`confirm=true` does it). After an erase, Heron asks whether to keep it |
 | 4 | **Units first** | Heron reads the drawing's units with `autocad_status` before it trusts any number |
 | 5 | **Never hang AutoCAD** | A command that opens a box and waits is refused, and the form that needs no box is named |

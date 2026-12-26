@@ -26,7 +26,7 @@ Run every command from the project folder, in PowerShell.
 | Windows, 64-bit | COM, the way into AutoCAD, exists only on Windows | |
 | Full AutoCAD, 2020 to 2027 | The plug-in is built for those. LT does not work: see below | Help > About |
 | Python 3.10 or newer | The server | `python --version` |
-| .NET SDK 10 | The plug-in. It builds the older versions too | `dotnet --version` |
+| .NET SDK 10 | The plug-in. This one builds it for every AutoCAD version | `dotnet --list-sdks` |
 | Claude Code or the Claude Desktop app | The chat | |
 
 Start AutoCAD once by itself before the first use. It registers its COM interface on that first run, and until then nothing can connect to it.
