@@ -34,8 +34,11 @@ namespace Heron.AutoCAD.Addin
         {
             var lsm = db.LayerStateManager;
             var names = new List<string>();
-            foreach (var item in lsm.GetLayerStateNames(false, false))
-                if (item is string name) names.Add(name);
+            // AutoCAD gives no list at all, not an empty one, for a drawing that never had a layer state (seen live, D-189).
+            var held = lsm.GetLayerStateNames(false, false);
+            if (held != null)
+                foreach (var item in held)
+                    if (item is string name) names.Add(name);
             names.Sort(StringComparer.OrdinalIgnoreCase);
             return RunResult.Done(w =>
             {

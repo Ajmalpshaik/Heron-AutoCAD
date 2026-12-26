@@ -131,7 +131,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | - |
 | **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | - |
 | **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | - |
-| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-autocad-2027-this-pc)** | What the plug-in's windows say and do | 10 | - |
+| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-autocad-2027-this-pc)** | What the plug-in's windows say and do | 10 | - |
 | [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
 
 ### Drawing and editing in 2D
@@ -2152,9 +2152,9 @@ as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
 | CL9 | A layer with two lines, a circle and a spline: `autocad_measure` layer=..., then `autocad_total_length` | measure gives the length of the two lines and names 1 circle and 1 spline; the other tool includes them | NOT RUN |
 | CL10 | Layers `M.DUCT` and `M-DUCT`, two lines on the first and three on the other: `autocad_list_entities` layer=M.DUCT, `autocad_measure` and `autocad_total_length` on it, then `autocad_delete_entities` layer=M.DUCT without confirm | 2 every time, and only on M.DUCT | NOT RUN |
 
-## Group CM - What the plug-in's windows say and do (D-187) (AutoCAD 2027, this PC)
+## Group CM - What the plug-in's windows say and do (D-187, D-189) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-187](DECISIONS.md)). Tested offline only. **Nothing here has run in AutoCAD.** CM8 needs the
+Added on 2026-12-26 ([D-187](DECISIONS.md); CM11 and CM12: D-189). Tested offline only. **Nothing here has run in AutoCAD.** CM8 needs the
 new server only; the other rows need the new plug-in. Use a scratch drawing.
 
 | Row | Do | Pass looks like | Result |
@@ -2169,3 +2169,5 @@ new server only; the other rows need the new plug-in. Use a scratch drawing.
 | CM8 | Give a saved drawing the read-only mark in Windows, open it, `autocad_etransmit` | The pack holds it with its paths rewritten. No `heron-etransmit-` folder is left in `%TEMP%`. Your own file is still read-only | NOT RUN |
 | CM9 | AutoCAD on a second screen with another Windows scaling, if you have one. Heron draws something | The banner is at the top in the middle of that AutoCAD | NOT RUN |
 | CM10 | Ask to Keep on, the erase question on. A long job that also erases, such as `autocad_sequence` with many steps; turn Ask to Keep **off** in Settings while it runs | The Keep question still comes for that job. The next job is not asked | NOT RUN |
+| CM11 | Heron draws something. While its banner shows, move AutoCAD's window, then minimise it and bring it back | The banner is at the top of the window in its middle, 16 px down as in Revit. It goes along, and is gone while AutoCAD is minimised. A job that ends meanwhile leaves no card behind | NOT RUN |
+| CM12 | Draw a line by hand. Ask Heron to count the objects, and to list the layers, the lights and the layer states. Press Ctrl+Z once | The count is right, not 0. Your line goes. The layer states of a drawing without any are an empty list | NOT RUN |
