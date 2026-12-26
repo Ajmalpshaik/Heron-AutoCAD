@@ -64,10 +64,10 @@ def test_a_tool_that_lists_every_value_and_lists_none_changed_nothing():
 def test_a_new_layer_is_done_and_named_not_nothing_changed():
     # Seen live 2026-12-06: a new layer came back "created": true with NOTHING CHANGED,
     # since a layer is not a drawing object and the plug-in counts 0 (D-158).
-    made = {"layer": "TRG_ARC_GRID_BUBBLE", "property": "layer", "from": "not there", "to": "created"}
-    text = json.dumps({"name": "TRG_ARC_GRID_BUBBLE", "created": True, "before_after": [made]})
+    made = {"layer": "XYZ_ARC_GRID_BUBBLE", "property": "layer", "from": "not there", "to": "created"}
+    text = json.dumps({"name": "XYZ_ARC_GRID_BUBBLE", "created": True, "before_after": [made]})
     said = line(Facts(text, ok=True, outcome="done", counted=NONE, wrote=True))
-    assert said == "DONE - layer TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
+    assert said == "DONE - layer XYZ_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
 
 
 def test_a_changed_layer_property_is_done_and_named():
@@ -190,11 +190,11 @@ def test_a_kept_job_that_changed_nothing_says_so(env):
 def test_a_new_layer_through_the_gate_is_done_with_its_name(env):
     # The answer autocad_create_layer gave live on 2026-12-06, now with its row (D-158).
     FakeBridge.counted = NONE
-    made = {"layer": "TRG_ARC_GRID_AXIS", "property": "layer", "from": "not there", "to": "created"}
-    tool, _ = make_tool("autocad_create_layer", json.dumps({"name": "TRG_ARC_GRID_AXIS", "created": True,
+    made = {"layer": "XYZ_ARC_GRID_AXIS", "property": "layer", "from": "not there", "to": "created"}
+    tool, _ = make_tool("autocad_create_layer", json.dumps({"name": "XYZ_ARC_GRID_AXIS", "created": True,
                                                             "before_after": [made]}))
     first = answers.split(call(tool))[0]
-    assert first == "DONE - layer TRG_ARC_GRID_AXIS created; no drawing object was added, changed or erased."
+    assert first == "DONE - layer XYZ_ARC_GRID_AXIS created; no drawing object was added, changed or erased."
 
 
 def test_a_layer_already_as_asked_through_the_gate_is_nothing_changed(env):

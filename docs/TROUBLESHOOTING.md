@@ -3,6 +3,8 @@
 Every error this server produces is written to say what to do about it. This
 page covers the ones with a cause that is not obvious from the message.
 
+Some messages here come only with the release after 1.10.0, which is not out yet.
+
 ---
 
 ## "AutoCAD is not connected to Heron"
@@ -41,8 +43,39 @@ read the file or mention its name, ask it to do that without the writing part.
 ## "This AutoCAD is in use by another chat"
 
 Another Claude session holds this AutoCAD; the message says how long ago it used it. Press **Free this
-AutoCAD** on the Heron tab (the arrow under Heron) or type `HERONFREE`, tell that chat to let go of it, or
-wait 3 quiet minutes. A chat that was closed lets go by itself.
+AutoCAD** on the Heron tab (the arrow under Heron) or type `HERONFREE`, or wait 3 quiet minutes. From the next
+release on you can also tell that chat to let go of it, and a chat that was closed lets go at once.
+
+## After you stop a chat, your own save or plot is refused
+
+**With Heron 1.10.0 or older**, a chat stopped in the middle of a job (Esc or Stop) can leave that job open in
+AutoCAD. What you may see, and what helps:
+
+- **Your own Ctrl+S or Plot is refused** ("Heron stopped QSAVE: ... while Publish is off"). Turn **Publish** on in Heron's
+  Settings, save, and turn it off again. While it is on, a chat may save and plot too. The refusal comes back until you
+  close AutoCAD and start it again. A new job, or Disconnect, does not clear it.
+- **Boxes you open yourself close at once.** Ask the chat for any small Heron job, such as "check the AutoCAD status".
+- **Another chat is kept out.** Press **Free this AutoCAD**, or Disconnect and connect again.
+
+**From the next release on**, Heron ends such a job by itself. If the chat then says a question is still open, answer
+it in AutoCAD ([05 §46](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)).
+
+## "Undo that" is refused
+
+Heron is not sure that only its own last change would go. Press **Ctrl+Z** in AutoCAD, one step at a time, and look.
+
+**With Heron 1.10.0 or older, use Ctrl+Z, not "undo that", once you have done anything in the drawing yourself.** Asked a
+second time, it can take what you drew. And it does not see a layer, a style, a setting or a page setup of yours at all.
+
+## A PDF that takes more than 5 minutes
+
+**With Heron 1.10.0 or older**, the chat waits 5 minutes. Then it says "Outcome unknown" while AutoCAD may still be
+publishing. From then on Heron answers no box AutoCAD opens and does not look at the finished PDF, and the chat hears
+nothing more. A box may wait for you in AutoCAD, and a sheet may be missing.
+
+So publish a big set to a **new file name**, which keeps the good old PDF safe. Wait until AutoCAD is done, and look at
+every sheet before you send it.
+The next release waits up to 30 minutes and keeps watching to the end ([D-184](DECISIONS.md)).
 
 ## "2 AutoCADs are connected to Heron"
 
@@ -53,7 +86,7 @@ the one you do not want, to disconnect it.
 ## "Heron could not reach the AutoCAD it works in"
 
 With a plug-in of 1.10.0 or older, Windows shows a second AutoCAD only by its saved drawings: open or save a
-drawing in it, or update the plug-in. If the message says **Administrator**, close that AutoCAD and start it
+drawing in it (the release after 1.10.0 does not need that). If the message says **Administrator**, close that AutoCAD and start it
 the normal way: Windows keeps the two apart.
 
 ## "The active drawing changed from ... to ..."
@@ -66,6 +99,9 @@ drawing you mean); then the change goes through.
 AutoCAD went busy half-way through a change, or did not answer. Part of it may be drawn. Look at the
 drawing first. To take the job back, press Ctrl+Z one step at a time until its work is gone, and stop there.
 Then ask again.
+
+**Was it a save, a PDF or another file?** Then look at the file, not the drawing, and do not press Ctrl+Z: it would take
+your own work, not the file.
 
 ## "REFUSED ... has no parameter ..."
 
@@ -87,7 +123,8 @@ somewhere else, and the setup never replaces such an entry ([INSTALL, Connect Cl
 ## "NOT published: ... is still the earlier PDF"
 
 The PDF was already there and was not replaced. Close it in the PDF viewer, or give another name. With a plug-in of
-1.10.0 or older, a PDF at the same path is never replaced: delete the old one first ([D-167](DECISIONS.md)).
+1.10.0 or older, Heron never replaces a PDF at the same path: give a new name, or delete the old one first
+([D-167](DECISIONS.md)).
 
 ## "No running AutoCAD instance was found"
 

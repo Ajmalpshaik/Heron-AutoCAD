@@ -40,7 +40,7 @@ The group headings below give the level.
 | `autocad_gaps` | **Read, needs no AutoCAD.** The last N days (1-90) of Heron's audit log: calls per tool, failures by plain reason with what to do, the slowest jobs. Drawings by file name only, no contents ([D-67](DECISIONS.md)) |
 | `autocad_layer_standard` | **Read, needs no AutoCAD.** The office layer standard: `template` puts an empty CSV (layer, color, linetype, lineweight, plot, description, replaces, required) in `%LOCALAPPDATA%\Heron\autocad\standards\`; `import` loads the filled CSV as the office standard (any problem: nothing imported, each named with its row); `show` says which standard `office` means and what it holds, or reads a named CSV without importing it; `remove` unloads it. Until one is loaded, `office` is the generic MEP example that ships with Heron ([D-120](DECISIONS.md)) |
 | `autocad_read_file` | **Read, needs no AutoCAD.** A `.dxf` on disk (with ezdxf), or a `.dwg` / `.dws` / `.dwt` when the free ODA File Converter is installed (found, never downloaded; else a plain refusal): `summary` (version, units, extents, counts, most placed blocks, layouts, xrefs), `layers` with objects per layer, `blocks` with placed / nested counts and attribute tags, `text`, `attributes` (JSON or CSV), `styles`. Never changes the file; reads what was last saved ([D-92](DECISIONS.md)) |
-| `autocad_undo_last` | **Change.** Undo Heron's own last change, only when the plug-in saw no change since (the modeller's work is never taken with it), in the same drawing, one level; refused once, it stays refused until Heron's next change ([D-54](DECISIONS.md), [D-184](DECISIONS.md)) |
+| `autocad_undo_last` | **Change.** Undo Heron's own last change, only when Heron saw no change since, in the same drawing, one level; what it cannot see: [known limits](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits); refused once, it stays refused until Heron's next change ([D-54](DECISIONS.md), [D-184](DECISIONS.md)) |
 | `autocad_project_notes` | **Read.** Keep the modeller's answers (scale, standard, text heights) for the project (the drawing's folder); `autocad_status` hands them to every chat ([D-53](DECISIONS.md)) |
 | `autocad_checklist` | **Read.** The modeller's own check list, saved once and run before issue: PASS / FAIL / NO DATA / NOT RUN per line, a coverage line ("2 of 4 decided, 1 no data, 1 not run"), the failing handles and each line's source; `before issue` ships ready. `project` lays this project's changes (severity, target, on/off only) over the office list. `office_folder` names a shared folder (once per PC) the office lists are read from; when it cannot be reached, this PC's copy is used and the run says so. Every line names the file it came from ([D-52](DECISIONS.md), [D-64](DECISIONS.md), [D-93](DECISIONS.md)) |
 | `autocad_share_checklist` | **Publish.** Puts a check list in the office folder (`office_list`), or this project's changes in the drawing's folder as `Heron check list changes.json` (`project_changes`), for the whole team. A different file already there is replaced only with `replace=true`, naming who saved it and when; what was there is kept as `previous` ([D-93](DECISIONS.md)) |
@@ -360,7 +360,8 @@ tool's own schema **before the first one runs**, so a sequence with a mistake in
 nothing. A parameter the tool does not have is refused, in a step as in any call
 ([D-161](DECISIONS.md)). Steps at the Publish or Admin level, and a sequence inside a sequence, are refused: a
 sequence holds the **Changes** padlock only ([D-29](DECISIONS.md)). `stop_on_error` (default true)
-and `dry_run`. `quiet=true` gives each step's answer as counts and handles only, without every
+and `dry_run`. A step that did not finish counts as failed. One with failed parts goes on and is named in `hint`. A
+parameter beside `args` is not used, and is named ([D-180](DECISIONS.md)). `quiet=true` gives each step's answer as counts and handles only, without every
 point and measurement; errors, warnings and what was skipped stay, and a help sentence that
 repeats is given once, `said_in_step` naming the step that gave it ([D-77](DECISIONS.md),
 [D-176](DECISIONS.md)). `autocad_batch_draw`, `autocad_dimension_run` and
@@ -391,6 +392,8 @@ repeats is given once, `said_in_step` naming the step that gave it ([D-77](DECIS
 - **Played in parts.** A part ends after `max_seconds` (45). While the answer says `paused`, call
   again with the `start_at` it gives, a step's number or name. How far a job got is kept on this PC,
   so a cancelled call can go on too, and a job is never played twice in a drawing by mistake.
+- **It stays in the drawing it began in** and follows a Save As. Under another drawing name it asks: `start_at=1`, or write
+  `drawing` in the job ([D-180](DECISIONS.md)).
 - **Handed on:** `{{post.handle}}`, `{{post.handles}}`, `{{post.handles.0}}`: handles and numbers only.
 - **Undo:** there is no single undo for a job. Save the drawing before it.
 - **Not as a step:** `autocad_status`, switching or opening drawings, undo, a sequence, a saved

@@ -11,7 +11,8 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_several_autocads.py` | No (`fake_autocad.py`: real Windows processes that stand in for AutoCAD) | Two and three AutoCADs: each reached by its process, a busy one, one that is gone, the words to choose by, a job staying where it began, letting go of the hold ([D-164, D-165](../docs/DECISIONS.md)) |
 | `test_answers.py` | No (faked bridge and COM) | The plain first line of every change answer (DONE / NOTHING CHANGED / REFUSED / OUTCOME UNKNOWN), and dry runs |
 | `test_stopped_call.py` | No (faked bridge and COM; the MCP library's own server) | A call the chat stops at every point, a question left open, the chat's program closing ([D-184](../docs/DECISIONS.md)) |
-| `test_undo_guard.py`, `test_tools_tell_the_gate.py` | No (faked bridge and COM) | Undo Heron's last change never takes the modeller's work, whatever came in between ([D-184](../docs/DECISIONS.md)) |
+| `test_undo_guard.py`, `test_tools_tell_the_gate.py` | No (faked bridge and COM) | Undo Heron's last change is refused when anything of the modeller's came in between that Heron can see ([D-184](../docs/DECISIONS.md)) |
+| `test_writes_are_told.py` | No (faked bridge and COM) | A tool that writes a file, a style or a new drawing tells the gate so, and a failed file job never says "press Ctrl+Z" ([D-184](../docs/DECISIONS.md)) |
 | `test_before_after.py` | No (fake COM) | Old -> new per object on the modify, attribute, find-replace, dynamic block, layer and variable tools; no undo step when nothing differs |
 | `test_honest_log.py` | No | A failure that comes back as an answer is logged as one; a change undone whole counts nothing ([D-175](../docs/DECISIONS.md)) |
 | `test_releases.py` | No | Which plug-in and server belong together, and that a raised version needs its line ([D-175](../docs/DECISIONS.md)) |
@@ -24,6 +25,9 @@ The main files. There are many more, about one for each tool or fix: the first l
 | `test_no_autocad_guard.py` | No | The guard in `no_autocad.py`: each road to a real AutoCAD is closed, and a test that swallows the error still fails ([D-179](../docs/DECISIONS.md)) |
 | `test_socketpair_guard.py` | No (Windows only) | The limit in `conftest.py`: a lost local connection is made again and said, never hidden ([D-179](../docs/DECISIONS.md)) |
 | `test_find_and_list.py` | No (fake COM and plug-in) | Blocks by real name, type names, leaders, answers that fit the chat, the text search, extents after an erase ([D-168](../docs/DECISIONS.md)) |
+| `test_install_files.py` | No (Windows; made-up user folders) | The real `Install.ps1`: install, update, go back, remove, a failure half-way put back, the update check ([D-181](../docs/DECISIONS.md)) |
+| `test_installed_server.py` | No | The installed server: the palette's Run from a new and an old plug-in, and the files a release must carry ([D-181](../docs/DECISIONS.md)) |
+| `test_step_names.py`, `test_step_outcomes.py`, `test_play_drawing.py` | No (faked bridge and COM) | What a step does not use is named, a step that did not finish counts as failed, a played job stays in its drawing ([D-180](../docs/DECISIONS.md)) |
 | `test_find_signs.py` | No (fake COM and plug-in) | A sign typed as a code (`%%c50`) is found as Ø50 and as typed, the answers keep the text as stored, a count says when one text is counted apart ([D-182](../docs/DECISIONS.md)) |
 | `test_find_text_places.py` | No (fake COM and plug-in) | The text search in labels, dimensions, tables and blocks, and what it says it left out; a class name as a type; what measure leaves out ([D-185](../docs/DECISIONS.md)) |
 | `test_layer_material.py` | No (fake COM) | A layer's material set and listed, the layer name filter, the refusal that names `solids_only` ([D-173](../docs/DECISIONS.md)) |

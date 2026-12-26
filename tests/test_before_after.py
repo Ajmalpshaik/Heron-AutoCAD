@@ -182,11 +182,11 @@ def test_create_layer_lists_a_new_layer_as_created(doc, monkeypatch):
     # A layer is not a drawing object: without this row the answer said NOTHING CHANGED (D-158).
     monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name, "color": layer.Color})
     monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (d.Layers.Add(name), True))
-    result = answer(layers.autocad_create_layer(name="TRG_ARC_GRID_TEXT", color="cyan", make_current=True))
+    result = answer(layers.autocad_create_layer(name="XYZ_ARC_GRID_TEXT", color="cyan", make_current=True))
     assert result["created"] is True and doc.groups == 1
-    assert result["before_after"][0] == {"layer": "TRG_ARC_GRID_TEXT", "property": "layer", "from": "not there",
+    assert result["before_after"][0] == {"layer": "XYZ_ARC_GRID_TEXT", "property": "layer", "from": "not there",
                                          "to": "created"}
-    assert {"variable": "CLAYER", "property": "current layer", "from": "0", "to": "TRG_ARC_GRID_TEXT"} in result["before_after"]
+    assert {"variable": "CLAYER", "property": "current layer", "from": "0", "to": "XYZ_ARC_GRID_TEXT"} in result["before_after"]
 
 
 def test_create_layer_lists_nothing_when_it_could_not_look_first(doc, monkeypatch):
@@ -221,10 +221,10 @@ def test_a_new_layer_answer_makes_the_line_say_done(doc, monkeypatch):
 
     monkeypatch.setattr(layers, "describe_layer", lambda layer: {"name": layer.Name})
     monkeypatch.setattr(layers, "ensure_layer", lambda d, name: (d.Layers.Add(name), True))
-    text = asyncio.run(layers.autocad_create_layer(name="TRG_ARC_GRID_BUBBLE"))
+    text = asyncio.run(layers.autocad_create_layer(name="XYZ_ARC_GRID_BUBBLE"))
     counted = {"added": 0, "modified": 0, "erased": 0}
     said = line(Facts(text, ok=True, outcome="done", counted=counted, wrote=True))
-    assert said == "DONE - layer TRG_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
+    assert said == "DONE - layer XYZ_ARC_GRID_BUBBLE created; no drawing object was added, changed or erased."
 
 
 def test_set_current_layer_lists_a_layer_it_made(doc, monkeypatch):

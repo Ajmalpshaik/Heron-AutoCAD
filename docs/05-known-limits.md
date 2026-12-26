@@ -446,7 +446,7 @@ From [docs/15](15-sheets-folders-companion.md); all NOT RUN live (NEEDS-CHECKING
 
 From [D-82](DECISIONS.md) and [D-83](DECISIONS.md); all NOT RUN live (NEEDS-CHECKING group AC).
 - **ATTSYNC, the Excel link and its update are done by the plug-in.** A plug-in built before them
-  answers that it does not have the operation: rebuild and reinstall it. The Excel table then
+  answers that it does not have the operation: [install the newest release](INSTALL.md#8-update). The Excel table then
   falls back to a filled table and says so; ATTSYNC stops with nothing changed.
 - **ATTSYNC reaches inserts in model space and on the sheets;** those nested inside other blocks'
   definitions only with `nested=true` ([#156](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/156)), and not inside unnamed `*U` copies, which AutoCAD
@@ -854,7 +854,8 @@ NOT RUN.
 - **What a table cell and a multiline attribute give over COM is not proven**: their codes may be left out of what
   AutoCAD answers, and a changed cell would then lose the format it had inside the cell.
 - **A sign typed as a code (`%%c50`) is found as Ø50, but the answer gives it as it is typed** (#409). A count keeps
-  `%%C50` and Ø50 as two values and says so in `counted_apart`. Deleting by a rule goes by the text as typed.
+  `%%C50` and Ø50 as two values and says so in `counted_apart`. Deleting by a rule goes by the text as typed, so
+  with Ø50 it can erase fewer texts than the search found, never more.
 
 ## 46. A call you stop in the chat has its own limits
 
