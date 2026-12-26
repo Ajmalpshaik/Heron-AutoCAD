@@ -59,6 +59,34 @@
 
 ---
 
+## D-170 - The Settings window remembers its place and nothing else, and each row says what its switch really does
+
+**Decided:** 2026-12-26, from the owner's request to polish Settings, fix its faults and "work on its memory"
+(#353). **Status:** in force; adds to D-44 and D-45. D-59, D-73 and D-123 stand. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BX).
+
+1. **Only the place is remembered.** `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json` holds two
+   numbers, the window's top-left corner in Windows' pixels, written when a window the modeller dragged is closed.
+   Changes, Publish, Admin, Ask to Keep and the erase question stay in AutoCAD's memory: a chat can write any file the
+   modeller can, so a file that remembers a switch is a file that turns one on. It is a file of its own, because
+   one number in the plug-in's settings file makes the plug-in drop that whole file. Missing, damaged or edited,
+   it means the middle of AutoCAD.
+2. **Always whole on one screen** (`Bridge/WindowPlace.cs`). The window is modal and has no Windows title bar, so
+   one opened off the screen looks like a frozen AutoCAD. A screen that is gone means the middle of AutoCAD. On a
+   low screen the rows scroll and the footer's buttons stay. Bridge Status and the switch question follow the
+   same rule; they are not remembered. Not taken: AutoCAD's own `persistSizeAndPosition`, which cannot be
+   tested offline or told what to do about a missing screen.
+3. **ON with no effect is amber.** Admin or Publish on while Changes is off says "On, but it does nothing until
+   Changes is on." on its own row (`Bridge/SettingsRows.cs`, checked against `Permissions`). Red stays for a
+   padlock that is really open. The lines say "Lets Heron ...", true beside OFF as well as ON.
+4. **It says the padlocks go back to OFF when AutoCAD closes**, so nobody thinks Heron forgot them.
+5. **A row is changed in place, never rebuilt**, so the keyboard and a screen reader stay on the switch pressed. The
+   window looks at the settings again every second for a policy or the end of "keep the rest of this job".
+6. **The keyboard:** Close has it first, so a stray Enter changes nothing; Alt and a letter presses a switch, which
+   asks exactly as a click does. **Turn on has no letter**, on purpose: WPF takes a bare letter for an Alt
+   one, so typing could have answered yes. Every lit, outlined and flat Heron button, the palette's too, shows an
+   orange ring to someone using the keys.
+
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 
 **Decided:** 2026-12-26. From #301, #303, #304, #308, #311 and #312, seen in live sessions on 2026-12-21 to

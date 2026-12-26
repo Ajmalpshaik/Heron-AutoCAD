@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -51,6 +52,31 @@ namespace Heron.AutoCAD.Addin
 
             internal Window Window { get; }
             internal Border AccentStrip { get; }
+            /// <summary>The modeller is moving it by its header now.</summary>
+            internal bool Dragging { get; private set; }
+            /// <summary>The modeller moved it, so this is where they want it (D-170).</summary>
+            internal bool Dragged { get; private set; }
+
+            internal void Drag()
+            {
+                double left = Window.Left, top = Window.Top;
+                Dragging = true;
+                try { Window.DragMove(); }
+                catch (InvalidOperationException) { /* released mid-drag */ }
+                finally { Dragging = false; }
+                if (Window.Left != left || Window.Top != top) Dragged = true;
+            }
+
+            /// <summary>
+            /// AutoCAD keeps the keyboard unless the window takes it (live,
+            /// 2026-10-26, the Keep box): Enter, Esc and Tab then went to AutoCAD.
+            /// </summary>
+            internal void KeyboardOn(UIElement first) => Window.Loaded += (s, e) =>
+            {
+                Window.Activate();
+                first.Focus();
+                Keyboard.Focus(first);
+            };
 
             /// <summary>Once only: Esc and a Cancel button can both ask at the same moment.</summary>
             internal void Close()
@@ -82,13 +108,19 @@ namespace Heron.AutoCAD.Addin
                 FontFamily = new FontFamily(BodyFont),
                 Title = "Heron - " + subtitle,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                // Thin lines on whole pixels at 125 and 150 per cent too.
+                UseLayoutRounding = true,
             };
+            var shell = new Shell(window, strip);
 
             var stack = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(strip, Dock.Top);
             stack.Children.Add(strip);
-            var content = new StackPanel();
-            content.Children.Add(TitleBar(window, subtitle, onClose));
+            // A DockPanel, so a body made with WithFooter can give up height on a small screen.
+            var content = new DockPanel { LastChildFill = true };
+            var header = TitleBar(shell, subtitle, onClose);
+            DockPanel.SetDock(header, Dock.Top);
+            content.Children.Add(header);
             content.Children.Add(body);
             stack.Children.Add(content);
 
@@ -108,10 +140,10 @@ namespace Heron.AutoCAD.Addin
                 e.Handled = true;
                 onClose();
             };
-            return new Shell(window, strip);
+            return shell;
         }
 
-        private static UIElement TitleBar(Window window, string subtitle, Action onClose)
+        private static UIElement TitleBar(Shell shell, string subtitle, Action onClose)
         {
             UIElement badge = new Border
             {
@@ -157,6 +189,7 @@ namespace Heron.AutoCAD.Addin
                 Focusable = false,
                 Template = FlatButtonTemplate(HeronBrand.At(HeronBrand.White, 0x24), 7),
             };
+            AutomationProperties.SetName(close, "Close");
             close.Click += (s, e) => onClose();
 
             var bar = new Grid { Height = 54 };
@@ -166,8 +199,7 @@ namespace Heron.AutoCAD.Addin
             // No title bar of Windows' own, so dragging the header moves it.
             host.MouseLeftButtonDown += (s, e) =>
             {
-                try { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); }
-                catch (InvalidOperationException) { /* released mid-drag */ }
+                if (e.ButtonState == MouseButtonState.Pressed) shell.Drag();
             };
             return host;
         }
@@ -181,6 +213,28 @@ namespace Heron.AutoCAD.Addin
             CornerRadius = new CornerRadius(0, 0, 13, 13),
             Child = content,
         };
+
+        /// <summary>
+        /// A window's body over its footer. On a screen too low for both, the
+        /// body scrolls and the footer's buttons stay in sight (D-170).
+        /// </summary>
+        internal static UIElement WithFooter(UIElement body, Border footer)
+        {
+            // The body first, so Tab and a screen reader come to the footer last.
+            var panel = new Grid();
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.Children.Add(new ScrollViewer
+            {
+                Content = body,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Focusable = false,
+            });
+            Grid.SetRow(footer, 1);
+            panel.Children.Add(footer);
+            return panel;
+        }
 
         internal static TextBlock Caption(string text) => new TextBlock
         {
@@ -232,6 +286,7 @@ namespace Heron.AutoCAD.Addin
             Margin = new Thickness(9, 0, 0, 0),
             Cursor = Cursors.Hand,
             Template = SolidButtonTemplate(fill),
+            FocusVisualStyle = FocusRing(11),
         };
 
         internal static Button GhostButton(string label) => new Button
@@ -243,7 +298,20 @@ namespace Heron.AutoCAD.Addin
             Padding = new Thickness(16, 9, 16, 10),
             Cursor = Cursors.Hand,
             Template = OutlineButtonTemplate(),
+            FocusVisualStyle = FocusRing(11),
         };
+
+        /// <summary>
+        /// A switch's state button: lit with <paramref name="fill"/> when it is
+        /// on, outlined when null. The same button changes its look, so the
+        /// keyboard and a screen reader stay on it (D-170).
+        /// </summary>
+        internal static void Light(Button button, Color? fill)
+        {
+            button.Template = fill.HasValue ? SolidButtonTemplate(fill.Value) : OutlineButtonTemplate();
+            button.Foreground = new SolidColorBrush(fill.HasValue ? HeronBrand.Ink : TextSecondary);
+            button.FontWeight = fill.HasValue ? FontWeights.SemiBold : FontWeights.Normal;
+        }
 
         internal static Button FlatButton(string label, double fontSize) => new Button
         {
@@ -255,6 +323,7 @@ namespace Heron.AutoCAD.Addin
             Cursor = Cursors.Hand,
             VerticalAlignment = VerticalAlignment.Center,
             Template = FlatButtonTemplate(HeronBrand.At(HeronBrand.White, 0x18), 8),
+            FocusVisualStyle = FocusRing(10),
         };
 
         /// <summary>
@@ -294,14 +363,31 @@ namespace Heron.AutoCAD.Addin
 
         private const string TemplateRoot = "HeronButtonRoot";
 
+        /// <summary>
+        /// The orange line round the button the keyboard is on. WPF shows it only
+        /// to someone using the keys. Its own dashes are black: not seen on Ink.
+        /// </summary>
+        private static Style FocusRing(double radius)
+        {
+            var ring = new FrameworkElementFactory(typeof(Border));
+            ring.SetValue(Border.BorderBrushProperty, new SolidColorBrush(AccentColour));
+            ring.SetValue(Border.BorderThicknessProperty, new Thickness(2));
+            ring.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
+            ring.SetValue(FrameworkElement.MarginProperty, new Thickness(-4));
+            var style = new Style();
+            style.Setters.Add(new Setter(Control.TemplateProperty, new ControlTemplate { VisualTree = ring }));
+            return style;
+        }
+
         internal static ControlTemplate SolidButtonTemplate(Color fill)
         {
             var template = new ControlTemplate(typeof(Button)) { VisualTree = TemplateBorder(new SolidColorBrush(fill), 9) };
             var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-            hover.Setters.Add(new Setter(UIElement.OpacityProperty, 0.87));
+            hover.Setters.Add(new Setter(UIElement.OpacityProperty, 0.92));
             template.Triggers.Add(hover);
             var pressed = new Trigger { Property = System.Windows.Controls.Primitives.ButtonBase.IsPressedProperty, Value = true };
-            pressed.Setters.Add(new Setter(UIElement.OpacityProperty, 0.70));
+            // No lower: under 0.82 Ink on the Error red drops below 4.5 to 1.
+            pressed.Setters.Add(new Setter(UIElement.OpacityProperty, 0.83));
             template.Triggers.Add(pressed);
             return template;
         }
