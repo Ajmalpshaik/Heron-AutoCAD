@@ -307,8 +307,8 @@ def test_one_text_autocad_refuses_does_not_lose_the_others(cad):
     assert words(doc) == {"*Model_Space": ["ABC", "X"], "BOM": ["ABC", "X"]}
     assert found["replaced"] == 1 and found["in_blocks"]["replaced"] == 1 and [h["handle"] for h in found["hits"]] == ["T2"]
     assert found["failed"] == [
-        {"handle": "T1", "kind": "text", "reason": "on a locked layer"},
-        {"block": "BOM", "part": "B1", "kind": "text", "reason": "on a locked layer"},
+        {"handle": "T1", "kind": "text", "reason": "RuntimeError: on a locked layer"},
+        {"block": "BOM", "part": "B1", "kind": "text", "reason": "RuntimeError: on a locked layer"},
     ]
     assert len(found["before_after"]) == 2
 
@@ -324,6 +324,10 @@ def test_a_long_list_of_hits_still_fits(cad):
     said = asyncio.run(text_tools.autocad_find_replace_text(find="ABC", replace="X", dry_run=True))
     found = json.loads(said)
     assert len(said) <= answer_size.MOST_CHARS and found["truncated"] is True and found["hit_count"] == 400
+    said = asyncio.run(text_tools.autocad_find_replace_text(find="ABC", replace="X"))
+    found = json.loads(said)
+    assert len(said) <= answer_size.MOST_CHARS and found["replaced"] == 400
+    assert len(found["before_after"]) + found["before_after_more"] == 400
 
 
 def test_an_xref_and_a_block_that_will_not_say_are_not_ours():

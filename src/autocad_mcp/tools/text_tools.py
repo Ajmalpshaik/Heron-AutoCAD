@@ -13,28 +13,46 @@ import csv
 import io
 import os
 import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
 from ..acad import geometry
+from ..acad.answer_size import Room, cut_to_fit
 from ..acad.attribute_sheet import csv_delimiter
 from ..acad.curves import read_path
-from ..acad.entities import resolve_handle, resolve_handles
+from ..acad.entities import (
+    real_block_name,
+    resolve_handle,
+    resolve_handles,
+    short_type,
+)
 from ..acad.selection import (
     discard_selection_set,
     filter_pairs,
     iter_selection,
     select_filtered,
+    wildcard_match,
 )
 from ..acad.tables import apply_properties
 from ..acad.text import unformat
 from ..core.connection import get_doc, get_space, require_idle, run
-from ..core.errors import AutocadError, raise_if_busy
+from ..core.errors import AutocadError, com_message, raise_if_busy
+from ..core.gate import stopped_by_modeller
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, point_to_list
-from ._shared import LAYER_OPT, before_after, faster_change, faster_read, point
+from ._block_insides import own_block, own_definitions
+from ._placed_blocks import placed_names
+from ._shared import (
+    LAYER_OPT,
+    MOST_BEFORE_AFTER,
+    before_after,
+    faster_change,
+    faster_read,
+    point,
+)
 from .takeoff import NotTheSame, plugin_number
 
 Order = Literal["rows", "columns", "path", "given"]
@@ -750,6 +768,143 @@ async def autocad_text_clean(
 
 Kind = Literal["text", "mtext", "attribute", "mleader", "dimension", "table"]
 
+# Without in_blocks the answer still says how many block definitions hold a match, but only
+# when that costs next to nothing: every definition and every part is a few COM calls.
+QUICK_DEFINITIONS, QUICK_PARTS = 150, 600
+STOP_ASKED_EVERY = 500  # parts read inside blocks between two looks at HERONSTOP
+MOST_FAILED = 50
+
+Found = Callable[[str, str, Any], None]  # (where, the words now, what writes the new ones)
+
+
+def _words_of(entity: Any, kind: str, found: Found) -> None:
+    """Every text of one object, with how to write it back. The same inside a block as outside."""
+    if kind in ("text", "mtext", "mleader"):
+        found("text", str(entity.TextString), lambda v: setattr(entity, "TextString", v))
+    elif kind == "dimension":
+        found("override", str(entity.TextOverride), lambda v: setattr(entity, "TextOverride", v))
+    elif kind == "attribute" and entity.HasAttributes:
+        for a in entity.GetAttributes():
+            found(str(a.TagString), str(a.TextString), lambda v, a=a: setattr(a, "TextString", v))
+    elif kind == "table":
+        for r in range(int(entity.Rows)):
+            for c in range(int(entity.Columns)):
+                found(f"cell {r},{c}", str(entity.GetText(r, c)), lambda v, r=r, c=c: entity.SetText(r, c, v))
+
+
+def _named_blocks_with(doc: Any, matches: Callable[[Any], bool]) -> list[str] | None:
+    """The drawing's own blocks that hold a match, or None when there is too much to look at quickly."""
+    try:
+        if int(doc.Blocks.Count) > QUICK_DEFINITIONS:
+            return None
+        definitions, parts = [], 0
+        for name, block in own_definitions(doc):
+            count = int(block.Count)
+            parts += count
+            if parts > QUICK_PARTS:
+                return None
+            definitions.append((name, block, count))
+        return [name for name, block, count in definitions if any(matches(block.Item(j)) for j in range(count))]
+    except BaseException as exc:  # noqa: BLE001 - extra to the job: not counted, and said so
+        raise_if_busy(exc)
+        return None
+
+
+class _BlockSearch:
+    """The texts inside the drawing's own block definitions, and which placed copies show them (#341, D-173).
+
+    A changed copy of a dynamic block (*U12) has its own definition, a copy of
+    the block's parts: it is searched too, under the block's real name, or the
+    changed copies would keep the old words.
+    """
+
+    def __init__(self, doc: Any, look: Callable[[Any, str, str], None]) -> None:
+        self.doc, self.look = doc, look
+        placed = placed_names(doc)
+        self.copies = Counter(real.lower() for _, real in placed)
+        self.holders: dict[str, dict[str, None]] = {}  # block -> the blocks it is nested in, in order
+        self.real: dict[str, str] = {}  # *U12 -> the dynamic block it is a changed copy of
+        self.looked = self.read = 0
+        for stored, real in placed:
+            self._changed_copy(stored, real)
+        for name, block in own_definitions(doc):
+            self._read(name, block)
+        done: set[str] = set()
+        while todo := [stored for stored in self.real if stored not in done]:  # one may hold another
+            for stored in todo:
+                done.add(stored)
+                try:
+                    block = doc.Blocks.Item(stored)
+                except BaseException as exc:  # noqa: BLE001 - gone, or not readable
+                    raise_if_busy(exc)
+                    continue
+                if own_block(stored, block):
+                    self._read(self.real[stored], block)
+
+    def _changed_copy(self, stored: str, real: str) -> None:
+        # An array's own block has no other name than its *U one: not a copy of a named block.
+        if stored.startswith("*") and not real.startswith("*") and "|" not in real:
+            self.real[stored] = real
+
+    def _read(self, name: str, block: Any) -> None:
+        self.looked += 1
+        for j in range(int(block.Count)):
+            self.read += 1
+            if self.read % STOP_ASKED_EVERY == 0 and stopped_by_modeller():
+                raise AutocadError("Stopped with HERONSTOP while reading the blocks. Nothing was changed.")
+            part = block.Item(j)
+            if short_type(part) == "block":
+                try:
+                    stored = str(part.Name)
+                    real = real_block_name(part, stored)
+                except BaseException as exc:  # noqa: BLE001 - it will not say its name
+                    raise_if_busy(exc)
+                    continue
+                self._changed_copy(stored, real)
+                self.holders.setdefault(real.lower(), {})[name] = None
+                continue
+            self.look(part, name, str(block.Name))
+
+    def report(self, hits: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Each block with a match: its texts, how many placed copies show them, and where it is nested."""
+        rows = []
+        for name in dict.fromkeys(hit["row"]["block"] for hit in hits):
+            mine = [hit for hit in hits if hit["row"]["block"] == name]
+            row: dict[str, Any] = {"block": name, "texts": len(mine), "copies": self.copies[name.lower()]}
+            changed = {hit["definition"] for hit in mine if hit["definition"].startswith("*")}
+            if changed:
+                row["changed_copies"] = len(changed)
+            if self.holders.get(name.lower()):
+                row["inside_blocks"] = list(self.holders[name.lower()])
+            rows.append(row)
+        return rows
+
+
+def _that_fit(rows: list[dict[str, Any]], most: int, depth: int) -> list[dict[str, Any]]:
+    """The first rows that fit in ``most`` characters; one very long text is cut, not the list."""
+    room, shown = Room(most), []
+    for row in rows[:500]:
+        row = cut_to_fit(row, 3_000)
+        if not room.take(row, depth):
+            break
+        shown.append(row)
+    return shown
+
+
+def _write(hits: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Write the new words; (the hits written, the ones AutoCAD refused and why)."""
+    done, failed = [], []
+    for hit in hits:
+        try:
+            hit["set"](hit["row"]["after"])
+        except BaseException as exc:  # noqa: BLE001 - a locked layer does not lose the others
+            raise_if_busy(exc)
+            who = {key: hit["row"][key] for key in ("handle", "block", "part", "kind") if key in hit["row"]}
+            failed.append({**who, "reason": com_message(exc)})
+            continue
+        done.append(hit)
+    return done, failed
+
 
 @mcp.tool(name="autocad_find_replace_text", **tool_meta("Find and Replace Text"))
 @tool_errors
@@ -761,14 +916,33 @@ async def autocad_find_replace_text(
     kinds: Annotated[list[Kind] | None, Field(description="Where to look; default all: text, mtext, attribute, mleader, dimension (override text), table.")] = None,
     layer: Annotated[str | None, Field(description="Only this layer (wildcards allowed).")] = None,
     dry_run: Annotated[bool, Field(description="True: list the hits without changing anything.")] = False,
+    in_blocks: Annotated[
+        bool,
+        Field(
+            description=(
+                "True: also the text drawn inside block definitions, which changes it in every copy of the "
+                "block. Slower: every block is read. Try it with dry_run first: it names each block and "
+                "how many copies would change."
+            )
+        ),
+    ] = False,
 ) -> str:
     """Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables.
 
     Use for revisions: a renamed room, a changed size, a new project name.
     Try dry_run first on a large drawing. One undo step.
 
+    Plain text drawn inside a block belongs to the block, not to the drawing:
+    it is searched only with in_blocks=true, and the answer always says whether
+    it was. Never searched there: xrefs, attribute definitions, attributes of
+    a block nested in a block, and arrays.
+
     Returns:
         JSON: {"replaced": n, "hits": [{handle, kind, where, before, after}],
+        "hit_count", "truncated", "failed": [{handle, kind, reason}],
+        "in_blocks": {"searched": false, "blocks_with_match": n | null, "names", "note"}
+        or {"searched": true, "replaced": n, "blocks": [{block, texts, copies,
+        changed_copies, inside_blocks}], "hits": [{block, part, kind, where, before, after}]},
         "before_after": the first 50 as {handle, property, from, to}}
 
     Examples:
@@ -776,6 +950,8 @@ async def autocad_find_replace_text(
           including attributes and dimension overrides.
         - Use when: a client renames a room or a system and it appears in
           thirty places.
+        - Use when: "change this wording everywhere, in the blocks too" (a bill
+          of material or a legend made as a block) -> in_blocks=true.
     """
     wanted = set(kinds or ["text", "mtext", "attribute", "mleader", "dimension", "table"])
     try:
@@ -787,13 +963,19 @@ async def autocad_find_replace_text(
         doc = get_doc()
         require_idle(doc)
         hits: list[dict[str, Any]] = []
-        setters: list[Any] = []
+        inside: list[dict[str, Any]] = []
 
-        def check(handle: str, kind: str, where: str, before: str, setter: Any) -> None:
-            after, n = replace_text(before, find, replace, regex, case_sensitive)
-            if n:
-                hits.append({"handle": handle, "kind": kind, "where": where, "before": before, "after": after, "count": n})
-                setters.append((setter, after))
+        def look(entity: Any, kind: str, who: dict[str, str], into: list[dict[str, Any]], definition: str = "") -> None:
+            def found(where: str, before: str, setter: Any) -> None:
+                after, n = replace_text(before, find, replace, regex, case_sensitive)
+                if n:
+                    row = {**who, "kind": kind, "where": where, "before": before, "after": after, "count": n}
+                    into.append({"row": row, "set": setter, "definition": definition})
+
+            try:
+                _words_of(entity, kind, found)
+            except BaseException as exc:  # noqa: BLE001 - one odd object does not stop the search
+                raise_if_busy(exc)
 
         plan = [("text", "text"), ("mtext", "mtext"), ("insert", "attribute"), ("mleader", "mleader"),
                 ("dimension", "dimension"), ("table", "table")]
@@ -803,37 +985,94 @@ async def autocad_find_replace_text(
             sel = select_filtered(doc, entity_type=dxf, layer=layer)
             try:
                 for e in iter_selection(sel):
-                    h = str(e.Handle)
-                    try:
-                        if kind in ("text", "mtext", "mleader"):
-                            check(h, kind, "text", str(e.TextString), lambda v, e=e: setattr(e, "TextString", v))
-                        elif kind == "dimension":
-                            check(h, kind, "override", str(e.TextOverride), lambda v, e=e: setattr(e, "TextOverride", v))
-                        elif kind == "attribute" and e.HasAttributes:
-                            for a in e.GetAttributes():
-                                check(h, kind, str(a.TagString), str(a.TextString), lambda v, a=a: setattr(a, "TextString", v))
-                        elif kind == "table":
-                            for r in range(int(e.Rows)):
-                                for c in range(int(e.Columns)):
-                                    check(h, kind, f"cell {r},{c}", str(e.GetText(r, c)),
-                                          lambda v, e=e, r=r, c=c: e.SetText(r, c, v))
-                    except BaseException as exc:  # noqa: BLE001 - one odd object does not stop the search
-                        raise_if_busy(exc)
-                        continue
+                    look(e, kind, {"handle": str(e.Handle)}, hits)
             finally:
                 discard_selection_set(doc)
-        if not dry_run and setters:
+
+        def look_inside(part: Any, block: str, definition: str) -> None:
+            kind = short_type(part)
+            # Attributes stay on the placed blocks, where the loop above reads them.
+            if kind not in wanted or kind == "attribute":
+                return
+            if layer and not wildcard_match(layer.strip(), str(part.Layer)):
+                return
+            look(part, kind, {"block": block, "part": str(part.Handle)}, inside, definition)
+
+        search = _BlockSearch(doc, look_inside) if in_blocks else None
+        if search is None:
+
+            def matches(part: Any) -> bool:
+                before = len(inside)
+                look_inside(part, "", "")
+                return len(inside) > before
+
+            names = _named_blocks_with(doc, matches)
+            inside = []
+        done, written, failed = hits, inside, []
+        if not dry_run and (hits or inside):
             with undo_mark(doc):
-                for setter, value in setters:
-                    setter(value)
-        answer = {"replaced": 0 if dry_run else sum(h["count"] for h in hits), "dry_run": dry_run,
-                  "objects": len({h["handle"] for h in hits}), "hits": hits[:500], "truncated": len(hits) > 500}
+                done, failed = _write(hits)
+                written, refused = _write(inside)
+            failed += refused
+            if not done and not written:
+                raise AutocadError(
+                    f"AutoCAD refused every change ({len(failed)} text(s)): {failed[0]['reason']}. A locked layer "
+                    "usually does it: unlock it with autocad_set_layer_state, then try again."
+                )
+            if written:
+                try:
+                    doc.Regen(1)  # acAllViewports: every placed copy shows the block's new text
+                except BaseException:  # noqa: BLE001 - the text is changed either way
+                    pass
+        rows = [hit["row"] for hit in done]
+        shown = _that_fit(rows, 12_000 if in_blocks else 18_000, 2)
+        answer = {"replaced": 0 if dry_run else sum(h["count"] for h in rows), "dry_run": dry_run,
+                  "objects": len({h["handle"] for h in rows}), "hits": shown, "hit_count": len(rows),
+                  "truncated": len(shown) < len(rows)}
+        if failed:
+            answer["failed"] = failed[:MOST_FAILED]
+            if len(failed) > MOST_FAILED:
+                answer["failed_more"] = len(failed) - MOST_FAILED
+        if search is None:
+            answer["in_blocks"] = _not_searched(names)
+        else:
+            parts = [hit["row"] for hit in written]
+            blocks, shown = _that_fit(search.report(written), 5_000, 3), _that_fit(parts, 6_000, 3)
+            answer["in_blocks"] = {
+                "searched": True, "definitions": search.looked,
+                "replaced": 0 if dry_run else sum(h["count"] for h in parts),
+                "block_count": len({h["block"] for h in parts}), "blocks": blocks,
+                "hits": shown, "hit_count": len(parts), "truncated": len(shown) < len(parts),
+            }  # fmt: skip
         if not dry_run:
-            answer.update(before_after([{"handle": h["handle"], "property": f"{h['kind']} {h['where']}",
-                                         "from": h["before"], "to": h["after"]} for h in hits]))  # fmt: skip
+            changes = [
+                {**({"handle": h["handle"]} if "handle" in h else {"block": h["block"], "part": h["part"]}),
+                 "property": f"{h['kind']} {h['where']}", "from": h["before"], "to": h["after"]}
+                for h in [*rows, *(hit["row"] for hit in written)]]  # fmt: skip
+            listed = _that_fit(changes[:MOST_BEFORE_AFTER], 12_000, 2)
+            answer.update(before_after(changes, len(listed)))
+            answer["before_after"] = listed
         return answer
 
     return dumps(await run(work))
+
+
+def _not_searched(names: list[str] | None) -> dict[str, Any]:
+    """The part of the answer that says the blocks were not looked in, and how many hold a match when known."""
+    note = "Text drawn inside block definitions was not searched"
+    if names is None:
+        note += " (the drawing has too many block parts to count the matches quickly)"
+    elif names:
+        note += f": {len(names)} of them hold a match"
+    else:
+        note += ": a quick look found no match in the drawing's named blocks"
+    note += "."
+    if names is None or names:
+        note += " in_blocks=true searches and changes it too, in every copy of the block; try dry_run=true with it first."
+    result: dict[str, Any] = {"searched": False, "blocks_with_match": None if names is None else len(names)}
+    if names:
+        result["names"] = names[:10]
+    return {**result, "note": note}
 
 
 @mcp.tool(name="autocad_align_text", **tool_meta("Align Text and Labels"))
