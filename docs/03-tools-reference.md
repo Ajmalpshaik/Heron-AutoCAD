@@ -37,7 +37,8 @@ To find a tool by its AutoCAD command, search this page for the command, for exa
 ## How to read the tables
 
 This page describes the code as it is now. What came after v1.10.0 is in **no release yet**:
-[CHANGELOG, Unreleased](../CHANGELOG.md#unreleased) lists it, and the four new tools say so in their rows. Most of
+[CHANGELOG, Unreleased](../CHANGELOG.md#unreleased) lists it, and the four new tools say so in their rows. So does the number of a decision: v1.10.0 holds everything up
+to D-159, and **what names D-160 or higher is in no release yet**. Most of
 Heron was never run in AutoCAD: the last column of the [catalogue](TOOL-CATALOGUE.md#every-tool-at-a-glance) says
 what was, for each tool.
 
@@ -83,7 +84,7 @@ Without a version in the row, the plug-in has done it since v1.8.0, the first re
   moved or turned coordinate system) and warns when one is set.
   - Most tools that take a point also take `coords="ucs"`: points, vertex lists, angles and displacements are then
     read in the current UCS ([D-96](DECISIONS.md)).
-  - Labels, construction lines, donuts, field labels, blocks from a CSV, and copies from another drawing take world
+  - Labels, construction lines, donuts, wipeouts, field labels, blocks from a CSV, and copies from another drawing take world
     points only. Convert first with `autocad_convert_points` ([09](09-sheets-and-coordinates.md)).
   - In a flipped UCS (its Z points down), text, blocks, dimensions, multileaders, tables, xrefs and super hatches are
     refused, since they would read mirrored.
@@ -109,7 +110,7 @@ Without a version in the row, the plug-in has done it since v1.8.0, the first re
 | [`autocad_draw_multiline`](tools/drawing-and-coordinates.md#autocad_draw_multiline) | Change | MLINE | part | `scale` is the thickness with the STANDARD style; `justification` is zero, top or bottom; the drawing's own `style` setting is put back afterwards. `closed` mitres the last corner and needs the plug-in; without it the first point is repeated and the answer says `mitred: false` ([D-97](DECISIONS.md)) |
 | [`autocad_batch_draw`](tools/drawing-and-coordinates.md#autocad_batch_draw) | Change | (AutoLISP) | | For more than about ten objects. See [Many objects in one call](#many-objects-in-one-call) |
 | [`autocad_make_shape`](tools/drawing-and-coordinates.md#autocad_make_shape) | Change | (AutoLISP; solids over COM) | | 26 named shapes. See [Shapes from a few numbers](#shapes-from-a-few-numbers) |
-| [`autocad_add_hatch`](tools/drawing-and-coordinates.md#autocad_add_hatch) | Change | HATCH | | Looks in acad.pat first, then for `NAME.pat` on the support path. An outline inside another is its island; outlines side by side get a hatch each. A loop AutoCAD refuses leaves no empty hatch behind ([D-157](DECISIONS.md)). It is the one drawing tool here without `coords` |
+| [`autocad_add_hatch`](tools/drawing-and-coordinates.md#autocad_add_hatch) | Change | HATCH | | Looks in acad.pat first, then for `NAME.pat` on the support path. An outline inside another is its island; outlines side by side get a hatch each. A loop AutoCAD refuses leaves no empty hatch behind ([D-157](DECISIONS.md)). It takes outlines by handle, not points |
 | [`autocad_add_construction_line`](tools/drawing-and-coordinates.md#autocad_add_construction_line) | Change | XLINE, RAY | | Through `base`, towards `through` or at `angle` degrees ([D-108](DECISIONS.md)) |
 | [`autocad_add_donut`](tools/drawing-and-coordinates.md#autocad_add_donut) | Change | DONUT | | One or many `centers`. `inside_diameter=0` is a filled dot. Says so when FILLMODE is 0, which hides the fill ([D-108](DECISIONS.md)) |
 | [`autocad_add_region`](tools/drawing-and-coordinates.md#autocad_add_region) | Change | REGION | | Closed polylines, circles, ellipses and splines, or lines and arcs that meet end to end. The outlines stay unless `erase_outlines` ([D-108](DECISIONS.md)) |
@@ -395,7 +396,7 @@ unloads it. Until one is loaded, `office` is the generic MEP example that comes 
 | [`autocad_page_setup`](tools/sheets-and-printing.md#autocad_page_setup) | Change | PAGESETUP | | One sheet or `all_layouts`: plotter, paper, `plot_area`, scale, plot style table (`monochrome.ctb`), lineweights. Only what you give is written. If AutoCAD refuses a step, every sheet is put back ([D-166](DECISIONS.md)) |
 | [`autocad_place_title_block`](tools/sheets-and-printing.md#autocad_place_title_block) | Change | INSERT | | ISO 5457 bottom right unless you say otherwise. `per_layout_attributes` fills each sheet's own values. `replace_existing` is refused before anything changes when the old one is on a locked layer |
 | [`autocad_sheet_set`](tools/sheets-and-printing.md#autocad_sheet_set) | Change | (a drawing list into sheets) | or COM | For each row (number, title, scale, view) a layout, a viewport and a filled title block. The whole list is checked first and is one undo step; `template_layout` copies a sheet for each ([D-90](DECISIONS.md)) |
-| [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish | PUBLISH | does it | One PDF in tab order, each sheet with its own page setup, from the drawing **as last saved** ([D-41](DECISIONS.md)). `layouts` picks sheets, `include_model` adds the Model tab. `overwrite` makes and checks the new PDF first, so a failure leaves the old one ([D-167](DECISIONS.md)). `folder` or `drawings` publishes several; one with unsaved changes or a missing xref stops them all ([D-91](DECISIONS.md)) |
+| [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish | PUBLISH | does it | One PDF in tab order, each sheet with its own page setup, from the drawing **as last saved** ([D-41](DECISIONS.md)). `layouts` picks sheets, `include_model` adds the Model tab. `overwrite` makes and checks the new PDF first, so a failure leaves the old one ([D-167](DECISIONS.md), no release yet: in v1.10.0 or older it leaves the old PDF, so use a new file name). `folder` or `drawings` publishes several; one with unsaved changes or a missing xref stops them all ([D-91](DECISIONS.md)) |
 | [`autocad_save_view`](tools/sheets-and-printing.md#autocad_save_view) | Change | VIEW | | Two corners, or the objects' own extents with `pad`; `from_screen=true` keeps the view on screen, a 3D angle too |
 | [`autocad_list_views`](tools/sheets-and-printing.md#autocad_list_views) | Read | VIEW | | Centre, size and both corners |
 
@@ -430,7 +431,7 @@ One saved view can serve a plot, a viewport and a measurement:
 | [`autocad_list_solid_faces_and_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_list_solid_faces_and_edges) | Read | (LIST for a solid) | does it | Numbers each face and edge. The numbers hold only until the solid changes |
 | [`autocad_solid_properties`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_properties) | Read | MASSPROP | | Give a density and it gives a weight |
 | [`autocad_check_interference`](tools/3d-lights-and-rendering-set-up.md#autocad_check_interference) | Change | INTERFERE | | The clash check: the biggest overlap first; `create_solids` draws the overlaps. Needs Changes even to report, because AutoCAD measures an overlap as a real solid |
-| [`autocad_flatten_views`](tools/3d-lights-and-rendering-set-up.md#autocad_flatten_views) | Change | FLATSHOT, SOLPROF | does it | Any of seven views, one block for each, set out in third or first angle. `join` lets a part hide what is behind it; `hidden_lines` draws those dashed on the layer HIDDEN ([D-95](DECISIONS.md), [D-152](DECISIONS.md)). The model is not touched |
+| [`autocad_flatten_views`](tools/3d-lights-and-rendering-set-up.md#autocad_flatten_views) | Change | FLATSHOT, SOLPROF | does it | Any of the six square views, one block for each, set out in third or first angle. `join` lets a part hide what is behind it; `hidden_lines` draws those dashed on the layer HIDDEN ([D-95](DECISIONS.md), [D-152](DECISIONS.md)). The model is not touched |
 | [`autocad_set_3d_view`](tools/3d-lights-and-rendering-set-up.md#autocad_set_3d_view) | View | -VIEW, VSCURRENT | part | The plug-in reads the visual style back (`visual_style_found`), and a difference is a warning ([D-31](DECISIONS.md), [D-35](DECISIONS.md), [D-86](DECISIONS.md)) |
 | [`autocad_add_camera_view`](tools/3d-lights-and-rendering-set-up.md#autocad_add_camera_view) | Change | CAMERA | does it | Eye, target and lens (24 mm inside a room). A saved perspective view, never DVIEW |
 | [`autocad_add_light`](tools/3d-lights-and-rendering-set-up.md#autocad_add_light) | Change | LIGHT | does it | Photometric: lumens or candela, Kelvin, a spot's cones in degrees, or a maker's IES file ([D-42](DECISIONS.md)) |

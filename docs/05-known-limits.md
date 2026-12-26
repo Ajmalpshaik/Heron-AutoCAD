@@ -1,15 +1,16 @@
 # 05 - Known limits and traps
 
-Everything known that Heron AI for AutoCAD cannot do, does differently from what you expect, or that went wrong before:
-what you see, why, and what to do. It is for a modeller who wants the full story and for anyone who works on the code.
+Everything known that Heron AI for AutoCAD cannot do, does differently from what you expect, or that went wrong
+before: what you see, why, and what to do. It is for a modeller who wants the full story and for anyone who works on
+the code.
 
 **Only want the short version?** [What Heron cannot do](guides/what-heron-cannot-do.md). **Heron shows a message?**
 [Help](TROUBLESHOOTING.md) lists every message with its fix.
 
 ## Find your problem
 
-The sections stand in the order the limits were found, and their numbers never change, because the code and other pages
-name them. Look here first.
+The sections stand in the order the limits were found, and their numbers never change, because the code and other
+pages name them. Look here first.
 
 ### By what you see
 
@@ -77,9 +78,10 @@ name them. Look here first.
 
 - **What you see:** pip stops half-way, and the next start fails on `import autocad_mcp`.
 - **Why:** a running server keeps `.venv\Scripts\autocad-mcp.exe` locked. pip has by then deleted
-  `_editable_impl_autocad_mcp.pth` and left a folder whose name lost its first letter, such as `~utocad_mcp-1.0.0.dist-info`.
-- **What to do:** never run `pip install -e .` (or `.[dev]`) while any `autocad-mcp` server runs. To add another package,
-  install it by its own name.
+  `_editable_impl_autocad_mcp.pth` and left a folder whose name lost its first letter, such as
+  `~utocad_mcp-1.0.0.dist-info`.
+- **What to do:** never run `pip install -e .` (or `.[dev]`) while any `autocad-mcp` server runs. To add another
+  package, install it by its own name.
 
 **To repair it:**
 
@@ -94,12 +96,12 @@ connect the MCP server again, after any change in `src/`.
 
 ## 3. Long AutoLISP fails silently
 
-- **What you see:** `autocad_run_lisp` refuses a long expression. Before the limits below, AutoCAD did nothing and gave no
-  error.
+- **What you see:** `autocad_run_lisp` refuses a long expression. Before the limits below, AutoCAD did nothing and
+  gave no error.
 - **Why:** AutoCAD drops typed text near 3,600 characters without a word. In AutoCAD 2027 a block of about 3,000
   characters arrived as nothing, while pieces under 2,000 went through.
-- **What to do:** write helpers with `defun` as separate top-level forms. The server cuts long code between those forms
-  into pieces under 700 characters and runs them in order as one undo step ([D-76](DECISIONS.md)).
+- **What to do:** write helpers with `defun` as separate top-level forms. The server cuts long code between those
+  forms into pieces under 700 characters and runs them in order as one undo step ([D-76](DECISIONS.md)).
 
 | Limit | What happens |
 |---|---|
@@ -117,22 +119,23 @@ None of this was run in AutoCAD yet (Z2 to Z4, AW1, AW2).
 plug-in says it types that much (`quietLimit`); over COM, and with an older plug-in, they stay under 600
 ([D-98](DECISIONS.md), #45). 1,500 was not measured in AutoCAD yet (AJ6, AJ7).
 
-A piece that never arrived shows as `missing` in the answer, with a hint. A piece cut short on the way leaves its brackets
-open: AutoCAD waits at a `(_>` prompt, and the batch ends after its 60 seconds. Press Esc, then read the drawing back.
+A piece that never arrived shows as `missing` in the answer, with a hint. A piece cut short on the way leaves its
+brackets open: AutoCAD waits at a `(_>` prompt, and the batch ends after its 60 seconds. Press Esc, then read the
+drawing back.
 
 </details>
 
 ## 4. Two sessions on one AutoCAD
 
 - **What you see:** the second chat is refused with "This AutoCAD is in use by another chat."
-- **Why:** two chats in one AutoCAD would disturb each other. One switches the drawing and breaks the other's work. Since
-  the first release the plug-in lets one chat in at a time ([06](06-heron-plugin.md#5-one-chat-at-a-time)).
+- **Why:** two chats in one AutoCAD would disturb each other. One switches the drawing and breaks the other's work.
+  Since the first release the plug-in lets one chat in at a time ([06](06-heron-plugin.md#5-one-chat-at-a-time)).
 - **What to do:** press **Free this AutoCAD**, or see [Several AutoCADs](guides/several-autocads.md).
 
 **What is left:**
 
-- **Claude Desktop and the HTTP transport** serve several chats from one server, so those chats count as one and are not
-  kept apart. Agree which one works.
+- **Claude Desktop and the HTTP transport** serve several chats from one server, so those chats count as one and are
+  not kept apart. Agree which one works.
 - **With `--no-bridge`** nothing keeps two chats apart.
 - **The other chat gets in after 3 quiet minutes.** When you come back, check the active drawing first.
 
@@ -140,15 +143,16 @@ open: AutoCAD waits at a `(_>` prompt, and the batch ends after its 60 seconds. 
 
 **Fixed before the first release.** `Plot.PlotToFile(path, "DWG To PDF.pc3")` gives a bare "Exception occurred" in
 AutoCAD 2027. `autocad_export` sets the plotter on the layout first and then plots with the path only;
-`PublishToWeb PNG.pc3` goes the same way. `tests/test_export.py` keeps it so. Working on the export code? Keep that order.
+`PublishToWeb PNG.pc3` goes the same way. `tests/test_export.py` keeps it so. Working on the export code? Keep that
+order.
 
 For the limits of a PDF of several sheets, see [20](#20-the-tools-from-the-adn-devtech-study-have-their-own-limits).
 
 ## 6. Plot styles on this PC
 
-A plot style table belongs to the PC, not to the drawing. **`monochrome.ctb` is not on every PC**: the PC Heron is made on
-has only an office's own `.ctb` tables. Give `autocad_page_setup` a name that stands in AutoCAD's own Page Setup list.
-Heron cannot make a table ([34](#34-multileader-and-table-styles-and-plot-style-tables)).
+A plot style table belongs to the PC, not to the drawing. **`monochrome.ctb` is not on every PC**: the PC Heron is
+made on has only an office's own `.ctb` tables. Give `autocad_page_setup` a name that stands in AutoCAD's own Page
+Setup list. Heron cannot make a table ([34](#34-multileader-and-table-styles-and-plot-style-tables)).
 
 ## 7. AutoCAD LT
 
@@ -169,9 +173,9 @@ Not supported, in any version: LT has no COM Automation server, so nothing outsi
 
 ## 10. Live scripts need Heron connected
 
-*For developers.* With the plug-in installed, `tools/smoke_test.py` and `tests/test_live.py` go through the padlocks as
-Claude does. Press **Heron** and turn on **Changes** first (and **Publish** for PDF plots), or start the server with
-`--no-bridge`.
+*For developers.* With the plug-in installed, `tools/smoke_test.py` and `tests/test_live.py` go through the padlocks
+as Claude does. Press **Heron** and turn on **Changes** first (and **Publish** for PDF plots), or start the server
+with `--no-bridge`.
 
 ## 11. COM is still open to other programs
 
@@ -179,22 +183,23 @@ The padlocks stop Heron. They do not stop another program that drives AutoCAD ov
 
 ## 12. Escape hatches can still be re-run when busy
 
-**Closed in v1.8.0, not run in AutoCAD yet** (Z1, Z10). A typed UNDO could be sent a second time when AutoCAD said it was
-busy ([D-15](DECISIONS.md)). Now an UNDO, U, REDO, MREDO or OOPS counts as written just before it is sent, and so does
-the UNDO that Discard uses. A busy signal after it gives "Outcome unknown", never a second send ([D-76](DECISIONS.md)).
-Read the drawing back when you see that.
+**Closed in v1.8.0, not run in AutoCAD yet** (Z1, Z10). A typed UNDO could be sent a second time when AutoCAD said it
+was busy ([D-15](DECISIONS.md)). Now an UNDO, U, REDO, MREDO or OOPS counts as written just before it is sent, and so
+does the UNDO that Discard uses. A busy signal after it gives "Outcome unknown", never a second send
+([D-76](DECISIONS.md)). Read the drawing back when you see that.
 
 ## 13. Proven live on AutoCAD 2027 only
 
-Heron has run only in AutoCAD 2027, and only the rows marked PASS in [NEEDS-CHECKING](NEEDS-CHECKING.md) were seen working
-there. Most rows are NOT RUN. The builds for 2020, for 2021 to 2024 and for 2025 to 2026 compile and pass their offline
-tests, but were never run in those AutoCADs (groups B, C and BN).
+Heron has run only in AutoCAD 2027, and only the rows marked PASS in [NEEDS-CHECKING](NEEDS-CHECKING.md) were seen
+working there. Most rows are NOT RUN. The builds for 2020, for 2021 to 2024 and for 2025 to 2026 compile and pass
+their offline tests, but were never run in those AutoCADs (groups B, C and BN).
 
 ## 14. A read's undo pause is not yet proven live
 
 - **What you see:** one Ctrl+Z after Claude only looked seems to do nothing.
 - **Why:** a look can leave an undo step. The plug-in turns undo recording off while Heron reads
-  ([D-34](DECISIONS.md)), but when AutoCAD is in the middle of a command it waits 2 seconds and then reads without that.
+  ([D-34](DECISIONS.md)), but when AutoCAD is in the middle of a command it waits 2 seconds and then reads without
+  that.
 - **What to do:** press Ctrl+Z again, or check the number of objects.
 
 That the pause works was not run in AutoCAD yet (A31).
@@ -202,13 +207,13 @@ That the pause works was not run in AutoCAD yet (A31).
 ## 15. A visual style is read back only through the plug-in
 
 - **What you see:** `autocad_set_3d_view` answers with a `visual_style_warning`, or with `visual_style_found` empty.
-- **Why:** the tool types the VSCURRENT command ([D-35](DECISIONS.md)). AutoCAD has no variable that says which style is
-  on, so the plug-in reads it ([D-86](DECISIONS.md)). What it reads can come from the viewport's saved record and be
-  behind the screen; `visual_style_found_from` says when.
+- **Why:** the tool types the VSCURRENT command ([D-35](DECISIONS.md)). AutoCAD has no variable that says which style
+  is on, so the plug-in reads it ([D-86](DECISIONS.md)). What it reads can come from the viewport's saved record and
+  be behind the screen; `visual_style_found_from` says when.
 - **What to do:** look with `autocad_preview`: the screen is the proof. With `--no-bridge` that is the only way.
 
-A style that AutoCAD would not take is in `not_set`. The answers for "shaded with edges" and "shades of gray" come from the
-prompt's capital letters and were not run yet (E34), nor were AutoCAD's exact style names (AE1).
+A style that AutoCAD would not take is in `not_set`. The answers for "shaded with edges" and "shades of gray" come
+from the prompt's capital letters and were not run yet (E34), nor were AutoCAD's exact style names (AE1).
 
 ## 16. A scale is written as on the sheet
 
@@ -239,14 +244,15 @@ Splines, multilines, wipeouts, pattern and linetype files, and drawing in a batc
 
 - A **flipped** UCS (its Z points down) refuses text, mtext, dimensions, dimension runs, multileaders, tables, blocks,
   xrefs and super hatches with `coords="ucs"`: they would read mirrored ([D-96](DECISIONS.md)).
-- A batch `dimension` drawn with `coords="ucs"` on a turned UCS takes that UCS as its text direction, as DIMLINEAR does
-  (DXF group 51). One drawn with world coordinates does not (AI6).
+- A batch `dimension` drawn with `coords="ucs"` on a turned UCS takes that UCS as its text direction, as DIMLINEAR
+  does (DXF group 51). One drawn with world coordinates does not (AI6).
 
 ## 19. The plug-in operations (3D edits, super hatch) have their own limits
 
-The plug-in does these through AutoCAD's .NET API, so they need it ([D-40](DECISIONS.md)). An older plug-in says that it
-does not have the operation and nothing is sent; with `--no-bridge` they cannot run. Seen working in AutoCAD 2027: rounding
-a box and listing its faces and edges (J3), and a super hatch with a wipeout (AH14). The rest is NOT RUN (groups H and AR).
+The plug-in does these through AutoCAD's .NET API, so they need it ([D-40](DECISIONS.md)). An older plug-in says that
+it does not have the operation and nothing is sent; with `--no-bridge` they cannot run. Seen working in AutoCAD 2027:
+rounding a box and listing its faces and edges (J3), and a super hatch with a wipeout (AH14). The rest is NOT RUN
+(groups H and AR).
 
 | Job | What to know |
 |---|---|
@@ -254,7 +260,7 @@ a box and listing its faces and edges (J3), and a super hatch with a wipeout (AH
 | Edge and face **words** (`top`, `vertical`, `front` ...) | They go by the solid's box, and take flat faces only. A step half-way up is not `top`; a cone's side or the inside of a bowl has no word. Pick those by number |
 | Chamfer | Measured from one face, as AutoCAD's own: its edges must be on that face |
 | Press-pull | Moves flat faces only |
-| Loft | Makes a solid from closed outlines. Open ones are refused unless `surface=true`. At most 32 outlines |
+| Loft | Makes a solid from closed outlines. Open ones are refused unless `surface=true`, which makes a surface ([32](#32-3d-for-mep-duct-runs-spools-flat-views-sections-surfaces-meshes-have-their-own-limits)) |
 | Loft and thicken | Keep their outlines and surfaces, as with DELOBJ off |
 | `autocad_thicken_surface(both_sides=true)` | AutoCAD does not say whether the thickness is shared between the two sides or added to each. Read the volume it reports (H9) |
 | Pyramid | Stands straight up from its base. Turn or move it afterwards |
@@ -266,14 +272,14 @@ a box and listing its faces and edges (J3), and a super hatch with a wipeout (AH
 
 Pyramid, polysolid and the face edits: [D-112](DECISIONS.md), [D-113](DECISIONS.md).
 
-**Super hatch.** The outline must lie flat in plan (world XY). At most 10,000 tiles. They are placed over the outline's
-whole box and clipped, so a thin L shape carries hidden tiles too. Arcs in the outline become short straight steps, as
-XCLIP stores any boundary: within 1/10,000 of the outline's size (2 mm in a 20 m room) for a circle and a polyline's arcs,
-16 steps for each segment of an old-style 2D polyline, 128 round a spline.
+**Super hatch.** The outline must lie flat in plan (world XY). At most 10,000 tiles. They are placed over the
+outline's whole box and clipped, so a thin L shape carries hidden tiles too. Arcs in the outline become short straight
+steps, as XCLIP stores any boundary: within 1/10,000 of the outline's size (2 mm in a 20 m room) for a circle and a
+polyline's arcs, 16 steps for each segment of an old-style 2D polyline, 128 round a spline.
 
-**Undo and disconnect.** That one Ctrl+Z takes back a whole plug-in operation is not proven yet (H3). An operation keeps
-the AutoCAD for its chat as long as it runs, and checks the padlock again when it starts. It may wait up to 30 seconds for
-AutoCAD to be free, and a disconnect in those seconds does not stop it.
+**Undo and disconnect.** That one Ctrl+Z takes back a whole plug-in operation is not proven yet (H3). An operation
+keeps the AutoCAD for its chat as long as it runs, and checks the padlock again when it starts. It may wait up to 30
+seconds for AutoCAD to be free, and a disconnect in those seconds does not stop it.
 
 ## 20. The tools from the ADN-DevTech study have their own limits
 
@@ -282,31 +288,33 @@ PDF of several sheets, the xref tree, the drawing report, the name of a busy com
 **`autocad_publish_pdf`** ([D-41](DECISIONS.md)):
 
 - **It publishes the drawing as last saved.** Save first, or it is refused.
-- **Each sheet uses its own page setup.** One whose page setup has no paper for PDF comes out on the publisher's default.
+- **Each sheet uses its own page setup.** One whose page setup has no paper for PDF comes out on the publisher's
+  default.
 - **Replacing a PDF** (`overwrite=true`) does not work with v1.10.0 or older: the old PDF stays, and the server says
   "NOT published". Publish to a new file name. The fix is in no release yet ([D-167](DECISIONS.md)).
-- **After that fix:** a PDF that is open in a viewer stays, and the new one is kept beside it as `<name> (new).pdf`. Heron
-  checks that the new file is a PDF, not how many pages it has. If AutoCAD itself stops part-way, a folder that begins with
-  `~heron-` can stay beside the PDF: look in it before you delete it.
+- **After that fix:** a PDF that is open in a viewer stays, and the new one is kept beside it as `<name> (new).pdf`.
+  Heron checks that the new file is a PDF, not how many pages it has. If AutoCAD itself stops part-way, a folder that
+  begins with `~heron-` can stay beside the PDF: look in it before you delete it.
 
 **The others:**
 
-- **`autocad_xref_tree`** looks for the file at its full path, then from the drawing's folder, then by its bare name beside
-  the drawing. It does not look along AutoCAD's support path; an xref found only there still reads `loaded`, because
-  AutoCAD says so. Overlay or attach is not shown, since COM does not say.
+- **`autocad_xref_tree`** looks for the file at its full path, then from the drawing's folder, then by its bare name
+  beside the drawing. It does not look along AutoCAD's support path; an xref found only there still reads `loaded`,
+  because AutoCAD says so. Overlay or attach is not shown, since COM does not say.
 - **`autocad_drawing_report`** counts model space by type up to 50,000 objects, then gives the total only.
-- **The busy message** names the command only when the plug-in saw it start. One that ran before Heron loaded, or a box, is
-  told as "a command or a dialog box may be open" (more in [24](#24-a-busy-autocad-turns-calls-away)).
-- **Plant 3D:** treat pipes, valves and equipment as read-only. They are .NET objects that AutoLISP `entmod` and `entmake`
-  cannot change, so `autocad_run_lisp` has no effect on them, and Heron's other tools were not tried on them.
+- **The busy message** names the command only when the plug-in saw it start. One that ran before Heron loaded, or a
+  box, is told as "a command or a dialog box may be open" (more in [24](#24-a-busy-autocad-turns-calls-away)).
+- **Plant 3D:** treat pipes, valves and equipment as read-only. They are .NET objects that AutoLISP `entmod` and
+  `entmake` cannot change, so `autocad_run_lisp` has no effect on them, and Heron's other tools were not tried on
+  them.
 
 ## 21. A command left open by AutoLISP blocks everything
 
 - **What you see:** AutoCAD sits in a command, the banner counts up at "Evaluate AutoLISP", and later calls fail until
   someone presses Esc. Or the command says "Too many objects selected for INTERSECT".
-- **Why:** `autocad_run_lisp` gets its value by typing a second expression. If the first one leaves a command waiting (DVIEW,
-  CAMERA, any `(command ...)` that lacks its last answer), the second one is typed into that prompt. Running object snaps
-  also catch typed points.
+- **Why:** `autocad_run_lisp` gets its value by typing a second expression. If the first one leaves a command waiting
+  (DVIEW, CAMERA, any `(command ...)` that lacks its last answer), the second one is typed into that prompt. Running
+  object snaps also catch typed points.
 - **What to do now:** press Esc.
 
 **To write AutoLISP that is safe,** in one expression:
@@ -316,19 +324,20 @@ PDF of several sheets, the xref tree, the drawing report, the name of a busy com
 3. End with `(while (> (getvar "CMDACTIVE") 0) (command))`, and put OSMODE back.
 4. Never split a command over two calls, or over two top-level forms ([3](#3-long-autolisp-fails-silently)).
 
-**The server helps.** It cancels a command left open and turns the snaps off (NOT RUN, J4). But a cancelled command did not
-finish: `cancelled_command` in the answer means that the expression must be written again, complete. The pieces after it
-are not sent.
+**The server helps.** It cancels a command left open and turns the snaps off (NOT RUN, J4). But a cancelled command
+did not finish: `cancelled_command` in the answer means that the expression must be written again, complete. The
+pieces after it are not sent.
 
-**Errors** are caught since v1.9.0 (`vl-catch-all-apply`, [D-129](DECISIONS.md), #157), so they are answered at once. Two
-things to know, both NOT RUN (AW4, AW8): a `(command ...)` inside should behave as before, but that is not proven in 2027;
-and a routine's own `*error*` handler is not called, because the error is caught first.
+**Errors** are caught since v1.9.0 (`vl-catch-all-apply`, [D-129](DECISIONS.md), #157), so they are answered at once.
+Two things to know, both NOT RUN (AW4, AW8): a `(command ...)` inside should behave as before, but that is not proven
+in 2027; and a routine's own `*error*` handler is not called, because the error is caught first.
 
 ## 22. Lights, materials, the saved 3D view and the render set-up have their own limits
 
-NOT RUN (groups K, AE and BW). **Heron never renders.** This is the owner's rule: it sets up the camera, the sun, the lights
-and the exposure, and you press Render. `autocad_render`, which typed `-render`, was removed, because that command waits on
-prompts and can stall AutoCAD ([D-87](DECISIONS.md), [#158](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/158)).
+NOT RUN (groups K, AE and BW). **Heron never renders.** This is the owner's rule: it sets up the camera, the sun, the
+lights and the exposure, and you press Render. `autocad_render`, which typed `-render`, was removed, because that
+command waits on prompts and can stall AutoCAD ([D-87](DECISIONS.md),
+[#158](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/158)).
 
 All of these need the plug-in ([D-42](DECISIONS.md), [D-86](DECISIONS.md), [D-87](DECISIONS.md)).
 
@@ -336,47 +345,51 @@ All of these need the plug-in ([D-42](DECISIONS.md), [D-86](DECISIONS.md), [D-87
 
 - They are photometric, and light as asked only with **LIGHTINGUNITS 2**. The tool warns; it does not change it.
 - They show in a render, or in the realistic visual style with **DEFAULTLIGHTING 0**.
-- A light's name is unique in model space only. The same light in a block repeats with every insert, which is what a light
-  block is for: switched by its name, it changes in every insert.
-- A light **inside a block** can change its brightness, colour and shadows, not its place or aim: those are the block's own.
+- A light's name is unique in model space only. The same light in a block repeats with every insert, which is what a
+  light block is for: switched by its name, it changes in every insert.
+- A light **inside a block** can change its brightness, colour and shadows, not its place or aim: those are the
+  block's own.
 - Lights in xrefs are not listed or switched.
 - `autocad_change_light`, and the aim and shadows in the list, are in no release yet ([D-169](DECISIONS.md)).
 
 **Materials**
 
-- An image takes its real size from `texture_size` ([D-46](DECISIONS.md)). Without it the image repeats every 1 drawing unit,
-  1 mm in a metric drawing, and renders as a flat colour; the answer warns.
-- A picture that is not square runs its height along Y and up the walls. How a box mapping lays it along X is not proven (K15).
-- `glow_kelvin` sets the colour of a glowing material, so it cannot go with `diffuse_rgb`. A glowing strip lights little
-  around it: add lights for that.
-- Changing only the colour of a material with an image, by `replace=true`, clears the image too, since it would cover the
-  colour (K16).
+- An image takes its real size from `texture_size` ([D-46](DECISIONS.md)). Without it the image repeats every 1
+  drawing unit, 1 mm in a metric drawing, and renders as a flat colour; the answer warns.
+- A picture that is not square runs its height along Y and up the walls. How a box mapping lays it along X is not
+  proven (K15).
+- `glow_kelvin` sets the colour of a glowing material, so it cannot go with `diffuse_rgb`. A glowing strip lights
+  little around it: add lights for that.
+- Changing only the colour of a material with an image, by `replace=true`, clears the image too, since it would cover
+  the colour (K16).
 
 **Views and cameras**
 
 - `autocad_save_view(from_screen=true)` types `-VIEW _Save`, so a name with spaces is refused.
-- The camera view and the sun work on the **Model tab only**. No camera glyph is drawn, and `replace=true` moves the view only:
-  a glyph that AutoCAD's own CAMERA made stays where it was. A sheet's own view is never replaced.
+- The camera view and the sun work on the **Model tab only**. No camera glyph is drawn, and `replace=true` moves the
+  view only: a glyph that AutoCAD's own CAMERA made stays where it was. A sheet's own view is never replaced.
 - The field of view is across a 36 mm frame. AutoCAD's own Field of view may be measured another way (AE2).
-- Perspective does not show in 2D Wireframe. The answer warns, and `autocad_set_3d_view(visual_style='realistic')` fixes it.
+- Perspective does not show in 2D Wireframe. The answer warns, and `autocad_set_3d_view(visual_style='realistic')`
+  fixes it.
 
 **The sun**
 
-- Its date and time belong to the current model viewport. Another viewport, or one on a sheet, has its own sun. LATITUDE,
-  LONGITUDE and TIMEZONE belong to the drawing.
-- A UTC offset becomes the first TIMEZONE code for it (3 is 3000). The other codes for the same offset (3001 ...) name other
-  places at the same time.
+- Its date and time belong to the current model viewport. Another viewport, or one on a sheet, has its own sun.
+  LATITUDE, LONGITUDE and TIMEZONE belong to the drawing.
+- A UTC offset becomes the first TIMEZONE code for it (3 is 3000). The other codes for the same offset (3001 ...) name
+  other places at the same time.
 - `azimuth` and `altitude` are as AutoCAD gives them. Their unit is not proven (AE5).
-- Turning the sun on while default lighting is on may open AutoCAD's viewport lighting box, which Heron closes with Cancel and
-  names (AE12). Switch default lighting off in the same call: `default_lighting=false`.
+- Turning the sun on while default lighting is on may open AutoCAD's viewport lighting box, which Heron closes with
+  Cancel and names (AE12). Switch default lighting off in the same call: `default_lighting=false`.
 
 **Quality and exposure**
 
-- Render quality is four variables kept with the drawing. Whether Render obeys them while a standard preset is current is not
-  proven (BW8), and picking another preset afterwards may bring its own values back.
+- Render quality is four variables kept with the drawing. Whether Render obeys them while a standard preset is current
+  is not proven (BW8), and picking another preset afterwards may bring its own values back.
 - The picture's size has no variable: pick it in the Render Presets Manager.
-- Exposure is written to EXPVALUE and EXPWHITEBALANCE, documented for AutoCAD 2016 to 2023 and not proven in 2027 (AE14). If
-  an AutoCAD does not answer for one, nothing is changed and the tool names the palette to use, RENDEREXPOSURE.
+- Exposure is written to EXPVALUE and EXPWHITEBALANCE, documented for AutoCAD 2016 to 2023 and not proven in 2027
+  (AE14). If an AutoCAD does not answer for one, nothing is changed and the tool names the palette to use,
+  RENDEREXPOSURE.
 
 ## 23. Sheets with a heavy 3D xref, and a paper space that will not answer
 
@@ -384,30 +397,31 @@ All of these need the plug-in ([D-42](DECISIONS.md), [D-86](DECISIONS.md), [D-87
 - **Why:** each new viewport makes AutoCAD redraw the whole xref. It happened with a 5 MB 3D drawing.
 - **What to do:** unload the xref first with `autocad_manage_xref action='unload'`. Reload it for the 3D sheet.
 
-The plug-in now makes sheets and viewports itself and does not use the call that failed ([D-90](DECISIONS.md)). NOT RUN
-(AF1 to AF11).
+The plug-in now makes sheets and viewports itself and does not use the call that failed ([D-90](DECISIONS.md)). NOT
+RUN (AF1 to AF11).
 
 <details><summary>What else changed, for who works on the sheet code</summary>
 
 - After that hang `doc.PaperSpace` gave a bare Automation error on a sheet made with `Layouts.Add`, while
-  `ActiveLayout.Block` still answered. The plug-in works in the layout's own block; title blocks go into `layout.Block`;
-  `space="paper"` falls back to the active layout's block, in `tools/drafting.py` and `tools/dimensions_edit.py` too (#169).
-- `autocad_status` gives `paper_space_entities` from that block, and names a fact it cannot read in `unreadable`, instead of
-  failing.
-- COM is left for an older plug-in. `autocad_add_viewport` then falls back to MVIEW, typed with the two corners (S8, S9,
-  NOT RUN).
-- Since v1.9.0 the space and the tab come from TILEMODE and CTAB, not from COM's ActiveSpace and ActiveLayout, which can lag
-  behind the tab (D-125, [D-141](DECISIONS.md), #39, #40). `active_space` is `"paper"` on a sheet, also inside its viewport
-  (`viewport_active: true`), and `space="paper"` draws on the sheet that CTAB names.
-- Over COM a sheet's scale is set with `SetCustomScale`, since a layout has no `CustomScale` (the "went busy" of D8). A layout
-  plot is not centred. NOT RUN (D8, D20, D33).
+  `ActiveLayout.Block` still answered. The plug-in works in the layout's own block; title blocks go into
+  `layout.Block`; `space="paper"` falls back to the active layout's block, in `tools/drafting.py` and
+  `tools/dimensions_edit.py` too (#169).
+- `autocad_status` gives `paper_space_entities` from that block, and names a fact it cannot read in `unreadable`,
+  instead of failing.
+- COM is left for an older plug-in. `autocad_add_viewport` then falls back to MVIEW, typed with the two corners (S8,
+  S9, NOT RUN).
+- Since v1.9.0 the space and the tab come from TILEMODE and CTAB, not from COM's ActiveSpace and ActiveLayout, which
+  can lag behind the tab (D-125, [D-141](DECISIONS.md), #39, #40). `active_space` is `"paper"` on a sheet, also inside
+  its viewport (`viewport_active: true`), and `space="paper"` draws on the sheet that CTAB names.
+- Over COM a sheet's scale is set with `SetCustomScale`, since a layout has no `CustomScale` (the "went busy" of D8).
+  A layout plot is not centred. NOT RUN (D8, D20, D33).
 
 </details>
 
 ## 24. A busy AutoCAD turns calls away
 
-AutoCAD turns a call away while it switches tabs, redraws or shows a box. Heron asks again for up to 3 seconds, and runs a
-tool that has written nothing yet again for up to 10 seconds ([D-57](DECISIONS.md)). What you may still see:
+AutoCAD turns a call away while it switches tabs, redraws or shows a box. Heron asks again for up to 3 seconds, and
+runs a tool that has written nothing yet again for up to 10 seconds ([D-57](DECISIONS.md)). What you may still see:
 
 | What you see | Why | What to do |
 |---|---|---|
@@ -421,35 +435,39 @@ NOT RUN (groups Q, AL and Z6 to Z9).
 
 <details><summary>How Heron tells "busy" from a real refusal, for who works on the code</summary>
 
-- **A refusal that outlasts the 3 seconds goes up as it is** from every tool ([D-100](DECISIONS.md), #36). It never turns into
-  a made-up failure ("Could not ..."), or into a wrong value: a layer read as off, the world UCS in place of yours, "UNDO is
-  off" after Discard. A few places carry on through a refusal on purpose: putting your variables back, pressing Esc on the way
-  to the real error, a redraw after the work, and the AutoLISP waits. `tests/test_busy_sweep.py` names each with its reason.
-- **A property that cannot be set.** pywin32 says "can not be set" both for a busy AutoCAD and for a real refusal. Since v1.9.0
-  the server asks the object itself: no such property, or a value turned down, is an error at once that names the property; busy
-  is asked again. If AutoCAD is free for the second ask, the value is simply set ([D-149](DECISIONS.md), #270; AL8, AL9).
-- **A property that is not there, read.** pywin32 says "AutoCAD.AcDbLine.Radius" both for a busy AutoCAD and for a line, which
-  has no Radius. Since v1.9.0 the server asks the object for the name once, after a read has failed. Not there is an error at
-  once (`MemberMissing`, still "not there" to `hasattr` and to `getattr` defaults). A kind of object that lacks a name is
-  remembered, so a loop over many lines asks only once ([D-153](DECISIONS.md), #280; AL10, AL11).
+- **A refusal that outlasts the 3 seconds goes up as it is** from every tool ([D-100](DECISIONS.md), #36). It never
+  turns into a made-up failure ("Could not ..."), or into a wrong value: a layer read as off, the world UCS in place
+  of yours, "UNDO is off" after Discard. A few places carry on through a refusal on purpose: putting your variables
+  back, pressing Esc on the way to the real error, a redraw after the work, and the AutoLISP waits.
+  `tests/test_busy_sweep.py` names each with its reason.
+- **A property that cannot be set.** pywin32 says "can not be set" both for a busy AutoCAD and for a real refusal.
+  Since v1.9.0 the server asks the object itself: no such property, or a value turned down, is an error at once that
+  names the property; busy is asked again. If AutoCAD is free for the second ask, the value is simply set
+  ([D-149](DECISIONS.md), #270; AL8, AL9).
+- **A property that is not there, read.** pywin32 says "AutoCAD.AcDbLine.Radius" both for a busy AutoCAD and for a
+  line, which has no Radius. Since v1.9.0 the server asks the object for the name once, after a read has failed. Not
+  there is an error at once (`MemberMissing`, still "not there" to `hasattr` and to `getattr` defaults). A kind of
+  object that lacks a name is remembered, so a loop over many lines asks only once ([D-153](DECISIONS.md), #280; AL10,
+  AL11).
 
 </details>
 
 ## 25. The dialog watch closes every new box in a job
 
-While a Heron job runs, the plug-in closes a box that AutoCAD opens: with Cancel, else No, else Esc, never OK or Yes. The
-answer names it in `heron_dialogs` ([D-66](DECISIONS.md)). NOT RUN (group V).
+While a Heron job runs, the plug-in closes a box that AutoCAD opens: with Cancel, else No, else Esc, never OK or Yes.
+The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)). NOT RUN (group V).
 
-- **A box you open yourself while the banner shows a job is closed too.** Heron cannot tell who opened it. Wait until the
-  banner is gone.
-- **The step that opened the box did not finish.** What the box asked for, a file to open or a save, did not happen. Read the
-  drawing back before you try again.
-- **A Yes / No box without Cancel gets No.** In a rare "Save changes?" box without Cancel that loses work. AutoCAD's own
-  question when a drawing closes has Cancel.
+- **A box you open yourself while the banner shows a job is closed too.** Heron cannot tell who opened it. Wait until
+  the banner is gone.
+- **The step that opened the box did not finish.** What the box asked for, a file to open or a save, did not happen.
+  Read the drawing back before you try again.
+- **A Yes / No box without Cancel gets No.** In a rare "Save changes?" box without Cancel that loses work. AutoCAD's
+  own question when a drawing closes has Cancel.
 - **A box that ignores Cancel and Esc stays open.** The answer says so. Close it by hand.
-- **Naming an answer beforehand** (`expect_box` and `press`, [D-74](DECISIONS.md)) needs the box's exact title, word for word
-  with the same capitals. With another title, or without the named button, the box is closed as above. One answer for a call,
-  used once. A box drawn without Windows buttons, such as some WPF boxes, cannot be answered this way.
+- **Naming an answer beforehand** (`expect_box` and `press`, [D-74](DECISIONS.md)) needs the box's exact title, word
+  for word with the same capitals. With another title, or without the named button, the box is closed as above. One
+  answer for a call, used once. A box drawn without Windows buttons, such as some WPF boxes, cannot be answered this
+  way.
 
 ## 26. A job that changed nothing may still leave an undo step
 
@@ -458,22 +476,23 @@ answer names it in `heron_dialogs` ([D-66](DECISIONS.md)). NOT RUN (group V).
 
 The tools that most often have nothing to do look first and write only what differs: `autocad_modify_entity`,
 `autocad_set_attributes`, `autocad_find_replace_text`, `autocad_set_dynamic_properties`, the layer tools,
-`autocad_set_variable` and `autocad_drawing_setup`. They then say `NOTHING CHANGED` and leave no step. A look leaves none
-either ([14](#14-a-reads-undo-pause-is-not-yet-proven-live)), and since v1.9.0 neither does a plug-in operation that touched
-nothing ([D-143](DECISIONS.md), AQ17).
+`autocad_set_variable` and `autocad_drawing_setup`. They then say `NOTHING CHANGED` and leave no step. A look leaves
+none either ([14](#14-a-reads-undo-pause-is-not-yet-proven-live)), and since v1.9.0 neither does a plug-in operation
+that touched nothing ([D-143](DECISIONS.md), AQ17).
 
-**Not fixed:** other change tools open their undo group before they know that there is nothing to do, and with **Ask to Keep**
-on, Heron's own mark stays in the list. Whether AutoCAD keeps an entry for an empty group, or for a mark with nothing after it,
-is not known yet (T7, issue #263, the part left of #80).
+**Not fixed:** other change tools open their undo group before they know that there is nothing to do, and with **Ask
+to Keep** on, Heron's own mark stays in the list. Whether AutoCAD keeps an entry for an empty group, or for a mark
+with nothing after it, is not known yet (T7, issue #263, the part left of #80).
 
 <details><summary>Why Heron does not take such a step back itself</summary>
 
-Heron for Revit does (its D-160). In AutoCAD it would mean one more `UNDO` ([D-62](DECISIONS.md)). If AutoCAD kept no entry, that
-`UNDO` would take back your own last change. And the plug-in counts drawing objects only, so "counted nothing" is no proof: a
-layer or a variable may have changed. Until T7 says what AutoCAD does, Heron does not guess.
+Heron for Revit does (its D-160). In AutoCAD it would mean one more `UNDO` ([D-62](DECISIONS.md)). If AutoCAD kept no
+entry, that `UNDO` would take back your own last change. And the plug-in counts drawing objects only, so "counted
+nothing" is no proof: a layer or a variable may have changed. Until T7 says what AutoCAD does, Heron does not guess.
 
-The groups come from the server: each change tool opens one (`StartUndoMark` and `EndUndoMark`) round its writes. With Ask to
-Keep on, or for a dry run, an `UNDO _Mark` goes down first ([D-18](DECISIONS.md)). The plug-in opens no group of its own.
+The groups come from the server: each change tool opens one (`StartUndoMark` and `EndUndoMark`) round its writes. With
+Ask to Keep on, or for a dry run, an `UNDO _Mark` goes down first ([D-18](DECISIONS.md)). The plug-in opens no group
+of its own.
 
 </details>
 
@@ -494,14 +513,14 @@ The whole job is in [15](15-sheets-folders-companion.md). NOT RUN (group Y).
 
 **Folder checks**
 
-- **Each drawing is opened in AutoCAD**, so your office start-up (`acaddoc.lsp`, a box for a missing font) runs for each.
-  Heron closes such a box, and that drawing may then be NOT RUN. Xrefs load as usual. It takes about as long as AutoCAD needs
-  to open them all.
-- **A drawing that was open before is never closed**, also when it is open under another name for the same file, such as a
-  mapped drive and its network path.
+- **Each drawing is opened in AutoCAD**, so your office start-up (`acaddoc.lsp`, a box for a missing font) runs for
+  each. Heron closes such a box, and that drawing may then be NOT RUN. Xrefs load as usual. It takes about as long as
+  AutoCAD needs to open them all.
+- **A drawing that was open before is never closed**, also when it is open under another name for the same file, such
+  as a mapped drive and its network path.
 
-**The Companion page** shows the view and the selection as they were at the last `autocad_companion` call, not live. It says
-when that was. Its activity list is renewed after every job.
+**The Companion page** shows the view and the selection as they were at the last `autocad_companion` call, not live.
+It says when that was. Its activity list is renewed after every job.
 
 ## 28. Attributes, Excel tables and the copy between drawings have their own limits
 
@@ -511,21 +530,22 @@ From [D-82](DECISIONS.md) and [D-83](DECISIONS.md). NOT RUN (group AC).
 
 - The plug-in does it; without that, it stops with nothing changed ([update](INSTALL.md#8-update)).
 - It reaches the inserts in model space and on the sheets. Inserts inside other blocks need `nested=true`
-  ([#156](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/156)). Unnamed `*U` copies are left out: AutoCAD makes them again
-  from their dynamic block. An insert on a locked layer is skipped and listed.
+  ([#156](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/156)). Unnamed `*U` copies are left out: AutoCAD makes
+  them again from their dynamic block. An insert on a locked layer is skipped and listed.
 - An attribute that holds a field, or several lines, keeps its own text, place and size (`kept_as_they_were`).
 - A tag that stands twice in one block is matched in order: the first definition takes the first value.
 - The order of an insert's attributes stays. New ones follow in the definition's order.
 
 **A table from Excel** (`autocad_table_from_excel`)
 
-- **Linked:** shows the Excel range exactly. No title row is added: put the title in the sheet. Its cells cannot be changed with
-  `autocad_set_table_cells`: change the sheet, then run `autocad_update_table_links`.
-- **The link may need Microsoft Excel on the PC.** Not known until tried (AC7). When it reads nothing, or the plug-in is older,
-  the table is filled from the sheet instead, with the reason in `not_linked_because`.
-- **Filled:** does not update by itself. What Excel only shows as a date, a time, a fraction or a percent is left out and listed
-  in `excel_converted` ([27](#27-attribute-sheets-folder-checks-and-the-companion-page-have-their-own-limits)). Merged cells give
-  their top-left value only.
+- **Linked:** shows the Excel range exactly. No title row is added: put the title in the sheet. Its cells cannot be
+  changed with `autocad_set_table_cells`: change the sheet, then run `autocad_update_table_links`.
+- **The link may need Microsoft Excel on the PC.** Not known until tried (AC7). When it reads nothing, or the plug-in
+  is older, the table is filled from the sheet instead, with the reason in `not_linked_because`.
+- **Filled:** does not update by itself. What Excel only shows as a date, a time, a fraction or a percent is left out
+  and listed in `excel_converted`
+  ([27](#27-attribute-sheets-folder-checks-and-the-companion-page-have-their-own-limits)). Merged cells give their
+  top-left value only.
 - **Size:** at most 500 rows, 40 columns and 5,000 cells in one call. Give a smaller range.
 
 **Copying from another open drawing** (`autocad_copy_from_drawing`)
@@ -541,11 +561,12 @@ Trim, extend, fillet, chamfer, lengthen, break, join, explode, stretch, vertex e
 
 **For all of them**
 
-- **Flat objects in plan only:** lines, arcs, circles and polylines in world XY. A sloping line, an arc or polyline on a tilted or
-  flipped plane, a spline, an ellipse or a 3D polyline is refused, never flattened. An old-style 2D polyline can be a cutting edge
-  or a boundary, but is not changed itself.
-- **A polyline whose width changes along it is refused** by trim, extend, break, join, fillet and vertex edits, because the widths
-  would be lost. One constant width is kept. Stretch keeps the number of vertices, so widths should stay; not proven (AA12).
+- **Flat objects in plan only:** lines, arcs, circles and polylines in world XY. A sloping line, an arc or polyline on
+  a tilted or flipped plane, a spline, an ellipse or a 3D polyline is refused, never flattened. An old-style 2D
+  polyline can be a cutting edge or a boundary, but is not changed itself.
+- **A polyline whose width changes along it is refused** by trim, extend, break, join, fillet and vertex edits,
+  because the widths would be lost. One constant width is kept. Stretch keeps the number of vertices, so widths should
+  stay; not proven (AA12).
 
 | Edit | What to know |
 |---|---|
@@ -560,31 +581,31 @@ Trim, extend, fillet, chamfer, lengthen, break, join, explode, stretch, vertex e
 | Draw order | One space at a time. The screen may need a regen to show it |
 | Groups | An unnamed group (`*A1`) is listed, never made |
 
-**Join, explode and a cut circle erase objects,** so you are asked even with **Ask to Keep** off ([D-50](DECISIONS.md)). Since
-v1.9.0 the question is whether to keep the change or undo the whole change ([D-136](DECISIONS.md), and
-[41](#41-undo-the-whole-change-and-old-style-polylines-have-their-own-limits)).
+**Join, explode and a cut circle erase objects,** so you are asked even with **Ask to Keep** off
+([D-50](DECISIONS.md)). Since v1.9.0 the question is whether to keep the change or undo the whole change
+([D-136](DECISIONS.md), and [41](#41-undo-the-whole-change-and-old-style-polylines-have-their-own-limits)).
 
 ## 30. Files read with AutoCAD closed, the reference standard, and shared check lists
 
 From [D-92](DECISIONS.md) and [D-93](DECISIONS.md). NOT RUN (group AG).
 
-- **A DWG needs the ODA File Converter** to be read with AutoCAD closed. Heron never downloads it. Without it, open the drawing in
-  AutoCAD, or save it as DXF. Heron looks under `Program Files\ODA` and on PATH; for another place set `HERON_ODA_CONVERTER` to
-  the `.exe` in the MCP settings.
+- **A DWG needs the ODA File Converter** to be read with AutoCAD closed. Heron never downloads it. Without it, open
+  the drawing in AutoCAD, or save it as DXF. Heron looks under `Program Files\ODA` and on PATH; for another place set
+  `HERON_ODA_CONVERTER` to the `.exe` in the MCP settings.
 - **Only what was last saved is read.**
-- **A file over 250 MB is refused,** since the whole file is held in memory. A DWG becomes a larger DXF on the way, and that has
-  the same limit.
-- **Against a reference, dimension styles and linetypes are compared by name only:** COM cannot read a dimension style without
-  making it current. True colours are compared by their colour number.
-- **The office folder gets 10 seconds.** After that it counts as unreachable for a minute, and this PC's copy is used; the run says
-  so. A PC that never read a list from the office folder has no copy.
-- **Who may change the office list is up to Windows.** Give the team read-only rights on the folder and the keeper of the lists
-  write rights. Heron has no roles of its own; a read-only folder is refused with the reason.
+- **A file over 250 MB is refused,** since the whole file is held in memory. A DWG becomes a larger DXF on the way,
+  and that has the same limit.
+- **Against a reference, dimension styles and linetypes are compared by name only:** COM cannot read a dimension style
+  without making it current. True colours are compared by their colour number.
+- **The office folder gets 10 seconds.** After that it counts as unreachable for a minute, and this PC's copy is used;
+  the run says so. A PC that never read a list from the office folder has no copy.
+- **Who may change the office list is up to Windows.** Give the team read-only rights on the folder and the keeper of
+  the lists write rights. Heron has no roles of its own; a read-only folder is refused with the reason.
 
 ## 31. Drawing events and the wrong-drawing guard
 
-Heron remembers which drawing was checked, and refuses a change when another one is in front ([D-98](DECISIONS.md), #48).
-NOT RUN (group AJ).
+Heron remembers which drawing was checked, and refuses a change when another one is in front ([D-98](DECISIONS.md),
+#48). NOT RUN (group AJ).
 
 | What you see | Why | What to do |
 |---|---|---|
@@ -594,101 +615,115 @@ NOT RUN (group AJ).
 | Part of a job lands in another drawing | You switched drawings in the middle of a step | Do not switch while the banner shows a job |
 
 - **A Save As between two jobs is no problem:** the drawing is followed under its new name.
-- **A switch stops a job at its next check, not at once.** The plug-in's own typing stops straight away, and `autocad_sequence`
-  stops before its next step ([#165](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/165)). Work over COM inside one step
-  goes on in the drawing in front.
+- **A switch stops a job at its next check, not at once.** The plug-in's own typing stops straight away, and
+  `autocad_sequence` stops before its next step ([#165](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/165)).
+  Work over COM inside one step goes on in the drawing in front.
 - **The guard asks at the next change,** not before. The palette's Activity list is the live view.
 
 <details><summary>When events are missing</summary>
 
-The plug-in keeps 200 events. Only a chat that was idle through more than 200 opens, switches, saves and closes misses some. What
-is left is still judged; a Save As is then not followed, and the names are compared. The same goes for a plug-in that records no
-events: a Save As needs a new `autocad_status`, a batch goes in 600-character pieces, and a drawing that Heron opened is not ready
-at once, because Heron cannot tell who opened it.
+The plug-in keeps 200 events. Only a chat that was idle through more than 200 opens, switches, saves and closes misses
+some. What is left is still judged; a Save As is then not followed, and the names are compared. The same goes for a
+plug-in that records no events: a Save As needs a new `autocad_status`, a batch goes in 600-character pieces, and a
+drawing that Heron opened is not ready at once, because Heron cannot tell who opened it.
 
 </details>
 
 ## 32. 3D for MEP: duct runs, spools, flat views, sections, surfaces, meshes have their own limits
 
-From [D-94](DECISIONS.md), [D-95](DECISIONS.md) and [D-152](DECISIONS.md). Seen working in AutoCAD 2027: a super hatch with a
-wipeout, flat views of a box, and one straight section (AH14, AH22, AH23). The rest is NOT RUN (group AH).
+From [D-94](DECISIONS.md), [D-95](DECISIONS.md) and [D-152](DECISIONS.md). Seen working in AutoCAD 2027: a super hatch
+with a wipeout, flat views of a box, and one straight section (AH14, AH22, AH23). The rest is NOT RUN (group AH).
 
 **Duct runs and spools**
 
-- You give the centreline through corner points, and get one bend at each corner. A leg too short for the bends at its ends
-  (radius x tan(angle / 2) each) or for a flange is refused with the numbers. So is a corner that turns more than 179 degrees.
-- **The bend radii are conventions, not your catalogue's:** R/W = 1 for a rectangular duct, 1.5 x D for a round one, 1.5 x OD for an
-  elbow (a real long-radius elbow is 1.5 x the nominal size). Give `bend_radius` when it matters.
-- Fittings are plain: no vanes, no reducers, no socket or weld-neck shapes. A flange is a disc with its bore and bolt holes.
+- You give the centreline through corner points, and get one bend at each corner. A leg too short for the bends at its
+  ends (radius x tan(angle / 2) each) or for a flange is refused with the numbers. So is a corner that turns more than
+  179 degrees.
+- **The bend radii are conventions, not your catalogue's:** R/W = 1 for a rectangular duct, 1.5 x D for a round one,
+  1.5 x OD for an elbow (a real long-radius elbow is 1.5 x the nominal size). Give `bend_radius` when it matters.
+- Fittings are plain: no vanes, no reducers, no socket or weld-neck shapes. A flange is a disc with its bore and bolt
+  holes.
 - A duct that starts vertical has its height facing north, unless `up` says otherwise.
-- AutoCAD's reference does not say which way it turns a bend. Heron checks, makes it again the other way when needed, and says so
-  (`revolved_the_other_way`, AH3).
+- AutoCAD's reference does not say which way it turns a bend. Heron checks, makes it again the other way when needed,
+  and says so (`revolved_the_other_way`, AH3).
 
 **Flat views**
 
 - They are square on: front, top, right, left, back, bottom. Not isometric.
-- **Hidden lines come only with `hidden_lines=true`** (v1.9.0). Each view is then made twice, and what the second adds is drawn
-  dashed on its own layer, HIDDEN by default. It takes about twice as long. The dashes follow LTSCALE, and PSLTSCALE in a viewport.
-- A line counts as hidden when most of it lies off every visible line. So a hidden edge exactly behind a visible one is not drawn,
-  and one that is partly hidden goes by its larger part, unless AutoCAD split it.
-- Several solids are flattened each on its own, so one does not hide another. `join=true` changes that, but also loses the line
-  between flush faces.
+- **Hidden lines come only with `hidden_lines=true`** (v1.9.0). Each view is then made twice, and what the second adds
+  is drawn dashed on its own layer, HIDDEN by default. It takes about twice as long. The dashes follow LTSCALE, and
+  PSLTSCALE in a viewport.
+- A line counts as hidden when most of it lies off every visible line. So a hidden edge exactly behind a visible one
+  is not drawn, and one that is partly hidden goes by its larger part, unless AutoCAD split it.
+- Several solids are flattened each on its own, so one does not hide another. `join=true` changes that, but also loses
+  the line between flush faces.
 
 **Sections**
 
-- **Two points give a vertical cut, three any plane.** With `jogged=true` (v1.9.0) the legs are all vertical cuts at the first
-  corner's level. Each is laid beside the last at true size. A jog, a leg within 1 degree of the viewing direction, is not drawn.
-- A line that walks back across the view is refused: make two sections. What is seen beyond an angled leg goes on the leg it is
-  seen through at its middle, so a long line behind two legs may land a little off.
+- **Two points give a vertical cut, three any plane.** With `jogged=true` (v1.9.0) the legs are all vertical cuts at
+  the first corner's level. Each is laid beside the last at true size. A jog, a leg within 1 degree of the viewing
+  direction, is not drawn.
+- A line that walks back across the view is refused: make two sections. What is seen beyond an angled leg goes on the
+  leg it is seen through at its middle, so a long line behind two legs may land a little off.
 - It cuts every solid in model space, at most 1,000, unless you name some. Never surfaces, meshes or blocks.
-- **A large cut face gets a pattern only when you ask**, with `large_cut_area` (in square drawing units) and `large_cut_scale`, which
-  is never guessed. A face whose area AutoCAD will not give is left and counted (`large_cut_unmeasured`). In no release yet; an
-  older plug-in ignores it and the answer warns ([D-160](DECISIONS.md), #298, BO6 to BO9).
-- AutoCAD does not document where it puts a section's lines. Heron lays them flat by what it finds (`laid_flat_from`). A curve that
-  cannot be projected, or a hatch in that case, is dropped and counted (`dropped`; AH4, AH6, and AH19 for a jogged line).
+- **A large cut face gets a pattern only when you ask**, with `large_cut_area` (in square drawing units) and
+  `large_cut_scale`, which is never guessed. A face whose area AutoCAD will not give is left and counted
+  (`large_cut_unmeasured`). In no release yet; an older plug-in ignores it and the answer warns
+  ([D-160](DECISIONS.md), #298, BO6 to BO9).
+- AutoCAD does not document where it puts a section's lines. Heron lays them flat by what it finds (`laid_flat_from`).
+  A curve that cannot be projected, or a hatch in that case, is dropped and counted (`dropped`; AH4, AH6, and AH19 for
+  a jogged line).
 
 **Surfaces, meshes and super hatch**
 
-- A planar surface fills closed, flat outlines. A network surface needs each curve one way to cross every curve the other way.
+- A planar surface fills closed, flat outlines. A network surface needs each curve one way to cross every curve the
+  other way.
 - Mesh smoothness goes from 0 to 4. A mesh from a solid uses the drawing's FACETER settings and keeps the solid.
-- A super hatch of images needs `image_size`, the width of one. At most 2,000 image tiles. Whether the clip hides the parts of images
-  outside the outline is not known yet (AH12). An xref given as a `.dwg` is attached under its file name; one already attached under
-  that name is used as it is. More in [19](#19-the-plug-in-operations-3d-edits-super-hatch-have-their-own-limits).
+- A super hatch of images needs `image_size`, the width of one. At most 2,000 image tiles. Whether the clip hides the
+  parts of images outside the outline is not known yet (AH12). An xref given as a `.dwg` is attached under its file
+  name; one already attached under that name is used as it is. More in
+  [19](#19-the-plug-in-operations-3d-edits-super-hatch-have-their-own-limits).
 
 ## 33. One preview picture cannot show a whole big sheet's small text
 
 - **What you see:** on a picture of a whole A1 sheet, 2.5 mm text and thin lines are missing.
-- **Why:** AutoCAD's PNG plotter has fixed picture sizes. A whole A1 is about 0.5 mm for each pixel ([D-102](DECISIONS.md), #41).
-- **What to do:** ask for a picture of one part, or use `detail=2` or `3`. For one part a window with `detail=1` is the quickest. `smallest_clear_text` in the answer says what reads.
+- **Why:** AutoCAD's PNG plotter has fixed picture sizes. A whole A1 is about 0.5 mm for each pixel
+  ([D-102](DECISIONS.md), #41).
+- **What to do:** ask for a picture of one part, or use `detail=2` or `3`. For one part a window with `detail=1` is
+  the quickest. `smallest_clear_text` in the answer says what reads.
 
 NOT RUN (groups AM and BO).
 
 - **A preview is a plot, not a render.** The sun and the lights do not change it (#329). `lighting_note` says so.
-- **Each close-up is a plot of its own.** `detail=2` took 16 to 17 seconds where one picture took 3.7 (#344), and a detailed 3D view
-  about 9 (#319). `plot_seconds` gives the time.
-- **Close-ups need a plan view** in the world UCS, or a window you give. In a 3D view they are skipped with the reason.
-- **A long thin area leaves blank bands,** although the size nearest its shape is taken (in no release yet, [D-163](DECISIONS.md),
-  #315). A bigger picture needs a custom size added by hand to `PublishToWeb PNG.pc3`; COM cannot add one.
-- **A window while the screen is out of plan** is taken from a plan view of the world, and your view is put back. With another UCS or
-  a twisted view it is refused, naming the fix. A 3D visual style plots as displayed, from above. `autocad_export(area='window')`
-  does not do this yet. In no release yet ([D-160](DECISIONS.md), #299, BO1 to BO5 and BO13 to BO16).
+- **Each close-up is a plot of its own.** `detail=2` took 16 to 17 seconds where one picture took 3.7 (#344), and a
+  detailed 3D view about 9 (#319). `plot_seconds` gives the time.
+- **Close-ups need a plan view** in the world UCS, or a window you give. In a 3D view they are skipped with the
+  reason.
+- **A long thin area leaves blank bands,** although the size nearest its shape is taken (in no release yet,
+  [D-163](DECISIONS.md), #315). A bigger picture needs a custom size added by hand to `PublishToWeb PNG.pc3`; COM
+  cannot add one.
+- **A window while the screen is out of plan** is taken from a plan view of the world, and your view is put back. With
+  another UCS or a twisted view it is refused, naming the fix. A 3D visual style plots as displayed, from above.
+  `autocad_export(area='window')` does not do this yet. In no release yet ([D-160](DECISIONS.md), #299, BO1 to BO5 and
+  BO13 to BO16).
 
 <details><summary>How the plotted area is found</summary>
 
-`plotted` comes from EXTMIN and EXTMAX, or PEXTMIN and PEXTMAX on a sheet, read after a regen. AutoCAD makes those smaller only on
-ZOOM Extents, so they can be far too big. The plug-in therefore measures the objects themselves. When its box is well inside the
-stored one, that box is plotted as a window, and `extents_note` says so.
+`plotted` comes from EXTMIN and EXTMAX, or PEXTMIN and PEXTMAX on a sheet, read after a regen. AutoCAD makes those
+smaller only on ZOOM Extents, so they can be far too big. The plug-in therefore measures the objects themselves. When
+its box is well inside the stored one, that box is plotted as a window, and `extents_note` says so.
 
-- Model space since v1.9.0 ([D-151](DECISIONS.md), #269). Sheets since v1.9.0 too, by the sheet's own name, without its overall
-  viewport, the paper-space view whose box is the screen; the floating viewports count ([D-154](DECISIONS.md), #281).
+- Model space since v1.9.0 ([D-151](DECISIONS.md), #269). Sheets since v1.9.0 too, by the sheet's own name, without
+  its overall viewport, the paper-space view whose box is the screen; the floating viewports count
+  ([D-154](DECISIONS.md), #281).
 - Without the plug-in, or with one older than that, the stored box is used (AM4, AM8, AM9).
-- When the variables hold no box, the plug-in's measurement is the box. With neither, the answer says that it could not be measured
-  ([D-163](DECISIONS.md), #345).
-- `autocad_get_extents` measures model space in the same way ([D-168](DECISIONS.md), #308, in no release yet). With an older plug-in
-  it gives the stored box with a note.
+- When the variables hold no box, the plug-in's measurement is the box. With neither, the answer says that it could
+  not be measured ([D-163](DECISIONS.md), #345).
+- `autocad_get_extents` measures model space in the same way ([D-168](DECISIONS.md), #308, in no release yet). With an
+  older plug-in it gives the stored box with a note.
 
-For a window out of plan, COM puts back the direction, the target, the centre, the height, the width and the perspective. A UCS other
-than World and a twisted view it can neither set nor put back without a command.
+For a window out of plan, COM puts back the direction, the target, the centre, the height, the width and the
+perspective. A UCS other than World and a twisted view it can neither set nor put back without a command.
 
 </details>
 
@@ -696,88 +731,100 @@ than World and a twisted view it can neither set nor put back without a command.
 
 From [D-104](DECISIONS.md) and [D-105](DECISIONS.md) (#68). NOT RUN (group AN).
 
-- **Heron cannot make a plot style table** (`.ctb`, `.stb`). It is a file in AutoCAD's Plot Styles folder, and neither COM nor the .NET
-  API can write one (checked in the 2021 and 2027 references). Make or copy it in the Plot Style Manager, then set it on a sheet with
-  `autocad_page_setup(plot_style_table=...)`.
-- **A multileader style is text with straight leaders.** No tag bubble, no spline leaders, no frame, no angle constraints; colours and
-  lineweights stay what AutoCAD gives a new style. Bring such a style in with `autocad_import_from_drawing`.
-- **Annotative styles are not made here.** A new style carries its own scale (`'scale': '1:50'`). An annotative style that is there
-  keeps following the annotation scale; a `scale` asked for it is noted, not set.
-- **`replace=true` sets the whole style again.** An option you leave out goes to Heron's default (the TLD label attachment, a closed
-  filled arrow, scale 1), not to what the style had.
-- **A table style sets whole row types:** one text style for every row, the same margins for title, header and data. Text is always in
-  the vertical middle. Grid lines, colours, number and date formats and the table's direction stay AutoCAD's own.
-- **Margins** are a third of the text height by default, as in AutoCAD's Standard. A margin of 0 is allowed, and text then touches the grid.
-- **A special arrow leaves its block in the drawing.** AutoCAD makes the block when DIMBLK names it. DIMBLK is put back straight after;
-  the block stays, also when a later step of the style fails.
+- **Heron cannot make a plot style table** (`.ctb`, `.stb`). It is a file in AutoCAD's Plot Styles folder, and neither
+  COM nor the .NET API can write one (checked in the 2021 and 2027 references). Make or copy it in the Plot Style
+  Manager, then set it on a sheet with `autocad_page_setup(plot_style_table=...)`.
+- **A multileader style is text with straight leaders.** No tag bubble, no spline leaders, no frame, no angle
+  constraints; colours and lineweights stay what AutoCAD gives a new style. Make such a
+  style with AutoCAD's MLEADERSTYLE, or paste in a multileader that has it. `autocad_import_from_drawing` does not take
+  multileader or table styles.
+- **Annotative styles are not made here.** A new style carries its own scale (`'scale': '1:50'`). An annotative style
+  that is there keeps following the annotation scale; a `scale` asked for it is noted, not set.
+- **`replace=true` sets the whole style again.** An option you leave out goes to Heron's default (the TLD label
+  attachment, a closed filled arrow, scale 1), not to what the style had.
+- **A table style sets whole row types:** one text style for every row, the same margins for title, header and data.
+  Text is always in the vertical middle. Grid lines, colours, number and date formats and the table's direction stay
+  AutoCAD's own.
+- **Margins** are a third of the text height by default, as in AutoCAD's Standard. A margin of 0 is allowed, and text
+  then touches the grid.
+- **A special arrow leaves its block in the drawing.** AutoCAD makes the block when DIMBLK names it. DIMBLK is put
+  back straight after; the block stays, also when a later step of the style fails.
 
 ## 35. Overkill, boundary, eTransmit, underlays and clips have their own limits
 
-From [D-84](DECISIONS.md), [D-85](DECISIONS.md), [D-146](DECISIONS.md) and [D-150](DECISIONS.md) (#104, #112, #114, #118, #159,
-#160). Underlays, clips of xrefs and underlays, boundaries and eTransmit's file list need the plug-in (since v1.8.0). NOT RUN
-(group AD).
+From [D-84](DECISIONS.md), [D-85](DECISIONS.md), [D-146](DECISIONS.md) and [D-150](DECISIONS.md) (issues #104,
+#112, #114, #118, #159 and #160). Underlays, clips of xrefs and underlays, boundaries and eTransmit's file list need
+the plug-in (since v1.8.0). NOT RUN (group AD).
 
 **Overkill** (`autocad_overkill`)
 
-- **It never breaks a polyline.** A polyline goes only when it is an exact copy of another, in either direction and from any start
-  corner. Overlaps between polylines, and a loose line lying only partly on one, are listed under `left`. Widths are not compared.
-- **A polyline that doubles back on itself** is listed too, unless you give `tidy_polylines=true` (v1.9.0). What then goes and what
-  stays is in the fold below.
-- **It looks at** lines, arcs, circles and polylines lying flat in plan. A line with its ends at two heights, a curve-fit or spline-fit
-  polyline, an arc whose start and end angles are the same, and anything else are counted as skipped. Arcs that together go all the
-  way round are left, since one arc cannot be a circle.
-- **At most 20,000 curves, in a space of at most 200,000 objects.** Give `layers`, or `handles` from that one space, or type OVERKILL in
-  AutoCAD for more.
-- **The second call** (`confirm=true`) must carry the first one's `plan_id`. It looks again and does nothing if the drawing has changed.
-  The chat lists the first 200 of each kind; the counts are whole.
-- **When you say no to Heron's erase question** and take the erased objects back, the stretched lines stay stretched. The lines overlap
-  again and nothing is lost. Ctrl+Z takes the whole step back ([D-50](DECISIONS.md)).
+- **It never breaks a polyline.** A polyline goes only when it is an exact copy of another, in either direction and
+  from any start corner. Overlaps between polylines, and a loose line lying only partly on one, are listed under
+  `left`. Widths are not compared.
+- **A polyline that doubles back on itself** is listed too, unless you give `tidy_polylines=true` (v1.9.0). What then
+  goes and what stays is in the fold below.
+- **It looks at** lines, arcs, circles and polylines lying flat in plan. A line with its ends at two heights, a
+  curve-fit or spline-fit polyline, an arc whose start and end angles are the same, and anything else are counted as
+  skipped. Arcs that together go all the way round are left, since one arc cannot be a circle.
+- **At most 20,000 curves, in a space of at most 200,000 objects.** Give `layers`, or `handles` from that one space,
+  or type OVERKILL in AutoCAD for more.
+- **The second call** (`confirm=true`) must carry the first one's `plan_id`. It looks again and does nothing if the
+  drawing has changed. The chat lists the first 200 of each kind; the counts are whole.
+- **When you say no to Heron's erase question** and take the erased objects back, the stretched lines stay stretched.
+  The lines overlap again and nothing is lost. Ctrl+Z takes the whole step back ([D-50](DECISIONS.md)).
 
 <details><summary>Overkill: the tolerance, and tidying one polyline</summary>
 
-**The tolerance** is in drawing units, 0.000001 by default as in OVERKILL. It never adds up. A line is erased or merged only when both
-its ends lie within it of the line that is kept, the oldest, and that line is only ever stretched along itself. Arcs go by the kept
-arc's circle in the same way. So a curve drawn as many short lines is never straightened. A very short piece a little more askew than the
-drawing's typical line may be missed, and stays as it was.
+**The tolerance** is in drawing units, 0.000001 by default as in OVERKILL. It never adds up. A line is erased or
+merged only when both its ends lie within it of the line that is kept, the oldest, and that line is only ever
+stretched along itself. Arcs go by the kept arc's circle in the same way. So a curve drawn as many short lines is
+never straightened. A very short piece a little more askew than the drawing's typical line may be missed, and stays as
+it was.
 
-**`tidy_polylines=true`** ([D-146](DECISIONS.md), AD13) takes out a doubled stretch at the end of a polyline, a zig-zag along one line or
-circle between two of its corners, and segments of no length. It only drops vertices: none is moved or added. These stay: a spike or a
-doubled stretch part way along (one polyline cannot draw it in any other way), an old-style 2D polyline, one whose width changes along it,
-and one segment lying over another far away in the same polyline.
+**`tidy_polylines=true`** ([D-146](DECISIONS.md), AD13) takes out a doubled stretch at the end of a polyline, a
+zig-zag along one line or circle between two of its corners, and segments of no length. It only drops vertices: none
+is moved or added. These stay: a spike or a doubled stretch part way along (one polyline cannot draw it in any other
+way), an old-style 2D polyline, one whose width changes along it, and one segment lying over another far away in the
+same polyline.
 
 </details>
 
 **Boundary** (`autocad_trace_boundary`)
 
-- **Give a `window` round the room.** The trace looks at what is on screen, so AutoCAD zooms there, traces, and zooms back. With more than
-  `most_objects` in the window, 5,000 by default, nothing is traced.
+- **Give a `window` round the room.** The trace looks at what is on screen, so AutoCAD zooms there, traces, and zooms
+  back. With more than `most_objects` in the window, 5,000 by default, nothing is traced.
 - **Unload or freeze a heavy xref first:** it counts as one object, however big it is
   ([23](#23-sheets-with-a-heavy-3d-xref-and-a-paper-space-that-will-not-answer)).
-- **A trace that has started cannot be stopped.** Heron stops waiting after `timeout` seconds, 60 by default, and AutoCAD may still make the
-  outline later.
-- It uses `Editor.TraceBoundary`, never a typed -BOUNDARY or BPOLY, which hung AutoCAD for over 100 seconds on a big plan. Whether the trace
-  looks only at what is in view is not known yet (AD7).
+- **A trace that has started cannot be stopped.** Heron stops waiting after `timeout` seconds, 60 by default, and
+  AutoCAD may still make the outline later.
+- It uses `Editor.TraceBoundary`, never a typed -BOUNDARY or BPOLY, which hung AutoCAD for over 100 seconds on a big
+  plan. Whether the trace looks only at what is in view is not known yet (AD7).
 
 **eTransmit** (`autocad_etransmit`)
 
-- **It packs the drawing as last saved,** and refuses one with unsaved changes. Everything goes in one folder or zip beside the drawing.
-- **Paths:** since v1.9.0 the plug-in sets the saved path of each xref, image and underlay to the bare file name, in a copy, never in the
-  drawing on screen (AD14). An older one leaves them (`paths.rewritten` is false, AD15). AutoCAD should then still find a file by its bare
-  name in the drawing's folder (AD10, on another PC). Paths of fonts and plot styles are never rewritten.
-- **Two different files with one name** cannot both go in. The second is under `clashes`, and a path to that name stays as saved.
+- **It packs the drawing as last saved,** and refuses one with unsaved changes. Everything goes in one folder or zip
+  beside the drawing.
+- **Paths:** since v1.9.0 the plug-in sets the saved path of each xref, image and underlay to the bare file name, in a
+  copy, never in the drawing on screen (AD14). An older one leaves them (`paths.rewritten` is false, AD15). AutoCAD
+  should then still find a file by its bare name in the drawing's folder (AD10, on another PC). Paths of fonts and
+  plot styles are never rewritten.
+- **Two different files with one name** cannot both go in. The second is under `clashes`, and a path to that name
+  stays as saved.
 - **Plot styles** go in a `PlotStyles` folder. The receiver copies them to their own plot styles folder.
-- **An unloaded xref** is packed but not looked inside, and is named in `not_looked_inside`: reload it and pack again. Images and underlays in
-  a loaded xref are packed.
+- **An unloaded xref** is packed but not looked inside, and is named in `not_looked_inside`: reload it and pack again.
+  Images and underlays in a loaded xref are packed.
 - **Fonts in Windows' own Fonts folder** are listed in `system_fonts`, not packed.
-- AutoCAD's own transmittal library is not used. A pack that fails half-way: [46](#46-a-call-you-stop-in-the-chat-has-its-own-limits).
+- AutoCAD's own transmittal library is not used. A pack that fails half-way:
+  [46](#46-a-call-you-stop-in-the-chat-has-its-own-limits).
 
 **Images, underlays and clips**
 
-- **An image at scale 1** has the size its own resolution gives, or 1 drawing unit in width when it has none. Give `width`.
+- **An image at scale 1** has the size its own resolution gives, or 1 drawing unit in width when it has none. Give
+  `width`.
 - **Corners with `coords='ucs'`** make a rectangle square to the UCS. A clip polyline must be drawn flat, facing up.
 - **A DWF without a `page`** uses whatever AutoCAD picks (AD3).
-- A clip is worked out from the outline you give in world coordinates. That it is right on a turned or scaled underlay or xref is not proven
-  (AD5, AD6).
+- A clip is worked out from the outline you give in world coordinates. That it is right on a turned or scaled underlay
+  or xref is not proven (AD5, AD6).
 
 ## 36. PDF Import has its own limits
 
@@ -792,23 +839,26 @@ From [D-106](DECISIONS.md). NOT RUN (group AO).
 | Empty new layers | With `layer`, everything goes on that one layer. The layers AutoCAD made stay empty and are named in `layers_added` | Use `autocad_purge`. Without `layer`, PDFIMPORTLAYERS decides |
 | It is refused | Your AutoCAD is not 2021 to 2027. AutoCAD 2020 is refused too, although Heron has a build for it: its questions were never checked (D-159) | Import by hand |
 
-`autocad_import_pdf` answers the six questions of the typed `-PDFIMPORT` at once. If AutoCAD asks one more or one fewer, as it might for a
-PDF of one page (AO1), the command is cancelled and the answer says so. It is never left open.
+`autocad_import_pdf` answers the six questions of the typed `-PDFIMPORT` at once. If AutoCAD asks one more or one
+fewer, as it might for a PDF of one page (AO1), the command is cancelled and the answer says so. It is never left
+open.
 
 ## 37. The fixes of 2026-12-02 have their own limits
 
 From [D-157](DECISIONS.md), in v1.10.0. NOT RUN (group BL).
 
-- **A model batch with a sheet in front flicks the screen.** The Model tab comes in front for the batch and the sheet goes back after it.
-  If the batch times out, the Model tab stays, because a tab moved while AutoLISP may still run would send the rest elsewhere. The answer
-  says so.
-- **Hatch islands only for outlines closed on their own:** closed polylines, circles and whole ellipses. Lines or arcs that join, or a spline,
-  go in as one loop with the rest. Several separate loops of that kind are refused.
-- **LAYOUTCREATEVIEWPORT is a setting of AutoCAD, not of the drawing.** Undo and Discard do not put it back, and it stays for later drawings.
-- **The first batch after a zoom may be sent twice.** One that has not started 15 seconds after it was typed is called off, so it never draws,
-  and sent once more. Why AutoCAD sits on it is not known (BL5).
-- **The preview's `window_warning`** reads EXTMIN and EXTMAX (PEXTMIN and PEXTMAX on a sheet). Those can only be too big, so a warning is never
-  wrong. A window just beside the objects may get none, unless the picture came out in one colour ([D-163](DECISIONS.md), in no release yet).
+- **A model batch with a sheet in front flicks the screen.** The Model tab comes in front for the batch and the sheet
+  goes back after it. If the batch times out, the Model tab stays, because a tab moved while AutoLISP may still run
+  would send the rest elsewhere. The answer says so.
+- **Hatch islands only for outlines closed on their own:** closed polylines, circles and whole ellipses. Lines or arcs
+  that join, or a spline, go in as one loop with the rest. Several separate loops of that kind are refused.
+- **LAYOUTCREATEVIEWPORT is a setting of AutoCAD, not of the drawing.** Undo and Discard do not put it back, and it
+  stays for later drawings.
+- **The first batch after a zoom may be sent twice.** One that has not started 15 seconds after it was typed is called
+  off, so it never draws, and sent once more. Why AutoCAD sits on it is not known (BL5).
+- **The preview's `window_warning`** reads EXTMIN and EXTMAX (PEXTMIN and PEXTMAX on a sheet). Those can only be too
+  big, so a warning is never wrong. A window just beside the objects may get none, unless the picture came out in one
+  colour ([D-163](DECISIONS.md), in no release yet).
 
 ## 38. Text inside blocks and erasing by a rule have their own limits
 
@@ -816,7 +866,8 @@ From [D-173](DECISIONS.md) and [D-174](DECISIONS.md), in no release yet. NOT RUN
 
 - **`in_blocks=true` changes every copy of the block.** For text in one copy only, use an attribute.
 - **Not searched:** xrefs, attribute definitions, the attributes of a block nested in a block, and arrays.
-- **It reads every part of every block,** so a drawing with many thousands of parts takes minutes. HERONSTOP is looked at every 500 parts.
+- **It reads every part of every block,** so a drawing with many thousands of parts takes minutes. HERONSTOP is looked
+  at every 500 parts.
 - **`contents` reads 5,000 parts in one answer,** and says when it stopped.
 - **A material on a layer reaches a part inside a block only if that part is ByLayer.** `contents` shows which are.
 - **Erasing by `text`** is for text and mtext. Attributes, multileaders and table text go by handle.
@@ -826,10 +877,11 @@ From [D-173](DECISIONS.md) and [D-174](DECISIONS.md), in no release yet. NOT RUN
 
 From [D-177](DECISIONS.md), in no release yet. NOT RUN (group CD).
 
-- **A drawing you closed before you answered gets nothing back.** One closed and opened again counts as another drawing. The answer says so. If
-  the drawing was not saved after the erase, the file still has the objects.
-- **A disconnect does not stop the chat.** Commands and AutoLISP it had already sent run on. Heron ends the job once AutoCAD was in no command
-  for 3 seconds; what the chat still sends after that is not counted, asked about, or kept from saving.
+- **A drawing you closed before you answered gets nothing back.** One closed and opened again counts as another
+  drawing. The answer says so. If the drawing was not saved after the erase, the file still has the objects.
+- **A disconnect does not stop the chat.** Commands and AutoLISP it had already sent run on. Heron ends the job once
+  AutoCAD was in no command for 3 seconds; what the chat still sends after that is not counted, asked about, or kept
+  from saving.
 - **A chat that Windows did not name** has its job ended by time only, after 20 minutes, or by its own next job.
 - **With a plug-in of 1.10.0 or older,** a line of the log can still be lost when two AutoCADs write at once.
 
@@ -838,84 +890,90 @@ From [D-177](DECISIONS.md), in no release yet. NOT RUN (group CD).
 For `autocad_play_steps` ([D-176](DECISIONS.md)), in no release yet. NOT RUN (group CC). How to write a job:
 [03](03-tools-reference.md#a-long-job-from-a-file).
 
-- **There is no single undo.** Each step stays once it has run. Between two steps the chat's other calls, and you, can still change the drawing.
-  Save the drawing first.
-- **One step can still be too long.** A part ends between two steps, never inside one. A step that takes longer than the chat waits ends
-  without an answer, and the job then says that it is not known.
-- **Handles kept from an earlier part are not looked at again.** If the drawing was closed without saving, or undone, since then, they are gone or
-  belong to something else. Play the job from step 1.
-- **There is one record for a job.** Playing it in a second drawing forgets how far it was in the first, and the answer says so. Under another
-  drawing name it asks first, because in a new chat Heron cannot tell a Save As from another drawing ([D-180](DECISIONS.md)).
-- **Another drawing in front stops the job at its next step,** also at one that only reads ([D-186](DECISIONS.md)). Switch drawings while a step
-  runs, and that step may still read from the wrong one.
-- **"AutoCAD opened a box" may be about a harmless box.** The job stops all the same, since Heron closed it with nothing kept.
+- **There is no single undo.** Each step stays once it has run. Between two steps the chat's other calls, and you, can
+  still change the drawing. Save the drawing first.
+- **One step can still be too long.** A part ends between two steps, never inside one. A step that takes longer than
+  the chat waits ends without an answer, and the job then says that it is not known.
+- **Handles kept from an earlier part are not looked at again.** If the drawing was closed without saving, or undone,
+  since then, they are gone or belong to something else. Play the job from step 1.
+- **There is one record for a job.** Playing it in a second drawing forgets how far it was in the first, and the
+  answer says so. Under another drawing name it asks first, because in a new chat Heron cannot tell a Save As from
+  another drawing ([D-180](DECISIONS.md)).
+- **Another drawing in front stops the job at its next step,** also at one that only reads ([D-186](DECISIONS.md)).
+  Switch drawings while a step runs, and that step may still read from the wrong one.
+- **"AutoCAD opened a box" may be about a harmless box.** The job stops all the same, since Heron closed it with
+  nothing kept.
 - **Only handles and numbers are handed on.** A step that needs another one's name or `plan_id` cannot be prepared.
 
 ## 41. Undo the whole change, and old-style polylines, have their own limits
 
-From [D-179](DECISIONS.md), in no release yet. NOT RUN (group CF). The question itself, after a join or an explode, is in
-[29](#29-the-everyday-2d-edits-have-their-own-limits).
+From [D-179](DECISIONS.md), in no release yet. NOT RUN (group CF). The question itself, after a join or an explode, is
+in [29](#29-the-everyday-2d-edits-have-their-own-limits).
 
-- **It works in one drawing,** the one with Heron's UNDO mark. What the job erased in another open drawing stays erased. The answer says that
-  Heron could not check it: the plug-in counts such an erase, but does not say in which drawing it was.
+- **It works in one drawing,** the one with Heron's UNDO mark. What the job erased in another open drawing stays
+  erased. The answer says that Heron could not check it: the plug-in counts such an erase, but does not say in which
+  drawing it was.
 - **At most 200 erased objects are looked for after the undo,** the ones the plug-in names. The answer says how many.
 - **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then use UNDO > Back.
-- **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines, because each one is asked
-  for its class: in a list, and in a count where both kinds are there.
+- **`polyline2d` and `polyline3d` are slower than other types** in a drawing with thousands of old-style polylines,
+  because each one is asked for its class: in a list, and in a count where both kinds are there.
 
 ## 42. What stops a layer from being deleted is not all seen beforehand
 
 For `autocad_delete_layer`. That it looks first is in no release yet ([D-183](DECISIONS.md)). NOT RUN (group CJ).
 
-- **Seen before anything is erased:** a locked layer, the current one, layer 0, an xref's layer, and any use inside a block definition or by an
-  attribute of a block on another layer.
-- **Not seen:** the hidden definitions AutoCAD makes itself (`*U` and `*D`: arrays, dimensions, dynamic blocks), and a setting or a viewport that
-  holds on to the layer. AutoCAD then refuses **after the objects are gone**. The answer says how many were erased and that the layer is still
-  there.
-- **More than 5,000 objects inside blocks on the layer,** where a dimension counts several of its own: Heron stops looking and refuses, with
-  nothing erased. Erase the objects first, or merge the layer into another one.
-- **A name with `.`, `#`, `@`, `[` or a leading `~`:** these are wildcards too, but a layer of exactly that name wins. This holds in the material,
-  centre mark, attribute, query, take-off, text, tidy and geometry tools.
+- **Seen before anything is erased:** a locked layer, the current one, layer 0, an xref's layer, and any use inside a
+  block definition or by an attribute of a block on another layer.
+- **Not seen:** the hidden definitions AutoCAD makes itself (`*U` and `*D`: arrays, dimensions, dynamic blocks), and a
+  setting or a viewport that holds on to the layer. AutoCAD then refuses **after the objects are gone**. The answer
+  says how many were erased and that the layer is still there.
+- **More than 5,000 objects inside blocks on the layer,** where a dimension counts several of its own: Heron stops
+  looking and refuses, with nothing erased. Erase the objects first, or merge the layer into another one.
+- **A name with `.`, `#`, `@`, `[` or a leading `~`:** these are wildcards too, but a layer of exactly that name wins.
+  This holds in the material, centre mark, attribute, query, take-off, text, tidy and geometry tools.
 
 ## 43. What a sequence or a saved command does not tell
 
 From [D-180](DECISIONS.md) and [D-186](DECISIONS.md), in no release yet. NOT RUN (CG1 to CG11).
 
 - **A misspelt name beside a step's `args` is taken as a note,** so it is not told. Inside `args` it is refused.
-- **A step that only looked does not stop a sequence or a saved command.** With `confirm` left out, some tools say what they would do and change
-  nothing. The answer names such a step in `hint` and leaves it out of `ran`, but the steps after it run, also when they needed its work. A
-  played job stops there.
+- **A step that only looked does not stop a sequence or a saved command.** With `confirm` left out, some tools say
+  what they would do and change nothing. The answer names such a step in `hint` and leaves it out of `ran`, but the
+  steps after it run, also when they needed its work. A played job stops there.
 
 ## 44. Finding text and listing by a class name have their own limits
 
 From [D-185](DECISIONS.md). The wider search is in no release yet. NOT RUN (group CL).
 
-- **`autocad_find_text` never searches** xrefs, attribute definitions, the attributes of a block nested in a block, the block inside a balloon
-  multileader, tolerances, and the measured number of a dimension.
-- **Labels, dimensions and table cells are read one by one,** at most 20,000 in one answer. The answer says what is left: then search layer by
-  layer.
+- **`autocad_find_text` never searches** xrefs, attribute definitions, the attributes of a block nested in a block,
+  the block inside a balloon multileader, tolerances, and the measured number of a dimension.
+- **Labels, dimensions and table cells are read one by one,** at most 20,000 in one answer. The answer says what is
+  left: then search layer by layer.
 - **`in_blocks=true`** reads every part of every block, which takes minutes in a drawing with many thousands of parts
   ([38](#38-text-inside-blocks-and-erasing-by-a-rule-have-their-own-limits)).
-- **`autocad_count_text` counts text, mtext and attributes only,** and says so in `not_counted` (#408). `autocad_find_text` looks in the other places
-  and says how many it found.
-- **A class name as `entity_type`,** such as `AecDbDuct`, must be written exactly. Every object is asked for its class, and one that will not say it
-  is counted in `type_note`, not listed. Erasing by a rule does not take a class name: give the handles.
+- **`autocad_count_text` counts text, mtext and attributes only,** and says so in `not_counted` (#408).
+  `autocad_find_text` looks in the other places and says how many it found.
+- **A class name as `entity_type`,** such as `AecDbDuct`, must be written exactly. Every object is asked for its
+  class, and one that will not say it is counted in `type_note`, not listed. Erasing by a rule does not take a class
+  name: give the handles.
 
 ## 45. Flatten, break at blocks, and find and replace have their own limits
 
-From [D-182](DECISIONS.md). These corrections are in no release yet: with v1.10.0 or older the three tools can do harm, see
-[What Heron cannot do](guides/what-heron-cannot-do.md#with-heron-1100-or-older). NOT RUN (group CI).
+From [D-182](DECISIONS.md). These corrections are in no release yet: with v1.10.0 or older the three tools can do
+harm, see [What Heron cannot do](guides/what-heron-cannot-do.md#with-heron-1100-or-older). NOT RUN (group CI).
 
-- **`flatten_z` moves, it does not redraw.** A 3D polyline, a solid, a dimension, a leader or work on a tilted plane is named in `not_flattened`: use
-  AutoCAD's own FLATTEN. A block goes by its insertion point, so what is drawn inside it at other heights stays there.
-- **`autocad_break_at_blocks` leaves whole** a polyline whose width changes along it, one on a flipped or tilted plane, and a vertical line, each named
-  in `skipped`. It works in plan, so a line far above the block is cut too.
-- **Find and replace across a change of format** gives the new text the format where the match began. A match that takes in part of a stacked fraction
-  is left.
-- **Table cells and attributes of several lines:** what AutoCAD gives for them is not proven. If their format codes are left out, a changed cell loses
-  the format it had inside.
-- **A sign typed as a code:** `%%c50` is found as Ø50, but the answer gives it as it is typed (#409). A count keeps `%%C50` and Ø50 as two values and
-  says so in `counted_apart`. Erasing by a rule goes by the text as typed, so with Ø50 it can erase fewer texts than the search found, never more.
+- **`flatten_z` moves, it does not redraw.** A 3D polyline, a solid, a dimension, a leader or work on a tilted plane
+  is named in `not_flattened`: use AutoCAD's own FLATTEN. A block goes by its insertion point, so what is drawn inside
+  it at other heights stays there.
+- **`autocad_break_at_blocks` leaves whole** a polyline whose width changes along it, one on a flipped or tilted
+  plane, and a vertical line, each named in `skipped`. It works in plan, so a line far above the block is cut too.
+- **Find and replace across a change of format** gives the new text the format where the match began. A match that
+  takes in part of a stacked fraction is left.
+- **Table cells and attributes of several lines:** what AutoCAD gives for them is not proven. If their format codes
+  are left out, a changed cell loses the format it had inside.
+- **A sign typed as a code:** `%%c50` is found as Ø50, but the answer gives it as it is typed (#409). A count keeps
+  `%%C50` and Ø50 as two values and says so in `counted_apart`. Erasing by a rule goes by the text as typed, so with
+  Ø50 it can erase fewer texts than the search found, never more.
 
 ## 46. A call you stop in the chat has its own limits
 
@@ -923,36 +981,43 @@ From [D-184](DECISIONS.md), in no release yet. NOT RUN (group CK).
 
 **Stopping a job**
 
-- **What AutoCAD has begun is finished.** The piece it works on, and a command or AutoLISP already sent, run on. Nothing more is written after it.
-- **The job may be half done, and Heron does not ask Keep or Discard about it.** What it wrote stays, and `autocad_activity` says so. With **Ask to Keep**
-  on, UNDO > Back goes to before the job.
-- **A half pack may stay.** When eTransmit to a folder fails half-way (no room, a file held open), Heron says how many files are in it and where, and
-  deletes nothing. Do not send it: delete it and pack again. A half zip goes by itself.
-- **An operation that never comes back keeps AutoCAD for itself.** Heron begins no other job until it does. If AutoCAD hangs, close it.
+- **What AutoCAD has begun is finished.** The piece it works on, and a command or AutoLISP already sent, run on.
+  Nothing more is written after it.
+- **The job may be half done, and Heron does not ask Keep or Discard about it.** What it wrote stays, and
+  `autocad_activity` says so. With **Ask to Keep** on, UNDO > Back goes to before the job.
+- **A half pack may stay.** When eTransmit to a folder fails half-way (no room, a file held open), Heron says how many
+  files are in it and where, and deletes nothing. Do not send it: delete it and pack again. A half zip goes by itself.
+- **An operation that never comes back keeps AutoCAD for itself.** Heron begins no other job until it does. If AutoCAD
+  hangs, close it.
 
 **"Undo that"** (`autocad_undo_last`). When it is refused, use Ctrl+Z.
 
-- **It is refused more often.** After a setting, an audit, or an undo that was refused once, it stays refused until Heron's next change. Drawing by hand
-  and undoing it again counts as a change too, and so does a command you left with Esc. It is refused as well after a save, a PDF or another file job, and
-  after a change that ended while AutoCAD was busy.
-- **With Ask to Keep off, look at what went back.** Heron then takes one step back, and a zoom of yours can be that step. It refuses when it sees one:
-  the ZOOM command, or a view that is not the one it left. Whether that finds every zoom, by the mouse wheel too, is not known yet (CK17). A sequence of
-  several steps is not undone by Heron then: Ctrl+Z takes its steps back one at a time. With Ask to Keep on, a zoom does not matter.
-- **A page setup applied inside the Plot box is not seen,** with any plug-in. Heron takes Plot for a command that changes nothing, so "undo that" can take
-  the page setup with it. Use Ctrl+Z after it, or change the page setup with PAGESETUP, which a plug-in newer than 1.10.0 sees.
+- **It is refused more often.** After a setting, an audit, or an undo that was refused once, it stays refused until
+  Heron's next change. Drawing by hand and undoing it again counts as a change too, and so does a command you left
+  with Esc. It is refused as well after a save, a PDF or another file job, and after a change that ended while AutoCAD
+  was busy.
+- **With Ask to Keep off, look at what went back.** Heron then takes one step back, and a zoom of yours can be that
+  step. It refuses when it sees one: the ZOOM command, or a view that is not the one it left. Whether that finds every
+  zoom, by the mouse wheel too, is not known yet (CK17). A sequence of several steps is not undone by Heron then:
+  Ctrl+Z takes its steps back one at a time. With Ask to Keep on, a zoom does not matter.
+- **A page setup applied inside the Plot box is not seen,** with any plug-in. Heron takes Plot for a command that
+  changes nothing, so "undo that" can take the page setup with it. Use Ctrl+Z after it, or change the page setup with
+  PAGESETUP, which a plug-in newer than 1.10.0 sees.
 
 **With a plug-in of 1.10.0 or older**
 
-- **"Undo that" can still take work of yours that is no drawn object.** Heron sees a new or deleted layer, style, layout or UCS, and another current layer or
-  setting. It does not see a layer you renamed, froze or recoloured, a page setup or a draw order. Use Ctrl+Z after such work, and update the plug-in.
+- **"Undo that" can still take work of yours that is no drawn object.** Heron sees a new or deleted layer, style,
+  layout or UCS, and another current layer or setting. It does not see a layer you renamed, froze or recoloured, a
+  page setup or a draw order. Use Ctrl+Z after such work, and update the plug-in.
 - **A chat cannot see that another chat's job came between** its own change and its undo.
-- **Heron's watch over a job can end too early:** at once, not when AutoCAD is done, when the chat's program closes, or when a PDF takes longer than the 30
-  minutes the server waits. That watch is the boxes, the count, the banner, and your own save while Publish is off.
+- **Heron's watch over a job can end too early:** at once, not when AutoCAD is done, when the chat's program closes,
+  or when a PDF takes longer than the 30 minutes the server waits. That watch is the boxes, the count, the banner, and
+  your own save while Publish is off.
 
 **Behind the scenes**
 
-- **The address file of a crashed AutoCAD may stay** while its process number belongs to a Windows service. It is not counted as an AutoCAD, and it goes once
-  the number is free.
+- **The address file of a crashed AutoCAD may stay** while its process number belongs to a Windows service. It is not
+  counted as an AutoCAD, and it goes once the number is free.
 
 ---
 
