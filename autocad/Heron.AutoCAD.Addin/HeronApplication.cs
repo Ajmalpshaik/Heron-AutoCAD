@@ -120,6 +120,7 @@ namespace Heron.AutoCAD.Addin
             _connectedAtQuit = false;
             try
             {
+                UndoSwitch.Resume(); // as after Disconnect: the job that ran was ended there
                 Server?.Start(_stoppedAtQuit);
                 HeronLog.Write("AutoCAD's close was cancelled: connected again" + (_stoppedAtQuit ? ", still stopped." : "."));
             }

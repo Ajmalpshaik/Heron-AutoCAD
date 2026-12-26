@@ -363,8 +363,10 @@ D-150.
 1. **A job that began with Ask to Keep on is asked about, also when the modeller turned it off while the job ran.** The
    server asks one question, Keep or erase. With Ask to Keep off by then, the plug-in answered "keep" by itself, and what
    the job had erased was kept unasked, with the erase question still on.
-2. **A close of AutoCAD that the modeller cancels leaves Heron as it was:** connected if it was, stopped if it was. This is
-   not a connect at start (D-73): the modeller had pressed Heron in this AutoCAD.
+2. **A close of AutoCAD that the modeller cancels leaves Heron as it was:** connected if it was, stopped if it was.
+   Heron disconnects at `QuitWillStart`. Whether that comes before "Save changes?" was not seen, and Autodesk's pages do not
+   say it; if it comes after, this never happens and nothing changes (row CM1). It is not a connect at start (D-73): the
+   modeller had pressed Heron in this AutoCAD.
 3. **Bridge Status says "Stopped" while Stop Heron now is on.** It said a chat can reach this AutoCAD.
 4. **The palette's Undo types nothing while a command is open.** UNDO would go into that command as its input.
 5. **A saved command that a chat saves again gets a new form in the palette** when its words, inputs, defaults or examples
@@ -372,8 +374,9 @@ D-150.
    steps at Run.
 6. **A viewport on a locked layer is refused before its sheet is put on screen**, and the refusal names the layer.
 7. **eTransmit gives a read-only drawing's copy back its write right**, or its paths could not be set and the copy stayed
-   in the temp folder. The modeller's own file is not touched.
-8. **The banner is placed once more in Windows' own pixels**, for an AutoCAD on a second screen with other scaling.
+   in the temp folder. The modeller's own file is not touched. In a folder pack such a drawing no longer has the read-only mark.
+8. **The banner is placed once more in Windows' own pixels**, for an AutoCAD on a second screen with other scaling. The
+   wrong place was read from the code, not seen (row CM9).
 
 ---
 

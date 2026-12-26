@@ -240,7 +240,7 @@ job it cannot do says so.
 
 **Windows and palette**
 - Turning Ask to Keep off while a job runs no longer keeps, unasked, what that job erased **[plug-in]**.
-- Closing AutoCAD and then pressing Cancel leaves Heron connected, as it was **[plug-in]**.
+- If AutoCAD disconnects Heron before you press Cancel on its "Save changes?" box, Heron connects again by itself **[plug-in]**.
 - Bridge Status says "Stopped" while Stop Heron now is on **[plug-in]**.
 - Undo on the palette types nothing into a command you have open: it asks for Esc first **[plug-in]**.
 - A saved command that is saved again in the chat gets a new form on the palette, no old values **[plug-in]**.

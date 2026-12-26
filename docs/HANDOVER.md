@@ -102,7 +102,7 @@ Then install the new plug-in.
    **CB and CC**.
 8. **CG5 to CG8** and **CG10, CG11** (a job stays in its drawing, a step that only looked), **CL3, CL6 and CL7** (find text: undo,
    speed, class names), **CI1, CI5 and CI7** (flatten, break, formats), then the rest of **CK**.
-9. **CM1 to CM8** by hand: what the plug-in's windows say and do (a cancelled close, stopped, Undo in an open command).
+9. **CM1 to CM10** by hand: what the plug-in's windows say and do (a cancelled close, stopped, Undo in an open command).
 
 ## How to start
 

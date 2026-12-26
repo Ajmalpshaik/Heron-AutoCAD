@@ -2151,8 +2151,8 @@ as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
 
 ## Group CM - What the plug-in's windows say and do (D-187) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-187](DECISIONS.md)). Tested offline only. **Nothing here has run in AutoCAD.** All rows but CM8 need the
-new plug-in; CM8 needs the new server too. Use a scratch drawing.
+Added on 2026-12-26 ([D-187](DECISIONS.md)). Tested offline only. **Nothing here has run in AutoCAD.** CM8 needs the
+new server only; the other rows need the new plug-in. Use a scratch drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
