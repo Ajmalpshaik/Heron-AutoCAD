@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import __version__
-from . import processes
+from . import processes, releases
 from .bridge import PROTOCOL_VERSION, _alive, bridges_dir, clear_left_over
 from .folders import roaming_app_data
 
@@ -149,6 +149,11 @@ def report(
                 f"{name} speaks bridge protocol {acad['protocol_version']}; this server speaks "
                 f"{PROTOCOL_VERSION}. Install the server and the plug-in from the same release.",
             ))  # fmt: skip
+        if acad["plugin_version"]:
+            # Numbered separately, so the numbers alone look wrong when they are right (#306).
+            pair = releases.pairing(str(acad["plugin_version"]), __version__)
+            state = WARN if pair.startswith(releases.DIFFERENT) else PASS
+            checks.append(_check("server and plug-in from one release", state, f"{name}: {pair}"))
         if installed and acad["plugin_version"] and _version(installed) > _version(acad["plugin_version"]):
             checks.append(_check(
                 "AutoCAD runs the installed plug-in", WARN,

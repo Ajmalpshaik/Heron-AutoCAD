@@ -1465,7 +1465,7 @@ async def ready(ctx: Context) -> int | None:
         print("Start AutoCAD, open a drawing, and press Heron on the Heron tab.")
         return 1
     heron = status.get("heron") or {}
-    if heron.get("connected") is False and heron.get("bridge") != "off":
+    if heron.get("in_use_by_another_chat") or (heron.get("connected") is False and heron.get("bridge") != "off"):
         print(f"AutoCAD is not ready for Heron: {heron.get('message') or 'not connected'}")
         print("Press Heron on the Heron tab (and make sure no chat is using this AutoCAD), then run this again.")
         return 1

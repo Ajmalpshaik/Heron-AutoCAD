@@ -9,6 +9,10 @@
 | `test_several_autocads.py` | No (`fake_autocad.py`: real Windows processes that stand in for AutoCAD) | Two and three AutoCADs: each reached by its process, a busy one, one that is gone, the words to choose by, a job staying where it began, letting go of the hold ([D-164, D-165](../docs/DECISIONS.md)) |
 | `test_answers.py` | No (faked bridge and COM) | The plain first line of every change answer (DONE / NOTHING CHANGED / REFUSED / OUTCOME UNKNOWN), and dry runs |
 | `test_before_after.py` | No (fake COM) | Old -> new per object on the modify, attribute, find-replace, dynamic block, layer and variable tools; no undo step when nothing differs |
+| `test_honest_log.py` | No | A failure that comes back as an answer is logged as one; a change undone whole counts nothing ([D-175](../docs/DECISIONS.md)) |
+| `test_releases.py` | No | Which plug-in and server belong together, and that a raised version needs its line ([D-175](../docs/DECISIONS.md)) |
+| `test_opened_drawing_is_checked.py` | No (faked bridge and COM) | A drawing Heron opened is ready; every other opening still needs `autocad_status` ([D-175](../docs/DECISIONS.md)) |
+| `test_lost_or_not_answering.py` | No | AutoCAD gone, or running and silent: the words, and no extra try ([D-175](../docs/DECISIONS.md)) |
 | `test_gate.py` | No (faked bridge and COM) | Gate order, audit line, wrong-drawing guard, Keep or Discard, no retry after a write began, read-back |
 | `test_change_counts.py` | No (faked bridge and COM) | What was counted is named by type and never pinned on the job, the one reason an undo is refused, one undo instruction ([D-162](../docs/DECISIONS.md)) |
 | `test_find_and_list.py` | No (fake COM and plug-in) | Blocks by real name, type names, leaders, answers that fit the chat, the text search, extents after an erase ([D-168](../docs/DECISIONS.md)) |

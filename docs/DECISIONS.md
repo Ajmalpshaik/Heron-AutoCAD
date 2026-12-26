@@ -29,6 +29,34 @@
 
 ---
 
+## D-175 - Status says what fits, an opened drawing is ready, and a failure is logged as one
+
+**Decided:** 2026-12-26. From #306, #309, #316, #328 and #359. **Status:** in force. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CB).
+
+1. **Which versions belong together is written once**, in `core/releases.py`: one line per release. `autocad_status`
+   says it in `versions`: MATCH, DIFFERENT RELEASES (and which part to update), or NOT KNOWN. The two parts are
+   numbered separately, so different numbers alone mean nothing; a pair not in the list is "not known", never a
+   mismatch. `make_release.py` and `check_structure.py` stop when a version is raised without its line.
+2. **AutoCAD held by another chat is connected.** `autocad_status` then answers `connected: true` with
+   `in_use_by_another_chat: true` and how to free it. It reads nothing from the drawing, so the drawing stays unchecked.
+3. **A drawing `autocad_open_drawing` opened counts as checked**, when its units were read, it can be written to, and
+   the plug-in's events show this call opened it. `checked` says so. The guard (#48, D-98) is unchanged for a drawing
+   the modeller opens, the same one opened again by hand, a read-only one, and one that was already open.
+   `autocad_create_drawing` counted already. `autocad_switch_drawing` does **not**: it brings forward a drawing the
+   modeller opened, and reads no units.
+4. **The log agrees with the first line of the answer (#359).** A LISP error, a job of which nothing worked, and a
+   time-out come back as ordinary answers; they were logged as done. Now they are logged as failed or unknown, so
+   `autocad_gaps` counts them. A job that worked in part is still done. A command still waiting is OUTCOME UNKNOWN.
+5. **A change undone whole counts nothing.** The answer no longer shows the old erased count beside "undid the whole change".
+6. **Gone, or running and silent (#328).** When COM does not answer, Windows says whether that AutoCAD still runs and
+   the plug-in, over its own pipe, in which command it is; the message says only that. **Why COM went silent once with
+   AutoCAD running is not known**, so no cause is named and nothing is tried more often than before.
+7. **A layer's extents are model space's (`autocad_get_extents`)**, as the whole drawing's were. A layer that is only
+   on sheets is measured there, and `note` says so.
+
+---
+
 ## D-174 - Erasing by a rule: counted first, and only at the count that was agreed
 
 **Decided:** 2026-12-26. From #305. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
@@ -83,6 +111,26 @@
 
 ---
 
+## D-171 - A label's leader is long enough for its arrow, and a table takes column alignment and margins
+
+**Decided:** 2026-12-26. From #336 and #317. **Status:** in force. Tested offline only; **nothing was run in
+AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BY). Server only: no plug-in change.
+
+1. **AutoCAD draws no arrowhead on a short first segment (#336).** Heron takes "short" as under **2 x the arrow
+   size** (`MIN_LEG_ARROWS`), the arrow being DIMASZ x the scale put on the leader. The figure 2 is from
+   Autodesk's forums; it was **not** found in Autodesk's documentation and not measured here.
+2. **A leader that is long enough is drawn exactly as before.** Only a short one is reshaped, in this order: level
+   with the line under the text (within 0.1 x text height), one straight line at the arrow's height; beside the
+   text, a slanted first segment to a knee on that line, stopping short of the letters; one straight line to the
+   far end, when it stays in the gap between line 1 and line 2 where it passes the text. The arrow point and the
+   text never move. When none fits, the label is drawn as asked and `no_arrow` says so. With an annotative
+   dimension style the real arrow size is not known to Heron: `arrow_note` says the scale was not used.
+3. **Table alignment is for the data rows (#317);** the title and headings keep the table style's own. Margins are
+   the whole table's. All are set while the rebuild is held, which is released even on a failure, and read back.
+   That the AutoLISP way was slow because of the rebuild after each cell is **likely, not measured**.
+
+---
+
 ## D-170 - The Settings window remembers its place and nothing else, and each row says what its switch really does
 
 **Decided:** 2026-12-26, from the owner's request to polish Settings, fix its faults and "work on its memory"
@@ -110,6 +158,8 @@
    asks exactly as a click does. **Turn on has no letter**, on purpose: WPF takes a bare letter for an Alt
    one, so typing could have answered yes. Every lit, outlined and flat Heron button, the palette's too, shows an
    orange ring to someone using the keys.
+
+---
 
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 

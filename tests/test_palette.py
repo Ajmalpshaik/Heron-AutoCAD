@@ -68,6 +68,15 @@ def test_not_connected_runs_nothing_and_says_press_heron(fake):
     assert fake["released"] == [(4242, "release")]
 
 
+def test_another_chat_holding_autocad_runs_nothing(fake):
+    # Connected, but the other chat's (#316): never on to the saved command.
+    said = "This AutoCAD is in use by another chat. Nothing was sent to AutoCAD."
+    fake["status"] = json.dumps({"heron": {"connected": True, "in_use_by_another_chat": True, "message": said}})
+    answer = asyncio.run(palette.run_saved({"name": "Plinth", "inputs": {}}, 4242))
+    assert answer == {"ok": False, "message": said}
+    assert ("run", "run", "Plinth", {}) not in fake["calls"]
+
+
 def test_an_autocad_that_is_not_connected_by_pid_is_refused_before_anything(fake, monkeypatch):
     def choose(pid):
         raise AutocadError("No AutoCAD connected to Heron has process 4242.")

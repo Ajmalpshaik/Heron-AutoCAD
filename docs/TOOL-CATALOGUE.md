@@ -4,7 +4,7 @@
 
 Every one of Heron's **201** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **4** tools PASS, **19** PARTLY, **157** NOT RUN, **0** FAIL, **21** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **3** tools PASS, **20** PARTLY, **158** NOT RUN, **0** FAIL, **20** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -53,7 +53,7 @@ Every one of Heron's **201** tools, in plain words, grouped by the job it does. 
 | [`autocad_add_donut`](#autocad_add_donut) | Drawing and coordinates | Changes | NOT RUN |
 | [`autocad_add_field_label`](#autocad_add_field_label) | Text, labels and tables | Changes | NO ROW |
 | [`autocad_add_hatch`](#autocad_add_hatch) | Drawing and coordinates | Changes | NOT RUN |
-| [`autocad_add_label`](#autocad_add_label) | Text, labels and tables | Changes | PASS |
+| [`autocad_add_label`](#autocad_add_label) | Text, labels and tables | Changes | PARTLY |
 | [`autocad_add_light`](#autocad_add_light) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_add_mesh`](#autocad_add_mesh) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_add_mtext`](#autocad_add_mtext) | Text, labels and tables | Changes | NO ROW |
@@ -181,7 +181,7 @@ Every one of Heron's **201** tools, in plain words, grouped by the job it does. 
 | [`autocad_move_entities`](#autocad_move_entities) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_number_tags`](#autocad_number_tags) | Text, labels and tables | Changes | NO ROW |
 | [`autocad_offset_entities`](#autocad_offset_entities) | Editing and reading objects | Changes | NO ROW |
-| [`autocad_open_drawing`](#autocad_open_drawing) | Files and drawings | none: changes only what is on screen | NO ROW |
+| [`autocad_open_drawing`](#autocad_open_drawing) | Files and drawings | none: changes only what is on screen | NOT RUN |
 | [`autocad_overkill`](#autocad_overkill) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_page_setup`](#autocad_page_setup) | Sheets and printing | Changes | NOT RUN |
 | [`autocad_place_along`](#autocad_place_along) | Blocks, attributes and references | Changes | NO ROW |
@@ -1531,7 +1531,7 @@ Use this to size a sheet, place a title block clear of the drawing, or work out 
 - A layer holding only rays or construction lines has no extents either, and says so.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AS4, AS5, AM1, BV7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AS4, AS5, AM1, BV7, CB8).
 
 ### `autocad_group`
 
@@ -2281,7 +2281,7 @@ Edit the run and the label updates on the next regen. Several objects give their
 ### `autocad_add_label`
 
 **What it does.** Place a label that points at something: text plus a leader with an arrow.
-Use for every label on a drawing. Default is Ajmal's TLD style: MTEXT, and a LEADER that ends under the text. 'L' gives a square leg, 'angled' a straight one; pick 'angled' when several labels sit in a column. kind='mleader' gives one MULTILEADER instead. Put the text where it is easy to read, clear of the drawing; the arrow goes on the object.
+Use for every label on a drawing. Default is Ajmal's TLD style: MTEXT, and a LEADER that ends under the text. 'L' gives a square leg, 'angled' a straight one; pick 'angled' when several labels sit in a column. kind='mleader' gives one MULTILEADER instead. Put the text where it is easy to read, clear of the drawing; the arrow goes on the object. AutoCAD draws no arrowhead on a leader whose first segment is under about twice the arrow size.
 
 **The problem it solves.**
 - "point a label at that bracket saying 100x100x10 ANGLE".
@@ -2305,12 +2305,12 @@ Use for every label on a drawing. Default is Ajmal's TLD style: MTEXT, and a LEA
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "kind", "handle" (text or mleader), "handles", "points"}`
+- Technical shape of the answer: `JSON: {"created": true, "kind", "handle" (text or mleader), "handles", "points"}, with "leader_adjusted", "no_arrow" or "arrow_note" only when there is something to say`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows A24).
+**Live proof.** **PARTLY**: rows A24 passed in AutoCAD 2027; the rest are NOT RUN (rows A24, BY2).
 
 ### `autocad_add_mtext`
 
@@ -2384,11 +2384,12 @@ Use it when a single note serves several things — "4 No. M16 BOLTS" with an ar
 ### `autocad_add_table`
 
 **What it does.** Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text.
-A table the modeller can edit, sort and restyle, with a title and headings. Text sits in the vertical middle of each cell, keeping the style's left / centre / right. Pair it with autocad_extract_attributes: read the blocks, then put the rows on the sheet. One undo step.
+A table the modeller can edit, sort and restyle, with a title and headings. Text sits in the vertical middle of each cell, keeping the style's left / centre / right unless column_alignments says otherwise. Pair it with autocad_extract_attributes: read the blocks, then put the rows on the sheet. One undo step.
 
 **The problem it solves.**
 - "make a camera schedule from the CAM blocks" — autocad_extract_attributes, then this.
 - "put this door schedule on the sheet".
+- "numbers centred, descriptions to the left, small cell margins" - column_alignments and the margins here, in this one call.
 - Stacking a legend or notes under a schedule: the answer's extents.min[1] is where the table really ends.
 - *Not for:* you want the data back as text or CSV (autocad_extract_attributes already does that).
 
@@ -2403,7 +2404,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 **What it needs from you.**
 - Needs `position`: Top-left corner of the table, as [x, y]. A table grows downward from here.
 - Needs `rows`: The data rows, e.g. [["CAM-01","Dome","Level 1"],["CAM-02","Bullet","Level 1"]].
-- Optional: `headers`, `title`, `column_widths`, `row_height`, `text_height`, `text_style`, `style`, `layer`, `space`, `coords`.
+- Optional: `headers`, `title`, `column_widths`, `row_height`, `text_height`, `text_style`, `style`, `layer`, `space`, `coords`, and 3 more.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -2413,10 +2414,10 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 **Limits and versions.**
 - A table style the drawing does not have is named.
 - Cells AutoCAD refuses are counted and the row and column are reported; the table itself still lands.
-- A text height or text style AutoCAD refuses is in "not_set" with its reason; the table keeps its style's own.
+- A text height or text style AutoCAD refuses is in "not_set" with its reason; the table keeps its style's own. So are a margin or a cell alignment it refuses.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7, BY7).
 
 ### `autocad_add_text`
 
@@ -2520,7 +2521,7 @@ An annotative note carries one size per scale: give it 1:50 and 1:100 and it rea
 ### `autocad_batch_labels`
 
 **What it does.** Place many labels in one go: one trip to AutoCAD and one undo step.
-Use instead of calling autocad_add_label again and again — a column of 15 labels is one call. Same TLD geometry as autocad_add_label. Every label is checked first, so a bad one stops the batch with its index and nothing is drawn. Afterwards the leaders are checked against each other and any pair that crosses is listed in "crossing" (drafting rule 4: fix those).
+Use instead of calling autocad_add_label again and again — a column of 15 labels is one call. Same TLD geometry as autocad_add_label. Every label is checked first, so a bad one stops the batch with its index and nothing is drawn. Afterwards the leaders are checked against each other and any pair that crosses is listed in "crossing" (drafting rule 4: fix those). A leader too short to show its arrowhead is reshaped as autocad_add_label does it ("leader_adjusted" on that label).
 
 **The problem it solves.**
 - "label all the parts of this detail in a column on the right".
@@ -2542,12 +2543,12 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": n, "labels": [per-label result, in order], "crossing": [[i, j], ...], "arrow_scale": float}`
+- Technical shape of the answer: `JSON: {"created": n, "labels": [per-label result, in order], "crossing": [[i, j], ...], "no_arrow_labels": [i, ...], "arrow_scale": float}`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A30 passed in AutoCAD 2027; the rest are NOT RUN (rows A30, A31).
+**Live proof.** **PARTLY**: rows A30 passed in AutoCAD 2027; the rest are NOT RUN (rows A30, A31, BY5).
 
 ### `autocad_count_text`
 
@@ -4028,7 +4029,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7).
 
 ### `autocad_merge_layers`
 
@@ -4280,6 +4281,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 **The problem it solves.**
 - "what sheets are in this drawing" -> tab order, paper size, plotter, how much is on each.
 - Before a sheet-set job, to see which sheets are set up wrong.
+- *Not for:* a sheet should come to the front on screen - give its name to autocad_show(layout=...).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -6231,13 +6233,13 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"opened": true, "name": str, "path": str, "units": str, "read_only": bool, "model_space_entities": int}`
+- Technical shape of the answer: `JSON: {"opened": true, "name": str, "path": str, "units": str, "read_only": bool, "model_space_entities": int, "ucs_advice": str (only when its UCS is not the world one), "checked": bool} # true: its units count as checked, draw at once;`
 
 **Limits and versions.**
 - Returns a path error naming the resolved path if the file does not exist, before AutoCAD is contacted at all.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CB3).
 
 ### `autocad_read_file`
 
@@ -6308,7 +6310,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 ### `autocad_switch_drawing`
 
 **What it does.** Make a different open drawing the active one.
-All other tools act on the active drawing, so switch before working on a second file.
+All other tools act on the active drawing, so switch before working on a second file. It does not read the drawing's units: call autocad_status after it, before the first change.
 
 **The problem it solves.**
 - You have the wrong drawing active. Call autocad_status afterwards: the gate checks the units of the drawing it is about to change.
@@ -6425,7 +6427,7 @@ Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows W2, W5, W6, AX7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows W2, W5, W6, AX7, CB5).
 
 ### `autocad_get_selection`
 
@@ -6611,7 +6613,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CD1, CD6).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6).
 
 ### `autocad_saved_command`
 
@@ -6817,7 +6819,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4).
+**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4).
 
 ### `autocad_tiled_viewports`
 
