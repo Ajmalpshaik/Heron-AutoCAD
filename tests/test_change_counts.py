@@ -21,7 +21,7 @@ from autocad_mcp.core.answers import Facts, line
 from autocad_mcp.core.bridge import RUN_UNKNOWN, Bridge
 from autocad_mcp.core.errors import OutcomeUnknown
 from autocad_mcp.core.risk import Risk
-from autocad_mcp.tools import activity
+from autocad_mcp.tools import activity, document
 
 env = test_gate.env
 
@@ -256,13 +256,37 @@ def test_the_first_reason_stays_the_reason(env, fresh):
 @pytest.mark.parametrize(
     ("tool", "words"),
     [("autocad_send_command", "a raw command came after it"),
-     ("autocad_save_drawing", "a save, an export or another file job"),
      ("autocad_purge", "purge")],
 )  # fmt: skip
 def test_each_later_job_is_named(env, fresh, tool, words):
     changed(env)
     call(make_tool(tool, "{}")[0])
     assert words.lower() in refusal().lower()
+
+
+def test_a_later_save_is_named(env, fresh, monkeypatch):
+    """The real tool: the stand-in that stood here counted its own write, and the real one told nobody (#417)."""
+    saved = []
+
+    class Doc:
+        Name, FullName, ReadOnly = "a.dwg", env["drawing"], False
+
+        def Save(self):
+            saved.append(1)
+
+        def GetVariable(self, name):
+            return 0
+
+    async def at_once(work):
+        return work()
+
+    for module in (document, activity):  # the undo too: were it not refused, it would look for the real drawing
+        monkeypatch.setattr(module, "get_doc", Doc)
+        monkeypatch.setattr(module, "run", at_once)
+    changed(env)
+    said = call(document.autocad_save_drawing)
+    assert said.startswith("DONE - ") and saved == [1], said
+    assert "a save, an export or another file job" in refusal()
 
 
 def test_a_discard_is_the_reason(env, fresh):

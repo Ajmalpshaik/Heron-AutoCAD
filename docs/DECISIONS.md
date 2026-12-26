@@ -78,7 +78,7 @@ boxes were cancelled, other chats were kept out, for up to 20 minutes or until t
 8. **A new drawing is made once**: a busy AutoCAD is asked again only about the drawing it made.
 
 **Follow-up, 2026-12-26 (#397, #413 to #419).** Two second readings after the merge found what the title above still
-promised too much. Tested offline only (rows CK12 and CK14 to CK22).
+promised too much. Tested offline only (rows CK12 and CK14 to CK23).
 
 - **An end came while the job's own work went on (#413).** The server waited 5 minutes for one operation, then said
   Outcome unknown and sent the end: the save guard, the count and the dialog watch went off while AutoCAD still

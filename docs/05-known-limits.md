@@ -858,7 +858,7 @@ NOT RUN.
 
 ## 46. A call you stop in the chat has its own limits
 
-[D-184](DECISIONS.md); live rows CK1 to CK22 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+[D-184](DECISIONS.md); live rows CK1 to CK23 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
 
 - **What AutoCAD has begun is not broken off.** The piece it works on is finished, and a command or AutoLISP already sent
   runs on. Nothing more is written after it.

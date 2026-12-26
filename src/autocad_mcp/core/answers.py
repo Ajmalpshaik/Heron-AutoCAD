@@ -513,6 +513,9 @@ def line(facts: Facts) -> str:
             why = "a dry run: the drawing is as it was; the answer says what the job would do."
         else:
             why = "the job ran and changed nothing in the drawing."
+    elif facts.writes_files and not facts.wrote and _previewed(facts.text):
+        # Every tool that writes a file tells the gate since #417, so "nothing was written" is known.
+        word, why = NOTHING_CHANGED, "a dry run: nothing was written; the answer says what the job would do."
     elif total == 0:
         listed = _listed(facts.text)
         if listed:

@@ -395,7 +395,11 @@ def test_a_write_that_erased_is_still_asked_about_when_the_chat_stopped_it(at_ga
 
 
 def test_the_next_call_is_told_why_it_waits(at_gate, monkeypatch):
-    """The question may stay open for nine minutes: a chat that hears nothing would look broken."""
+    """The question may stay open for nine minutes: a chat that hears nothing would look broken.
+
+    With the library's own client and a real stop: test_the_real_library_tells_every_call_behind_a_stopped_one.
+    """
+    monkeypatch.setattr(gate, "_lock", asyncio.Lock())
     monkeypatch.setattr(gate, "CLOSING_WAIT", 0.1)
     monkeypatch.setattr(gate, "LOOK_EVERY", 0.01)
     monkeypatch.setattr(progress, "current", lambda: object())
@@ -412,7 +416,10 @@ def test_the_next_call_is_told_why_it_waits(at_gate, monkeypatch):
         await there(Bridge.asked)
         halted.set()
         await asyncio.sleep(0.1)
+        began = time.monotonic()
         refused = await second()
+        assert 0.1 <= time.monotonic() - began < 2 and audit_lines()[-1]["outcome"] == "refused"
+        assert gate._closing is not None and gate._lock.locked(), "the stopped call is still being finished"
         assert asked_why == [] and await why() == "it says why", "a tool that needs no AutoCAD had to wait too"
         assert calls == []
         halted.clear()
@@ -422,7 +429,7 @@ def test_the_next_call_is_told_why_it_waits(at_gate, monkeypatch):
         return refused, await second()
 
     refused, answered = asyncio.run(asyncio.wait_for(main(), 10))
-    assert refused.startswith("REFUSED") and "answer the question Heron shows there" in refused
+    assert refused.startswith("REFUSED") and "'Draw Line'" in refused and "answer the question Heron shows there" in refused
     assert answered.startswith("DONE") and calls == [1]
     assert at_gate["discards"] == 1
 

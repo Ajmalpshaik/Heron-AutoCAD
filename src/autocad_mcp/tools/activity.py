@@ -155,7 +155,15 @@ async def autocad_undo_last() -> str:
                 f"{short(str(doc.FullName) or str(doc.Name))} came to the front meanwhile, and Heron's last change was in "
                 f"{short(drawing)}. Switch back to it first. Nothing was changed."
             )
-        require_idle(doc)  # in a command, "_.UNDO" would be typed into its prompt
+        try:
+            require_idle(doc)  # in a command, "_.UNDO" would be typed into its prompt
+        except AutocadError as exc:
+            # Not "then retry": a newer plug-in counts the command as his own work, also after Esc.
+            raise AutocadError(
+                "AutoCAD is in the middle of a command, so Heron sent no UNDO: it would have gone into that command. Press "
+                "Esc in AutoCAD, then use Ctrl+Z yourself: that command may have changed something since Heron's last "
+                "change. Nothing was changed."
+            ) from exc
         gate.check_before_undo(doc)
         _refuse_when_not_safe(gate.last_change())
         mark_writing()

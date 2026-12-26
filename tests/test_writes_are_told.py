@@ -419,3 +419,32 @@ def test_after_a_real_save_or_a_loaded_linetype_undo_that_is_refused(drew_a_line
     undone = asyncio.run(activity.autocad_undo_last())
     assert undone.startswith("REFUSED") and "a save, an export or another file job came after it" in undone
     assert drew_a_line == []
+
+
+@pytest.mark.parametrize("job", [
+    lambda folder: document.autocad_save_drawing(),
+    lambda folder: patterns.autocad_create_linetype(name="CHWS", dashes=[12.0, -3.0]),
+    lambda folder: patterns.autocad_create_hatch_pattern(name="INS"),
+    lambda folder: publish.autocad_publish_pdf(path=str(folder / "set.pdf")),
+], ids=["a save", "a linetype", "a hatch pattern", "a PDF"])  # fmt: skip
+def test_no_file_job_is_asked_about_or_called_discarded(drew_a_line, plugin, monkeypatch, tmp_path, job):
+    """The gate knows of the write now, but UNDO takes no file away: with Ask to Keep on there is still no question."""
+    monkeypatch.setattr(test_gate.FakeBridge, "ask_to_keep", True)
+    monkeypatch.setattr(test_gate.FakeBridge, "answer", "discard")
+    test_gate.FakeBridge.calls.clear()
+    said = asyncio.run(job(tmp_path))
+    assert said.startswith("DONE - "), said
+    assert "ask_keep" not in [asked[0] for asked in test_gate.FakeBridge.calls]
+    assert drew_a_line == [] and audit_lines()[-1]["outcome"] == "done"
+
+
+@pytest.mark.parametrize(("tool", "args"), [
+    (patterns.autocad_create_linetype, {"name": "CHWS", "dashes": [12.0, -3.0]}),
+    (patterns.autocad_create_hatch_pattern, {"name": "INS"}),
+])  # fmt: skip
+def test_a_dry_run_of_a_pattern_tool_leaves_no_file_and_undo_as_it_was(drew_a_line, doc, tmp_path, tool, args):
+    before = connection.write_count()
+    said = asyncio.run(tool(**args, dry_run=True))
+    assert said.startswith("NOTHING CHANGED - a dry run: nothing was written") and "file_text" in said, said
+    assert connection.write_count() == before and doc.writes == [] and not (tmp_path / "support").exists()
+    assert drew_a_line == [] and gate.last_change() is not None
