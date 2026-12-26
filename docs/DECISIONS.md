@@ -5,6 +5,29 @@
 
 ---
 
+## D-179 - Undo and check in the drawing with the mark; two kinds of old polyline; a limit on Python's socketpair
+
+**Decided:** 2026-12-26. From #369 and #363. **Status:** in force. Tested offline only; **nothing was run in
+AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CF). Extends D-63, D-136 and D-177. No plug-in change.
+
+1. **Heron remembers which drawing its UNDO mark is in**, by its window (the same through a Save As), then by its
+   name. UNDO Back is sent only when that drawing is in front; otherwise nothing is sent and the answer says how to
+   do it by hand. It would have gone back to a mark of another drawing, into the modeller's own work there. This
+   holds for Undo the whole change, Discard and a dry run.
+2. **The look after it is in that drawing too**, in front or not. A look that failed is said as that, and no longer
+   as an undo that failed.
+3. **Undone, or not undone, only with proof.** The plug-in counts erases in every open drawing and tells the server
+   the handles only. A handle that was in this drawing *before* the undo was not erased here, so finding it after
+   the undo proves nothing: "could not check". One that is not here after the undo is "not back" only if no other
+   drawing was open; else it may have been erased in another one, and the answer says so.
+4. **`polyline2d` and `polyline3d` are two types (#363).** AutoCAD's filter has one name for both, and for meshes.
+   The server tells them apart by class after the selection, so every plug-in works. When a plug-in's count holds
+   more than the kind asked for, the count is made over COM: slower, but its layers are then right.
+5. **Only the tests have a limit on Python's `socketpair`** (`tests/conftest.py`): 10 s, then a new pair and a
+   warning, three times. Full runs stood still in it for ever. **Why Windows lost the connection is not proven.**
+
+---
+
 ## D-177 - Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
 
 **Decided:** 2026-12-26. From #358. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**

@@ -1763,3 +1763,16 @@ off, Ask before keeping erased objects on.
 | CD8 | Two AutoCADs connected, a job in each at the same time; open today's `addin-` file in `%LOCALAPPDATA%\Heron\autocad\logs` | Whole lines from both, each with its AutoCAD's process number, the one Bridge Status shows | NOT RUN |
 | CD9 | `autocad_sheet_set` for three new sheets; press Ctrl+Z **once** | All three sheets are gone, as the tool promises | NOT RUN |
 | CD10 | `autocad_hyperlinks` gives five objects a link, then in one call another link; press Ctrl+Z **once** | All five have their first link again, which the tool counts on when it cannot put a link back itself | NOT RUN |
+
+## Group CF - Undo in the right drawing, and two kinds of old polyline (D-179) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-179](DECISIONS.md), #363, #369). Tested offline only. **Nothing here has run in AutoCAD.** Only
+the server changed: restart it. Use **copies** of drawings, never the originals. Ask to Keep off, except in CF2.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CF1 | Two drawings open. `autocad_explode` on a block, then press Undo the whole change | The block is back, the pieces are gone, the other drawing is untouched; the answer says NOTHING CHANGED | NOT RUN |
+| CF2 | Ask to Keep on, two drawings open. Draw a circle with Heron and press Discard; then the same as a dry run | Both times the circle is gone and nothing changed in the other drawing | NOT RUN |
+| CF3 | CF1 with the drawing pulled out into a floating window (AutoCAD 2022 or later) | The same as CF1, never "another drawing is in front" | NOT RUN |
+| CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
+| CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |

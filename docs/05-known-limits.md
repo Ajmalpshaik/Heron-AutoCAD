@@ -772,3 +772,14 @@ NOT RUN.
 - **A chat Windows did not name** has its job ended by time only, after 20 minutes.
 - **An AutoCAD with a plug-in of 1.10.0 or older** can still lose its own log line when two write at once.
 - None of it is proven in AutoCAD yet ([NEEDS-CHECKING group CD](NEEDS-CHECKING.md)).
+
+## 40. Undo the whole change, and old-style polylines, have their own limits
+
+[D-179](DECISIONS.md); live rows CF1 to CF5 in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+
+- **Undo the whole change works in one drawing**: the one with Heron's UNDO mark. What the job erased in another open
+  drawing stays erased, and the answer says Heron could not check it: the plug-in counts such an erase, but does not
+  tell the server in which drawing it was.
+- **At most 200 erased objects are looked for after the undo**, the ones the plug-in names. The answer says how many.
+- **Heron sends no UNDO when another drawing is in front.** Bring the right one to the front, then UNDO > Back.
+- **A count of `polyline2d` or `polyline3d` is slower in a drawing that has both**: it is made over COM, one by one.

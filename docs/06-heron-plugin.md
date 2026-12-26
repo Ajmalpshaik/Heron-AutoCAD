@@ -184,7 +184,7 @@ For each tool call the server ([`core/gate.py`](../src/autocad_mcp/core/gate.py)
    padlock;
 4. runs the tool over COM, as one undo group - or, for what COM has no call for, asks the plug-in
    to do it with `run` (section 6a);
-5. if `begin` said it will ask and the call wrote something, sends `ask_keep`; on Discard, UNDO back to the mark put down before step 4;
+5. if `begin` said it will ask and the call wrote something, sends `ask_keep`; on Discard, UNDO back to the mark put down before step 4, only when the drawing with that mark is in front ([D-179](DECISIONS.md));
 6. sends `end` (with `marked`: whether its UNDO mark is really there, [D-130](DECISIONS.md)), and writes the audit line.
 
 Every refusal ends with **"Nothing was sent to AutoCAD."**: refusals happen before anything in the

@@ -181,7 +181,7 @@ it was typed is called off (it can then never draw) and sent once more; the answ
 
 | Tool | Purpose |
 |---|---|
-| `autocad_list_entities` | Filter by type, layer, colour or block (by its real name, a dynamic block's changed copies included); paginated, `compact` for one line each, never longer than the chat can read ([D-168](DECISIONS.md)); summary mode (counted by the plug-in in one go, COM for an older one, [D-114](DECISIONS.md)) |
+| `autocad_list_entities` | Filter by type (`polyline2d` and `polyline3d` are two, [D-179](DECISIONS.md)), layer, colour or block (by its real name, a dynamic block's changed copies included); paginated, `compact` for one line each, never longer than the chat can read ([D-168](DECISIONS.md)); summary mode (counted by the plug-in in one go, COM for an older one, [D-114](DECISIONS.md)) |
 | `autocad_get_entity` | All properties and bounding box of one entity; a leader's points and the text attached to it ([D-168](DECISIONS.md)) |
 | `autocad_get_selection` | What you have selected in AutoCAD right now |
 | `autocad_find_text` | Search text, mtext and block attributes: any part, a wildcard or a regular expression, on one layer or all, `compact` for one line each ([D-168](DECISIONS.md)); read by the plug-in in one go, COM for an older one ([D-134](DECISIONS.md)) |
