@@ -165,7 +165,9 @@ class TestTheModellerBringsAnotherDrawingToTheFront:
         path = acad.job(CIRCLE, LAYERS, CIRCLE)
         line, out = play(path)
         assert acad.landed == [A] and (out["stopped_at"]["step"], out["stopped_at"]["did_its_work"]) == (2, False)
-        assert "a.dwg" in out["stopped_at"]["why"] and "c.dwg" in out["stopped_at"]["why"]
+        why = out["stopped_at"]["why"]
+        assert "a.dwg" in why and "c.dwg" in why
+        assert "reads only in the job's own drawing" in why and "change" not in why  # it was no change (#421)
         acad.env["drawing"] = A
         assert play(path, start_at=2)[1]["status"] == "finished" and acad.landed == [A, A, A]
 

@@ -129,7 +129,7 @@ async def autocad_undo_last() -> str:
 
     def look() -> tuple[Any, str]:
         doc = get_doc()
-        return gate._which(doc), str(doc.FullName) or str(doc.Name)
+        return gate.which_drawing(doc), str(doc.FullName) or str(doc.Name)
 
     front, drawing = await run(look)
     if drawing != last["drawing"]:
@@ -150,7 +150,7 @@ async def autocad_undo_last() -> str:
 
     def undo() -> dict[str, Any]:
         doc = get_doc()
-        if gate._which(doc) != front:
+        if gate.which_drawing(doc) != front:
             raise AutocadError(
                 f"{short(str(doc.FullName) or str(doc.Name))} came to the front meanwhile, and Heron's last change was in "
                 f"{short(drawing)}. Switch back to it first. Nothing was changed."
