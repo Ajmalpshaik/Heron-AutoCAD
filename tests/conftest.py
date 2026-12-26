@@ -1,5 +1,8 @@
 """Shared test settings.
 
+No offline test can reach a real AutoCAD that happens to be open: no_autocad.py
+closes every road before a test module is loaded, and a test that tries fails.
+
 The Heron bridge is switched off for every test unless a test turns it back
 on: the offline suites exercise tools against fake COM objects and have no
 plug-in to ask. tests/test_gate.py turns it on with a fake bridge.
@@ -24,6 +27,11 @@ WINSTUBS = Path(__file__).resolve().parent / "winstubs"
 if importlib.util.find_spec("pythoncom") is None:
     sys.path.insert(0, str(WINSTUBS))
     importlib.import_module("_ctypes_names")  # the ctypes names message_filter.py needs
+
+import no_autocad  # noqa: E402 - after the stand-ins, before anything that could keep one of the names it closes
+
+no_autocad.install()
+CHILDGUARD = Path(__file__).resolve().parent / "childguard"
 
 # This checkout's own server code. pyproject.toml's pytest `pythonpath` puts it first for the
 # tests themselves; script_env() does the same for a script a test starts (#35).
@@ -94,11 +102,59 @@ if sys.platform == "win32":
 
 
 def script_env() -> dict[str, str]:
-    """The environment for a script a test starts: this checkout's src first, and the stand-ins where pywin32 is missing."""
+    """The environment for a script a test starts: this checkout's src first, no road to a real AutoCAD
+    (childguard/), and the stand-ins where pywin32 is missing."""
     env = dict(os.environ)
-    first = [str(SRC)] + ([str(WINSTUBS)] if str(WINSTUBS) in sys.path else [])
+    first = [str(SRC), str(CHILDGUARD)] + ([str(WINSTUBS)] if str(WINSTUBS) in sys.path else [])
     env["PYTHONPATH"] = os.pathsep.join(filter(None, [*first, env.get("PYTHONPATH", "")]))
     return env
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_protocol(item):
+    """A test marked live reaches the real AutoCAD, its fixtures too."""
+    if item.get_closest_marker("live") is None:
+        return (yield)
+    with no_autocad.lifted():
+        return (yield)
+
+
+def pytest_sessionfinish(session):
+    """A thread that outlived the last test is not let off."""
+    late = no_autocad.take()
+    if late:
+        print("\n" + "\n".join(late))
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+@pytest.fixture(autouse=True)
+def _no_real_autocad(request, monkeypatch, tmp_path_factory):
+    """Fail the test that reached for a real AutoCAD, whatever its tool made of the error."""
+    if request.node.get_closest_marker("live"):
+        yield
+        return
+    from autocad_mcp.core import connection
+
+    connection.invalidate()  # an AutoCAD kept by an earlier test is never this one's
+    child_file = tmp_path_factory.getbasetemp() / "reached-by-a-script.txt"
+    monkeypatch.setenv(no_autocad.CHILD_FILE, str(child_file))
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(filter(None, [str(CHILDGUARD), os.environ.get("PYTHONPATH", "")])))
+    yield
+    found = no_autocad.take(child_file)
+    if found:
+        pytest.fail("\n".join(dict.fromkeys(found)), pytrace=False)
+
+
+@pytest.fixture
+def no_autocad_running(monkeypatch):
+    """Windows answers "none is running", as on a PC with AutoCAD closed."""
+    import pythoncom
+    import win32com.client
+
+    def nobody(prog):
+        raise pythoncom.com_error(-2147221021, "Operation unavailable", None, None)
+
+    monkeypatch.setattr(win32com.client, "GetActiveObject", nobody)
 
 
 @pytest.fixture(autouse=True)
