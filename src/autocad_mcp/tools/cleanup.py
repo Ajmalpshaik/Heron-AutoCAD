@@ -15,6 +15,7 @@ import json
 import math
 import os
 import shutil
+import stat
 import tempfile
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -601,6 +602,8 @@ def retarget_copies(found: dict[str, Any], staging: Path) -> tuple[dict[str, str
     for row in transmittal.drawings_to_retarget(found):
         copy = staging / row["to"]
         shutil.copy2(row["from"], copy)
+        # A read-only drawing gives a read-only copy: its paths could not be written, nor the copy cleared away.
+        os.chmod(copy, stat.S_IREAD | stat.S_IWRITE)
         try:
             answer = in_plugin(
                 "retarget_pack_paths",

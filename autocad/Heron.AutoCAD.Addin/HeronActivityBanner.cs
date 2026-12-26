@@ -327,6 +327,7 @@ namespace Heron.AutoCAD.Addin
                 _cardTransform!.Y = -(BannerHeight + 40);
                 _card!.Opacity = 0;
                 _window.Show();
+                Centre();
             }
             _cardTransform!.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(560)))
             {
@@ -589,6 +590,27 @@ namespace Heron.AutoCAD.Addin
             _window.Top = rect.Top * scale + TopOffset - GlowPad;
         }
 
+        /// <summary>
+        /// Once more, now in Windows' own pixels: before it is shown WPF turns Left and Top back into pixels with
+        /// the scaling of another screen, when AutoCAD is on a second one. Twice, for a new screen can resize it.
+        /// </summary>
+        private void Centre()
+        {
+            var hwnd = new WindowInteropHelper(_window!).Handle;
+            for (var turn = 0; turn < 2; turn++)
+            {
+                if (!GetWindowRect(_owner, out var owner) || !GetWindowRect(hwnd, out var now)) return;
+                var dpi = GetDpiForWindow(_owner);
+                var scale = dpi > 0 ? dpi / 96.0 : 1.0;
+                var left = owner.Left + (owner.Right - owner.Left - (now.Right - now.Left)) / 2;
+                var top = owner.Top + (int)Math.Round((TopOffset - GlowPad) * scale);
+                if (Math.Abs(left - now.Left) <= 1 && Math.Abs(top - now.Top) <= 1) return; // where it is already
+                SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, NoSize | NoZOrder | NoActivate);
+            }
+        }
+
+        private const uint NoSize = 0x0001, NoZOrder = 0x0004, NoActivate = 0x0010;
+
         private const int GwlExStyle = -20;
         private const int WsExTransparent = 0x20, WsExToolWindow = 0x80, WsExLayered = 0x80000, WsExNoActivate = 0x8000000;
 
@@ -609,6 +631,9 @@ namespace Heron.AutoCAD.Addin
 
         [DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
 
         [DllImport("user32.dll")]
         private static extern int GetWindowLong(IntPtr hwnd, int index);

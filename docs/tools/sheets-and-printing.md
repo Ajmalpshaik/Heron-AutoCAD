@@ -78,7 +78,7 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 - Done by Heron's plug-in in AutoCAD; an older one is told to update.
 - The plug-in does part of the work (`change_viewport`, `read_viewport`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BT5, BT9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BT5, BT9, CM7).
 
 ### `autocad_create_layout`
 

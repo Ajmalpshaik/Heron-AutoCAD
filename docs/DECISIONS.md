@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 175 decisions, D-01 to D-186, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 176 decisions, D-01 to D-187, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -13,7 +13,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | know why something is as it is | Pick the subject below, then the entry |
 | find one number | Search the page for `## D-59` |
 | know whether an entry still counts | Look for **replaced** or **partly replaced** behind it in the index. No mark: no later entry says it replaces it |
-| see what is newest | Start [right below the index](#d-186---a-step-that-only-looked-did-not-do-its-work-a-played-job-reads-only-in-its-own-drawing) |
+| see what is newest | Start [right below the index](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again) |
 | add a decision | See [Adding an entry](#adding-an-entry) |
 
 **Good to know:**
@@ -75,6 +75,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Keep or Discard, erasing, undo
 
+- [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-184](#d-184---a-stopped-chat-ends-its-job-and-undo-never-takes-the-modellers-work): A stopped chat ends its job, and undo never takes the modeller's work
 - [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 - [D-177](#d-177---bring-them-back-in-the-right-drawing-a-disconnect-ends-its-job-one-log-for-several-autocads): Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
@@ -107,6 +108,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Connecting, several AutoCADs, one chat at a time
 
+- [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-177](#d-177---bring-them-back-in-the-right-drawing-a-disconnect-ends-its-job-one-log-for-several-autocads): Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
 - [D-165](#d-165---the-one-chat-hold-a-chat-that-is-gone-lets-go-at-once-a-chat-can-let-go-itself-the-refusal-says-how): The one-chat hold: a chat that is gone lets go at once, a chat can let go itself, the refusal says how
 - [D-164](#d-164---several-autocads-at-once-each-is-reached-by-its-own-process-and-named-so-the-modeller-can-choose): Several AutoCADs at once: each is reached by its own process, and named so the modeller can choose
@@ -302,6 +304,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The ribbon, windows, palette and Companion page
 
+- [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-170](#d-170---the-settings-window-remembers-its-place-and-nothing-else-and-each-row-says-what-its-switch-really-does): The Settings window remembers its place and nothing else, and each row says what its switch really does
 - [D-132](#d-132---select-zoom-show-and-the-keep-question-select-only-drawing-objects-in-the-space-in-front): Select, Zoom, show and the Keep question select only drawing objects in the space in front
 - [D-130](#d-130---the-palettes-undo-takes-the-servers-word-on-the-undo-mark-the-gates-answers-follow-what-the-drawing-holds): The palette's Undo takes the server's word on the UNDO mark; the gate's answers follow what the drawing holds
@@ -348,6 +351,29 @@ An entry can stand under more than one subject. Newest first.
 - [D-07](#d-07---generator-paths-come-from-generatorspathspy): Generator paths come from `generators/paths.py` (**replaced** by [D-23](#d-23---the-generator-scripts-are-removed))
 - [D-06](#d-06---ruff-checks-the-server-not-the-generators): Ruff checks the server, not the generators (**partly replaced**: the generator half replaced by [D-23](#d-23---the-generator-scripts-are-removed))
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
+
+---
+
+## D-187 - The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
+
+**Decided:** 2026-12-26. From a reading of the whole plug-in before it is first run. **Status:** in force. Tested offline
+only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CM). Extends D-50, D-51, D-68, D-73, D-125 and
+D-150.
+
+1. **A job that began with Ask to Keep on is asked about, also when the modeller turned it off while the job ran.** The
+   server asks one question, Keep or erase. With Ask to Keep off by then, the plug-in answered "keep" by itself, and what
+   the job had erased was kept unasked, with the erase question still on.
+2. **A close of AutoCAD that the modeller cancels leaves Heron as it was:** connected if it was, stopped if it was. This is
+   not a connect at start (D-73): the modeller had pressed Heron in this AutoCAD.
+3. **Bridge Status says "Stopped" while Stop Heron now is on.** It said a chat can reach this AutoCAD.
+4. **The palette's Undo types nothing while a command is open.** UNDO would go into that command as its input.
+5. **A saved command that a chat saves again gets a new form in the palette** when its words, inputs, defaults or examples
+   changed. The old values are not carried over. When only its steps changed, what was typed stays: the server reads the
+   steps at Run.
+6. **A viewport on a locked layer is refused before its sheet is put on screen**, and the refusal names the layer.
+7. **eTransmit gives a read-only drawing's copy back its write right**, or its paths could not be set and the copy stayed
+   in the temp folder. The modeller's own file is not touched.
+8. **The banner is placed once more in Windows' own pixels**, for an AutoCAD on a second screen with other scaling.
 
 ---
 

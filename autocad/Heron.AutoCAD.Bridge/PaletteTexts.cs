@@ -109,6 +109,9 @@ namespace Heron.AutoCAD.Bridge
         public const string UndoDidNotStart =
             "AutoCAD did not start the undo within 30 s (a command or a box may be open). Press Esc in AutoCAD and look at the drawing: if the undo still runs later, the job is gone.";
 
+        public const string UndoInCommand =
+            "AutoCAD is in the middle of a command. Press Esc in AutoCAD, then press Undo here again. Nothing was sent to AutoCAD.";
+
         public const string UndoAlreadyWaiting = "An Undo from this palette is already waiting for AutoCAD. Wait until it is done.";
 
         /// <summary>Said to a chat whose job would begin while the palette's Undo waits (#138).</summary>
@@ -145,6 +148,9 @@ namespace Heron.AutoCAD.Bridge
 
         public const string NoCommands =
             "No saved commands yet. In a chat, say \"save that as 'pipe support'\" after a job that worked; it shows here at once.";
+
+        public static string SavedAgain(string name) =>
+            "'" + name + "' was saved again just now, so its form is new. Check the values before you press Run.";
 
         public const string NoMatch = "No saved command matches that search.";
 

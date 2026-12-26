@@ -669,6 +669,18 @@ public class SavedCommandListTests : IDisposable
         Assert.Equal(new[] { "anchor bolt", "Plinth" }, SavedCommandList.Load(_folder).Select(c => c.Name));
     }
 
+    [Theory]
+    [InlineData("\"S-PLINTH\"", "\"S-BASE\"", false)] // another default
+    [InlineData("1200", "900", false)] // another example
+    [InlineData("a plinth under a pump", "a plinth under a tank", false)]
+    [InlineData("\"level\"", "\"floor\"", false)] // another input
+    [InlineData("autocad_zoom", "autocad_regen", true)] // the steps are read by the server at Run
+    public void A_command_saved_again_needs_a_new_form_when_what_is_shown_changed(string was, string now, bool same)
+    {
+        var again = SavedCommandList.Parse(Plinth.Replace(was, now))!;
+        Assert.Equal(same, SavedCommandList.SameForm(Load(), again));
+    }
+
     [Fact]
     public void A_missing_folder_is_no_commands()
     {

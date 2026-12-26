@@ -83,6 +83,12 @@ namespace Heron.AutoCAD.Bridge
             }
         }
 
+        /// <summary>Whether the form drawn for one command still fits the other: same words, inputs, defaults and examples.</summary>
+        public static bool SameForm(SavedCommand one, SavedCommand other) =>
+            one.Name == other.Name && one.Description == other.Description && one.Inputs.Count == other.Inputs.Count
+            && one.Inputs.Zip(other.Inputs, (a, b) => a.Name == b.Name && a.Description == b.Description
+                && a.HasDefault == b.HasDefault && a.Default == b.Default && a.Example == b.Example).All(same => same);
+
         /// <summary>The commands whose name, description or inputs hold every word typed.</summary>
         public static List<SavedCommand> Search(IEnumerable<SavedCommand> commands, string? query)
         {

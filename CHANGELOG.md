@@ -30,7 +30,7 @@ What each version of Heron brings, newest first, in plain words. The long techni
 
 In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
 release is out and installed. **Tested offline only. Nothing below was run in AutoCAD**
-([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CL are NOT RUN).
+([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CM are NOT RUN).
 
 **[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
 server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
@@ -237,6 +237,16 @@ job it cannot do says so.
   job came after (#327).
 - Trying out `autocad_saved_command` with `dry_run=true` no longer saves or deletes the command (#370).
 - A played job stays in the drawing it began in, follows a Save As, and stops when you bring erased objects back (#370).
+
+**Windows and palette**
+- Turning Ask to Keep off while a job runs no longer keeps, unasked, what that job erased **[plug-in]**.
+- Closing AutoCAD and then pressing Cancel leaves Heron connected, as it was **[plug-in]**.
+- Bridge Status says "Stopped" while Stop Heron now is on **[plug-in]**.
+- Undo on the palette types nothing into a command you have open: it asks for Esc first **[plug-in]**.
+- A saved command that is saved again in the chat gets a new form on the palette, no old values **[plug-in]**.
+- A viewport on a locked layer is refused before the screen jumps to its sheet, and the layer is named **[plug-in]**.
+- The banner is placed again after it opens, for an AutoCAD on a second screen with other scaling **[plug-in]**.
+- `autocad_etransmit` packs a read-only drawing with its paths rewritten, and leaves no copy in the temp folder.
 
 **Connection and log**
 - The first line says OUTCOME UNKNOWN, not REFUSED, when a job failed after it had begun to change layers, styles or

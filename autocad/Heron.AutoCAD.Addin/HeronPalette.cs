@@ -337,6 +337,12 @@ namespace Heron.AutoCAD.Addin
                     HeronPalette.Say(_status, verdict.Reason, S.WarnColour);
                     return;
                 }
+                if (InCommand())
+                {
+                    // Typed now, UNDO would go into that command as its input.
+                    HeronPalette.Say(_status, PaletteTexts.UndoInCommand, S.WarnColour);
+                    return;
+                }
                 HeronLog.Write("palette undo: " + verdict.Summary + " (" + verdict.Command.Trim() + ")");
                 PaletteUndo.Start(doc, job, verdict, (text, ok) => HeronPalette.Say(_status, text, ok ? S.SafeColour : S.DangerColour));
             }
@@ -344,6 +350,18 @@ namespace Heron.AutoCAD.Addin
             {
                 HeronLog.Error("Palette undo", ex);
                 HeronPalette.Say(_status, "Heron could not undo: " + ex.Message + " Nothing was changed.", S.DangerColour);
+            }
+        }
+
+        private static bool InCommand()
+        {
+            try
+            {
+                return Convert.ToInt32(AcApp.GetSystemVariable("CMDACTIVE")) != 0;
+            }
+            catch (Exception)
+            {
+                return false; // Cannot tell: the undo still says after 30 s when it did not start.
             }
         }
 
@@ -378,10 +396,18 @@ namespace Heron.AutoCAD.Addin
             {
                 AcadJobHost.Activity.UndoWaiting(false);
                 wait.Stop();
-                doc.CommandWillStart -= begun;
-                doc.CommandEnded -= ended;
-                doc.CommandCancelled -= stopped;
-                doc.CommandFailed -= stopped;
+                try
+                {
+                    doc.CommandWillStart -= begun;
+                    doc.CommandEnded -= ended;
+                    doc.CommandCancelled -= stopped;
+                    doc.CommandFailed -= stopped;
+                }
+                catch (Exception ex)
+                {
+                    // The drawing was closed while UNDO waited. This runs in a timer: nothing may leave it.
+                    HeronLog.Error("Palette undo, let go of the drawing", ex);
+                }
             }
 
             void Finish(bool ran)
@@ -523,7 +549,14 @@ namespace Heron.AutoCAD.Addin
                 if (seen == _seen) return;
                 _seen = seen;
                 _commands = SavedCommandList.Load(folder);
-                if (_picked != null && _commands.All(c => c.Name != _picked.Name)) Pick(null);
+                if (_picked != null)
+                {
+                    var fresh = _commands.FirstOrDefault(c => c.Name == _picked.Name);
+                    // Saved again in a chat: Run would send the old values from the boxes, so the form is made new.
+                    var changed = fresh != null && !SavedCommandList.SameForm(fresh, _picked);
+                    if (fresh == null || changed) Pick(fresh);
+                    if (changed) HeronPalette.Say(_status, PaletteTexts.SavedAgain(fresh!.Name), S.WarnColour);
+                }
                 DrawList();
             }
             catch (Exception ex)

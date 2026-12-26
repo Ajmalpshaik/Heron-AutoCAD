@@ -393,6 +393,18 @@ public class ProtocolTests
     }
 
     [Fact]
+    public void Ask_to_keep_turned_off_during_a_job_still_asks_about_that_job()
+    {
+        _config.WriteEnabled = true;
+        _config.AskBeforeKeeping = true;
+        Send(Begin("change"));
+        _config.AskBeforeKeeping = false; // the modeller, while the job runs
+        _host.Answer = "discard";
+        Assert.Equal("discard", Send(Ask()).GetProperty("answer").GetString());
+        Assert.Single(_host.Asked);
+    }
+
+    [Fact]
     public void Ask_to_keep_on_asks_the_modeller()
     {
         _config.AskBeforeKeeping = true;
@@ -485,6 +497,18 @@ public class ServerTests : IDisposable
         server.Stop();
         Assert.False(server.IsRunning);
         Assert.False(File.Exists(server.AddressPath));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // AutoCAD's close was cancelled while the emergency stop was on
+    public void It_starts_stopped_only_when_told_to(bool stopped)
+    {
+        var server = new BridgeServer(new FakeHost(), () => new HeronConfig(), "26.0", "1.0.0", _dir,
+            "heron.autocad.test." + Guid.NewGuid().ToString("N"));
+        server.Start(stopped);
+        Assert.Equal(stopped, server.Protocol!.Stopped);
+        server.Stop();
     }
 
     [Fact]

@@ -15,7 +15,7 @@ The next step needs AutoCAD open.
 | | |
 |---|---|
 | **Newest release** | [v1.10.0](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases/tag/v1.10.0) of 2026-12-13 (plug-in 1.10.0, server 1.12.0) |
-| **Only in `main`** | Everything under "Unreleased" in the [CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-186 in [DECISIONS](DECISIONS.md) |
+| **Only in `main`** | Everything under "Unreleased" in the [CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-187 in [DECISIONS](DECISIONS.md) |
 | **Checked in AutoCAD** | 2027 only, and only the rows marked PASS: [the count](NEEDS-CHECKING.md#the-count) |
 | **Trial of a release** | On 2026-12-26 GitHub's clean Windows built the package and passed all 61 checks of install, install again, refusals and uninstall. No AutoCAD there, nothing published. Not tried: the update from an older version |
 
@@ -102,6 +102,7 @@ Then install the new plug-in.
    **CB and CC**.
 8. **CG5 to CG8** and **CG10, CG11** (a job stays in its drawing, a step that only looked), **CL3, CL6 and CL7** (find text: undo,
    speed, class names), **CI1, CI5 and CI7** (flatten, break, formats), then the rest of **CK**.
+9. **CM1 to CM8** by hand: what the plug-in's windows say and do (a cancelled close, stopped, Undo in an open command).
 
 ## How to start
 

@@ -87,7 +87,13 @@ namespace Heron.AutoCAD.Addin
                 ChangeWatch.Hook();
                 DrawingWatch.Hook();
                 HeronRibbon.Init();
-                AcApp.QuitWillStart += (s, e) => Server?.Stop();
+                AcApp.QuitWillStart += (s, e) =>
+                {
+                    _connectedAtQuit = Server?.IsRunning == true;
+                    _stoppedAtQuit = Server?.Protocol?.Stopped == true;
+                    Server?.Stop();
+                };
+                AcApp.QuitAborted += (s, e) => BackAfterQuit();
 
                 // Pick up the "Keep: rest of job" label running out.
                 _refresh = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
@@ -103,6 +109,25 @@ namespace Heron.AutoCAD.Addin
                 StartError = "Heron did not start: " + ex.Message;
                 HeronLog.Error("Initialize", ex);
             }
+        }
+
+        private static bool _connectedAtQuit, _stoppedAtQuit;
+
+        /// <summary>The modeller cancelled AutoCAD's close: Heron is again as it was, connected or not, stopped or not.</summary>
+        private static void BackAfterQuit()
+        {
+            if (!_connectedAtQuit) return;
+            _connectedAtQuit = false;
+            try
+            {
+                Server?.Start(_stoppedAtQuit);
+                HeronLog.Write("AutoCAD's close was cancelled: connected again" + (_stoppedAtQuit ? ", still stopped." : "."));
+            }
+            catch (System.Exception ex)
+            {
+                HeronLog.Error("Connect after a cancelled close", ex);
+            }
+            HeronRibbon.Repaint();
         }
 
         public void Terminate()

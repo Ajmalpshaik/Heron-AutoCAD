@@ -288,7 +288,7 @@ namespace Heron.AutoCAD.Bridge
             };
             var began = _clock();
             _hold.JobBegan(conversation, job.Job, began);
-            var running = new RunningJob(conversation, risk, job.Drawing, Drawings?.Seq ?? 0, job.Summary, began, from);
+            var running = new RunningJob(conversation, risk, job.Drawing, Drawings?.Seq ?? 0, job.Summary, began, from) { AskToKeep = askToKeep };
             lock (_running)
             {
                 if (_closed) return Refuse("Session", Texts.WrongSession); // disconnected while this was on its way
@@ -573,8 +573,12 @@ namespace Heron.AutoCAD.Bridge
 
         private string AskKeep(JsonElement root, string conversation, ChatProcess? from)
         {
+            // A job that began with the question on is asked, also when the modeller turned it off meanwhile: the
+            // server asks one question, so without this what the job erased would be kept unasked (D-50).
+            bool promised;
+            lock (_running) promised = _running.TryGetValue(Str(root, "job"), out var running) && running.AskToKeep;
             // Not asked, so nothing was zoomed: no undo step stands after the job (D-136).
-            if (!_config().AskBeforeKeeping) return KeepAnswer("keep", false);
+            if (!promised && !_config().AskBeforeKeeping) return KeepAnswer("keep", false);
             lock (_grantGate)
             {
                 if (_grantConversation == conversation && _clock() - _grantLast < KeepGrantIdle)
@@ -1011,6 +1015,8 @@ namespace Heron.AutoCAD.Bridge
 
             public string Conversation { get; }
             public Risk Risk { get; }
+            /// <summary>What begin told the server: this job ends with Keep or Discard.</summary>
+            public bool AskToKeep { get; set; }
             public string Drawing { get; }
             /// <summary>The newest drawing event when the job began: only what came after counts.</summary>
             public long FrontSeq { get; }

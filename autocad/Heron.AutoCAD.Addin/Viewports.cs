@@ -26,6 +26,7 @@ namespace Heron.AutoCAD.Addin
             public bool Plan;
             public bool Perspective;
             public bool Locked;
+            public bool LayerLocked;
             public bool On;
             public bool Clipped;
             public string ClipHandle = "";
@@ -65,6 +66,8 @@ namespace Heron.AutoCAD.Addin
                 first.Commit();
             }
             if (was.Main) throw new RunRefusal(MainViewport(handle, was.Sheet));
+            // Before its sheet is put on screen: a refusal leaves the modeller where they were.
+            if (was.LayerLocked) throw new RunRefusal(handle + " is on the locked layer '" + was.Layer + "'. Unlock the layer first.");
             if (was.Clipped && (sized || centre.Length > 0))
                 throw new RunRefusal(handle + " is clipped to the outline " + was.ClipHandle + ", so its size and place come from that outline.");
             if (!was.Plan && (look.Length > 0 || twisted))
@@ -158,6 +161,7 @@ namespace Heron.AutoCAD.Addin
                 Plan = vp.ViewDirection.IsParallelTo(Vector3d.ZAxis) && vp.ViewDirection.Z > 0 && !vp.PerspectiveOn,
                 Perspective = vp.PerspectiveOn,
                 Locked = vp.Locked,
+                LayerLocked = tr.GetObject(vp.LayerId, OpenMode.ForRead) is LayerTableRecord layer && layer.IsLocked,
                 On = vp.On,
                 Clipped = vp.NonRectClipOn,
                 CentreX = vp.CenterPoint.X,

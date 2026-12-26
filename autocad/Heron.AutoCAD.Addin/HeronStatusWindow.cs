@@ -29,7 +29,8 @@ namespace Heron.AutoCAD.Addin
         public static string Show(HeronBridgeState state, HeronConfig config, BridgeServer? server, string acadVersion, string addinVersion, string? error)
         {
             var action = "close";
-            var accent = state == HeronBridgeState.Connected ? S.AccentColour
+            var halted = state == HeronBridgeState.Connected && server?.Protocol?.Stopped == true;
+            var accent = halted ? S.WarnColour : state == HeronBridgeState.Connected ? S.AccentColour
                 : state == HeronBridgeState.DidNotStart ? S.DangerColour : S.QuietColour;
 
             S.Shell? shell = null;
@@ -52,6 +53,10 @@ namespace Heron.AutoCAD.Addin
             string headline, explain;
             switch (state)
             {
+                case HeronBridgeState.Connected when halted:
+                    headline = "Stopped";
+                    explain = "You stopped Heron, so no chat can work in this AutoCAD. Pick Stop Heron now again to let it go on.";
+                    break;
                 case HeronBridgeState.Connected:
                     headline = "Connected";
                     explain = "A chat can reach this AutoCAD session. Nothing in your drawings changes unless Changes is on.";

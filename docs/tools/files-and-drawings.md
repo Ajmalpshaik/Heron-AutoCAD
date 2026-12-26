@@ -70,7 +70,7 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 - Files not found are listed under 'missing', never guessed.
 - The plug-in does part of the work (`list_dependencies`, `retarget_pack_paths`), in the plug-in since **1.9.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD10, AD11, AD14, AD15).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD10, AD11, AD14, AD15, CM8).
 
 ### `autocad_export`
 
