@@ -1835,6 +1835,8 @@ def _remember(
     if risk in WATCHED and not wrote and _last_change is not None and counted and any(entry["changes"].values()):
         # This job wrote nothing, so what the plug-in counted in its time is somebody else's work (D-184).
         _last_change["changed_since"] = "yes"
+    if risk is Risk.READ and _last_change is not None:
+        _last_change["looks_since"] = _last_change.get("looks_since", 0) + 1  # each can leave empty undo steps
     if risk is Risk.VIEW and _last_change is not None:
         view_moved()
     elif risk is Risk.CHANGE and wrote:
@@ -2027,6 +2029,26 @@ def changed_by_modeller_since() -> bool | None:
     if job is None or job.bridge is None or job.id is None:
         return None
     return job.bridge.since_last(job.id)
+
+
+def sees_his_commands() -> bool:
+    """Inside a job, after changed_by_modeller_since: does this plug-in also tell when he only looked or typed a command?"""
+    return isinstance(getattr(_current.bridge if _current else None, "looked_since", None), bool)
+
+
+def came_back(last: dict[str, Any], before: dict[str, Any] | None, doc: Any) -> bool | None:
+    """After an UNDO: did something of the drawing come back? None when this change leaves nothing Heron can see.
+
+    Objects show in the plug-in's count of this job; a layer, a style or a setting shows as a
+    difference between ``before`` (undo_trace.read) and now.
+    """
+    job = _current
+    counted = job.bridge.changes(job.id) if job and job.bridge and job.id else None
+    if counted and any(int(counted.get(key, 0)) for key in ("added", "modified", "erased")):
+        return True
+    if undo_trace.difference(before, undo_trace.read(doc)) == "changed":
+        return True
+    return False if counted is not None and any((last.get("changes") or {}).values()) else None
 
 
 def _ms(started: float) -> int:

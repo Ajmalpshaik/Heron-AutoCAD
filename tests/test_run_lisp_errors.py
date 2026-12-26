@@ -98,7 +98,7 @@ def lisp(monkeypatch):
 class TestWrapper:
     def test_the_expression_runs_inside_a_catch_all(self):
         text = lisp_wrapper("(+ 1 2)")
-        assert "(vl-catch-all-apply (function (lambda () (+ 1 2))) nil)" in text
+        assert "(vl-catch-all-apply (function (lambda () (cons 0 (progn (+ 1 2))))) nil)" in text
 
     def test_the_error_message_is_written_to_the_result_variable_behind_the_marker(self):
         text = lisp_wrapper("(+ 1 2)")
@@ -127,7 +127,7 @@ class TestWrapper:
     def test_the_wrapper_is_balanced_and_short(self):
         text = lisp_wrapper('(strcat "a" "b")')
         assert text.count("(") == text.count(")")
-        assert len(lisp_wrapper("X")) < 480  # it sits on every piece; AutoCAD drops text near 3,000
+        assert len(lisp_wrapper("X")) <= 505  # it sits on every piece; AutoCAD drops text near 3,000
 
     def test_the_marker_is_what_the_reader_looks_for(self):
         assert lisp_error_in(LISP_ERROR_PREFIX + ERROR) == ERROR
@@ -135,6 +135,12 @@ class TestWrapper:
         assert lisp_error_in("nil") == ""
         assert lisp_error_in(advanced.LISP_SENTINEL) == ""
         assert lisp_error_in(LISP_ERROR_PREFIX) == "(AutoCAD gave no message)"
+
+    def test_code_that_stopped_after_a_command_is_an_error(self):
+        """(command ...) then (car 5): AutoLISP hands back nil and no error, which was told as done (BQ7)."""
+        text = lisp_wrapper("(car 5)")
+        assert '(if heron:x (vl-princ-to-string (cdr heron:x)) "~E~ CUT")' in text
+        assert "stopped before its end" in lisp_error_in("~E~ CUT")
 
 
 class TestAnswer:

@@ -53,8 +53,15 @@ OUTPUT_TIMEOUT = 60.0
 OUTPUT_POLL = 0.02
 # How long a typed batch may take to start (open its output file) before that
 # try is called off and sent once more (D-157). A batch's first piece opens the
-# file at once; on 2026-12-02 one sat unstarted for the whole 60 s.
-FIRST_OUTPUT_WAIT = 15.0
+# file at once (0.02 to 0.1 s live); on 2026-12-02 one sat unstarted for the whole 60 s.
+FIRST_OUTPUT_WAIT = 3.0
+# Once Heron has sent a drawing one command over COM (AutoLISP, a command, an UNDO), AutoCAD leaves what the
+# plug-in types there unread until somebody uses the mouse or keyboard in it (found live, 2026-12-26: one
+# SendCommand and the next typed batch waits, every time; posted messages do not wake it). So a try that does
+# not start is sent again over COM, which AutoCAD runs at once, and for this long the drawing's next batches
+# go that way without the wait.
+QUIET_UNREAD_FOR = 300.0
+_unread: dict[str, float] = {}
 # After calling a try off: how long a first piece already past its check takes
 # to open its output file.
 CALL_OFF_SETTLE = 0.5
@@ -1031,7 +1038,8 @@ async def draw_operations(
     # with its index and nothing half-drawn.
     chunks = build_chunks(entities, return_handles, output_path)
 
-    def send(doc: Any, path: str, pieces: list[str]) -> None:
+    def send(doc: Any, path: str, pieces: list[str], typed: bool = True) -> bool:
+        """Send the pieces, typed by the plug-in when it can and ``typed`` allows it; whether it typed them."""
         # The go file first: the batch's first piece starts only while it is
         # there, so deleting it calls a try off (acad/lisp.py build_chunks).
         with open(go_path(path), "w", encoding="utf-8"):
@@ -1041,9 +1049,11 @@ async def draw_operations(
         # Heron plug-in types them with echo off, in pieces as long as it says
         # it takes (fewer Command: prompts, #45); without it (or an older
         # plug-in) they go over COM in the short pieces and show in the history.
-        if not _sent_quietly(entities, return_handles, path, pieces):
-            for chunk in pieces:
-                doc.SendCommand(chunk + "\n")
+        if typed and _sent_quietly(entities, return_handles, path, pieces):
+            return True
+        for chunk in pieces:
+            doc.SendCommand(chunk + "\n")
+        return False
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -1074,21 +1084,24 @@ async def draw_operations(
 
         started = time.monotonic()
         path = output_path
-        send(doc, path, chunks)
+        drawing = str(_variable(doc, "DWGPREFIX", "")) + str(_variable(doc, "DWGNAME", ""))
+        typed = send(doc, path, chunks, typed=not _typing_goes_unread(drawing))
         retried = None
         # Live, 2026-12-02: the first batch on a fresh drawing after a zoom (or a
         # CTAB set by LISP) was typed but never run, and timed out with nothing
         # drawn; the same batch again ran at once. A try that has not even
         # opened its output file has drawn nothing: it is called off (it can
-        # then never draw) and sent once more.
+        # then never draw) and sent once more, over COM (QUIET_UNREAD_FOR).
         if not _appeared(path, FIRST_OUTPUT_WAIT) and _called_off(path):
             retried = (
                 f"AutoCAD had not started the batch {FIRST_OUTPUT_WAIT:.0f} s after it was "
                 "typed, and nothing of it was drawn. That try was called off, so it can never "
-                "draw later, and the batch was sent once more."
+                "draw later, and the batch was sent once more, another way."
             )
+            if typed:
+                _unread[drawing] = time.monotonic()
             path = again_path
-            send(doc, path, build_chunks(entities, return_handles, path))
+            send(doc, path, build_chunks(entities, return_handles, path), typed=False)
 
         text, _ = _read_until_done(path, OUTPUT_TIMEOUT)
         if not os.path.isfile(path) and _called_off(path):
@@ -1155,6 +1168,12 @@ async def draw_operations(
                 os.remove(leftover)
             except OSError:
                 pass
+
+
+def _typing_goes_unread(drawing: str) -> bool:
+    """Whether what the plug-in typed in this drawing lay unread a short while ago."""
+    since = _unread.get(drawing)
+    return since is not None and time.monotonic() - since < QUIET_UNREAD_FOR
 
 
 def _appeared(path: str, wait: float) -> bool:

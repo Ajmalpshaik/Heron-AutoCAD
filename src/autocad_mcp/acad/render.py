@@ -97,6 +97,38 @@ LIGHT_ACCURACY = {"simplified": 0, "basic": 1, "advanced": 2}
 RENDER_QUALITY = {"draft": (1, "simplified"), "good": (5, "basic"), "best": (10, "advanced")}
 
 
+def sun_angle(day: tuple[int, int, int], utc_hours: float, latitude: float, longitude: float) -> tuple[float, float]:
+    """The sun's azimuth (clockwise from north, -180 to 180) and altitude, in degrees.
+
+    The Astronomical Almanac's short formula: good to about 0.01 degree from 1950 to 2050, before
+    the air bends the light. ``utc_hours`` may be under 0 or over 24: the day before or after.
+    """
+    days = julian_day(*day) - 0.5 + utc_hours / 24 - 2451545.0  # julian_day counts from noon
+    mean, anomaly = 280.460 + 0.9856474 * days, math.radians(357.528 + 0.9856003 * days)
+    along = math.radians(mean + 1.915 * math.sin(anomaly) + 0.020 * math.sin(2 * anomaly))
+    tilt = math.radians(23.439 - 0.0000004 * days)
+    declination = math.asin(math.sin(tilt) * math.sin(along))
+    ascension = math.atan2(math.cos(tilt) * math.sin(along), math.cos(along))
+    hour = math.radians((18.697374558 + 24.06570982441908 * days) * 15 + longitude) - ascension
+    north = math.radians(latitude)
+    up = math.sin(north) * math.sin(declination) + math.cos(north) * math.cos(declination) * math.cos(hour)
+    azimuth = math.atan2(
+        -math.cos(declination) * math.sin(hour),
+        math.sin(declination) * math.cos(north) - math.cos(declination) * math.sin(north) * math.cos(hour),
+    )
+    return round(math.degrees(azimuth), 2), round(math.degrees(math.asin(max(-1.0, min(1.0, up)))), 2)
+
+
+def same_way(one: tuple[Any, Any], other: tuple[float, float], within: float = 1.5) -> bool:
+    """Whether two (azimuth, altitude) point the same way, in degrees across the sky (near the top the azimuth alone says little)."""
+    try:
+        (a, h), (b, k) = (tuple(math.radians(float(v)) for v in pair) for pair in (one, other))
+    except (TypeError, ValueError):
+        return False
+    apart = math.sin(h) * math.sin(k) + math.cos(h) * math.cos(k) * math.cos(a - b)
+    return math.degrees(math.acos(max(-1.0, min(1.0, apart)))) <= within
+
+
 def render_quality_plan(
     quality: str | None, levels: int | None, minutes: int | None, light_accuracy: str | None
 ) -> dict[str, int]:

@@ -274,6 +274,17 @@ def batch_token(output_path: str) -> str:
     return found.group(1) if found else name
 
 
+def _built_name(output_path: str) -> str:
+    """The batch's own variable for an entity built up in pieces.
+
+    Its own for each try: a try that was called off can still be waiting unread in AutoCAD while the next
+    one draws (batch.py QUIET_UNREAD_FOR), and its pieces must not add to the other's entity.
+    """
+    token = re.sub(r"[^0-9a-z]", "", batch_token(output_path).lower())
+    again = token[12:] if len(token) > 12 else ""
+    return f"*hp{token[:6]}{again}*"
+
+
 def build_chunks(
     entities: Sequence[Sequence[str]],
     capture_handle: bool,
@@ -285,7 +296,7 @@ def build_chunks(
     1. define ``heron-run`` (catches errors, see _HELPER);
     2. open the output file and start ONE undo group for the whole batch;
     3. the entmakes, as many per expression as fit under ``limit``. An entity
-       too long for one expression is built up in ``*heron-p*`` piece by piece;
+       too long for one expression is built up in a variable of the batch's own, piece by piece;
     4. close the undo group and write DONE.
 
     Every operation writes one line (handle or marker) to the output file,
@@ -299,6 +310,7 @@ def build_chunks(
     pieces run later after all, none of them draws.
     """
     token = lisp_string(batch_token(output_path))
+    built = _built_name(output_path)
     start = (
         f"(progn (if (findfile {lisp_path(go_path(output_path))}) (progn (vl-load-com)"
         f" (setq *heron-tok* {token})"
@@ -309,7 +321,7 @@ def build_chunks(
     finish = (
         f"(progn (if (= *heron-tok* {token}) (progn {_END_UNDO}"
         ' (if *heron-f* (progn (write-line "DONE" *heron-f*) (close *heron-f*)))'
-        " (setq *heron-f* nil *heron-doc* nil *heron-p* nil *heron-tok* nil))) (princ))"
+        f" (setq *heron-f* nil *heron-doc* nil {built} nil *heron-tok* nil))) (princ))"
     )
     chunks = [_HELPER, start]
 
@@ -331,7 +343,7 @@ def build_chunks(
         if len(wrap([statement])) <= limit:
             pending.append(statement)
             continue
-        chunks.extend(_built_up(index, list(pairs), capture_handle, limit, token))
+        chunks.extend(_built_up(index, list(pairs), capture_handle, limit, token, built))
     if pending:
         chunks.append(wrap(pending))
     chunks.append(finish)
@@ -382,18 +394,17 @@ def pack(chunks: Sequence[str], limit: int) -> list[str]:
     return packed
 
 
-def _built_up(index: int, pairs: list[str], capture_handle: bool, limit: int, token: str) -> list[str]:
-    """One entity too long for a single expression, assembled in *heron-p*."""
+def _built_up(index: int, pairs: list[str], capture_handle: bool, limit: int, token: str, built: str) -> list[str]:
+    """One entity too long for a single expression, assembled in the batch's own variable (``_built_name``)."""
     # (princ) at the end: the command line prints whatever comes back, and a
     # bare setq would print the whole growing list. The pieces that only fill
-    # *heron-p* draw nothing and carry no token check (it would not fit beside
-    # a long text's piece); the piece that draws it checks the token, as every
-    # drawing piece does (build_chunks). A called-off try's pieces were typed
-    # before the retry's, and typed input runs in order, so they never land
-    # between the retry's pieces.
+    # it draw nothing and carry no token check (it would not fit beside a long
+    # text's piece); the piece that draws it checks the token, as every drawing
+    # piece does (build_chunks). A called-off try's pieces may run between the
+    # retry's, so each try fills a variable of its own.
     guard = f"(= *heron-tok* {token})"
-    opener = "(progn (setq *heron-p* (list {})) (princ))"
-    adder = "(progn (setq *heron-p* (append *heron-p* (list {}))) (princ))"
+    opener = f"(progn (setq {built} (list {{}})) (princ))"
+    adder = f"(progn (setq {built} (append {built} (list {{}}))) (princ))"
     chunks: list[str] = []
     group: list[str] = []
     for pair in pairs:
@@ -413,7 +424,7 @@ def _built_up(index: int, pairs: list[str], capture_handle: bool, limit: int, to
     chunks.append(template.format(" ".join(group)))
     chunks.append(
         f"(progn (if {guard} (heron-run (function (lambda (f) "
-        f"{_entmake_expr('*heron-p*', capture_handle)})))) (princ))"
+        f"{_entmake_expr(built, capture_handle)})))) (princ))"
     )
     return chunks
 

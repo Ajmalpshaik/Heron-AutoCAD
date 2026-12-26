@@ -13,7 +13,13 @@ import re
 
 import pytest
 
-from autocad_mcp.acad.lisp import CHUNK_LIMIT, build_chunks, dotted, lisp_string
+from autocad_mcp.acad.lisp import (
+    CHUNK_LIMIT,
+    _built_name,
+    build_chunks,
+    dotted,
+    lisp_string,
+)
 from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.tools import batch
 
@@ -80,7 +86,7 @@ def test_a_long_polyline_is_built_up_in_pieces():
     assert all(len(c) <= CHUNK_LIMIT for c in chunks)
     body = " ".join(chunks)
     assert body.count("(entmake") == 1
-    assert "(entmake *heron-p*)" in body
+    assert body.count(f"(entmake {_built_name(OUT)})") == 1
     assert len(re.findall(r"\(list \d+\.0 \d+\.0\)", body)) == 300
 
 

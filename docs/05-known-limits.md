@@ -205,7 +205,8 @@ their offline tests, but were never run in those AutoCADs (groups B, C and BN).
   that.
 - **What to do:** press Ctrl+Z again, or check the number of objects.
 
-That the pause works was not run in AutoCAD yet (A31).
+The pause does not stop all of it: AutoCAD 2027 kept empty steps for Heron's looks (2026-12-26, see
+[26](#26-a-job-that-changed-nothing-may-still-leave-an-undo-step)). A31 itself was not run yet.
 
 ## 15. A visual style is read back only through the plug-in
 
@@ -475,18 +476,19 @@ The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)). NOT RUN (group V)
 
 ## 26. A job that changed nothing may still leave an undo step
 
-- **What you see:** one Ctrl+Z after a Heron job does nothing.
-- **What to do:** press Ctrl+Z again.
+- **What you see:** one Ctrl+Z after a Heron job, or after Heron only looked, does nothing.
+- **Why:** AutoCAD keeps an empty step for a look, a selection and a setting (seen in AutoCAD 2027, 2026-12-26).
+- **What to do:** press Ctrl+Z again, one step at a time. Or ask Heron to undo its last change: it goes past its own
+  empty steps, and says OUTCOME UNKNOWN when it cannot tell ([D-188](DECISIONS.md)).
 
 The tools that most often have nothing to do look first and write only what differs: `autocad_modify_entity`,
 `autocad_set_attributes`, `autocad_find_replace_text`, `autocad_set_dynamic_properties`, the layer tools,
-`autocad_set_variable` and `autocad_drawing_setup`. They then say `NOTHING CHANGED` and leave no step. A look leaves
-none either ([14](#14-a-reads-undo-pause-is-not-yet-proven-live)), and since v1.9.0 neither does a plug-in operation
-that touched nothing ([D-143](DECISIONS.md), AQ17).
+`autocad_set_variable` and `autocad_drawing_setup`. They then say `NOTHING CHANGED` and leave no step. `autocad_align_text`
+leaves none either when nothing moved (T7). Since v1.9.0 a plug-in operation that touched nothing makes no group ([D-143](DECISIONS.md), AQ17).
 
 **Not fixed:** other change tools open their undo group before they know that there is nothing to do, and with **Ask
 to Keep** on, Heron's own mark stays in the list. Whether AutoCAD keeps an entry for an empty group, or for a mark
-with nothing after it, is not known yet (T7, issue #263, the part left of #80).
+with nothing after it, is not known yet (T7, the part left of #80).
 
 <details><summary>Why Heron does not take such a step back itself</summary>
 
@@ -928,7 +930,8 @@ For `autocad_delete_layer`. That it looks first is in no release yet ([D-183](DE
 
 - **Seen before anything is erased:** a locked layer, the current one, layer 0, an xref's layer, and any use inside a
   block definition or by an attribute of a block on another layer.
-- **Not seen:** the hidden definitions AutoCAD makes itself (`*U` and `*D`: arrays, dimensions, dynamic blocks), and a
+- **Taken along:** the hidden `*D` blocks that erased dimensions leave on the layer ([D-188](DECISIONS.md)).
+- **Not seen:** the hidden `*U` definitions AutoCAD makes itself (arrays, dynamic blocks), and a
   setting or a viewport that holds on to the layer. AutoCAD then refuses **after the objects are gone**. The answer
   says how many were erased and that the layer is still there.
 - **More than 5,000 objects inside blocks on the layer,** where a dimension counts several of its own: Heron stops

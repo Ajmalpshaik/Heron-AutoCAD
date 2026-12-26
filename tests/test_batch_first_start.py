@@ -17,6 +17,7 @@ import re
 import pytest
 
 from autocad_mcp.acad.lisp import (
+    _built_name,
     batch_token,
     build_chunks,
     dotted,
@@ -53,8 +54,15 @@ class TestTheGuards:
     def test_a_long_entity_is_drawn_only_under_the_token(self):
         pairs = [dotted(0, lisp_string("LWPOLYLINE"))] + [dotted(10, f"(list {i}.0 {i}.0)") for i in range(300)]
         chunks = build_chunks([pairs], True, self.PATH)
-        drawing = [c for c in chunks if "(entmake *heron-p*)" in c]
+        drawing = [c for c in chunks if f"(entmake {_built_name(self.PATH)})" in c]
         assert drawing and all('(= *heron-tok* "0123456789ab")' in c for c in drawing)
+
+    def test_a_try_waiting_unread_never_adds_to_the_entity_of_the_next(self):
+        """Sent another way, the retry runs first, and the first try's pieces may land between its own (2026-12-26)."""
+        pairs = [dotted(0, lisp_string("LWPOLYLINE"))] + [dotted(10, f"(list {i}.0 {i}.0)") for i in range(300)]
+        first, again = self.PATH, r"C:\temp\mcp_batch_0123456789ab_2.txt"
+        assert _built_name(first) != _built_name(again)
+        assert _built_name(first) not in " ".join(build_chunks([pairs], True, again))
 
     def test_the_token_is_short_and_a_retry_has_its_own(self):
         assert batch_token(self.PATH) == "0123456789ab"
@@ -69,11 +77,20 @@ class LazyAutoCAD:
         self.runs = set(runs)
         self.late_first = late_first
         self.tries: list[list[str]] = []
+        self.typed: list[bool] = []  # each try: by the plug-in, or over COM
+        self.com: list[str] = []
 
     def GetVariable(self, name):
-        return {"TILEMODE": 1, "CTAB": "Model", "CVPORT": 2}.get(name, 0)
+        return {"DWGNAME": "a.dwg", "TILEMODE": 1, "CTAB": "Model", "CVPORT": 2}.get(name, 0)
 
-    def type_in(self, lines):
+    def SendCommand(self, piece):
+        self.com.append(piece)
+        if '"DONE"' in piece:
+            lines, self.com = self.com, []
+            self.type_in(lines, typed=False)
+
+    def type_in(self, lines, typed=True):
+        self.typed.append(typed)
         self.tries.append(list(lines))
         if len(self.tries) in self.runs:
             self.execute(lines)
@@ -91,7 +108,10 @@ class LazyAutoCAD:
         return True
 
 
-def _draw(monkeypatch, acad, tmp_path):
+def _draw(monkeypatch, acad, tmp_path, afresh=True):
+    if afresh:
+        monkeypatch.setattr(batch, "_unread", {})
+
     async def run(fn):
         return fn()
 
@@ -115,6 +135,19 @@ def test_a_first_try_that_never_starts_is_sent_once_more_and_says_so(monkeypatch
     assert len(acad.tries) == 2
     assert result["created"] == 1 and result["handles"] == ["2A"]
     assert "called off" in result["retried"] and "sent once more" in result["retried"]
+
+
+def test_the_second_try_goes_over_com_and_so_do_the_next_batches(monkeypatch, tmp_path):
+    """After one SendCommand AutoCAD leaves typed text unread (live, 2026-12-26): typing it again waited 60 s."""
+    acad = LazyAutoCAD(runs=(2, 3))
+    _draw(monkeypatch, acad, tmp_path)
+    assert acad.typed == [True, False]
+    result = _draw(monkeypatch, acad, tmp_path, afresh=False)
+    assert acad.typed == [True, False, False] and "retried" not in result
+    monkeypatch.setattr(batch, "QUIET_UNREAD_FOR", 0.0)
+    acad.runs.add(4)
+    _draw(monkeypatch, acad, tmp_path, afresh=False)
+    assert acad.typed[-1] is True  # and typed again once a while has passed
 
 
 def test_the_called_off_try_can_never_draw_later(monkeypatch, tmp_path):

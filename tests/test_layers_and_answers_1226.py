@@ -314,6 +314,17 @@ def test_a_locked_layer_is_refused_with_its_reason(use):
     assert "locked" in said and "autocad_set_layer_state" in said and doc.erased == [] and doc.groups == 0
 
 
+def test_the_hidden_blocks_of_erased_dimensions_go_with_the_layer(use):
+    """AutoCAD keeps *D1 after its dimension is erased, and refused the layer for it (live check CJ14, 2026-12-26)."""
+    doc = use(Doc("M-DIMS", "M-DUCT", "Defpoints"))
+    doc.place("M-DIMS"), doc.place("M-DUCT")
+    doc.define("*D1", "M-DIMS", "Defpoints"), doc.define("*D2", "M-DUCT", "Defpoints")
+    for block in doc.Blocks.items:
+        block.Delete = lambda block=block: doc.Blocks.items.remove(block)
+    assert call(layers.autocad_delete_layer(name="M-DIMS", delete_contents=True, confirm=True))["deleted"] is True
+    assert "M-DIMS" not in names(doc) and [b.Name for b in doc.Blocks.items] == ["*Model_Space", "*D2"]
+
+
 @pytest.mark.parametrize("name", ["M-DUCT", "0"])
 def test_the_current_layer_and_layer_0_keep_their_objects(use, name):
     doc = use(Doc("M-DUCT"))

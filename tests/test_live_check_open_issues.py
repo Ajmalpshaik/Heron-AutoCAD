@@ -304,7 +304,7 @@ BW4_ROWS = [
     {"handle": "S1", "position": at("BW4", 500, 500, 3000), "target": at("BW4", 2000, 0, 0)},
     {"handle": "S1", "position": at("BW4", 500, 500, 3000), "target": at("BW4", 500, 500, 2999)},
     {"handle": "S1", "filter_rgb": [255, 0, 0]},
-    {"handle": "S1", "filter_rgb": [255, 0, 0], "kelvin": 3000.0},
+    {"handle": "S1", "filter_rgb": [255, 0, 0], "kelvin": 4000.0},
     {"handle": "S1", "filter_rgb": [255, 255, 255], "kelvin": 3000.0},
 ]
 
@@ -584,7 +584,7 @@ ROWS = {
         ("the new target was not taken", bw4(1, BW4_ROWS[0])),
         ("not straight down", bw4(2, BW4_ROWS[1])),
         ("the filter is not red", bw4(3, {"handle": "S1", "filter_rgb": [255, 255, 255]})),
-        ("the filter went with the Kelvin", bw4(4, {"handle": "S1", "kelvin": 3000.0})),
+        ("the filter went with the Kelvin", bw4(4, {"handle": "S1", "kelvin": 4000.0})),
         ("no warning", bw4(warning=None)),
         ("white left the filter", bw4(5, BW4_ROWS[4])),
     ]),

@@ -523,7 +523,22 @@ class TestSetSun:
         assert (out["sun"]["azimuth"], out["sun"]["altitude"]) == (after["azimuth"], after["altitude"])
         assert out["sun"]["azimuth"] != first["azimuth"] and "angle_note" not in out["sun"]
 
+    def test_an_angle_autocad_did_not_work_out_is_worked_out(self, plugin):
+        """AutoCAD gave 30 and 60 for every date, time and place (live check BW1, 2026-12-26)."""
+        plugin.angle = lambda: {"azimuth": 30.0, "altitude": 60.0}
+        out = call(lighting.autocad_set_sun(date="2026-03-21", time="10:00", latitude=25.29, longitude=51.53, utc_offset=3))
+        for sun in (out["sun"], call(lighting.autocad_list_lights())["sun"]):
+            assert sun["azimuth"] == pytest.approx(131.8, abs=0.1) and sun["altitude"] == pytest.approx(55.0, abs=0.1)
+            assert "worked out by Heron" in sun["angle_from"] and "angle_note" not in sun
+
+    def test_an_angle_that_is_right_stays_autocads(self, plugin):
+        call(lighting.autocad_set_sun(date="2026-03-21", time="10:00", latitude=25.29, longitude=51.53, utc_offset=3))
+        plugin.angle = lambda: {"azimuth": 132.4, "altitude": 55.2}
+        sun = call(lighting.autocad_list_lights())["sun"]
+        assert sun["azimuth"] == 132.4 and "angle_from" not in sun
+
     def test_an_angle_that_cannot_be_read_again_is_left_out_and_said(self, plugin):
+        plugin.doc.vars["TIMEZONE"] = None  # or Heron works it out
         plugin.unread = True
         out = call(lighting.autocad_set_sun(time="16:00"))
         assert out["sun"]["time"] == "16:00:00" and out["sun"]["date"] == "2026-06-21"
@@ -532,11 +547,13 @@ class TestSetSun:
 
     @pytest.mark.parametrize("change", [{"time": "16:00"}, {"latitude": 9.93}])
     def test_an_angle_that_is_still_the_old_one_is_left_out(self, plugin, change):
+        plugin.doc.vars["TIMEZONE"] = None  # or Heron works it out
         plugin.angle = lambda: {"azimuth": 101.5, "altitude": 63.2}
         out = call(lighting.autocad_set_sun(**change))
         assert "azimuth" not in out["sun"] and "from before the change" in out["sun"]["angle_note"]
 
     def test_setting_what_it_already_was_keeps_the_same_angle(self, plugin):
+        plugin.doc.vars["TIMEZONE"] = None
         plugin.angle = lambda: {"azimuth": 101.5, "altitude": 63.2}
         out = call(lighting.autocad_set_sun(time="10:30"))
         assert out["sun"]["azimuth"] == 101.5 and "angle_note" not in out["sun"]
@@ -767,6 +784,20 @@ class TestRenderQuality:
         out = call(lighting.autocad_set_render_quality(quality="best", minutes=30))
         assert out["render_by"] == "time" and out["minutes"] == 30 and out["light_accuracy"] == "advanced"
         assert out["variables"] == {"RENDERTARGET": 1, "RENDERLEVEL": 5, "RENDERTIME": 30, "RENDERLIGHTCALC": 2}
+
+    def test_autocad_takes_these_as_short_numbers_only(self, plugin, monkeypatch):
+        """AutoCAD 2027 refused every call: "Error setting system variable" for a 32-bit number (live check BW7, 2026-12-26)."""
+        real = plugin.doc.SetVariable
+
+        def short_only(name, value):
+            if type(value) is int:
+                raise RuntimeError("Error setting system variable")
+            assert value.varianttype == 2  # VT_I2
+            real(name, value.value)
+
+        monkeypatch.setattr(plugin.doc, "SetVariable", short_only, raising=False)
+        assert call(lighting.autocad_set_render_quality(quality="best"))["levels"] == 10
+        assert plugin.doc.vars["RENDERLIGHTCALC"] == 2
 
     def test_already_that_way_writes_nothing(self, plugin):
         out = call(lighting.autocad_set_render_quality(quality="good"))
