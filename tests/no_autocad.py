@@ -179,9 +179,13 @@ def _close_pipes() -> None:
 
 
 def _real_folders() -> tuple[str, ...]:
-    """Heron's own folder in the real profile: the address files, the log, the settings."""
+    """Heron's own folder in the real profile: the address files, the log, the settings. Asked once, before a
+    test moves %LOCALAPPDATA%."""
     roots = {os.environ.get("LOCALAPPDATA") or "", os.path.join(os.path.expanduser("~"), "AppData", "Local")}
-    return tuple(os.path.normcase(os.path.join(root, "Heron", "autocad")) for root in roots if os.path.isabs(root))
+    return tuple(sorted({os.path.normcase(os.path.join(root, "Heron", "autocad")) for root in roots if os.path.isabs(root)}))
+
+
+REAL_FOLDERS = _real_folders()
 
 
 def _close_files_and_programs(folders: tuple[str, ...]) -> None:
@@ -218,4 +222,4 @@ def install(*, child: bool = False) -> None:
     _installed, _is_child = True, child
     _close_com()
     _close_pipes()
-    _close_files_and_programs(_real_folders())
+    _close_files_and_programs(REAL_FOLDERS)

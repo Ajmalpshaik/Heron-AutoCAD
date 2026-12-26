@@ -77,10 +77,13 @@ def test_a_look_for_one_particular_autocad_is_written_down_though_it_answers_non
 
 
 def test_the_address_files_of_the_real_profile_are_closed(caught):
-    real = Path(no_autocad._real_folders()[0], "bridges", "1234.json")
-    with pytest.raises(ReachedForAutoCAD):
-        real.read_text(encoding="utf-8")
-    assert len(caught()) == 1
+    assert no_autocad.REAL_FOLDERS
+    for folder in no_autocad.REAL_FOLDERS:
+        with pytest.raises(ReachedForAutoCAD):
+            Path(folder, "bridges", "1234.json").read_text(encoding="utf-8")
+        with pytest.raises(ReachedForAutoCAD):
+            list(Path(folder, "bridges").glob("*.json"))
+        assert len(caught()) == 2
 
 
 def test_what_is_not_autocad_goes_through(caught, tmp_path):
@@ -144,9 +147,9 @@ def test_an_offline_test_that_swallows_the_error_still_fails_and_a_live_one_does
     sample = tmp_path / "test_guard_sample.py"
     sample.write_text(SAMPLE, encoding="utf-8")
     done = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--rootdir", str(ROOT), "-c", str(ROOT / "pyproject.toml"),
-         "--confcutdir", str(ROOT), "-p", "conftest", str(sample)],
-        capture_output=True, text=True, timeout=120, cwd=str(ROOT),
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(ROOT / "pyproject.toml"),
+         "--rootdir", str(tmp_path), "--confcutdir", str(tmp_path), "-p", "conftest", str(sample)],
+        capture_output=True, text=True, timeout=120, cwd=str(tmp_path),
         env={**script_env(), "PYTHONPATH": script_env()["PYTHONPATH"] + (";" if sys.platform == "win32" else ":") + str(ROOT / "tests")},
     )  # fmt: skip
     assert "3 passed, 1 error" in done.stdout, done.stdout + done.stderr
