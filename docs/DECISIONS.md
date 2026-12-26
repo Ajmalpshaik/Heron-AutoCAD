@@ -62,6 +62,8 @@ a multileader was wrong, and nothing said so.
 8. **Two tests read every tool file**, for a layer, block or sheet name given to a filter unescaped, and
    for undo advice. What is allowed is listed there with its reason.
 9. **Not done:** `layer_pattern` in convert, geometry_tools and text_tools (query and takeoff have it since D-185).
+   *(Added 2026-12-26, later the same day: done there too, in D-182 point 7. The name check that the follow-up below
+   calls owed is done in D-182 point 9.)*
 
 **Follow-up, 2026-12-26 (#402).** Tested offline only (rows CJ10 to CJ15).
 

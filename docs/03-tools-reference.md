@@ -360,7 +360,8 @@ tool's own schema **before the first one runs**, so a sequence with a mistake in
 nothing. A parameter the tool does not have is refused, in a step as in any call
 ([D-161](DECISIONS.md)). Steps at the Publish or Admin level, and a sequence inside a sequence, are refused: a
 sequence holds the **Changes** padlock only ([D-29](DECISIONS.md)). `stop_on_error` (default true)
-and `dry_run`. `quiet=true` gives each step's answer as counts and handles only, without every
+and `dry_run`. A step that did not finish counts as failed. One with failed parts goes on and is named in `hint`. A
+parameter beside `args` is not used, and is named ([D-180](DECISIONS.md)). `quiet=true` gives each step's answer as counts and handles only, without every
 point and measurement; errors, warnings and what was skipped stay, and a help sentence that
 repeats is given once, `said_in_step` naming the step that gave it ([D-77](DECISIONS.md),
 [D-176](DECISIONS.md)). `autocad_batch_draw`, `autocad_dimension_run` and
@@ -391,6 +392,8 @@ repeats is given once, `said_in_step` naming the step that gave it ([D-77](DECIS
 - **Played in parts.** A part ends after `max_seconds` (45). While the answer says `paused`, call
   again with the `start_at` it gives, a step's number or name. How far a job got is kept on this PC,
   so a cancelled call can go on too, and a job is never played twice in a drawing by mistake.
+- **It stays in the drawing it began in** and follows a Save As. Under another drawing name it asks: `start_at=1`, or write
+  `drawing` in the job ([D-180](DECISIONS.md)).
 - **Handed on:** `{{post.handle}}`, `{{post.handles}}`, `{{post.handles.0}}`: handles and numbers only.
 - **Undo:** there is no single undo for a job. Save the drawing before it.
 - **Not as a step:** `autocad_status`, switching or opening drawings, undo, a sequence, a saved

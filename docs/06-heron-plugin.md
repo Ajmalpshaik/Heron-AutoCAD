@@ -448,8 +448,8 @@ After a palette Undo, a chat's `autocad_undo_last` is refused: the drawing chang
 
 ### Saved commands
 
-> **Run does not work in an installed release up to 1.10.0**, only when Heron runs from its source folder: the palette
-> starts the installed server in a way it does not understand. Ask Claude in the chat to run the saved command.
+> **Run does not work in an installed Heron up to 1.10.0.** It is fixed for the next release
+> ([D-181](DECISIONS.md)). Until you have that one, ask Claude in the chat to run the saved command.
 
 The commands saved in a chat (`autocad_saved_command`, D-55). One saved in a chat shows here within
 about 2 seconds, without a restart. Type in **Search** to narrow the list; pick one; fill its inputs
@@ -470,7 +470,8 @@ Stop Heron now all in force, and frees this AutoCAD when done. So:
 - While a chat holds this AutoCAD, Run is refused with "in use by another chat"; press
   **Free this AutoCAD**, or wait 3 quiet minutes.
 - The answer is one line under the header: *Done: 'plinth', 2 of 2 step(s).*, or the refusal in the
-  gate's own words.
+  gate's own words. Run stops at a step that did not finish, and says in red when a step did only part of its work
+  ([D-180](DECISIONS.md)).
 - The run always has the plug-in's checks on and is never another chat: the palette sets
   `HERON_AUTOCAD_BRIDGE=on` and drops `HERON_CONVERSATION_ID` and `CLAUDE_CODE_SESSION_ID` from what
   AutoCAD's own environment would pass on, and the server refuses a palette run with the checks off.

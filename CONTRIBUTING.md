@@ -76,19 +76,21 @@ GitHub has no AutoCAD, so **live tests run only on your PC**, with AutoCAD open:
 
 ## A release
 
-**Only on the owner's word.** The plug-in and the server have their own version numbers.
+**Only on the owner's word.** The plug-in and the server have their own version numbers, and **both go up in every
+release**, also when only one of them changed ([D-181](docs/DECISIONS.md)).
 
-1. Raise the plug-in's version in `autocad/Directory.Build.props` when anything in `autocad/` changed. Raise
-   the server's in both `pyproject.toml` and `src/autocad_mcp/__init__.py` when anything in `src/` changed.
+1. Raise the plug-in's version in `autocad/Directory.Build.props`, and
+   the server's in both `pyproject.toml` and `src/autocad_mcp/__init__.py`.
 2. In the same change, add the new pair as the **last line** of `RELEASES` in
    [`src/autocad_mcp/core/releases.py`](src/autocad_mcp/core/releases.py), one line for each release. `autocad_status` uses that
    list to say whether a plug-in and a server belong together ([D-175](docs/DECISIONS.md)).
-   `tools/check_structure.py` (so also CI) and `tools/make_release.py` stop until the line is there.
+   `tools/check_structure.py` (so also CI) and `tools/make_release.py` stop until the line is there and both numbers are up.
+   A new file the server reads that is not Python goes into `core/shipped.py`, or the release does not have it.
 3. In [CHANGELOG.md](CHANGELOG.md), turn "Unreleased" into the version and its date. Name the new version in
    the README, [docs/README.md](docs/README.md) and [docs/INSTALL.md](docs/INSTALL.md).
 4. Run `tools/make_tool_catalogue.py` and the gates, and merge.
 5. Tag the merged commit `v<plug-in version>`. [release.yml](.github/workflows/release.yml) refuses a tag that is
-   not the plug-in's version, builds the setup and the zip, and publishes them with `checksums.txt` as a
+   not the plug-in's version, runs all of CI, builds the setup and the zip, and publishes them with `checksums.txt` as a
    **pre-release**. The owner decides when it becomes the full one (*Latest*).
 
 ## Looking up the AutoCAD API

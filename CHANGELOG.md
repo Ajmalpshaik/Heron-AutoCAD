@@ -6,7 +6,7 @@ Newest first. Dates are when the change was made.
 
 In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
 release is out and installed. **Tested offline only. Nothing below was run in AutoCAD**
-([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CF are NOT RUN).
+([NEEDS-CHECKING](docs/NEEDS-CHECKING.md) groups BO to CL are NOT RUN).
 
 **[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
 server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
@@ -38,6 +38,12 @@ job it cannot do says so.
 - `autocad_list_lights` also gives where a light aims, its shadows and its colour (#326) **[plug-in]**.
 - `autocad_status` says in `versions` whether the plug-in and the server came in one release (#306).
 
+- `autocad_find_text` also looks in multileaders, table cells and the typed words of a dimension, and says when a
+  block holds the word. `in_blocks=true` lists those (#388).
+- `autocad_list_entities` takes a class name from an answer, such as `AecDbDuct`, as the type (#388).
+- `autocad_measure` says how many circles, ellipses and splines are not in the length (#388), and
+  `autocad_count_text` says which texts it did not count (#408).
+
 **Drawing and changing**
 - `autocad_find_replace_text(in_blocks=true)` also changes text drawn inside blocks (#341).
 - `autocad_delete_entities` can erase by a rule (layer, type, text or block name). It counts first and erases
@@ -49,6 +55,26 @@ job it cannot do says so.
 
 ### Changed
 
+**Heron now stops, or leaves something alone, where it used to go on**
+- **A saved command or a sequence stops at a step that did not finish**, such as a batch that drew only half. The next
+  steps would build on what is missing. A step where only some objects failed (a locked layer) still goes on, and
+  the answer and the palette name it (#370).
+- **A layer with very many dimensions may not be deleted in one go.** Heron looks first for uses inside blocks, and stops
+  at 5,000 objects (about 1,000 dimensions): it then refuses and erases nothing. Two ways on: erase the objects first
+  with `autocad_delete_entities`, or merge the layer into another one with `autocad_merge_layers` (#402).
+- **`autocad_place_title_block(replace_existing=true)` is refused when the old title block is on a locked layer.** Before,
+  the new one was put on top of the old one (#384).
+- **Flatten and break at blocks leave some objects alone, and name them.** Flatten does not move 3D polylines, solids,
+  dimensions or tilted work (use AutoCAD's FLATTEN for those). Break at blocks leaves whole a line on another sheet, on
+  a locked layer, on a tilted plane, or with a width that changes (#389, #390).
+- **A wrong linetype, or a layer name AutoCAD cannot take, is refused before anything is drawn** (#402).
+- **A played job asks when the drawing has another name than before**, so it is not drawn twice after a Save As (#370).
+- **`autocad_find_text` is slower in big drawings**, since it now looks in more places. The answer says what was not
+  searched (#388).
+- **In a batch with `coords="ucs"`, a height in the corners of a polyline, rectangle or hatch is not used**, as in world
+  coordinates. Use `elevation`. The answer says so (#393).
+
+**Other changes**
 - **A wrong option is refused, not ignored.** A call with a parameter the tool does not have is REFUSED, with "Did you
   mean ...", and nothing is sent. Before, it ran without that option (#314). **An old saved command or prepared step
   with a wrong option now stops and says so.**
@@ -72,11 +98,39 @@ job it cannot do says so.
 
 ### Fixed
 
+**Install, update and the palette**
+- **Run** in the Heron palette works in an installed Heron. Up to 1.10.0 it worked only from the source folder (#373).
+- **Check for a newer Heron** finds the newest release. 1.8.0 to 1.10.0 always say there is none: until you have updated
+  once, look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself (#374).
+- The example layer standard comes with an installed Heron (#375).
+- With the zip, installing, going back and removing first look whether AutoCAD or Heron's server runs. If an install fails,
+  everything is put back. No answer to the question no longer counts as a yes. Removing a setup install also removes the
+  files of a newer zip put over it (#376).
+
+**Layers**
+- Deleting layer M.DUCT no longer touches M-DUCT: `.` was read as a wildcard. The same for the object counts, the
+  filters and the searches of the other tools (#379, #387, #388, #404).
+- What stops a layer from going (locked, used inside a block) is looked for before anything is erased (#379).
+- A refused layer is not left behind half made, nor is a linetype loaded for it (#380, #402).
+- A refused change says AutoCAD's own reason, and names the locked layer. A mirror says which originals stayed (#381, #382, #402).
+
+**Drawing, blocks and text**
+- Flatten puts both ends of a line at the height, not only the first (#389).
+- Break at blocks works only in the block's own space, keeps the height, and never leaves a line half cut (#390).
+- Make block, blocks along a run and length labels go on the sheet you work on. The originals are erased only after
+  the new block is in (#391).
+- Find and replace changes the words you see, and keeps height, font and colour. What it could not change is in
+  `not_replaced` (#392).
+- A batch draws the same shapes with a UCS set as without one (#393).
+- An old-style 2D polyline gives its right corners (#394).
+- Clean MText keeps braces and backslashes that you see, and no longer stops at the first locked text (PR #405).
+
 **Sheets and PDFs**
 - Publishing a PDF again with `overwrite=true` now really replaces it. Before, Heron could say "published" with the old file
   still there. If the PDF is open in a viewer, the new one is kept as `<name> (new).pdf` (#334) **[plug-in]**. With an
   older plug-in the server now says NOT published.
-- A page setup with a window plot area works. When AutoCAD refuses a page setup, every sheet is put back (#335).
+- A page setup with a window plot area works. When AutoCAD refuses a page setup, every sheet is put back (#335),
+  also one that was named twice (#383). A sheet named twice gets one title block (#402).
 
 **Finding and measuring**
 - A dynamic block whose size or look was changed is found by its real name (#301).
@@ -92,7 +146,9 @@ job it cannot do says so.
 - A window preview taken while the screen shows a 3D view frames the right place (#299).
 - An empty preview says whether nothing is drawn or it could not be measured (#345), and says that a preview does not
   show the light of a render (#329).
-- `autocad_set_sun` gives the sun's angle after the change, not before it (#321).
+- `autocad_set_sun` gives the sun's angle after the change, not before it (#321). When the date is refused, the place is
+  put back too (#385).
+- Render exposure, the sun switch and the light switch no longer say DONE when AutoCAD took nothing (#402).
 - A refused material says what the objects are and what to do (#322).
 
 **Labels and blocks**
@@ -105,8 +161,11 @@ job it cannot do says so.
 - With two drawings open, "Undo the whole change", Discard and a dry run go back only in the drawing Heron changed.
   When another one is in front, nothing is undone and the answer says how to do it by hand (#369).
 - Disconnecting in the middle of a job no longer leaves your own Ctrl+S blocked (#358) **[plug-in]**.
-- After an unknown outcome there is one undo instruction, not two that disagree (#337), and a refused undo says which
+- After an unknown outcome there is one undo instruction, not two that disagree (#337, #386), and a refused undo says which
   job came after (#327).
+
+- Trying out `autocad_saved_command` with `dry_run=true` no longer saves or deletes the command (#370).
+- A played job stays in the drawing it began in, follows a Save As, and stops when you bring erased objects back (#370).
 
 **Connection and log**
 - An AutoCAD that another chat is using is shown as connected and in use, not as missing (#306).
@@ -673,7 +732,8 @@ left between 1.7.0 and that), and an older plug-in refuses the newer tools. So t
   has been published". It now reads the release list and takes the newest that is not a draft
   (`tools/release_files/Install.ps1`; `tests/test_installer.py`). Group AK row AK8 stays NOT RUN.
   *(Found 2026-12-26: this works only while there is one release. With two or more, 1.8.0 to 1.10.0 say there is
-  none: look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself.)*
+  none: look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself. Fixed for the next
+  release, #374.)*
 
 
 - **The office layer standard (2026-11-22, #70).** One new tool, **199** in all (with the other sessions' tools).
@@ -1080,7 +1140,7 @@ left between 1.7.0 and that), and an older plug-in refuses the newer tools. So t
   gate, hold, padlocks and Keep or Discard as a chat. The server takes `--run-saved` for this, and
   writes `server.json` at start so the palette can find it. Live rows X1-X21 NOT RUN.
   *(Found 2026-12-26: **Run** works only with Heron run from its source folder, not in an installed release up to
-  1.10.0.)*
+  1.10.0. Fixed for the next release, #373.)*
 - **Why a job cannot run, what failed and was slow, and questions get a read tool (2026-11-21,
   PR #120).** `autocad_why` takes one job in plain words and says the real reason it cannot run,
   worst first, with what to do: no tool, the plug-in not installed, nothing connected, two

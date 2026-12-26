@@ -53,7 +53,7 @@ Ribbon tab **Heron**, panel **AI Bridge**, laid out as in Heron for Revit:
 
 | Button | What it does |
 |---|---|
-| **Heron** | black heron: no chat can see this AutoCAD; orange heron: a chat can reach it. The arrow holds **Bridge Status**, **Heron palette** (recent changes with Select, Zoom and Undo, and your saved commands; running one from the palette does not work in the installed releases yet, ask Claude to run it), **Free this AutoCAD** and **Stop Heron now** |
+| **Heron** | black heron: no chat can see this AutoCAD; orange heron: a chat can reach it. The arrow holds **Bridge Status**, **Heron palette** (recent changes with Select, Zoom and Undo, and your saved commands; running one from the palette needs a release after 1.10.0, until then ask Claude to run it), **Free this AutoCAD** and **Stop Heron now** |
 | **Settings** | one window with the five switches below, each with its padlock picture and an ON / OFF button |
 
 | Switch in Settings | Off (safe) | On |

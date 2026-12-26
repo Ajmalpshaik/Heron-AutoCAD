@@ -446,7 +446,7 @@ From [docs/15](15-sheets-folders-companion.md); all NOT RUN live (NEEDS-CHECKING
 
 From [D-82](DECISIONS.md) and [D-83](DECISIONS.md); all NOT RUN live (NEEDS-CHECKING group AC).
 - **ATTSYNC, the Excel link and its update are done by the plug-in.** A plug-in built before them
-  answers that it does not have the operation: rebuild and reinstall it. The Excel table then
+  answers that it does not have the operation: [install the newest release](INSTALL.md#8-update). The Excel table then
   falls back to a filled table and says so; ATTSYNC stops with nothing changed.
 - **ATTSYNC reaches inserts in model space and on the sheets;** those nested inside other blocks'
   definitions only with `nested=true` ([#156](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/156)), and not inside unnamed `*U` copies, which AutoCAD

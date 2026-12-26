@@ -72,8 +72,8 @@ still differ, do not install it, and open an [Issue](https://github.com/Ajmalpsh
 ## 3. Install
 
 **Before you start:** close AutoCAD. Quit the Claude Desktop app too (right-click its icon by the
-clock, **Quit**) and close Claude Code. The setup stops by itself, and changes nothing, while AutoCAD
-is open or while Claude is using Heron's installed server.
+clock, **Quit**) and close Claude Code. The setup and the zip's `Install.bat` stop by themselves, and change nothing, while
+AutoCAD is open or while Claude is using Heron's installed server (`Install.bat` up to 1.10.0 looks for AutoCAD only).
 
 ### A. With the setup (recommended)
 
@@ -109,6 +109,8 @@ No registry entry except Windows' own list of installed apps, no service, no fir
    then `Done`.
 3. Start the Claude Desktop app again if you use it.
 4. Keep the folder: `Uninstall.bat`, `Rollback.bat` and `CheckForUpdate.bat` are in it.
+
+If something goes wrong half-way, everything is put back as it was and the window says so (from the release after 1.10.0).
 
 The zip holds, besides the plug-in bundle and the server: `READ-ME-FIRST.txt` (the same advice as
 this page, in short) and `capabilities.json` (a list of the tools for other programs; nothing reads
@@ -281,13 +283,18 @@ The setup works over a zip install, and the zip over a setup install. AutoCAD ma
 the unsigned plug-in ([section 4](#4-the-warnings-you-will-see-the-files-are-unsigned)).
 
 **Is a newer one out?** Look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases): the
-newest is on top. Your own version is in **Settings > Apps** in Windows. The
+newest is on top. Your own version is in **Settings > Apps** in Windows (after a zip: ask Claude to check the AutoCAD
+connection). The
 [CHANGELOG](../CHANGELOG.md) says what is new; its "Unreleased" part is not in any download yet.
 
-> **Do not trust "Check for a newer Heron" in 1.8.0 to 1.10.0** (Start menu, or `CheckForUpdate.bat` from the zip).
-> It says "No Heron release has been published on GitHub yet" even when a newer one is out. It installs and changes nothing.
+From the release after 1.10.0, **Check for a newer Heron** does this for you (Start menu > **Heron AI for AutoCAD**, or
+`CheckForUpdate.bat` from the zip). It never installs anything.
 
-**Go back.** Close AutoCAD and Claude first.
+> **You have 1.8.0 to 1.10.0? Look at the releases page yourself, this one time.** There the check says "No Heron release
+> has been published on GitHub yet" even when a newer one is out. Once you have updated, it works. The same goes for
+> **Run** in the Heron palette: until then, ask Claude to run the saved command.
+
+**Go back.** Close AutoCAD, and quit Claude completely, first.
 
 - Installed with the setup: run the older setup from the releases page. The setup keeps no copy of the
   version it replaces.
@@ -298,13 +305,15 @@ newest is on top. Your own version is in **Settings > Apps** in Windows. The
 ## 9. Uninstall
 
 - **Installed with the setup:** Windows **Settings > Apps > Heron AI for AutoCAD > Uninstall** (or Start
-  menu > Heron AI for AutoCAD > Remove Heron AI for AutoCAD). Close AutoCAD first.
-- **Installed with the zip:** close AutoCAD, double-click `Uninstall.bat` from the folder. It shows what
+  menu > Heron AI for AutoCAD > Remove Heron AI for AutoCAD).
+- **Installed with the zip:** double-click `Uninstall.bat` from the folder. It shows what
   it will remove and asks you to type `Y`.
+- **A zip installed over a setup:** the Windows way, as with the setup. `Uninstall.bat` removes nothing then and says so.
+  Windows shows the setup's version there, not the zip's.
 
-Either way it takes the `autocad` entry out of Claude Code and Claude Desktop first (only an entry
-that starts Heron's installed server, and not the Claude app's own file while Claude is open: quit
-Claude first), then removes only what it installed. **Your drawings are never touched.** Your saved commands, check lists, logs and
+Close AutoCAD and quit Claude completely first. Either way it takes the `autocad` entry out of Claude Code and Claude
+Desktop (only an entry that starts Heron's installed server, and not the Claude app's own file while Claude is open),
+and removes only what it installed. **Your drawings are never touched.** Your saved commands, check lists, logs and
 the audit in `%LOCALAPPDATA%\Heron\autocad` stay: delete that folder by hand if you want them gone.
 
 ---
