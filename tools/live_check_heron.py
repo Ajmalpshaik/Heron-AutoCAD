@@ -216,9 +216,9 @@ async def o6_undo_last_refuses_after_the_modeller_drew(ctx: Context) -> str:
     made = parse(await draw.autocad_draw_circle(center=_at(o, 0, 0), radius=100, layer="LC-O6"))
     mine = await lc.by_hand_line(_at(o, 200, 0), _at(o, 1200, 0))
     said = refusal(await activity.autocad_undo_last())
-    expect("changed after Heron's last change" in said, f"undo_last was refused for another reason: {said[:140]}")
+    expect("the drawing changed after" in said, f"undo_last was refused for another reason: {said[:140]}")
     expect(await lc.exists(made["handle"]) and await lc.exists(mine), "something was undone although it was refused")
-    return "refused: 'the drawing changed after Heron's last change'; Heron's circle and the hand-drawn line both stay"
+    return "refused: the drawing changed after Heron's last change; Heron's circle and the hand-drawn line both stay"
 
 
 # ---------------------------------------------------------------------------
@@ -1026,7 +1026,6 @@ BY_EYE: dict[str, str] = {
     "R10": _RESTART,
     "T1": "needs Claude Code quit and the same chat resumed with claude --resume",
     "T3": _ASK_TO_KEEP,
-    "T7": "what the Undo drop-down shows is read on screen",
     "U8": "Excel opening the file without a repair message is seen in Excel and a browser",
     "U9": "how the chat words its answer is read in the chat",
     "V2": "needs AutoCAD's Options dialog opened by hand and left open",
