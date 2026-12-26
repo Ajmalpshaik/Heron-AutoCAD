@@ -23,11 +23,15 @@ from pydantic import Field
 from ..acad.publish_files import pdf_drawings, unsaved_among
 from ..core import releases
 from ..core.bridge import OLD_PLUGIN
-from ..core.connection import get_app, get_doc, require_idle, run
+from ..core.connection import get_app, get_doc, one_write, require_idle, run
 from ..core.errors import AutocadError
 from ..core.gate import boxes_so_far
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 from ._shared import in_plugin, plugin_read
+
+# A set of many heavy sheets takes longer than the five minutes other operations are waited for. A chat whose own
+# time-out is shorter stops the call; the server still waits for AutoCAD to be done before it ends the job (D-184).
+PUBLISH_TIMEOUT = 1800.0
 
 
 def _expand(path: str) -> str:
@@ -215,7 +219,8 @@ async def autocad_publish_pdf(
             "overwrite": bool(overwrite),
             "drawings": files,
         }
-        done = in_plugin("publish_pdf", args, "Publishing sheets to one PDF", changes=False)
+        with one_write():
+            done = in_plugin("publish_pdf", args, "Publishing sheets to one PDF", changes=False, timeout=PUBLISH_TIMEOUT)
         boxes = boxes_so_far()
         if boxes:
             named = ", ".join(f"'{box.get('title', '')}'" for box in boxes)

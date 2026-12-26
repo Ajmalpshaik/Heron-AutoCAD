@@ -17,7 +17,7 @@ from pydantic import Field
 
 from ..acad import patterns as pat
 from ..core import unused
-from ..core.connection import get_doc, run
+from ..core.connection import get_doc, one_write, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.folders import heron_local
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
@@ -38,8 +38,9 @@ def _target(folder: str | None, name: str, ext: str) -> Path:
 def _write(path: Path, content: str, replace: bool) -> None:
     if path.exists() and not replace:
         raise AutocadError(f"'{path}' is already there. Pass replace=true to write over it.")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="ascii", newline="\r\n" if os.name == "nt" else "\n")
+    with one_write():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="ascii", newline="\r\n" if os.name == "nt" else "\n")
 
 
 def _find(collection: Any, name: str) -> Any:
@@ -62,7 +63,8 @@ def _on_support_path(doc: Any, folder: Path) -> bool:
     entries = [e.strip().rstrip("\\/").lower() for e in current.split(";") if e.strip()]
     if str(folder).rstrip("\\/").lower() in entries:
         return False
-    files.SupportPath = f"{current};{folder}" if current else str(folder)
+    with one_write():
+        files.SupportPath = f"{current};{folder}" if current else str(folder)
     return True
 
 
@@ -265,7 +267,8 @@ async def autocad_create_linetype(
                 final = build(fixed)
         _write(path, final, replace)
         try:
-            doc.Linetypes.Load(clean, str(path))
+            with one_write():
+                doc.Linetypes.Load(clean, str(path))
         except BaseException as exc:  # noqa: BLE001
             raise AutocadError(
                 f"The linetype is written to '{path}', but AutoCAD would not load it ({com_message(exc)})."

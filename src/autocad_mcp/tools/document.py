@@ -23,10 +23,9 @@ from ..acad.coords import advice as ucs_advice
 from ..acad.units import unit_name
 from ..core import gate
 from ..core.connection import (
-    about_to_write,
-    count_write,
     get_app,
     get_doc,
+    one_write,
     run,
     sheet_on_screen,
 )
@@ -1418,8 +1417,8 @@ async def autocad_create_drawing(
     def work() -> dict[str, Any]:
         if not made:
             app = get_app(launch_if_needed=True)
-            about_to_write()
-            made.append(app.Documents.Add(template) if template else app.Documents.Add())
+            with one_write():
+                made.append(app.Documents.Add(template) if template else app.Documents.Add())
         doc = made[0]
         return {
             "created": True,
@@ -1488,7 +1487,8 @@ async def autocad_open_drawing(
 
     def work() -> dict[str, Any]:
         app = get_app(launch_if_needed=True)
-        doc = app.Documents.Open(resolved, read_only)
+        with one_write():
+            doc = app.Documents.Open(resolved, read_only)
         result = {
             "opened": True,
             "name": str(doc.Name),
@@ -1554,7 +1554,8 @@ async def autocad_save_drawing(
                     f"The folder '{parent}' does not exist. Create it first or "
                     "choose an existing folder."
                 )
-            doc.SaveAs(target)
+            with one_write():
+                doc.SaveAs(target)
             return {"saved": True, "path": str(doc.FullName)}
 
         if str(doc.FullName) == str(doc.Name):
@@ -1564,7 +1565,8 @@ async def autocad_save_drawing(
                 "(Saving without one would open AutoCAD's Save As dialog and "
                 "block every further command.)"
             )
-        doc.Save()
+        with one_write():
+            doc.Save()
         return {"saved": True, "path": str(doc.FullName)}
 
     return dumps(await run(work))
@@ -2296,9 +2298,8 @@ async def autocad_set_variable(
         if was:
             previous = was[0]
         else:
-            about_to_write()
-            doc.SetVariable(var, new_value)
-            count_write()  # the gate must know: it is a step in AutoCAD's undo list (D-184)
+            with one_write():  # the gate must know: it is a step in AutoCAD's undo list (D-184)
+                doc.SetVariable(var, new_value)
             was.append(previous)
         current = doc.GetVariable(var)
         before = point_to_list(previous) if isinstance(previous, tuple) else previous

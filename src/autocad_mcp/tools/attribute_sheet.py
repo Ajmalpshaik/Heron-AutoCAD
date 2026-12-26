@@ -19,7 +19,7 @@ from typing import Annotated, Any
 from pydantic import Field
 
 from ..acad import attribute_sheet, xlsx
-from ..core.connection import get_doc, require_idle, run
+from ..core.connection import get_doc, one_write, require_idle, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ._shared import before_after
@@ -130,7 +130,7 @@ async def autocad_export_attribute_sheet(
     folder = Path(drawing).parent
     path = free_name(folder, f"{Path(drawing).stem} - attributes - {datetime.now():%Y-%m-%d}")
     try:
-        with open(path, "xb") as handle:
+        with one_write(), open(path, "xb") as handle:
             handle.write(attribute_sheet.workbook(refs, drawing))
     except FileExistsError:
         raise AutocadError(f"{path.name} appeared while the sheet was written; it was not replaced. Run it again.") from None

@@ -49,7 +49,7 @@ from ..acad.entities import read_attributes
 from ..acad.selection import discard_selection_set, iter_selection, select_filtered
 from ..acad.tables import describe_layer
 from ..core import unused
-from ..core.connection import get_doc, run
+from ..core.connection import get_doc, one_write, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.folders import heron_local
 from ..core.project_notes import project_of
@@ -792,12 +792,13 @@ async def autocad_checklist_report(
         raise AutocadError(f"{exc} Move some of them; nothing was written.") from None
     when = now.strftime("%Y-%m-%d %H:%M")
     try:
-        checklist_report.write_new(xlsx, checklist_report.workbook(report, drawing, when))
-        try:
-            checklist_report.write_new(page, checklist_report.page(report, drawing, when).encode("utf-8"))
-        except OSError:
-            xlsx.unlink(missing_ok=True)  # the workbook this call just made; never a half report
-            raise
+        with one_write():
+            checklist_report.write_new(xlsx, checklist_report.workbook(report, drawing, when))
+            try:
+                checklist_report.write_new(page, checklist_report.page(report, drawing, when).encode("utf-8"))
+            except OSError:
+                xlsx.unlink(missing_ok=True)  # the workbook this call just made; never a half report
+                raise
     except FileExistsError as exc:
         raise AutocadError(f"{exc.filename} appeared while the report was written; it was not replaced. Run it again.") from None
     except OSError as exc:

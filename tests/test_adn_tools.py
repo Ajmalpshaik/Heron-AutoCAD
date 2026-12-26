@@ -218,7 +218,7 @@ class Plugin:
         self.calls: list[tuple[str, dict]] = []
         self.target = target
 
-    def __call__(self, operation, args):
+    def __call__(self, operation, args, timeout=None):
         self.calls.append((operation, args))
         if self.target is not None:
             self.target.write_bytes(b"%PDF-1.7 new")
@@ -245,10 +245,11 @@ class TestPublishPdf:
         call(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf"), layouts=[" M-101 ", "", "M-102"]))
         assert plugin.calls[0][1]["layouts"] == ["M-101", "M-102"]
 
-    def test_it_is_not_a_drawing_change(self, plugin, tmp_path):
+    def test_the_gate_is_told_of_the_file(self, plugin, tmp_path):
+        # It counted nothing, so a publish the chat stopped was logged as if no PDF could be there (#417).
         before = connection.write_count()
         call(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")))
-        assert connection.write_count() == before
+        assert connection.write_count() == before + 1
 
     @pytest.mark.parametrize("name", ["set.dwf", "nowhere/set.pdf"])
     def test_a_bad_path_is_refused_before_asking(self, plugin, tmp_path, name):
@@ -292,7 +293,7 @@ class TestPublishPdf:
 
     @pytest.mark.parametrize("content", [b"", b"half a plot"])
     def test_a_file_that_is_not_a_pdf_is_not_a_success(self, plugin, tmp_path, monkeypatch, content):
-        def bad(operation, args):
+        def bad(operation, args, timeout=None):
             (tmp_path / "set.pdf").write_bytes(content)
             return {"published": True, "path": args["path"], "count": 1, "sheets": ["M-101"]}
 

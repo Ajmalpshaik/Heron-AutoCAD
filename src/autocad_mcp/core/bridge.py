@@ -85,7 +85,7 @@ CLIENT = os.environ.get("HERON_CLIENT_ID") or socket.gethostname()
 CALL_TIMEOUT = 5.0
 KEEP_TIMEOUT = 600.0
 # A fillet or a super hatch on a big model can take a while; the plug-in itself
-# gives up only on work AutoCAD never started (30 s).
+# gives up only on work AutoCAD never started (30 s). autocad_publish_pdf waits longer (publish.PUBLISH_TIMEOUT).
 RUN_TIMEOUT = 300.0
 
 # The first plug-in that does its own operations (D-40).

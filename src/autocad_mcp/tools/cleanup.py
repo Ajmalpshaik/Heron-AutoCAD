@@ -26,7 +26,7 @@ from ..acad import transmittal
 from ..acad.entities import resolve_handle
 from ..core import releases
 from ..core.bridge import OLD_PLUGIN, BridgeRefused
-from ..core.connection import get_doc, get_space, require_idle, run
+from ..core.connection import get_doc, get_space, one_write, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ..core.variants import group_coordinates
@@ -718,7 +718,8 @@ async def autocad_etransmit(
             result["paths"] = paths
             report = transmittal.report_text(full, _dt.datetime.now().strftime("%Y-%m-%d %H:%M"), found, paths)
             try:
-                result["written"] = transmittal.write(found, target, as_zip, report, sources)
+                with one_write():
+                    result["written"] = transmittal.write(found, target, as_zip, report, sources)
             except OSError as exc:
                 raise AutocadError(f"Could not write the pack at {target} ({com_message(exc)}).") from exc
         finally:

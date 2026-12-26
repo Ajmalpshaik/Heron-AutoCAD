@@ -312,6 +312,23 @@ def count_write() -> None:
     _writes += 1
 
 
+@contextmanager
+def one_write() -> Iterator[None]:
+    """One write that is no change to a drawing's objects: a save, a file, a style, another drawing (#417, D-184).
+
+    A stopped call does not begin it. It counts once it is done, so the gate knows that it is there; a failed one
+    counts only when nobody can say how it ended. A busy AutoCAD may be asked again, unlike after ``mark_writing``.
+    """
+    about_to_write()
+    try:
+        yield
+    except AutocadError as exc:
+        if str(exc).startswith("Outcome unknown"):
+            count_write()
+        raise
+    count_write()
+
+
 def _worked_in() -> int | None:
     """The process number of the AutoCAD this chat last worked in, or None. A look at a variable, no more."""
     from . import sessions
