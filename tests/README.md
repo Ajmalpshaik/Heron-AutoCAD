@@ -6,11 +6,15 @@
 | `test_export.py` | No (fake COM) | The PDF export order that works on AutoCAD 2027 ([D-04](../docs/DECISIONS.md)) |
 | `test_heron.py` | No | Risk levels complete, `--read-only`, `autocad_preview` (incl. through the MCP layer) |
 | `test_bridge.py` | No (fake plug-in pipe) | Address file, dead-AutoCAD clean-up, token, refusals, hung-pipe timeout |
+| `test_several_autocads.py` | No (`fake_autocad.py`: real Windows processes that stand in for AutoCAD) | Two and three AutoCADs: each reached by its process, a busy one, one that is gone, the words to choose by, a job staying where it began, letting go of the hold ([D-164, D-165](../docs/DECISIONS.md)) |
 | `test_answers.py` | No (faked bridge and COM) | The plain first line of every change answer (DONE / NOTHING CHANGED / REFUSED / OUTCOME UNKNOWN), and dry runs |
 | `test_before_after.py` | No (fake COM) | Old -> new per object on the modify, attribute, find-replace, dynamic block, layer and variable tools; no undo step when nothing differs |
 | `test_gate.py` | No (faked bridge and COM) | Gate order, audit line, wrong-drawing guard, Keep or Discard, no retry after a write began, read-back |
 | `test_change_counts.py` | No (faked bridge and COM) | What was counted is named by type and never pinned on the job, the one reason an undo is refused, one undo instruction ([D-162](../docs/DECISIONS.md)) |
 | `test_find_and_list.py` | No (fake COM and plug-in) | Blocks by real name, type names, leaders, answers that fit the chat, the text search, extents after an erase ([D-168](../docs/DECISIONS.md)) |
+| `test_layer_material.py` | No (fake COM) | A layer's material set and listed, the layer name filter, the refusal that names `solids_only` ([D-173](../docs/DECISIONS.md)) |
+| `test_block_insides.py` | No (fake COM) | What a block is made of, and its text found and changed ([D-173](../docs/DECISIONS.md)) |
+| `test_delete_by_rule.py` | No (fake COM) | Erasing by handle as always, and by a rule: refusals, the agreed count, what stays ([D-174](../docs/DECISIONS.md)) |
 | `test_standards.py` | No | Standards rules, attribute CSV, resources and prompts |
 | `test_checklists_qa.py` | No | Check lists: NO DATA, coverage, office and project lists, reports never overwriting, PASS wording (D-64, D-65) |
 | `test_plugin_bundle.py` | No | Bundle layout, PackageContents.xml, installer refusing while AutoCAD runs |

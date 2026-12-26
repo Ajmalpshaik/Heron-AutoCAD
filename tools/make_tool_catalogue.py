@@ -101,7 +101,7 @@ HERON_TAB: dict[str, str] = {
     "autocad_undo_last": "**Heron tab > Heron > Heron palette > Activity**, the Undo button beside a change, does the same for that change.",
     "autocad_saved_command": "**Heron tab > Heron > Heron palette > Saved commands** lists the commands saved with this tool.",
     "autocad_show": "**Heron tab > Heron > Heron palette > Activity**: Select and Zoom beside a change do the same for that change.",
-    "autocad_use_autocad": "**Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once.",
+    "autocad_use_autocad": "**Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once, whichever chat holds it. **Bridge Status** there shows this AutoCAD's process number.",
 }
 
 # Why a padlock is named the way it is, for the "Where to find it" line.

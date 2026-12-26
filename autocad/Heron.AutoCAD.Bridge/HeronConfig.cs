@@ -83,9 +83,18 @@ namespace Heron.AutoCAD.Bridge
             var folder = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
             var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            File.WriteAllText(temp, content, new UTF8Encoding(false));
-            if (File.Exists(path)) File.Replace(temp, path, null);
-            else File.Move(temp, path);
+            try
+            {
+                File.WriteAllText(temp, content, new UTF8Encoding(false));
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+            }
+            catch (Exception)
+            {
+                // The target is as it was; do not leave a .tmp behind on every try.
+                try { File.Delete(temp); } catch (Exception) { }
+                throw;
+            }
         }
     }
 }

@@ -5,6 +5,88 @@
 
 ---
 
+## D-174 - Erasing by a rule: counted first, and only at the count that was agreed
+
+**Decided:** 2026-12-26. From #305. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CA).
+
+1. **`autocad_delete_entities` takes a rule beside handles**: `layer`, `entity_type`, `text`, `block_name`, all of
+   which must fit. Never handles and a rule together, never neither. Calls with handles answer exactly as before.
+2. **Two calls.** The first erases nothing and counts by type, layer, wording and block. The second needs
+   `confirm=true` and `expected_count`; it looks again and refuses, erasing nothing, if the count is another one.
+   One function (`tools/_erase_rule.py` `matching`) finds the objects for both, so both mean the same ones.
+3. **No "everything" rule.** Every alternative of a pattern needs a letter or a digit and may not begin with `~`,
+   unless another input narrows it. An empty value is refused, never ignored.
+4. **When in doubt, less.** Objects on locked layers, xrefs, viewports and other spaces stay and are counted apart
+   (`left_out`), and so does an object that cannot be read. A name or a text that exists exactly means only that one,
+   whatever wildcard characters are in it. `text` is the whole wording, not a part of it: `DN*`, not `DN`.
+5. **The space is the one on screen** unless `space` says another; the preview names it, and the second call gives
+   it back, so changing the tab between the two cannot move the erase.
+6. **It goes over COM only**, slower than the plug-in's reads, so there is one meaning of the rule and not two.
+
+---
+
+## D-173 - Inside a block: its parts listed, its text found and changed; a material on a layer
+
+**Decided:** 2026-12-26. From #322, #323, #324, #341 and #314. **Status:** in force. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CA).
+
+1. **Find and replace says what it did not search (#341).** Text drawn inside a block belongs to the definition,
+   which no selection sees. The answer always has `in_blocks`: not searched, and how many definitions hold a match
+   when that is quick to know (up to 150 definitions and 600 parts). `in_blocks=true` searches and changes them,
+   naming each block and its copies. Off by default: one change there shows in every copy.
+2. **Changed copies of a dynamic block are searched too.** AutoCAD keeps each as its own `*U` definition with a copy
+   of the parts; left out, those copies would keep the old words. They count under the block's real name.
+3. **Never inside:** xrefs and what came from them (`SITE|LAMP`), sheets, the `*D` and `*T` lines of dimensions and
+   tables (AutoCAD draws them again from the object), attribute definitions.
+4. **One text AutoCAD refuses does not lose the others.** It used to raise part-way with some already changed. Now it
+   is in `failed` with the reason; only when all are refused is it an error.
+5. **`autocad_list_blocks(contents=...)` says what a block is made of (#324)**: its parts by type, layer, colour and
+   material, `ByLayer` and `ByBlock` named, and its nested blocks. An option of the list, not a new tool.
+6. **A material goes on a layer with `autocad_create_layer(material=...)` (#323)**, which already changes a layer that
+   exists. The name is checked first; `autocad_list_layers` shows it, and takes a `name` filter (#314).
+7. **A refused material names the way out (#322)**: what the objects are, and `solids_only=false`.
+
+---
+## D-172 - More reason words in the gaps report, added without moving old ones (2026-12-26, #307)
+
+- Most refusals were logged as `other`. Eight new words: `no_converter`, `bad_lisp`, `not_found`,
+  `file_unreadable`, `view_not_plan`, `not_written`, `command_refused`, `heron_error`; wrong values,
+  old plug-in and AutoCAD refusals reuse the words that exist.
+- New signs go after every older group, so no message changes the word it already had. A sign is a
+  fixed phrase Heron writes, never a short word a file name or COM text could hold.
+- Lines already in the log keep the word stored with them: only the word was kept, not the message.
+
+---
+
+## D-170 - The Settings window remembers its place and nothing else, and each row says what its switch really does
+
+**Decided:** 2026-12-26, from the owner's request to polish Settings, fix its faults and "work on its memory"
+(#353). **Status:** in force; adds to D-44 and D-45. D-59, D-73 and D-123 stand. Tested offline only;
+**nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BX).
+
+1. **Only the place is remembered.** `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json` holds two
+   numbers, the window's top-left corner in Windows' pixels, written when a window the modeller dragged is closed.
+   Changes, Publish, Admin, Ask to Keep and the erase question stay in AutoCAD's memory: a chat can write any file the
+   modeller can, so a file that remembers a switch is a file that turns one on. It is a file of its own, because
+   one number in the plug-in's settings file makes the plug-in drop that whole file. Missing, damaged or edited,
+   it means the middle of AutoCAD.
+2. **Always whole on one screen** (`Bridge/WindowPlace.cs`). The window is modal and has no Windows title bar, so
+   one opened off the screen looks like a frozen AutoCAD. A screen that is gone means the middle of AutoCAD. On a
+   low screen the rows scroll and the footer's buttons stay. Bridge Status and the switch question follow the
+   same rule; they are not remembered. Not taken: AutoCAD's own `persistSizeAndPosition`, which cannot be
+   tested offline or told what to do about a missing screen.
+3. **ON with no effect is amber.** Admin or Publish on while Changes is off says "On, but it does nothing until
+   Changes is on." on its own row (`Bridge/SettingsRows.cs`, checked against `Permissions`). Red stays for a
+   padlock that is really open. The lines say "Lets Heron ...", true beside OFF as well as ON.
+4. **It says the padlocks go back to OFF when AutoCAD closes**, so nobody thinks Heron forgot them.
+5. **A row is changed in place, never rebuilt**, so the keyboard and a screen reader stay on the switch pressed. The
+   window looks at the settings again every second for a policy or the end of "keep the rest of this job".
+6. **The keyboard:** Close has it first, so a stray Enter changes nothing; Alt and a letter presses a switch, which
+   asks exactly as a click does. **Turn on has no letter**, on purpose: WPF takes a bare letter for an Alt
+   one, so typing could have answered yes. Every lit, outlined and flat Heron button, the palette's too, shows an
+   orange ring to someone using the keys.
+
 ## D-169 - The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
 
 **Decided:** 2026-12-26 (#321, #325, #326, #331). **Status:** in force; adds to D-86 and D-87. Tested offline
@@ -129,6 +211,71 @@ run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BT).
    main viewport, a new size or place for a clipped viewport (its outline decides), a centre or twist for a 3D
    view, a scale in perspective. There is **no COM way round** for an older plug-in: COM has no view centre to
    write or to read back, so the call says to update Heron.
+
+## D-165 - The one-chat hold: a chat that is gone lets go at once, a chat can let go itself, the refusal says how
+
+**Decided:** 2026-12-26 (#316, #343). **Status:** in force.
+Tested offline only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BS).
+
+1. **The plug-in knows the chat's process.** It asks Windows who is at the other end of the pipe
+   (`Bridge/ChatProcess.cs`), so no server has to send it, none can claim to be another, and it works with every
+   older server. A process is its number **and** the moment it was created: Windows gives numbers out again.
+   When every process that spoke for the holder is gone, the hold is free for the next chat at once. When
+   Windows will not say, nothing is assumed: the 3 quiet minutes decide, as before.
+2. **Never under work.** While Heron itself works in AutoCAD for the holder, nothing frees the hold, a dead chat
+   included. A job that runs over COM says nothing to the plug-in between its begin and its end, so after
+   3 minutes another chat could get in half-way; now such a job keeps the hold for as long as its chat is
+   there, 20 minutes at most. So does an open Keep, Discard or erase question: **Free this AutoCAD** waits for your
+   answer too, as it already waited for Heron's own work in AutoCAD. Otherwise it frees at once, as before.
+3. **The job of a killed chat is ended.** Its `end` never came, so with Publish off the add-in went on stopping
+   the modeller's own Ctrl+S until AutoCAD was restarted. The plug-in now ends it itself, once AutoCAD is in no
+   command and no AutoLISP (what the chat typed runs on without it, and stays watched until then). A new job from
+   the same server process ends it too: every server since 1.8.0 runs one job at a time, behind one lock.
+4. **The refusal says how to get in.** Same start and same `InUse`; then how long ago the other chat used it,
+   that it frees itself after 3 quiet minutes, and Free this AutoCAD / `HERONFREE`. While a job runs it says that
+   instead. The server adds the same help to the short refusal of a plug-in of 1.10.0 or older.
+5. **A chat lets go of its own hold: `autocad_use_autocad(release=true)`.** Level **Read**: it touches no drawing,
+   and it is the tool that answers when Heron cannot say which AutoCAD is meant. The plug-in frees only the hold
+   of the chat that asks, never another's, and not under that chat's own running job. Freeing **another** chat's
+   hold stays the modeller's alone, in AutoCAD: a chat that could do it would undo the rule. A new tool was not
+   added; one more optional parameter says it.
+
+## D-164 - Several AutoCADs at once: each is reached by its own process, and named so the modeller can choose
+
+**Decided:** 2026-12-26 (#346: "if I open 2 or 3 AutoCADs it does not work properly"). Extends D-49,
+which stands: **Heron never guesses which AutoCAD, and never moves to another by itself.** **Status:** in force.
+Tested offline with two and three stand-in AutoCADs, real Windows processes; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group BS).
+
+1. **Why only one worked.** Windows answers "the running AutoCAD" with the first one started, and lists the
+   others only by their *saved* drawings. A second AutoCAD with only `Drawing1.dwg` was on no list: it could be
+   picked, and then every call failed. Now the plug-in lists its own AutoCAD in Windows' running objects as
+   `Heron.AutoCAD.<process number>` on connect (`Bridge/RunningObject.cs`; Visual Studio does the same) and
+   takes it off on disconnect. The server asks for that name first, then the two old ways, and checks the
+   process number each time. If Windows refuses the listing, connecting goes on and the log says so.
+2. **A busy AutoCAD no longer blocks another.** The first one with a dialog open used to fail the job of the
+   picked, free one. "Busy" is now said only when the picked one is not found any other way, and a busy
+   AutoCAD is no longer reported as having no drawing open.
+3. **An AutoCAD that is gone is not counted.** One that crashed leaves its address file; Windows gives its
+   number to another program, and one AutoCAD read as two. The file now carries when its process was created.
+   For a file from an older plug-in the server must be sure: the process is newer than the file and is not
+   AutoCAD. Such a file is deleted.
+4. **The choice can be made.** The refusal and `autocad_use_autocad` name each AutoCAD by its year and the
+   drawing in front ("AutoCAD 2027 with Plan.dwg in front (process 4242)"), asked of each plug-in only then.
+5. **A job stays where it began**, whatever is connected or disconnected meanwhile. One picked for the chat
+   still stops the job when it is disconnected (D-49). Undo Heron's last change is refused in another AutoCAD
+   than the one it was made in: two can both show `Drawing1.dwg`, and the UNDO would take the modeller's work.
+6. **Moving on lets go.** A chat that picks another AutoCAD lets go of its own hold on the one it leaves.
+7. **Administrator.** The address file says whether that AutoCAD runs as Administrator; Windows keeps it apart
+   from a chat that does not. The refusal and `autocad://diagnose` say so.
+
+8. **The address is written once the pipes are there.** The plug-in wrote its address file and left opening the
+   pipes to .NET's shared worker threads. With all of those taken (another add-in, a loaded PC) a chat found the
+   address and no pipe, for 5 seconds and more in the tests. The pipes are now opened first, so a chat that finds
+   the address can always connect. Answering it still needs one of those threads, as before.
+
+**Older parts.** An older server works with this plug-in as before. With a plug-in of 1.10.0 or older, a second
+AutoCAD still needs a saved drawing open; the refusal says so and says to update.
 
 ## D-163 - The preview's size fits the drawing, an empty answer is proven, and a sheet tab opens with no padlock
 

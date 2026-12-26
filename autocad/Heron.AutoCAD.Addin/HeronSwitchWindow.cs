@@ -39,10 +39,12 @@ namespace Heron.AutoCAD.Addin
         /// TRUE to go ahead, FALSE to leave it, NULL when the window could not
         /// be shown at all - which is not "no", and the caller asks plainly.
         /// </summary>
-        public static bool? Ask(HeronSwitchQuestion question)
+        /// <param name="owner">The Settings window it was pressed in, so it opens over that one; none: AutoCAD's.</param>
+        public static bool? Ask(HeronSwitchQuestion question, IntPtr owner = default)
         {
             try
             {
+                if (owner == IntPtr.Zero) owner = AcApp.MainWindow.Handle;
                 var answer = false;
                 S.Shell? shell = null;
                 void Decide(bool yes)
@@ -63,12 +65,12 @@ namespace Heron.AutoCAD.Addin
                 var body = new StackPanel();
                 body.Children.Add(Question(question));
                 body.Children.Add(Lines(question));
-                body.Children.Add(S.Footer(buttons));
-                shell = S.Build(question.Name, CardWidth, body, S.WarnColour, () => Decide(false));
+                shell = S.Build(question.Name, CardWidth, S.WithFooter(body, S.Footer(buttons)), S.WarnColour, () => Decide(false));
                 // Leave off has the keyboard first: Enter never turns a switch on.
-                shell.Window.Loaded += (s, e) => leave.Focus();
+                shell.KeyboardOn(leave);
+                HeronWindowPlacer.Attach(shell, owner);
                 HeronLog.Write(question.Name + " window asked.");
-                AcApp.ShowModalWindow(AcApp.MainWindow.Handle, shell.Window, false);
+                AcApp.ShowModalWindow(owner, shell.Window, false);
                 return answer;
             }
             catch (Exception ex)

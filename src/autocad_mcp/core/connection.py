@@ -26,7 +26,7 @@ from typing import Any, TypeVar
 import pythoncom
 import win32com.client
 
-from . import message_filter
+from . import message_filter, processes
 from .errors import (
     AutocadError,
     OutcomeUnknown,
@@ -34,6 +34,7 @@ from .errors import (
     com_message,
     explain_get_failure,
     explain_set_failure,
+    is_busy,
     is_dispatch_failure,
     is_retryable,
     raise_if_busy,
@@ -278,22 +279,23 @@ class _AppCache:
 
     def _dispatch(self, launch_if_needed: bool, target: int | None = None) -> Any:
         if target is not None:
-            # A particular AutoCAD (D-49): COM's first choice if it is that one,
-            # else that AutoCAD reached through one of its open drawings.
-            try:
-                first = win32com.client.GetActiveObject(PROG_ID)
-                if _pid_of(first) == target:
-                    return first
-            except BaseException as exc:  # noqa: BLE001 - the drawing search below decides
-                raise_if_busy(exc)
-            found = _app_of_process(target)
-            if found is None:
-                raise AutocadError(
-                    f"Heron could not reach the AutoCAD it works in (process {target}) through "
-                    "Windows: Windows lists an AutoCAD by its saved drawings, and that one has "
-                    "none open. Open or save a drawing in it, then try again. Nothing was sent to AutoCAD."
-                )
-            return found
+            # A particular AutoCAD (D-49, D-164): under the name Heron's plug-in gave it, else COM's
+            # first choice if it is that one, else through one of its open drawings.
+            busy: BaseException | None = None
+            for look in (_by_heron_name, _first_started, _app_of_process):
+                try:
+                    found = look(target)
+                except BaseException as exc:  # noqa: BLE001 - only "busy" matters, and only if none finds it
+                    if not is_busy(exc):
+                        raise
+                    # Often another AutoCAD, with a box open: it never hides the one that is meant.
+                    busy = busy or exc
+                    continue
+                if found is not None:
+                    return found
+            if busy is not None:
+                raise busy
+            raise AutocadError(_unreachable(target))
         try:
             return win32com.client.GetActiveObject(PROG_ID)
         except BaseException as exc:  # noqa: BLE001
@@ -352,6 +354,57 @@ def _pid_of(app: Any) -> int | None:
         return None
 
 
+# What Heron's plug-in calls its AutoCAD in Windows' list of running objects, before the
+# process number (RunningObject.NameFor in the plug-in, D-164).
+HERON_NAME = "Heron.AutoCAD."
+
+
+def _by_heron_name(pid: int) -> Any:
+    """That AutoCAD's Application under the name its plug-in listed it by on connect, or None.
+
+    It needs no saved drawing and asks no other AutoCAD. The process number is
+    checked all the same: a name alone is never proof. Worker-thread only.
+    """
+    try:
+        table = pythoncom.GetRunningObjectTable()
+        unknown = table.GetObject(pythoncom.CreateItemMoniker("!", f"{HERON_NAME}{pid}"))
+        app = win32com.client.Dispatch(unknown.QueryInterface(pythoncom.IID_IDispatch))
+        return app if _pid_of(app) == pid else None
+    except BaseException as exc:  # noqa: BLE001 - not listed (an older plug-in), or closing
+        raise_if_busy(exc)
+        return None
+
+
+def _first_started(pid: int) -> Any:
+    """The AutoCAD Windows gives when asked for "the running one", if it is that one, else None."""
+    try:
+        first = win32com.client.GetActiveObject(PROG_ID)
+        return first if _pid_of(first) == pid else None
+    except BaseException as exc:  # noqa: BLE001 - none is running, or it is closing
+        raise_if_busy(exc)
+        return None
+
+
+def _unreachable(pid: int) -> str:
+    """Why that connected AutoCAD could not be reached, and what the modeller does about it."""
+    from . import sessions
+
+    acad = next((found for found in sessions.connected() if found["pid"] == pid), {})
+    start = f"Heron could not reach the AutoCAD it works in (process {pid}) through Windows: "
+    mine = processes.elevated()
+    if acad.get("elevated") not in (None, mine) and mine is not None:
+        one = "it runs as Administrator and this chat does not" if acad["elevated"] else "this chat runs as Administrator and it does not"
+        why = f"{one}, and Windows keeps the two apart. Close the one that does and start it the normal way, then press Heron again."
+    elif acad.get("running_object"):
+        why = "it is connected to Heron but did not answer to its name. Press Heron in it twice (off, then on), then try again."
+    else:
+        why = (
+            "Windows lists an AutoCAD by its saved drawings, and that one has none open. Open or save a drawing in it, then "
+            "try again. Update Heron's plug-in and this is not needed any more."
+        )
+    return f"{start}{why} Nothing was sent to AutoCAD."
+
+
 DRAWING_FILES = (".dwg", ".dxf", ".dwt", ".dws")
 
 
@@ -360,9 +413,12 @@ def _app_of_process(pid: int) -> Any:
 
     Only the first AutoCAD started answers GetActiveObject. Every AutoCAD puts
     its open drawings in Windows' Running Object Table by file name, and a
-    drawing knows its Application: that is the only way COM offers to the
-    second one. Worker-thread only.
+    drawing knows its Application: with a plug-in of 1.10.0 or older that is
+    the only way to the second one. An AutoCAD that is busy may be the one
+    looked for: its refusal goes up when no drawing led there, so it is asked
+    again and never reported as having no drawing open. Worker-thread only.
     """
+    busy: BaseException | None = None
     try:
         rot = pythoncom.GetRunningObjectTable()
         context = pythoncom.CreateBindCtx(0)
@@ -379,8 +435,12 @@ def _app_of_process(pid: int) -> Any:
             app = document.Application
             if _pid_of(app) == pid:
                 return app
-        except BaseException:  # noqa: BLE001 - another program's entry, or a drawing closing
+        except BaseException as exc:  # noqa: BLE001 - another program's entry, or a drawing closing
+            if is_busy(exc):
+                busy = busy or exc
             continue
+    if busy is not None:
+        raise busy
     return None
 
 
