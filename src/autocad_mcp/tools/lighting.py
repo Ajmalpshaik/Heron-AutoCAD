@@ -503,6 +503,15 @@ def _set_var(doc: Any, name: str, value: Any, done: list[str], not_set: list[str
         done.append(name)
 
 
+def _refuse_none_took(asked: list[str], done: list[str], not_set: list[str], before: dict[str, Any], now: dict[str, Any]) -> None:
+    """Refuse when AutoCAD took not one of the variables asked for: an answer with "not_set" alone read as DONE (#402)."""
+    refused = {item.split(" (", 1)[0] for item in not_set}
+    same = all(name not in done or (before.get(name) is not None and _number(before[name]) == _number(now.get(name)))
+               for name in asked)  # fmt: skip
+    if asked and refused.issuperset(asked) and same:
+        raise AutocadError(f"AutoCAD would not take what was asked: {'; '.join(not_set)}. Nothing was changed.")
+
+
 def _like(before: Any, value: float) -> Any:
     """A number in the type the variable already holds: AutoCAD keeps some as whole numbers."""
     if isinstance(before, int) and not isinstance(before, bool):
@@ -630,7 +639,8 @@ async def autocad_switch_lights(
         - A light name that is not in the drawing refuses the whole switch and
           lists the names there are; nothing is changed.
         - A light on a locked layer refuses the switch: unlock the layer.
-        - A variable AutoCAD refuses is in "not_set"; the rest are set.
+        - A variable AutoCAD refuses is in "not_set"; the rest are set. When
+          nothing at all was taken, the answer is an error.
     """
     lights_asked = bool(turn_on or turn_off or all_lights)
     if not lights_asked and sun is None and default_lighting is None:
@@ -647,6 +657,8 @@ async def autocad_switch_lights(
         done: list[str] = []
         not_set: list[str] = []
         report: dict[str, Any] = {}
+        asked_for = [name for name, value in (("DEFAULTLIGHTING", default_lighting), ("SUNSTATUS", sun)) if value is not None]
+        was = {name: _read_var(doc, name) for name in asked_for}
         with undo_mark(doc):
             if lights_asked:
                 args: dict[str, Any] = {"all": all_lights}
@@ -676,6 +688,8 @@ async def autocad_switch_lights(
         for name, asked, now in (("SUNSTATUS", sun, payload["sun"]), ("DEFAULTLIGHTING", default_lighting, payload["default_lighting"])):
             if asked is not None and name in done and now is not None and now != asked:
                 not_set.append(f"{name} (it reads {int(now)} after being set to {int(asked)})")
+        if not lights_asked:
+            _refuse_none_took(asked_for, done, not_set, was, {name: _read_var(doc, name) for name in asked_for})
         if not_set:
             payload["not_set"] = not_set
         if payload["default_lighting"]:
@@ -1039,6 +1053,7 @@ async def autocad_set_sun(
         report: dict[str, Any] = {}
         was: dict[str, Any] | None = None
         place_was = {name: _read_var(doc, name) for name in place}
+        on_was = {"SUNSTATUS": _read_var(doc, "SUNSTATUS")} if on is not None else {}
         if sun_args or place:
             read, _ = plugin_read("list_lights")
             was = (read or {}).get("sun")
@@ -1080,6 +1095,8 @@ async def autocad_set_sun(
             not_set.append(f"TIMEZONE (it reads {summary['timezone']} after being set to {zone})")
         if on is not None and "SUNSTATUS" in done and summary["on"] is not None and summary["on"] != on:
             not_set.append(f"SUNSTATUS (it reads {int(summary['on'])} after being set to {int(on)})")
+        if not sun_args:
+            _refuse_none_took([*place, *on_was], done, not_set, {**place_was, **on_was}, variables)
 
         payload: dict[str, Any] = {"set": done, "sun_made": bool(report.get("sun_made", False)), "sun": summary}
         if not_set:
@@ -1130,7 +1147,8 @@ async def autocad_set_render_exposure(
 
     Returns:
         str: JSON: {"exposure": {"from", "to"}?, "white_balance": {"from",
-             "to"}?, "not_set"?: [str], "note": str}
+             "to"}?, "before_after": [{"variable", "property", "from", "to"}],
+             "not_set"?: [str], "note": str}
 
     Examples:
         - Use when: "the render is too dark" — exposure one or two lower than
@@ -1145,6 +1163,7 @@ async def autocad_set_render_exposure(
         - Values outside the ranges are refused before anything changes.
         - A variable this AutoCAD does not have refuses the call, naming the
           palette instead; nothing is changed.
+        - When AutoCAD takes not one of the values, the answer is an error.
     """
     wanted = {name: value for name, value in (("EXPVALUE", exposure), ("EXPWHITEBALANCE", white_balance)) if value is not None}
     if not wanted:
@@ -1168,11 +1187,18 @@ async def autocad_set_render_exposure(
             for name, value in wanted.items():
                 _set_var(doc, name, _like(before[name], float(value)), done, not_set)
         payload: dict[str, Any] = {}
+        after: dict[str, Any] = {}
         for name in wanted:
-            now = _number(_read_var(doc, name))
+            now = after[name] = _number(_read_var(doc, name))
             payload[keys[name]] = {"from": _number(before[name]), "to": now}
             if name in done and now is not None and abs(now - float(wanted[name])) > 0.5:
                 not_set.append(f"{name} (it reads {now:g} after being set to {float(wanted[name]):g})")
+        _refuse_none_took(list(wanted), done, not_set, before, after)
+        if all(value is not None for value in after.values()):
+            payload.update(before_after([
+                {"variable": name, "property": keys[name], "from": _number(before[name]), "to": after[name]}
+                for name in wanted if _number(before[name]) != after[name]
+            ]))  # fmt: skip
         if not_set:
             payload["not_set"] = not_set
         payload["note"] = PRESS_RENDER

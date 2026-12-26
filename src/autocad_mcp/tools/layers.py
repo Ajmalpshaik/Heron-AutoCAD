@@ -18,9 +18,15 @@ from ..acad.selection import (
     select_filtered,
     wildcard_match,
 )
-from ..acad.tables import describe_layer, ensure_layer, ensure_linetype, validate_name
+from ..acad.tables import describe_layer, ensure_layer, ready_properties, validate_name
 from ..core.connection import get_doc, run
-from ..core.errors import AutocadError, OutcomeUnknown, com_message, raise_if_busy
+from ..core.errors import (
+    AutocadError,
+    OutcomeUnknown,
+    com_message,
+    is_retryable,
+    raise_if_busy,
+)
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ._block_insides import FOLLOWS, MOST_PARTS_READ, contents_of
 from ._shared import before_after, faster_read, same_value
@@ -296,12 +302,12 @@ async def autocad_create_layer(
                     info["material"] = had
                 return info
         with undo_mark(doc):
-            if linetype:
-                ensure_linetype(doc, linetype)  # first: a wrong name must not leave a new layer behind (#380)
-            layer, created = ensure_layer(doc, name)
-            previous = str(doc.ActiveLayer.Name)
-            step = ""
+            # First: a wrong name must not leave a new layer behind (#380).
+            loaded = linetype if ready_properties(doc, name, linetype) else None
+            layer, created, step = None, False, "a place in the drawing"
             try:
+                layer, created = ensure_layer(doc, name)
+                previous = str(doc.ActiveLayer.Name)
                 if aci is not None:
                     step = f"the colour {aci}"
                     layer.Color = aci
@@ -318,9 +324,10 @@ async def autocad_create_layer(
                     step = "the place of the current layer"
                     doc.ActiveLayer = layer
             except BaseException as exc:  # noqa: BLE001 - taken back, then said
-                raise_if_busy(exc)
+                if is_retryable(exc):
+                    raise
                 more = {"Material": had} if had else {}
-                raise _layer_refused(layer, name.strip(), step, created, now, more, exc) from exc
+                raise _layer_refused(doc, layer, name.strip(), step, created, now, more, loaded, exc) from exc
             if make_current and not same_value(previous, str(layer.Name)):
                 rows.append({"variable": "CLAYER", "property": "current layer", "from": previous, "to": str(layer.Name)})
 
@@ -343,17 +350,22 @@ async def autocad_create_layer(
 
 
 def _layer_refused(
-    layer: Any, name: str, step: str, created: bool, was: dict[str, Any] | None, more: dict[str, Any], exc: BaseException
-) -> AutocadError:
+    doc: Any, layer: Any, name: str, step: str, created: bool, was: dict[str, Any] | None, more: dict[str, Any],
+    loaded: str | None, exc: BaseException,
+) -> AutocadError:  # fmt: skip
     """What to say when AutoCAD refused part of a layer: taken back, so nothing changed, or what stayed (#380).
 
-    ``was`` is how an existing layer read before, None when it could not be read.
+    ``layer`` is None when it could not be made; ``was`` is how an existing one
+    read before, None when it could not be read; ``loaded`` is the linetype
+    this call loaded for it, taken out again too (#402).
     """
     why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
     said = f"AutoCAD would not give the layer '{name}' {step}: {why.rstrip('.')}."
     try:
         if created:
             layer.Delete()
+        elif layer is None:
+            pass
         elif was is None:
             raise AutocadError("how it was could not be read")
         else:
@@ -364,6 +376,14 @@ def _layer_refused(
     except BaseException as back:  # noqa: BLE001 - said below, whatever it was
         what = "The new layer is in the drawing" if created else "Part of the change may be on the layer"
         return OutcomeUnknown(f"Outcome unknown: {said} {what}, and it could not be taken back ({com_message(back)}).")
+    if loaded:
+        try:
+            doc.Linetypes.Item(loaded).Delete()
+        except BaseException as back:  # noqa: BLE001 - said, never "nothing was changed" over it
+            return OutcomeUnknown(
+                f"Outcome unknown: {said} The layers are as they were, but the linetype '{loaded}' was loaded for "
+                f"it and would not go out again ({com_message(back)})."
+            )
     return AutocadError(f"{said} Nothing was changed.")
 
 
@@ -430,7 +450,8 @@ async def autocad_set_layer_state(
     Returns:
         str: JSON: {"matched": int, "changed": [str], "state": {...},
              "before_after": [{layer, property, from, to}], "already": int,
-             "failed": [{"name": str, "reason": str}]}
+             "failed": [{"name": str, "property": str, "reason": str}]}
+             A layer AutoCAD changed in part is in "changed" and in "failed".
 
     Examples:
         - Use when: "hide all the MEP layers" -> name="M-*", on=false.
@@ -438,8 +459,9 @@ async def autocad_set_layer_state(
           locked=false.
 
     Error Handling:
-        - The current layer cannot be frozen or turned off; AutoCAD refuses it
-          and the reason is reported per layer rather than failing the call.
+        - A state AutoCAD refuses is in "failed" with its reason, one row per
+          layer and state, and the rest are done. It will not freeze the
+          current layer; the hint says so only when that was the one refused.
     """
     wanted = {"on": on, "frozen": frozen, "locked": locked, "plottable": plottable}
     if all(v is None for v in wanted.values()):
@@ -484,18 +506,28 @@ async def autocad_set_layer_state(
             todo = [(key, old, new) for key, old, new in todo if old != new]
             if todo:
                 plans.append((layer, todo))
+        current = str(doc.ActiveLayer.Name) if plans else ""
+        held_as_current = False
         if plans:
             with undo_mark(doc):
                 for layer, todo in plans:
                     layer_name = str(layer.Name)
-                    try:
-                        for key, old, new in todo:
+                    took = False
+                    for key, old, new in todo:
+                        try:
                             setattr(layer, names[key], new)
+                        except BaseException as exc:  # noqa: BLE001 - said per layer and state, the rest go on
+                            raise_if_busy(exc)
+                            why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
+                            if same_value(layer_name, current) and (key, new) in (("frozen", True), ("on", False)):
+                                held_as_current = True
+                                why = f"it is the current layer ({why})"
+                            failed.append({"name": layer_name, "property": key, "reason": why})
+                        else:
+                            took = True
                             rows.append({"layer": layer_name, "property": key, "from": old, "to": new})
+                    if took:
                         changed.append(layer_name)
-                    except BaseException as exc:  # noqa: BLE001
-                        raise_if_busy(exc)
-                        failed.append({"name": layer_name, "reason": com_message(exc)})
 
         result: dict[str, Any] = {
             "matched": len(targets),
@@ -509,11 +541,11 @@ async def autocad_set_layer_state(
             result["already_note"] = f"{already} layer(s) were already in that state; nothing was written to them."
         if failed:
             result["failed"] = failed
-            result["hint"] = (
-                "AutoCAD refuses to freeze or turn off the current layer. "
-                "Switch to another layer first with autocad_create_layer "
-                "(make_current=true)."
-            )
+            if held_as_current:
+                result["hint"] = (
+                    f"'{current}' is the current layer. Make another layer current first with "
+                    "autocad_set_current_layer, then ask again."
+                )
         return result
 
     return dumps(await run(work))
@@ -751,6 +783,7 @@ async def autocad_delete_layer(
 
 
 MOST_USES_READ = 200  # objects inside blocks asked for their block's name, once one that counts is found
+MOST_USES_LOOKED = 5000  # and when none is found: three calls to AutoCAD each, so then it is said, not guessed (#402)
 MOST_BLOCKS_NAMED = 5
 
 
@@ -759,20 +792,20 @@ def _used_in_blocks(doc: Any, layer: str) -> str:
 
     Left out: an attribute of a block that is itself on the layer, which goes
     with its block, and AutoCAD's own * definitions (the drawn lines of a
-    dimension, an array's), which may go with their object. One whose block
-    cannot be told is left out too: AutoCAD itself then decides, and what it
-    says is passed on.
+    dimension, an array's), which may go with their object. When not all of
+    them could be looked at, that is the answer: nothing is erased on a guess.
     """
     items = plugin_merge_items([layer])
     if items is None:
         items = [item for item, _ in _merge_items(doc, [layer])]
     blocks: dict[str, None] = {}
-    attributes = looked = 0
-    for item in items:
-        if item["where"] == "drawing":
-            continue
-        looked += 1
-        if looked > MOST_USES_READ and (blocks or attributes):
+    attributes = unread = 0
+    inside = [item for item in items if item["where"] != "drawing"]
+    for looked, item in enumerate(inside):
+        if looked >= MOST_USES_READ and (blocks or attributes):
+            break
+        if looked >= MOST_USES_LOOKED:
+            unread += len(inside) - looked
             break
         try:
             owner = doc.ObjectIdToObject(doc.HandleToObject(item["handle"]).OwnerID)
@@ -780,10 +813,17 @@ def _used_in_blocks(doc: Any, layer: str) -> str:
                 attributes += not same_value(str(owner.Layer), layer)
             elif not str(owner.Name).startswith("*"):
                 blocks[str(owner.Name)] = None
-        except BaseException as exc:  # noqa: BLE001 - see above
+        except BaseException as exc:  # noqa: BLE001 - its block could not be told: counted, see above
             raise_if_busy(exc)
+            unread += 1
     if not blocks and not attributes:
-        return ""
+        if not unread:
+            return ""
+        return (
+            f"{len(inside)} objects inside blocks are on layer '{layer}', and Heron could not tell for {unread} of them "
+            "whether AutoCAD would keep the layer for it, so nothing is erased on a guess. Either erase the objects "
+            "on the layer with autocad_delete_entities and then delete the empty layer, or use autocad_merge_layers."
+        )
     where = []
     if blocks:
         names = list(blocks)

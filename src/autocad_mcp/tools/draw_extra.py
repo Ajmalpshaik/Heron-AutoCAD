@@ -23,7 +23,7 @@ from pydantic import Field, StrictInt
 from ..acad import geometry
 from ..acad.curves import read_path
 from ..acad.entities import resolve_handle, resolve_handles, short_type
-from ..acad.tables import apply_properties, validate_name
+from ..acad.tables import apply_properties, ready_properties, validate_name
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
@@ -292,6 +292,7 @@ async def autocad_add_construction_line(
         target = get_space(doc, space)
         p1, p2 = apoint(*geo["base"]), apoint(*geo["second"])
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             entity = target.AddXline(p1, p2) if kind == "xline" else target.AddRay(p1, p2)
             notes = apply_properties(doc, entity, layer, aci, linetype)
         return created_payload(

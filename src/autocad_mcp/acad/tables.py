@@ -60,12 +60,12 @@ def ensure_layer(doc: Any, name: str) -> tuple[Any, bool]:
         ) from exc
 
 
-def ensure_linetype(doc: Any, name: str) -> None:
-    """Load a linetype from AutoCAD's definition files if it is not loaded."""
+def ensure_linetype(doc: Any, name: str) -> bool:
+    """Load a linetype from AutoCAD's definition files if it is not loaded; True when it was loaded just now."""
     clean = validate_name(name, "linetype")
     try:
         doc.Linetypes.Item(clean)
-        return
+        return False
     except BaseException as exc:  # noqa: BLE001 - needs loading
         if is_retryable(exc):
             raise  # AutoCAD busy, not a linetype to load
@@ -73,7 +73,7 @@ def ensure_linetype(doc: Any, name: str) -> None:
     for source in ("acadiso.lin", "acad.lin"):
         try:
             doc.Linetypes.Load(clean, source)
-            return
+            return True
         except BaseException as exc:  # noqa: BLE001 - try the next definition file
             raise_if_busy(exc)
             continue
@@ -82,6 +82,36 @@ def ensure_linetype(doc: Any, name: str) -> None:
         "acadiso.lin or acad.lin. Common names are CONTINUOUS, CENTER, HIDDEN, "
         "DASHED, DASHDOT, PHANTOM, DIVIDE."
     )
+
+
+def ready_properties(doc: Any, layer: str | None = None, linetype: str | None = None) -> bool:
+    """Refuse a layer name or linetype AutoCAD cannot take BEFORE the object is drawn (#402).
+
+    Every creation tool calls it before its first Add..., with what it later
+    gives apply_properties. The layer is not made here: a drawing step that
+    fails must not leave an empty one. True when a linetype was loaded.
+    """
+    try:
+        if layer:
+            validate_name(layer, "layer")
+        return ensure_linetype(doc, linetype) if linetype else False
+    except AutocadError as exc:
+        raise AutocadError(f"{exc} Nothing was changed.") from exc
+
+
+class PropertiesRefused(AutocadError):
+    """The new object is in the drawing, and AutoCAD would not give it its layer, colour or linetype (#402)."""
+
+    def __init__(self, entity: Any, what: str, reason: str) -> None:
+        self.reason = reason
+        try:
+            handle = f" {entity.Handle}"
+        except Exception:  # noqa: BLE001 - it is there all the same
+            handle = ""
+        super().__init__(
+            f"The new object{handle} is in the drawing, but AutoCAD would not give it {what}: {reason.rstrip('.')}. "
+            "Do not draw it again: set that with autocad_modify_entity, or erase it with autocad_delete_entities."
+        )
 
 
 def apply_properties(
@@ -94,19 +124,30 @@ def apply_properties(
     """Apply the shared layer / colour / linetype options to a new entity.
 
     Returns any notes worth surfacing to the agent, such as a layer that had to
-    be created.
+    be created. The object is drawn already, so a refusal says that it is there
+    and what it lacks (PropertiesRefused); ready_properties finds a wrong name
+    before that.
     """
     notes: dict[str, Any] = {}
-    if layer:
-        _, created = ensure_layer(doc, layer)
-        entity.Layer = layer.strip()
-        if created:
-            notes["layer_created"] = layer.strip()
-    if color is not None:
-        entity.Color = color
-    if linetype:
-        ensure_linetype(doc, linetype)
-        entity.Linetype = linetype.strip()
+    what = ""
+    try:
+        if layer:
+            what = f"the layer '{layer.strip()}'"
+            _, created = ensure_layer(doc, layer)
+            entity.Layer = layer.strip()
+            if created:
+                notes["layer_created"] = layer.strip()
+        if color is not None:
+            what = f"the colour {color}"
+            entity.Color = color
+        if linetype:
+            what = f"the linetype '{linetype.strip()}'"
+            ensure_linetype(doc, linetype)
+            entity.Linetype = linetype.strip()
+    except Exception as exc:  # noqa: BLE001 - said with the object that is there
+        if is_retryable(exc):
+            raise  # busy or disconnected: the gate says what may be there
+        raise PropertiesRefused(entity, what, str(exc) if isinstance(exc, AutocadError) else com_message(exc)) from exc
     return notes
 
 

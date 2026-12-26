@@ -16,7 +16,7 @@ from pydantic import Field
 from ..acad import clip as clip_outline
 from ..acad.curves import read_path
 from ..acad.entities import resolve_handle
-from ..acad.tables import apply_properties, validate_name
+from ..acad.tables import apply_properties, ready_properties, validate_name
 from ..acad.units import rad
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -118,6 +118,7 @@ async def autocad_attach_xref(
                 "it a different name."
             )
         ucs = not_flipped(ucs_for(doc, coords), "an xref")
+        ready_properties(doc, layer)
         with undo_mark(doc):
             try:
                 ref = get_space(doc, space).AttachExternalReference(
@@ -441,6 +442,7 @@ async def autocad_attach_underlay(
         require_idle(doc)
         ucs = ucs_for(doc, coords)
         if kind == "image":
+            ready_properties(doc, layer)
             with undo_mark(doc):
                 try:
                     image = get_space(doc, space).AddRaster(

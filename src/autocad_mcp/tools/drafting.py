@@ -17,7 +17,7 @@ from ..acad.coords import as_vec3
 from ..acad.curves import curve_length
 from ..acad.entities import resolve_handle
 from ..acad.geometry import MOST_SPLINE_DEGREE, control_spline
-from ..acad.tables import apply_properties
+from ..acad.tables import PropertiesRefused, apply_properties, ready_properties
 from ..core import unused
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -213,6 +213,7 @@ async def autocad_draw_spline(
         not_set: list[str] = []
 
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             entity = get_space(doc, space).AddSpline(double_array(flat), apoint(*start), apoint(*end))
             is_closed = False
             if closed:
@@ -264,6 +265,7 @@ async def _control_spline(points: list[list[float]], closed: bool, start_tangent
         world = [world_coords(p, ucs) for p in points]
         control, knots = control_spline(world, degree, closed)
         with undo_mark(doc):
+            ready_properties(doc, layer, linetype)
             report = in_plugin(
                 "add_cv_spline",
                 {"points": [v for p in control for v in p], "knots": knots, "degree": int(degree),
@@ -276,7 +278,8 @@ async def _control_spline(points: list[list[float]], closed: bool, start_tangent
                     payload.update(apply_properties(doc, doc.HandleToObject(payload["handle"]), None, None, linetype))
                 except Exception as exc:  # noqa: BLE001 - drawn; the linetype is said, not raised
                     raise_if_busy(exc)  # busy after the write: "Outcome unknown", never a false "not set"
-                    payload["not_set"] = [f"linetype ({com_message(exc)})"]
+                    why = exc.reason if isinstance(exc, PropertiesRefused) else com_message(exc)
+                    payload["not_set"] = [f"linetype ({why})"]
         payload.setdefault("closed", bool(closed))
         payload.setdefault("degree", int(degree))
         payload.setdefault("control_points", len(control))
@@ -562,6 +565,7 @@ async def autocad_draw_multiline(
                     f"The drawing's current multiline style could not be read ({com_message(exc)}), "
                     "so it is not changed. Draw without 'style', or set it with CMLSTYLE first."
                 ) from exc
+        ready_properties(doc, layer)
         with undo_mark(doc):
             if style:
                 try:
