@@ -131,7 +131,7 @@ def test_a_tool_that_is_not_there_keeps_the_sdks_own_answer():
 
 
 def test_a_missing_parameter_keeps_the_sdks_own_answer(reached):
-    result = over_mcp("autocad_delete_entities", {"confirm": True})
+    result = over_mcp("autocad_move_entities", {"displacement": [1, 0]})
     assert result.is_error and "handles" in result.content[0].text and reached == []
 
 

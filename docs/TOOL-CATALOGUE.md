@@ -1301,7 +1301,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, CA7).
 
 ### `autocad_draw_order`
 
@@ -2643,7 +2643,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T2, T6, T7, CA5).
 
 ### `autocad_find_text`
 
@@ -3527,7 +3527,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10).
+**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
 
 ### `autocad_make_block`
 
@@ -3829,7 +3829,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1).
 
 ### `autocad_create_linetype`
 
@@ -4027,7 +4027,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2).
 
 ### `autocad_merge_layers`
 
@@ -4797,7 +4797,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F19, F20, F21, K8).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F19, F20, F21, K8, CA3).
 
 ### `autocad_chamfer_solid_edges`
 
@@ -5251,7 +5251,7 @@ Worth running before you try to apply one: only a material already in the drawin
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F18).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F18, CA1).
 
 ### `autocad_list_solid_faces_and_edges`
 

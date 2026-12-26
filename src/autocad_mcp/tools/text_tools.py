@@ -53,6 +53,7 @@ from ._shared import (
     faster_read,
     point,
 )
+from .drafting import _try
 from .takeoff import NotTheSame, plugin_number
 
 Order = Literal["rows", "columns", "path", "given"]
@@ -994,9 +995,14 @@ async def autocad_find_replace_text(
             # Attributes stay on the placed blocks, where the loop above reads them.
             if kind not in wanted or kind == "attribute":
                 return
-            if layer and not wildcard_match(layer.strip(), str(part.Layer)):
+            try:
+                if layer and not wildcard_match(layer.strip(), str(part.Layer)):
+                    return
+                who = {"block": block, "part": str(part.Handle)}
+            except BaseException as exc:  # noqa: BLE001 - one odd object does not stop the search
+                raise_if_busy(exc)
                 return
-            look(part, kind, {"block": block, "part": str(part.Handle)}, inside, definition)
+            look(part, kind, who, inside, definition)
 
         search = _BlockSearch(doc, look_inside) if in_blocks else None
         if search is None:
@@ -1020,10 +1026,8 @@ async def autocad_find_replace_text(
                     "usually does it: unlock it with autocad_set_layer_state, then try again."
                 )
             if written:
-                try:
-                    doc.Regen(1)  # acAllViewports: every placed copy shows the block's new text
-                except BaseException:  # noqa: BLE001 - the text is changed either way
-                    pass
+                # acAllViewports: every placed copy shows the block's new text. It is changed either way.
+                _try(lambda: doc.Regen(1), busy_ok=True)
         rows = [hit["row"] for hit in done]
         shown = _that_fit(rows, 12_000 if in_blocks else 18_000, 2)
         answer = {"replaced": 0 if dry_run else sum(h["count"] for h in rows), "dry_run": dry_run,
