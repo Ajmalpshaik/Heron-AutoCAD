@@ -430,7 +430,7 @@ def test_ae5_with_admin_compares_groups_91_and_92(monkeypatch):
 
 def test_ae6_orbits_by_hand(monkeypatch, typed):
     assert play(monkeypatch, CHECKS["AE6"], AE6).passed
-    assert typed == ["PERSPECTIVE 0\n", "_.VPOINT 1,-2,0.5\n"]
+    assert typed == ["PERSPECTIVE 0\n", "_.-VPOINT 1,-2,0.5\n"]
 
 
 def test_ae7_fails_when_set_sun_erases(monkeypatch):

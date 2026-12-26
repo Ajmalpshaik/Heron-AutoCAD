@@ -46,7 +46,7 @@ The view for a render, as AutoCAD's CAMERA command makes one: perspective on, th
 - It works on the Model tab only: a layout is refused.
 - The plug-in does part of the work (`add_camera_view`, `current_view`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE2, AE4).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AE2, AE4). Do not rely on it.
 
 ### `autocad_add_light`
 
@@ -233,7 +233,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows J3, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
+**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
 
 ### `autocad_add_surface`
 
@@ -303,7 +303,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F19, F20, F21, K8, CA3).
+**Live proof.** **PARTLY**: rows F19, F21 passed in AutoCAD 2027; the rest are NOT RUN (rows F19, F20, F21, K8, CA3).
 
 ### `autocad_chamfer_solid_edges`
 
@@ -378,7 +378,7 @@ Only what you pass changes. The lights are named as in autocad_switch_lights, an
 - A light on a locked layer refuses the change: unlock the layer.
 - The plug-in does part of the work (`change_light`, `list_lights`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BW3, BW9).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows BW3, BW9). Do not rely on it.
 
 ### `autocad_check_interference`
 
@@ -411,7 +411,7 @@ The question every coordination meeting asks: does the duct hit the beam? This p
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F9, F11, F12, F13, W8).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows F9, F11, F12, F13, W8). Do not rely on it.
 
 ### `autocad_create_material`
 
@@ -482,7 +482,7 @@ One object, so it moves and selects as one thing, and it can be used as a path l
 - A path of fewer than two points is refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E32, E33).
+**Live proof.** **PARTLY**: rows E32 passed in AutoCAD 2027; the rest are NOT RUN (rows E32, E33).
 
 ### `autocad_edit_solid_faces`
 
@@ -559,7 +559,7 @@ This is how every real part gets modelled — draw the section flat, then give i
 - More than one region from the curves is reported, with the count: that means the profile closed more than one loop, which is rarely meant.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E24, E26, E27, F4, S7).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows E24, E26, E27, F4, S7). Do not rely on it.
 
 ### `autocad_fillet_solid_edges`
 
@@ -769,7 +769,7 @@ Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name
 - A variable this AutoCAD does not have reads as null.
 - The plug-in does part of the work (`list_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE9, AE14, AV3, BW1, BW2, BW9).
+**Live proof.** **PARTLY**: rows BW1, BW2 passed in AutoCAD 2027; the rest are NOT RUN (rows AE9, AE14, AV3, BW1, BW2, BW9).
 
 ### `autocad_list_materials`
 
@@ -1007,7 +1007,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
+**Live proof.** **PARTLY**: rows E34, AE1 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
 
 ### `autocad_set_render_exposure`
 
@@ -1079,7 +1079,7 @@ Written to the variables behind AutoCAD's Render Presets Manager (RENDERTARGET, 
 - If AutoCAD refuses one, or it reads back different, every one is put back; one that cannot be put back is named under "Outcome unknown".
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BW7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows BW7).
 
 ### `autocad_set_sun`
 
@@ -1115,7 +1115,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - If the sun's date is refused after the place was set, the place is put back as it was, so nothing is changed; if it will not go back, the answer is "Outcome unknown" and names what stayed.
 - The plug-in does part of the work (`list_lights`, `set_sun`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9). Do not rely on it.
 
 ### `autocad_shell_solid`
 
@@ -1182,7 +1182,7 @@ This is how a 3D model becomes a section drawing: slice it at the level or on th
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F5, F7, F8, S7).
+**Live proof.** **PARTLY**: rows F5, F8 passed in AutoCAD 2027; the rest are NOT RUN (rows F5, F7, F8, S7).
 
 ### `autocad_solid_boolean`
 
@@ -1217,7 +1217,7 @@ The first solid is the one that remains and is modified; the others are **consum
 - The volume before and after is reported: a subtract that removed nothing shows up as an unchanged volume.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E28, E29, E30, AR12, BG5).
+**Live proof.** **PARTLY**: rows E28, E29 passed in AutoCAD 2027; the rest are NOT RUN (rows E28, E29, E30, AR12, BG5).
 
 ### `autocad_solid_properties`
 
@@ -1247,7 +1247,7 @@ It gives no weight: multiply the volume by the density of the material yourself,
 - Anything that reports no volume or area is listed in "unreadable" with its type, rather than failing the call.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E31, AH1).
+**Live proof.** **PARTLY**: rows E31 passed in AutoCAD 2027; the rest are NOT RUN (rows E31, AH1).
 
 ### `autocad_switch_lights`
 
@@ -1353,4 +1353,4 @@ The ordinary modify tools work on the flat: they move in XY and rotate about Z. 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows F14, F15, F16, F17, AH22, S7).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows F4, F14, F15, F16, F17, AH22, S7). Do not rely on it.

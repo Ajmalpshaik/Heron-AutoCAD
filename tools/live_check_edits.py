@@ -310,7 +310,7 @@ async def aa12_stretch_moves_what_is_inside_and_says_what_it_left(ctx: Context) 
         displacement=[600, 0],
     ))
     reshaped = {r["handle"]: r.get("vertices_moved") for r in out.get("reshaped") or []}
-    expect(reshaped.get(rect) == 2, f"the rectangle had {reshaped.get(rect)} vertices moved, not 2")
+    expect(len(reshaped.get(rect) or []) == 2, f"the rectangle had {reshaped.get(rect)} moved, not 2 vertices")
     expect(door in (out.get("moved_whole") or []), f"the door is not in moved_whole: {out.get('moved_whole')}")
     expect(hatch in [s.get("handle") for s in out.get("skipped") or []], f"the hatch is not in skipped: {out.get('skipped')}")
     expect(circle in (out.get("untouched") or []), f"the circle is not in untouched: {out.get('untouched')}")

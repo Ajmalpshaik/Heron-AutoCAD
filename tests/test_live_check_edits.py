@@ -150,7 +150,7 @@ AA12 = {
     "autocad_insert_block": {"created": True, "handle": "D"},
     "autocad_add_hatch": {"created": True, "handle": "H"},
     "autocad_get_entity": table(AA12_ENTITIES),
-    "autocad_stretch": {"reshaped": [{"handle": "R", "vertices_moved": 2}], "moved_whole": ["D"], "untouched": ["C"],
+    "autocad_stretch": {"reshaped": [{"handle": "R", "vertices_moved": [1, 2]}], "moved_whole": ["D"], "untouched": ["C"],
                         "skipped": [{"handle": "H", "reason": "a hatch moves only when wholly inside"}],
                         "displacement": [600, 0]},
 }

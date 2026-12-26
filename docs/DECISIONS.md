@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 177 decisions, D-01 to D-188, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 178 decisions, D-01 to D-190, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -13,7 +13,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | know why something is as it is | Pick the subject below, then the entry |
 | find one number | Search the page for `## D-59` |
 | know whether an entry still counts | Look for **replaced** or **partly replaced** behind it in the index. No mark: no later entry says it replaces it |
-| see what is newest | Start [right below the index](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed) |
+| see what is newest | Start [right below the index](#d-190---the-first-run-of-the-old-check-rows-the-ucs-clash-volumes-and-copies-between-drawings) |
 | add a decision | See [Adding an entry](#adding-an-entry) |
 
 **Good to know:**
@@ -43,7 +43,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | [A busy AutoCAD, and the boxes it opens](#a-busy-autocad-and-the-boxes-it-opens) | 12 |
 | [How it is built: the server, the plug-in and AutoCAD's own API](#how-it-is-built-the-server-the-plug-in-and-autocads-own-api) | 18 |
 | [Commands and AutoLISP typed into AutoCAD](#commands-and-autolisp-typed-into-autocad) | 8 |
-| [Drawing: units, the UCS, batches and shapes](#drawing-units-the-ucs-batches-and-shapes) | 17 |
+| [Drawing: units, the UCS, batches and shapes](#drawing-units-the-ucs-batches-and-shapes) | 18 |
 | [Editing and deleting](#editing-and-deleting) | 11 |
 | [Finding, counting and reading](#finding-counting-and-reading) | 8 |
 | [Layers and the office standard](#layers-and-the-office-standard) | 7 |
@@ -168,6 +168,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Drawing: units, the UCS, batches and shapes
 
+- [D-190](#d-190---the-first-run-of-the-old-check-rows-the-ucs-clash-volumes-and-copies-between-drawings): The first run of the old check rows: the UCS, clash volumes and copies between drawings
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
 - [D-160](#d-160---three-defects-from-the-fan-coil-cad-blocks-a-window-preview-in-3d-a-black-section-face-one-block-to-import): Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
 - [D-157](#d-157---fixes-from-the-live-run-of-2026-12-02-where-a-batch-draws-separate-hatch-pieces-a-first-batch-that-never-starts): Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
@@ -356,6 +357,23 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-190 - The first run of the old check rows: the UCS, clash volumes and copies between drawings
+
+**Decided:** 2026-12-26, from groups D, E, F, AA, AB, AC, Y and part of AE in AutoCAD 2027. **Status:** in force. The faults were seen
+in AutoCAD; the fixes are tested offline only. What is not explained yet is in [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437).
+
+1. **AutoCAD does not delete the current UCS**, so `autocad_set_ucs` failed the second time in a drawing. A spare UCS is now current
+   for a moment while the old one is replaced. When that fails, the old one is current again.
+2. **The points that give a UCS its axes are 1,000,000 units out, not 1.** AutoCAD works the axes out from the points. At an origin of
+   40,000 the last digits of a point 1 unit away are lost, and it refused the axes as "not perpendicular".
+3. **`UCS World` goes over COM, not through the plug-in's typing.** A typed line can stay unread ([D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed)):
+   the answer read the old UCS, and the line would have turned the modeller's UCS much later.
+4. **A clash is always measured on the overlap solid**, which is erased again unless it is asked for. AutoCAD gives no volume without it.
+5. **Objects in a list inside a list come from pywin32 unwrapped.** `CopyObjects` answers so; the copies are now wrapped before they
+   are moved.
+6. **A check types `-VPOINT`, not `VPOINT`.** The second opens a box in AutoCAD 2027. Heron never touches a box that was open before
+   its own job, so the run stood still until somebody pressed Cancel.
 
 ## D-188 - What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 

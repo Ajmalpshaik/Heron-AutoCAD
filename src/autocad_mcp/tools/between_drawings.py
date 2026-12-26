@@ -17,6 +17,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Annotated, Any
 
+import pythoncom
+import win32com.client
 from pydantic import Field
 
 from ..acad.drawing_copy import empty_uses, find_open, offset, what_comes_along
@@ -94,15 +96,18 @@ def _names(doc: Any) -> dict[str, list[str]]:
     return names
 
 
+RAW_OBJECT = pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
+
+
 def _copied(result: Any) -> list[Any]:
     """The new objects CopyObjects hands back, with or without the ID pairs alongside."""
     if isinstance(result, tuple) and len(result) == 2 and isinstance(result[0], (tuple, list)):
         result = result[0]
     if result is None:
         return []
-    if isinstance(result, (tuple, list)):
-        return list(result)
-    return [result]
+    # With the ID pairs alongside, pywin32 leaves the objects inside unwrapped: they have no Move (AC14, 2026-12-26).
+    made = list(result) if isinstance(result, (tuple, list)) else [result]
+    return [win32com.client.Dispatch(obj) if isinstance(obj, RAW_OBJECT) else obj for obj in made]
 
 
 @mcp.tool(name="autocad_copy_from_drawing", **tool_meta("Copy From Another Open Drawing"))

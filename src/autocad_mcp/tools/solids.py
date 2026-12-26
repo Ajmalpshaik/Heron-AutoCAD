@@ -527,6 +527,13 @@ async def autocad_extrude_profile(
                 # The region was ours, so it goes whatever happens next.
                 _try(lambda: region.Delete(), busy_ok=True)
                 raise_if_busy(exc)
+                if height is None and path_handle is not None:
+                    raise AutocadError(
+                        f"AutoCAD would not sweep that profile along {path_handle} ({com_message(exc)}). The route "
+                        "must leave the profile's plane: a profile drawn flat in plan cannot follow a route that is "
+                        "flat in plan too. Draw the profile square to the start of the route (autocad_transform_3d "
+                        "stands it up), and keep bends wider than the profile."
+                    ) from exc
                 raise AutocadError(
                     f"AutoCAD would not {'extrude' if height is not None else 'revolve'} that "
                     f"profile ({com_message(exc)}). For a taper, check the sides do not meet "
@@ -1406,7 +1413,7 @@ async def autocad_check_interference(
                     stopped = True
                     break
                 try:
-                    made = ea.CheckInterference(eb, bool(create_solids))
+                    made = ea.CheckInterference(eb, True)  # without the solid AutoCAD gives no volume (F9)
                 except BaseException as exc:  # noqa: BLE001
                     raise_if_busy(exc)
                     skipped.append({"handle": f"{ha}+{hb}", "reason": com_message(exc)})

@@ -38,7 +38,7 @@ Give the handles, or a layer and every circle and arc on it is marked. ``extend`
 - A handle that is not a circle or an arc is counted in "skipped" and named, rather than failing the call.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E15).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E15).
 
 ### `autocad_add_dimension`
 
@@ -69,7 +69,7 @@ The dimension takes the drawing's current dimension style, so it follows the she
 - Names the specific missing argument when a dimension type needs a point that was not supplied.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB10, AI2).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AB10, AI2). Do not rely on it.
 
 ### `autocad_break_dimensions`
 
@@ -140,7 +140,7 @@ This is the dimensioning a drawing actually needs. Give the feature points along
 - A dimension AutoCAD rejects is reported in "failed" with its index; the rest of the run still lands.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E11, AB1, AB10, Z5, S7).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows E11, AB1, AB10, Z5, S7). Do not rely on it.
 
 ### `autocad_space_dimensions`
 
@@ -176,4 +176,4 @@ The base dimension stays put. Every other one keeps the side of it that it is on
 - Fewer than two dimensions, a base that is not in the list, or a negative spacing is refused before anything moves.
 - The plug-in does part of the work (`dimension_lines`, `move_dimension_lines`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB2).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB2).

@@ -106,7 +106,7 @@ AutoCAD will not delete layer 0, the current layer, an xref's layer, or a layer 
 - If AutoCAD refuses after the contents were erased, the error says how many are erased, which would not go, and that the layer is still there.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, CJ1, CJ14).
+**Live proof.** **PARTLY**: rows CJ14 passed in AutoCAD 2027; the rest are NOT RUN (rows BD2, CJ1, CJ14).
 
 ### `autocad_isolate_layers`
 
@@ -141,7 +141,7 @@ AutoCAD's LAYISO and LAYUNISO. Before the first isolate, Heron saves the layers 
 - others='freeze' with only xref layers kept, and the current layer among the ones to hide, is refused before anything is saved or changed: AutoCAD can neither make an xref layer current nor freeze the current layer.
 - The plug-in does part of the work (`layer_state`, `layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB6, BC10, BC11, BM1).
+**Live proof.** **PARTLY**: rows AB6 passed in AutoCAD 2027; the rest are NOT RUN (rows AB6, BC10, BC11, BM1).
 
 ### `autocad_layer_standard`
 
@@ -209,7 +209,7 @@ A layer state remembers which layers are on, frozen and locked (and, unless you 
 - Restoring or deleting a state the drawing has not got is refused, naming autocad_list_layers.
 - The plug-in does part of the work (`layer_state`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB5).
 
 ### `autocad_list_layers`
 
@@ -239,7 +239,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
+**Live proof.** **PARTLY**: rows AB5 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
 
 ### `autocad_merge_layers`
 
@@ -308,7 +308,7 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 - A locked or frozen target layer is reported per object in "failed"; the rest of the move still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D24, AT6, AT7).
+**Live proof.** **PARTLY**: rows D24 passed in AutoCAD 2027; the rest are NOT RUN (rows D24, AT6, AT7).
 
 ### `autocad_set_current_layer`
 

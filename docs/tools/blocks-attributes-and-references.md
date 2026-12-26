@@ -41,7 +41,7 @@ Each row is matched to its block by the Handle column. A cell is written only wh
 - A cell AutoCAD would not take (a locked layer): listed in 'failed'. Through Heron's plug-in the writes are one transaction: such a cell refuses the whole sheet, and nothing is written.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Y2, BE5, BK3, BK6, RV2).
+**Live proof.** **PARTLY**: rows Y2 passed in AutoCAD 2027; the rest are NOT RUN (rows Y2, BE5, BK3, BK6, RV2).
 
 ### `autocad_attach_underlay`
 
@@ -144,7 +144,7 @@ Uses each block's extents (square to the drawing), plus 'gap'. A polyline with a
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI7, CI5).
+**Live proof.** **PARTLY**: rows CI5 passed in AutoCAD 2027; the rest are NOT RUN (rows AI7, CI5).
 
 ### `autocad_clip_reference`
 
@@ -217,7 +217,7 @@ The copies land in the active drawing, the one Heron checked with autocad_status
 - A source that is not open, is this drawing, or a handle that is not in it is refused before anything is copied; so is a handle that names a layer, a style or anything else that is not a drawn object there.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC14, BD5, AV4).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AC14, BD5, AV4). Do not rely on it.
 
 ### `autocad_count_blocks`
 
@@ -245,7 +245,7 @@ Dynamic blocks are counted by their real name, not the *U names AutoCAD gives th
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, W7, AU1, AU2, AU3, AU6, AU7, BV1).
+**Live proof.** **PARTLY**: rows A26, BV1 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, W7, AU1, AU2, AU3, AU6, AU7, BV1).
 
 ### `autocad_export_attribute_sheet`
 
@@ -429,7 +429,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
+**Live proof.** **PARTLY**: rows A28, AC2 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
 
 ### `autocad_make_block`
 
@@ -465,7 +465,7 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 - A tag with a space, a tag given twice, a constant attribute with no default, or constant and preset together are refused before anything is made.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A25 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
+**Live proof.** **PARTLY**: rows A25, AC2 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
 
 ### `autocad_manage_xref`
 
@@ -661,7 +661,7 @@ After a block's definition changed (an attribute added, removed, moved or resize
 - A new tag that the block already has is refused before anything changes.
 - The plug-in does part of the work (`sync_attributes`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC3, AC6, AC17, AV1).
+**Live proof.** **PARTLY**: rows AC6, AC17 passed in AutoCAD 2027; the rest are NOT RUN (rows AC3, AC6, AC17, AV1).
 
 ### `autocad_xref_tree`
 

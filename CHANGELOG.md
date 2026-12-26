@@ -165,6 +165,13 @@ job it cannot do says so.
 - A layer that held dimensions can be deleted with them (#379).
 - Aligning texts that are in line already leaves no undo step (#263).
 
+**Found in that run and fixed since, not yet seen working in AutoCAD**
+- Setting a UCS works a second time in the same drawing, and far from the origin (site coordinates). Going back to world waits
+  until AutoCAD has done it.
+- A clash check gives the volume of each clash also when it does not draw them.
+- Copying from another open drawing to a new place works. The copies came in, and then could not be moved.
+- A profile that lies flat in the plane of its route is refused with the way to stand it up. The message spoke of a "revolve".
+
 **Layers**
 - Deleting layer M.DUCT no longer touches M-DUCT: `.` was read as a wildcard. The same for the object counts, the
   filters and the searches of the other tools (#379, #387, #388, #404).
