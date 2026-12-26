@@ -340,7 +340,7 @@ async def ae6_a_new_time_keeps_the_date_the_place_and_the_view(ctx: Context) -> 
     await by_hand_command("PERSPECTIVE 0\n")
     parse(await lighting.autocad_set_sun(date="2026-06-21", time="10:00", latitude=25.29, longitude=51.53,
                                          utc_offset=3, on=True))
-    await by_hand_command("_.VPOINT 1,-2,0.5\n")
+    await by_hand_command("_.-VPOINT 1,-2,0.5\n")
     orbit = await lc.variable("VIEWDIR")
     expect(_same_way(orbit, turned), f"the orbit by hand did not take: VIEWDIR {_short(orbit)}")
     out = parse(await lighting.autocad_set_sun(time="16:30"))
@@ -354,7 +354,7 @@ async def ae6_a_new_time_keeps_the_date_the_place_and_the_view(ctx: Context) -> 
     place = {n: await lc.variable(n) for n in ("LATITUDE", "LONGITUDE", "TIMEZONE")}
     expect(near(place["LATITUDE"], 25.29, 1e-6) and near(place["LONGITUDE"], 51.53, 1e-6) and place["TIMEZONE"] == 3000,
            f"the place moved: {place}")
-    return ("after an orbit by hand (VPOINT 1,-2,0.5), time 16:30 changed only the time: the date stays "
+    return ("after an orbit by hand (-VPOINT 1,-2,0.5), time 16:30 changed only the time: the date stays "
             "2026-06-21, the place 25.29 / 51.53 / 3000, and VIEWDIR is still the orbit's. The shadows were "
             "not looked at")
 

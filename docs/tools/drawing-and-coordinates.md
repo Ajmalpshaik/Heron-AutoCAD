@@ -171,7 +171,7 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 - An arc length that would need thousands of arcs is refused with the count, rather than filling the drawing.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E20, BL1).
+**Live proof.** **PARTLY**: rows E20 passed in AutoCAD 2027; the rest are NOT RUN (rows E20, BL1).
 
 ### `autocad_add_wipeout`
 
@@ -242,7 +242,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
+**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
 
 ### `autocad_convert_points`
 
@@ -272,7 +272,7 @@ This is AutoLISP's ``trans``. Use it whenever the modeller gives you coordinates
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D3, D7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D3, D7).
 
 ### `autocad_create_hatch_pattern`
 
@@ -468,7 +468,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
+**Live proof.** **PARTLY**: rows BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
 
 ### `autocad_draw_multiline`
 
@@ -670,7 +670,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 - A variable this AutoCAD will not accept is reported in "failed"; the rest of the plan still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D21, D22, D32, G11, AB1, S5, BL3).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows D21, D22, D32, G11, AB1, S5, BL3). Do not rely on it.
 
 ### `autocad_get_ucs`
 
@@ -699,7 +699,7 @@ Call this before giving coordinates read off the modeller's screen. Every coordi
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D2).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D2).
 
 ### `autocad_import_pdf`
 
@@ -776,7 +776,7 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - Dimensions that cannot make the shape are refused with the reason and the limit — a fillet bigger than half the side, a slot no longer than it is wide, a cone that opens past a full circle.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
+**Live proof.** **PARTLY**: rows E1, E9, E10 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
 
 ### `autocad_set_ucs`
 
@@ -808,9 +808,9 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 **Limits and versions.**
 - mode='named' with a name the drawing does not have lists what it has.
 - mode='3point' with three points in a line is refused: they define no plane.
-- Uses the plug-in for speed when it can; otherwise it does the same job over COM.
+- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
+**Live proof.** **PARTLY**: rows D5, D6, E13 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
 
 ### `autocad_super_hatch`
 

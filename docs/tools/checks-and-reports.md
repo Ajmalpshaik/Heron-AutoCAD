@@ -70,7 +70,7 @@ The same check list as autocad_checklist, with each drawing's own project change
 - The modeller's emergency stop (HERONSTOP): the rest are left out.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Y4, CK12).
+**Live proof.** **PARTLY**: rows Y4 passed in AutoCAD 2027; the rest are NOT RUN (rows Y4, CK12).
 
 ### `autocad_check_standards`
 

@@ -15,6 +15,7 @@ The arithmetic is in ``acad/coords.py`` and tested without AutoCAD.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from pydantic import Field
@@ -23,7 +24,6 @@ from ..acad.coords import Ucs, advice, as_vec3
 from ..acad.units import deg
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
-from ..core.gate import quiet_sender
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint
 from ._shared import current_ucs
@@ -33,6 +33,10 @@ from ._shared import current_ucs
 # end up with forty leftover coordinate systems. Give save_as to keep one under
 # your own name instead.
 WORKING_UCS = "HERON-UCS"
+SPARE_UCS = "HERON-UCS-SPARE"  # current for a moment, while the current one is replaced
+# How far out the two axis points go. AutoCAD measures the axes from the points: 1 unit out at an origin of
+# 40,000 the last digits are lost, and it refused them as "not perpendicular" (live check E9, 2026-12-26).
+AXIS_REACH = 1e6
 
 SetMode = Literal["world", "named", "origin", "3point", "entity", "view"]
 
@@ -74,15 +78,11 @@ def _ucs_name(doc: Any) -> str:
 
 
 def _send(doc: Any, lines: list[str]) -> None:
-    """Type command lines into AutoCAD, with the plug-in's echo off when it is there.
+    """Send command lines over COM, which waits until AutoCAD has run them.
 
-    Same path as autocad_batch_draw: the Heron plug-in types them quietly
-    inside this job, and without it they go over COM and show in the command
-    history.
+    Not typed by the plug-in: AutoCAD can leave a typed line unread until the mouse moves (D-188). The answer then
+    read the old UCS (live check D5), and the line would have turned the modeller's UCS much later.
     """
-    sender = quiet_sender()
-    if sender and sender(lines):
-        return
     for line in lines:
         doc.SendCommand(line + "\n")
 
@@ -292,23 +292,73 @@ def _store(doc: Any, ucs: Ucs, name: str) -> Any:
 
     Replaced rather than edited: AcadUCS exposes its vectors, but deleting and
     adding is the one path that behaves the same on every version checked.
+    AutoCAD does not delete the current UCS, so a spare one is current meanwhile.
     """
     clean = str(name).strip()
     if not clean:
         raise AutocadError("A UCS name cannot be empty.")
-    for existing_name, item in _named_ucs(doc).items():
-        if existing_name.lower() == clean.lower():
-            try:
-                item.Delete()
-            except BaseException as exc:  # noqa: BLE001
-                raise_if_busy(exc)
-                raise AutocadError(
-                    f"'{existing_name}' is already in this drawing and could not be "
-                    f"replaced ({com_message(exc)}). Save under another name."
-                ) from exc
-            break
-    on_x = ucs.to_world((1.0, 0.0, 0.0))
-    on_y = ucs.to_world((0.0, 1.0, 0.0))
+    saved = _named_ucs(doc)
+    old = next((item for key, item in saved.items() if key.lower() == clean.lower()), None)
+    left = next((item for key, item in saved.items() if key.lower() == SPARE_UCS.lower()), None)
+    now = _ucs_name(doc).lower()
+    if left is not None and now != SPARE_UCS.lower():  # from a time AutoCAD stopped half-way
+        _delete_saved(left, SPARE_UCS)
+    if old is None:
+        return _add(doc, ucs, clean)
+    was = Ucs.build(as_vec3(old.Origin), as_vec3(old.XVector), as_vec3(old.YVector))
+    spare = None
+    if now == clean.lower():
+        spare = _add(doc, ucs, SPARE_UCS)
+    try:
+        if spare is not None:
+            doc.ActiveUCS = spare
+        _delete_saved(old, clean)
+    except BaseException:  # as it was: the old one is still there, and current again
+        if spare is not None:
+            _back(doc, old, spare)
+        raise
+    try:
+        made = _add(doc, ucs, clean)
+        if spare is not None:
+            doc.ActiveUCS = made
+    except BaseException:  # the old one is gone already: put it back under its name
+        _back(doc, _quiet(lambda: _add(doc, was, clean)), spare)
+        raise
+    if spare is not None:
+        _quiet(spare.Delete)  # if it stays, the next call clears it
+    return made
+
+
+def _quiet(step: Callable[[], Any]) -> Any:
+    """One step of putting things back: a second refusal must not hide the first one."""
+    try:
+        return step()
+    except BaseException:  # noqa: BLE001 - the first error is the one that is told
+        return None
+
+
+def _back(doc: Any, old: Any, spare: Any) -> None:
+    """The old UCS current again, and the spare one gone. Nothing to do when no spare was made."""
+    if spare is None:
+        return
+    if old is not None:
+        _quiet(lambda: setattr(doc, "ActiveUCS", old))
+    _quiet(spare.Delete)
+
+
+def _delete_saved(item: Any, name: str) -> None:
+    try:
+        item.Delete()
+    except BaseException as exc:  # noqa: BLE001
+        raise_if_busy(exc)
+        raise AutocadError(
+            f"'{name}' is already in this drawing and could not be replaced ({com_message(exc)}). Save under another name."
+        ) from exc
+
+
+def _add(doc: Any, ucs: Ucs, clean: str) -> Any:
+    on_x = ucs.to_world((AXIS_REACH, 0.0, 0.0))
+    on_y = ucs.to_world((0.0, AXIS_REACH, 0.0))
     try:
         return doc.UserCoordinateSystems.Add(
             apoint(*ucs.origin), apoint(*on_x), apoint(*on_y), clean

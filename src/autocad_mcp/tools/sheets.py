@@ -57,9 +57,6 @@ from ._shared import (
     ucs_for,
     world_coords,
 )
-
-# The media-name matching is already proven and tested in document.py (the PDF
-# export path); a sheet picks its paper the same way rather than a second way.
 from .document import (  # noqa: PLC2701
     _MEDIA_NAME,
     _match_media,
@@ -68,6 +65,10 @@ from .document import (  # noqa: PLC2701
     layout_on_screen,
     set_custom_scale,
 )
+
+# The media-name matching is already proven and tested in document.py (the PDF
+# export path); a sheet picks its paper the same way rather than a second way.
+from .views import view_middle
 
 # AcActiveSpace: acPaperSpace = 0, acModelSpace = 1 (document.py reads it too).
 AC_PAPER_SPACE = 0
@@ -2228,7 +2229,7 @@ def _view_area(doc: Any, view_name: str) -> tuple[plan.Box, tuple[float, float]]
     if match is None:
         have = ", ".join(sorted(views)) or "none"
         raise AutocadError(f"This drawing has no saved view called '{view_name}'. Views: {have}.")
-    middle = tuple(float(v) for v in _try(lambda: match.Center, (0.0, 0.0, 0.0)))[:2]
+    middle = view_middle(match)
     width = float(_try(lambda: match.Width, 0.0) or 0.0)
     height = float(_try(lambda: match.Height, 0.0) or 0.0)
     if width <= 0.0 or height <= 0.0:

@@ -111,7 +111,7 @@ A closed polyline broken at one point opens there; a circle needs two points and
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA9, BC5).
+**Live proof.** **PARTLY**: rows AA9 passed in AutoCAD 2027; the rest are NOT RUN (rows AA9, BC5).
 
 ### `autocad_copy_entities`
 
@@ -143,7 +143,7 @@ A closed polyline broken at one point opens there; a circle needs two points and
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC15).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AC15).
 
 ### `autocad_delete_entities`
 
@@ -176,7 +176,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
+**Live proof.** **PARTLY**: rows BQ3 passed in AutoCAD 2027; the rest are NOT RUN (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
 
 ### `autocad_draw_order`
 
@@ -280,7 +280,7 @@ An arc next to a moved vertex stays an arc (its bulge is kept, as when you drag 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA11).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA11).
 
 ### `autocad_explode`
 
@@ -347,7 +347,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA6, BH5).
+**Live proof.** **PARTLY**: rows AA6 passed in AutoCAD 2027; the rest are NOT RUN (rows AA6, BH5).
 
 ### `autocad_get_entity`
 
@@ -375,7 +375,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4, CI9).
+**Live proof.** **PARTLY**: rows BV3, BV4 passed in AutoCAD 2027; the rest are NOT RUN (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4, CI9).
 
 ### `autocad_get_extents`
 
@@ -405,7 +405,7 @@ Use this to size a sheet, place a title block clear of the drawing, or work out 
 - A layer holding only rays or construction lines has no extents either, and says so.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AS4, AS5, AM1, BV7, CB8).
+**Live proof.** **PARTLY**: rows BV7 passed in AutoCAD 2027; the rest are NOT RUN (rows AS4, AS5, AM1, BV7, CB8).
 
 ### `autocad_group`
 
@@ -438,7 +438,7 @@ A group is a set of objects picked together; unlike a block, each stays its own 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA17).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA17).
 
 ### `autocad_hyperlinks`
 
@@ -574,7 +574,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7, CL10).
+**Live proof.** **PARTLY**: rows BT8, BV1 passed in AutoCAD 2027; the rest are NOT RUN (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7, CL10).
 
 ### `autocad_list_groups`
 
@@ -603,7 +603,7 @@ Unnamed groups (AutoCAD names them *A1, *A2 ...) are listed too, marked.
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA17).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA17).
 
 ### `autocad_list_hyperlinks`
 
@@ -668,7 +668,7 @@ AutoCAD's MATCHPROP, with the properties named. Only values that differ are writ
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA15).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA15).
 
 ### `autocad_measure`
 
@@ -697,7 +697,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
+**Live proof.** **PARTLY**: rows AA7, BT5 passed in AutoCAD 2027; the rest are NOT RUN (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
 
 ### `autocad_mirror_entities`
 
@@ -762,7 +762,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 - Reports a locked layer explicitly, and can work around it when layer_lock_override is true.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T4, T6, AA16, AL6, AL9, CJ6).
+**Live proof.** **PARTLY**: rows AA16 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, T6, AA16, AL6, AL9, CJ6).
 
 ### `autocad_move_entities`
 
@@ -793,7 +793,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI2, BQ5).
+**Live proof.** **PARTLY**: rows BQ5 passed in AutoCAD 2027; the rest are NOT RUN (rows AI2, BQ5).
 
 ### `autocad_offset_entities`
 
@@ -891,7 +891,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows W7, AA8, BH4).
+**Live proof.** **PARTLY**: rows AA8 passed in AutoCAD 2027; the rest are NOT RUN (rows W7, AA8, BH4).
 
 ### `autocad_rotate_entities`
 
@@ -1017,7 +1017,7 @@ Lines and polylines are reshaped (arcs in a polyline keep their bulge). A circle
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA12).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA12).
 
 ### `autocad_tidy_entities`
 
@@ -1051,7 +1051,7 @@ The second half of turning an export into a shop drawing. An IFC or Revit drawin
 - Nothing is deleted unless delete_empty is passed, and never on a dry run.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D26, CI1).
+**Live proof.** **PARTLY**: rows D26 passed in AutoCAD 2027; the rest are NOT RUN (rows D26, CI1).
 
 ### `autocad_total_length`
 
@@ -1114,4 +1114,4 @@ Works in plan on lines, arcs and polylines (a polyline arc is cut on its arc; a 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AA1, AA4, BC5, BC13).
+**Live proof.** **PARTLY**: rows AA1, AA4 passed in AutoCAD 2027; the rest are NOT RUN (rows AA1, AA4, BC5, BC13).

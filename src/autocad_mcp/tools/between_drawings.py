@@ -17,6 +17,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Annotated, Any
 
+import pythoncom
+import win32com.client
 from pydantic import Field
 
 from ..acad.drawing_copy import empty_uses, find_open, offset, what_comes_along
@@ -94,15 +96,18 @@ def _names(doc: Any) -> dict[str, list[str]]:
     return names
 
 
+RAW_OBJECT = pythoncom.TypeIIDs[pythoncom.IID_IDispatch]
+
+
 def _copied(result: Any) -> list[Any]:
     """The new objects CopyObjects hands back, with or without the ID pairs alongside."""
     if isinstance(result, tuple) and len(result) == 2 and isinstance(result[0], (tuple, list)):
         result = result[0]
     if result is None:
         return []
-    if isinstance(result, (tuple, list)):
-        return list(result)
-    return [result]
+    # With the ID pairs alongside, pywin32 leaves the objects inside unwrapped: they have no Move (AC14, 2026-12-26).
+    made = list(result) if isinstance(result, (tuple, list)) else [result]
+    return [win32com.client.Dispatch(obj) if isinstance(obj, RAW_OBJECT) else obj for obj in made]
 
 
 @mcp.tool(name="autocad_copy_from_drawing", **tool_meta("Copy From Another Open Drawing"))
@@ -261,14 +266,27 @@ async def autocad_copy_from_drawing(
                     made = source_copy(from_doc, group, owner_space)
                 except Exception as exc:  # noqa: BLE001
                     raise_if_busy(exc)
-                    raise AutocadError(f"AutoCAD would not copy them ({com_message(exc)}).") from exc
+                    before = f" Copied before that, and in this drawing now: {', '.join(str(o.Handle) for o in new[:20])}." if new else ""
+                    raise AutocadError(f"AutoCAD would not copy them ({com_message(exc)}).{before}") from exc
                 new.extend(made)
+            stayed = []
             if any(abs(v) > 1e-12 for v in move):
                 base = [float(v) for v in (list(base_point) + [0.0, 0.0])[:3]]
                 start, end = apoint(*base), apoint(*[base[i] + move[i] for i in range(3)])
                 for obj in new:
-                    obj.Move(start, end)
+                    try:
+                        obj.Move(start, end)
+                    except Exception as exc:  # noqa: BLE001 - a locked layer: the others still go to their place
+                        raise_if_busy(exc)
+                        stayed.append({"handle": str(obj.Handle), "layer": _read(obj, "Layer"), "reason": com_message(exc)})
         handles_new = [str(obj.Handle) for obj in new]
+        if stayed:
+            result["failed"] = stayed
+            result["failed_note"] = (
+                f"{len(stayed)} of the copies are in this drawing but could not be moved: they stand at the coordinates they "
+                "have in the source drawing. A locked layer is the usual reason: unlock it, then move them by "
+                f"{move} with autocad_move_entities."
+            )
         return {**result, "dry_run": False, "copied": len(new), "handles": handles_new}
 
     return dumps(await run(work))

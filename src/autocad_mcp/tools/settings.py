@@ -578,6 +578,13 @@ async def autocad_drawing_setup(
                 except BaseException as exc:  # noqa: BLE001 - one refusal, not the batch
                     raise_if_busy(exc)
                     failed.append({"variable": variable, "to": after, "reason": com_message(exc)})
+                    if variable == "CANNOSCALE":
+                        failed[-1]["what_to_do"] = (
+                            f"AutoCAD takes only a scale from the drawing's own list, and {after} is most likely not in it: a "
+                            "drawing started from an inch template has only feet-and-inch scales. Add it in AutoCAD "
+                            "(SCALELISTEDIT, Add), or start from a metric template, then ask again. Only annotative "
+                            "text and dimensions need it; the other settings are listed in 'changed'."
+                        )
                     continue
                 changed.append({"variable": variable, "from": before, "to": _read_variable(doc, variable)})
 

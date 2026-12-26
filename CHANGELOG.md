@@ -165,6 +165,20 @@ job it cannot do says so.
 - A layer that held dimensions can be deleted with them (#379).
 - Aligning texts that are in line already leaves no undo step (#263).
 
+**Found in that run, fixed, and seen working there the same night**
+- Setting a UCS works a second time in the same drawing, and far from the origin (site coordinates). Going back to world waits
+  until AutoCAD has done it.
+- A clash check gives the volume of each clash also when it does not draw them.
+- Copying from another open drawing to a new place works. The copies came in, and then could not be moved. A copy that
+  AutoCAD does not let move (a locked layer) is now named in the answer.
+- A profile that lies flat in the plane of its route is refused with the way to stand it up. The message spoke of a "revolve".
+
+**Found in that run and fixed since, not yet seen working in AutoCAD**
+- **A view saved from two corners or from objects shows that area.** Up to now it had the right size, but the middle of the screen
+  as its middle. Save such views again: `autocad_save_view` with `replace=true`.
+- When AutoCAD refuses the annotation scale, Heron says why: the scale is not in the drawing's own list, as in every drawing
+  made from an inch template.
+
 **Layers**
 - Deleting layer M.DUCT no longer touches M-DUCT: `.` was read as a wildcard. The same for the object counts, the
   filters and the searches of the other tools (#379, #387, #388, #404).
