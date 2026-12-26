@@ -24,7 +24,7 @@ and wants its tool, and for anyone who works on Heron or drives it from an AI ag
 | [Dimensions](#dimensions) | 5 | |
 | [Blocks, attributes and references](#blocks-attributes-and-references) | 21 | [Blocks from parts](#blocks-from-parts) |
 | [Layers and linetypes](#layers-and-linetypes) | 11 | [Import into a shop drawing](#an-import-into-a-shop-drawing), [office layer standard](#the-office-layer-standard) |
-| [Sheets and printing](#sheets-and-printing) | 11 | |
+| [Sheets and printing](#sheets-and-printing) | 11 | [A PDF of several sheets](#a-pdf-of-several-sheets) |
 | [3D, lights and rendering set-up](#3d-lights-and-rendering-set-up) | 38 | [Edges and faces](#edges-and-faces-by-a-word-or-a-number), [materials](#materials-change-listing-is-read), [renders](#setting-a-render-up) |
 | [Checks and reports](#checks-and-reports) | 8 | [Check lists](#check-lists), [standards checks](#standards-checks) |
 | [Files and drawings](#files-and-drawings) | 8 | |
@@ -43,7 +43,8 @@ Heron was never run in AutoCAD: the last column of the [catalogue](TOOL-CATALOGU
 what was, for each tool.
 
 **Level** decides which padlock a tool needs ([`core/risk.py`](../src/autocad_mcp/core/risk.py),
-[06](06-heron-plugin.md)). Heron must be pressed for every level.
+[06](06-heron-plugin.md)). Heron must be pressed for every tool that goes to
+AutoCAD, whatever its level.
 
 | Level | Tools | Padlocks that must be on |
 |---|---|---|
@@ -63,10 +64,10 @@ goes through:
 | In the column | It means |
 |---|---|
 | (empty) | Nothing more: the server does the work |
-| does it | The plug-in does the work, because COM has no call for it. In one transaction: all of it or nothing |
+| does it | The plug-in does the work, because COM has no call for it. A change to the drawing is one transaction: all of it or nothing |
 | part | Only the option the row names needs it |
 | or COM | The plug-in does it; with an older one, COM does |
-| faster | Plug-in 1.9.0 or newer reads or writes everything in one go; with an older one COM does the same work, slower |
+| faster | The plug-in reads or writes everything in one go. It needs plug-in 1.9.0, or the version in the row; with an older one COM does the same work, slower |
 
 Without a version in the row, the plug-in has done it since v1.8.0, the first release; one of its options may be newer
 ([CHANGELOG](../CHANGELOG.md)). An older plug-in answers that it does not have the operation, and nothing is changed.
@@ -107,7 +108,7 @@ Without a version in the row, the plug-in has done it since v1.8.0, the first re
 | [`autocad_draw_polyline`](tools/drawing-and-coordinates.md#autocad_draw_polyline) | Change | PLINE | | `closed` closes it with one more segment |
 | [`autocad_draw_rectangle`](tools/drawing-and-coordinates.md#autocad_draw_rectangle) | Change | RECTANG | | One closed polyline, square to the UCS with `coords="ucs"` |
 | [`autocad_draw_spline`](tools/drawing-and-coordinates.md#autocad_draw_spline) | Change | SPLINE | part | Fit points: the ends follow the first and last segments unless you give tangents. `method="control_points"` with `degree` (1 to 10, normally 3) is SPLINE's CV method and needs the plug-in ([D-97](DECISIONS.md)) |
-| [`autocad_draw_multiline`](tools/drawing-and-coordinates.md#autocad_draw_multiline) | Change | MLINE | part | `scale` is the thickness with the STANDARD style; `justification` is zero, top or bottom; the drawing's own `style` setting is put back afterwards. `closed` mitres the last corner and needs the plug-in; without it the first point is repeated and the answer says `mitred: false` ([D-97](DECISIONS.md)) |
+| [`autocad_draw_multiline`](tools/drawing-and-coordinates.md#autocad_draw_multiline) | Change | MLINE | part | `scale` is the thickness with the STANDARD style; `justification` is zero, top or bottom. `closed` mitres the last corner and needs the plug-in; without it the answer says `mitred: false` ([D-97](DECISIONS.md)) |
 | [`autocad_batch_draw`](tools/drawing-and-coordinates.md#autocad_batch_draw) | Change | (AutoLISP) | | For more than about ten objects. See [Many objects in one call](#many-objects-in-one-call) |
 | [`autocad_make_shape`](tools/drawing-and-coordinates.md#autocad_make_shape) | Change | (AutoLISP; solids over COM) | | 26 named shapes. See [Shapes from a few numbers](#shapes-from-a-few-numbers) |
 | [`autocad_add_hatch`](tools/drawing-and-coordinates.md#autocad_add_hatch) | Change | HATCH | | Looks in acad.pat first, then for `NAME.pat` on the support path. An outline inside another is its island; outlines side by side get a hatch each. A loop AutoCAD refuses leaves no empty hatch behind ([D-157](DECISIONS.md)). It takes outlines by handle, not points |
@@ -119,12 +120,12 @@ Without a version in the row, the plug-in has done it since v1.8.0, the first re
 | [`autocad_divide_curve`](tools/drawing-and-coordinates.md#autocad_divide_curve) | Change | DIVIDE, MEASURE | | `segments` for equal parts, or `interval` from the start (`from_end`: from the end). Points, or `block_name` turned to the run with `align`. Lines, polylines, arcs and circles, flat in plan ([D-108](DECISIONS.md)) |
 | [`autocad_super_hatch`](tools/drawing-and-coordinates.md#autocad_super_hatch) | Change | SUPERHATCH (Express Tools) | does it | The tile is a block, an image (give `image_size`), an xref or a wipeout; spacing, origin, angle and scale are yours. The outline must lie flat in plan. At most 10,000 tiles, 2,000 for images ([D-95](DECISIONS.md)) |
 | [`autocad_trace_boundary`](tools/drawing-and-coordinates.md#autocad_trace_boundary) | Change | BOUNDARY, BPOLY | does it | A polyline for each loop, or one region with its islands cut out. Zooms to `window` first, refuses over `most_objects`, waits at most `timeout` seconds. Never typed: `-BOUNDARY` can hang on a big plan |
-| [`autocad_import_pdf`](tools/drawing-and-coordinates.md#autocad_import_pdf) | Change | PDFIMPORT | | Typed as `-PDFIMPORT`, because no API can do it: every answer goes in one form, after a check of the AutoCAD release (2021 to 2027), and a command left asking is cancelled. `what` picks lines, text and hatches; the answer gives `by_type`, `box` and `layers_added`. Pictures are left out ([D-106](DECISIONS.md); live rows AO) |
+| [`autocad_import_pdf`](tools/drawing-and-coordinates.md#autocad_import_pdf) | Change | PDFIMPORT | | Typed as `-PDFIMPORT`, because no API can do it, and only in AutoCAD 2021 to 2027. `what` picks lines, text and hatches; pictures are left out. The answer gives `by_type`, `box` and `layers_added` ([D-106](DECISIONS.md), [05 §36](05-known-limits.md#36-pdf-import-has-its-own-limits)) |
 | [`autocad_create_hatch_pattern`](tools/drawing-and-coordinates.md#autocad_create_hatch_pattern) | Publish | (writes `NAME.pat`) | | `lines` or `cross` at an angle and spacing, or your own `custom` families. See [Pattern and linetype files](#pattern-and-linetype-files) |
 | [`autocad_get_ucs`](tools/drawing-and-coordinates.md#autocad_get_ucs) | Read | UCS | | Origin, axes and turn; whether it is moved, rotated, tilted or flipped; the saved ones; and what to do about it |
 | [`autocad_set_ucs`](tools/drawing-and-coordinates.md#autocad_set_ucs) | Change | UCS | | `world`, `named`, `origin` with an angle, `3point`, `entity` or `view`. `save_as` keeps it under a name |
 | [`autocad_convert_points`](tools/drawing-and-coordinates.md#autocad_convert_points) | Read | (AutoLISP's `trans`) | | Points and angles, both ways between the UCS and the world. Changes nothing |
-| [`autocad_drawing_setup`](tools/drawing-and-coordinates.md#autocad_drawing_setup) | Change | UNITS, DDPTYPE, LIMITS and variables | | One `scale` sets DIMSCALE, the annotation scale and LTSCALE. Also `paper_text_height`, object snaps, the point style, and `new_layout_viewport` (LAYOUTCREATEVIEWPORT: whether a new sheet gets AutoCAD's own viewport, [D-157](DECISIONS.md)). Writes only from a fixed list of variables ([D-28](DECISIONS.md)) |
+| [`autocad_drawing_setup`](tools/drawing-and-coordinates.md#autocad_drawing_setup) | Change | UNITS, DDPTYPE, LIMITS and variables | | One `scale` sets DIMSCALE, the annotation scale and LTSCALE. Also `paper_text_height`, object snaps, the point style and `new_layout_viewport` (LAYOUTCREATEVIEWPORT, [D-157](DECISIONS.md)). Writes only from a fixed list of variables ([D-28](DECISIONS.md)) |
 
 A turned or moved UCS is why a line lands somewhere nobody meant: [09 §1](09-sheets-and-coordinates.md#1-the-ucs-why-a-line-lands-in-the-wrong-place).
 
@@ -215,11 +216,11 @@ box it should fill; `join=true` makes one solid of them.
 | [`autocad_tidy_entities`](tools/editing-and-reading-objects.md#autocad_tidy_entities) | Change | SETBYLAYER, FLATTEN and more | | `dry_run` is **on** unless you turn it off. Also `flatten_z` (both ends of a line; the rest is in `not_flattened`), `zero_thickness`, `off_layer_0`, `delete_empty`. More in [09 §5](09-sheets-and-coordinates.md#5-an-ifc-or-revit-export-into-a-shop-drawing) |
 | [`autocad_hyperlinks`](tools/editing-and-reading-objects.md#autocad_hyperlinks) | Change | HYPERLINK | | One link for each object: a file, a data sheet, a web page or a named view ([D-111](DECISIONS.md)) |
 | [`autocad_list_hyperlinks`](tools/editing-and-reading-objects.md#autocad_list_hyperlinks) | Read | HYPERLINK | | Finds links by the extended data AutoCAD keeps them in (PE_URL) |
-| [`autocad_list_entities`](tools/editing-and-reading-objects.md#autocad_list_entities) | Read | QSELECT | faster | `polyline2d` and `polyline3d` are two types ([D-179](DECISIONS.md)); a class name from an answer works too ([D-185](DECISIONS.md)). `summary_only` counts, `compact` gives one line each, and an answer is never longer than the chat can read ([D-114](DECISIONS.md), [D-168](DECISIONS.md)) |
+| [`autocad_list_entities`](tools/editing-and-reading-objects.md#autocad_list_entities) | Read | QSELECT | faster, 1.8.0 | `polyline2d` and `polyline3d` are two types ([D-179](DECISIONS.md)); a class name from an answer works too ([D-185](DECISIONS.md)). `summary_only` counts, `compact` gives one line each, and an answer is never longer than the chat can read ([D-114](DECISIONS.md), [D-168](DECISIONS.md)). The plug-in does the counting |
 | [`autocad_get_entity`](tools/editing-and-reading-objects.md#autocad_get_entity) | Read | LIST | | A leader's points, and the text attached to it ([D-168](DECISIONS.md)) |
 | [`autocad_polyline_info`](tools/editing-and-reading-objects.md#autocad_polyline_info) | Read | LIST | | An arc's centre, radius and sweep, and the centroid of a closed shape |
 | [`autocad_select_connected`](tools/editing-and-reading-objects.md#autocad_select_connected) | Read | (Express Tools' fast select) | | A whole run joined end to end: handles, total length and open ends |
-| [`autocad_get_extents`](tools/editing-and-reading-objects.md#autocad_get_extents) | Read | (EXTMIN, EXTMAX) | faster | Measured from the objects in model space. With an older plug-in the whole drawing's box is the one AutoCAD has stored, and a note says so ([D-114](DECISIONS.md), [D-168](DECISIONS.md)) |
+| [`autocad_get_extents`](tools/editing-and-reading-objects.md#autocad_get_extents) | Read | (EXTMIN, EXTMAX) | faster, 1.8.0 | Measured from the objects in model space. With an older plug-in the whole drawing's box is the one AutoCAD has stored, and a note says so ([D-114](DECISIONS.md), [D-168](DECISIONS.md)) |
 | [`autocad_measure`](tools/editing-and-reading-objects.md#autocad_measure) | Read | DIST, AREA | faster | A circle, an ellipse and a spline add no length, and the answer says how many there were ([D-134](DECISIONS.md), [D-185](DECISIONS.md)) |
 | [`autocad_total_length`](tools/editing-and-reading-objects.md#autocad_total_length) | Read | (a take-off) | faster | Measures splines and ellipses too, for each layer or type, and the area of closed shapes ([D-134](DECISIONS.md)) |
 
@@ -263,7 +264,7 @@ lines lying on a polyline. Overlaps on a polyline are listed under `left` and st
 | [`autocad_set_table_cells`](tools/text-labels-and-tables.md#autocad_set_table_cells) | Change | TABLEDIT | | By address (`B3`) or row and column, counted from 1 with the title and heading rows. `grow` adds rows or columns. Linked and locked cells are left alone and listed |
 | [`autocad_table_from_excel`](tools/text-labels-and-tables.md#autocad_table_from_excel) | Change | DATALINK | part | A real Data Link needs the plug-in; without one the table is filled and the answer says `linked: false` and why. A cell Excel only shows as a date or a percent is listed, not written ([D-83](DECISIONS.md)) |
 | [`autocad_update_table_links`](tools/text-labels-and-tables.md#autocad_update_table_links) | Change | DATALINKUPDATE | does it | Every linked table, or the ones you name. Keeps the table's own formatting, not Excel's |
-| [`autocad_create_styles`](tools/text-labels-and-tables.md#autocad_create_styles) | Change | STYLE, DIMSTYLE, MLEADERSTYLE, TABLESTYLE | part | Text and dimension styles over COM, with raw `DIM...` variables if you need them; the drawing's own DIM variables are put back. Multileader styles (the TLD label unless you say otherwise) and table styles by the plug-in ([D-104](DECISIONS.md)). No plot style tables: AutoCAD's .NET API cannot write one ([D-105](DECISIONS.md)) |
+| [`autocad_create_styles`](tools/text-labels-and-tables.md#autocad_create_styles) | Change | STYLE, DIMSTYLE, MLEADERSTYLE, TABLESTYLE | part | Text and dimension styles over COM, with raw `DIM...` variables if you need them. Multileader styles (the TLD label unless you say otherwise) and table styles by the plug-in ([D-104](DECISIONS.md)). No plot style tables ([D-105](DECISIONS.md)) |
 | [`autocad_list_styles`](tools/text-labels-and-tables.md#autocad_list_styles) | Read | STYLE, DIMSTYLE, LINETYPE | | Text styles, dimension styles and loaded linetypes |
 | [`autocad_annotation_scales`](tools/text-labels-and-tables.md#autocad_annotation_scales) | Change | OBJECTSCALE | does it | A 1:N scale the drawing lacks can be added to its list with `add_missing_to_drawing` ([D-81](DECISIONS.md)) |
 | [`autocad_list_annotation_scales`](tools/text-labels-and-tables.md#autocad_list_annotation_scales) | Read | OBJECTSCALE | does it | Each object's paper height too. Without the plug-in only the current scale (CANNOSCALE) comes back |
@@ -298,7 +299,7 @@ show no arrow in `no_arrow_labels`.
 | Tool | Level | AutoCAD command | Plug-in | Worth knowing |
 |---|---|---|---|---|
 | [`autocad_add_dimension`](tools/dimensions.md#autocad_add_dimension) | Change | DIMLINEAR, DIMALIGNED, DIMRADIUS, DIMDIAMETER, DIMANGULAR | part | Takes the drawing's DIMSCALE. An annotative one takes the annotation scale instead, and needs the plug-in ([D-81](DECISIONS.md)) |
-| [`autocad_dimension_run`](tools/dimensions.md#autocad_dimension_run) | Change | QDIM, DIMCONTINUE, DIMBASELINE, DIMORDINATE | part | `chain`, `baseline` (stepped clear of each other), `overall` or `ordinate`; horizontal, vertical or aligned. The points are sorted first; `include_overall` adds the overall. Gives its own arithmetic beside AutoCAD's measurement. `dim_style` draws the run in a named style at that style's scale ([D-80](DECISIONS.md)) |
+| [`autocad_dimension_run`](tools/dimensions.md#autocad_dimension_run) | Change | QDIM, DIMCONTINUE, DIMBASELINE, DIMORDINATE | part | `chain`, `baseline`, `overall` or `ordinate`; horizontal, vertical or aligned. The points are sorted first. Gives its own arithmetic beside AutoCAD's measurement. `dim_style` draws the run at that style's scale ([D-80](DECISIONS.md)) |
 | [`autocad_space_dimensions`](tools/dimensions.md#autocad_space_dimensions) | Change | DIMSPACE | does it | Only the dimension lines move. 0 lines them up |
 | [`autocad_break_dimensions`](tools/dimensions.md#autocad_break_dimensions) | Change | DIMBREAK | | Typed, since no API has a call for it. `remove` takes the breaks off |
 | [`autocad_add_centre_marks`](tools/dimensions.md#autocad_add_centre_marks) | Change | CENTERMARK | | Drawn as lines on the layer you ask for; `extend` makes full centre lines |
@@ -388,7 +389,7 @@ unloads it. Until one is loaded, `office` is the generic MEP example that comes 
 
 | Tool | Level | AutoCAD command | Plug-in | Worth knowing |
 |---|---|---|---|---|
-| [`autocad_create_layout`](tools/sheets-and-printing.md#autocad_create_layout) | Change | LAYOUT | or COM | Returns the frame, the space to draw in and the corner for the title block. A copy (`copy_from`) brings everything on the sheet and keeps its page setup, except what you name; it goes last, or `after` a sheet or at a `position` ([D-90](DECISIONS.md), [D-166](DECISIONS.md)). `made_by` says which way it was made |
+| [`autocad_create_layout`](tools/sheets-and-printing.md#autocad_create_layout) | Change | LAYOUT | or COM | Returns the frame, the space to draw in and the corner for the title block. `copy_from` brings everything on the sheet with its page setup; the copy goes last, or `after` a sheet or at a `position` ([D-90](DECISIONS.md), [D-166](DECISIONS.md)). `made_by` says which way it was made |
 | [`autocad_add_viewport`](tools/sheets-and-printing.md#autocad_add_viewport) | Change | MVIEW | or COM | Leave the scale out to get the largest standard one that fits. `twist` or `align_to_ucs` for a turned plan. `clip_outline` and `clip_handle` need the plug-in. `annotation_scale` is `match` unless you say otherwise ([D-90](DECISIONS.md)) |
 | [`autocad_change_viewport`](tools/sheets-and-printing.md#autocad_change_viewport) | Change | MVIEW, ZOOM XP, VPCLIP's frame | does it, **no release yet** | By handle. A new size keeps the scale. Read back after the change ([D-166](DECISIONS.md)) |
 | [`autocad_manage_layouts`](tools/sheets-and-printing.md#autocad_manage_layouts) | Change | LAYOUT | | Order, renumber and rename; or copy objects of one sheet to the others |
@@ -396,13 +397,26 @@ unloads it. Until one is loaded, `office` is the generic MEP example that comes 
 | [`autocad_page_setup`](tools/sheets-and-printing.md#autocad_page_setup) | Change | PAGESETUP | | One sheet or `all_layouts`: plotter, paper, `plot_area`, scale, plot style table (`monochrome.ctb`), lineweights. Only what you give is written. If AutoCAD refuses a step, every sheet is put back ([D-166](DECISIONS.md)) |
 | [`autocad_place_title_block`](tools/sheets-and-printing.md#autocad_place_title_block) | Change | INSERT | | ISO 5457 bottom right unless you say otherwise. `per_layout_attributes` fills each sheet's own values. `replace_existing` is refused before anything changes when the old one is on a locked layer |
 | [`autocad_sheet_set`](tools/sheets-and-printing.md#autocad_sheet_set) | Change | (a drawing list into sheets) | or COM | For each row (number, title, scale, view) a layout, a viewport and a filled title block. The whole list is checked first and is one undo step; `template_layout` copies a sheet for each ([D-90](DECISIONS.md)) |
-| [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish | PUBLISH | does it | One PDF in tab order, each sheet with its own page setup, from the drawing **as last saved** ([D-41](DECISIONS.md)). `layouts` picks sheets, `include_model` adds the Model tab. `overwrite` makes and checks the new PDF first, so a failure leaves the old one ([D-167](DECISIONS.md), no release yet: in v1.10.0 or older it leaves the old PDF, so use a new file name). `folder` or `drawings` publishes several; one with unsaved changes or a missing xref stops them all ([D-91](DECISIONS.md)) |
+| [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish | PUBLISH | does it | One PDF in tab order, from the drawing **as last saved**. See [A PDF of several sheets](#a-pdf-of-several-sheets) |
 | [`autocad_save_view`](tools/sheets-and-printing.md#autocad_save_view) | Change | VIEW | | Two corners, or the objects' own extents with `pad`; `from_screen=true` keeps the view on screen, a 3D angle too |
 | [`autocad_list_views`](tools/sheets-and-printing.md#autocad_list_views) | Read | VIEW | | Centre, size and both corners |
 
 A sheet from nothing is four calls, or one `autocad_sequence`: [09 §3](09-sheets-and-coordinates.md#3-laying-out-a-sheet).
 One saved view can serve a plot, a viewport and a measurement:
 [09 §2](09-sheets-and-coordinates.md#2-one-location-used-everywhere).
+
+### A PDF of several sheets
+
+`autocad_publish_pdf` makes one PDF, each sheet with its own page setup ([D-41](DECISIONS.md)).
+
+- **Save first.** It publishes the drawing as last saved.
+- **`layouts`** picks sheets; `include_model` adds the Model tab.
+- **`folder` or `drawings`** publishes several drawings. One with unsaved changes or a missing xref stops them all
+  ([D-91](DECISIONS.md)).
+- **`overwrite=true`** does not replace the PDF in v1.10.0 or older: use a new file name. The corrected way, in no release
+  yet, makes and checks the new PDF first, so a failure leaves the old one ([D-167](DECISIONS.md)).
+
+More: [05 §20](05-known-limits.md#20-the-tools-from-the-adn-devtech-study-have-their-own-limits).
 
 ## 3D, lights and rendering set-up
 
@@ -418,7 +432,7 @@ One saved view can serve a plot, a viewport and a measurement:
 | [`autocad_solid_boolean`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_boolean) | Change | UNION, SUBTRACT, INTERSECT | | The other solids are **used up**, as in AutoCAD. Every handle is checked first |
 | [`autocad_shell_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_shell_solid) | Change | SOLIDEDIT, Shell | does it | Inwards unless `outward`; `remove_faces="top"` makes a tank |
 | [`autocad_slice_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_slice_solid) | Change | SLICE | | "Horizontally at 1500": Heron works out the three points AutoCAD wants |
-| [`autocad_section_plane`](tools/3d-lights-and-rendering-set-up.md#autocad_section_plane) | Change | SECTIONPLANE | does it | Two points for an upright cut, three for any plane; the plane stays in the model and the section goes to `insert_at`. `look_towards` picks the side. `jogged` takes the corners of a section line; the legs lie side by side and the jogs are not drawn. `large_cut_area` gives big cut faces a pattern ([D-95](DECISIONS.md), [D-152](DECISIONS.md)) |
+| [`autocad_section_plane`](tools/3d-lights-and-rendering-set-up.md#autocad_section_plane) | Change | SECTIONPLANE | does it | Two points for an upright cut, three for any plane; `look_towards` picks the side, `insert_at` the place of the 2D section. `jogged` follows a section line with corners. `large_cut_area` gives big cut faces a pattern ([D-95](DECISIONS.md), [D-152](DECISIONS.md), [D-160](DECISIONS.md)) |
 | [`autocad_fillet_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_fillet_solid_edges) | Change | FILLETEDGE | does it | Edges by a word or a number, see [Edges and faces](#edges-and-faces-by-a-word-or-a-number) |
 | [`autocad_chamfer_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_chamfer_solid_edges) | Change | CHAMFEREDGE | does it | The edges of one face, all or named, by one or two distances |
 | [`autocad_edit_solid_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_edit_solid_faces) | Change | SOLIDEDIT, Face | does it | Offset, taper, move or delete; the volume before and after ([D-113](DECISIONS.md)) |
@@ -532,7 +546,7 @@ A check list is your own list of checks, saved once and run before each issue. `
 | [`autocad_save_drawing`](tools/files-and-drawings.md#autocad_save_drawing) | Publish | QSAVE, SAVEAS | | |
 | [`autocad_switch_drawing`](tools/files-and-drawings.md#autocad_switch_drawing) | View | (the drawing tabs) | | Does not read the units: call `autocad_status` before you change anything |
 | [`autocad_list_drawings`](tools/files-and-drawings.md#autocad_list_drawings) | Read | (the drawing tabs) | | |
-| [`autocad_export`](tools/files-and-drawings.md#autocad_export) | Publish | EXPORT, PLOT | | PDF, DWF, DXF, WMF, SAT, BMP, EPS or STL, from the file's ending. PDF and DWF take `paper_size` (`A3`, `A1 portrait`), `area` (`extents` unless you say `layout`, `limits`, `display`, `window` or `view`), `corner1` and `corner2`, `view_name` and `scale`. DWF plots through `DWF6 ePlot.pc3` ([D-111](DECISIONS.md)) |
+| [`autocad_export`](tools/files-and-drawings.md#autocad_export) | Publish | EXPORT, PLOT | | PDF, DWF, DXF, WMF, SAT, BMP, EPS or STL, from the file's ending. PDF and DWF take `paper_size` (`A3`, `A1 portrait`), `area` (`extents` unless you say otherwise) and `scale`. DWF plots through `DWF6 ePlot.pc3` ([D-111](DECISIONS.md)) |
 | [`autocad_etransmit`](tools/files-and-drawings.md#autocad_etransmit) | Publish | ETRANSMIT | does it | One .zip or folder beside the drawing, with `transmittal report.txt`; what was not found is under `missing`. `list_only=true` writes nothing. An unsaved drawing is refused. Plug-in 1.9.0 or newer also sets the paths in the packed copies ([D-85](DECISIONS.md)) |
 | [`autocad_read_file`](tools/files-and-drawings.md#autocad_read_file) | Read | (reads the file itself) | | Needs no AutoCAD. A `.dxf`; a `.dwg`, `.dws` or `.dwt` only when the free ODA File Converter is installed (Heron finds it, never downloads it). `summary`, `layers`, `blocks`, `text`, `attributes` or `styles`, of what was last saved ([D-92](DECISIONS.md)) |
 
@@ -541,10 +555,10 @@ A check list is your own list of checks, saved once and run before each issue. `
 | Tool | Level | AutoCAD command | Plug-in | Worth knowing |
 |---|---|---|---|---|
 | [`autocad_status`](tools/heron-itself-looking-commands-and-settings.md#autocad_status) | Read | (the connection) | | `versions` says whether the plug-in and the server came in one release, and which to update; `in_use_by_another_chat` when another chat holds AutoCAD ([D-175](DECISIONS.md)) |
-| [`autocad_why`](tools/heron-itself-looking-commands-and-settings.md#autocad_why) | Read | (Heron's own) | | Needs no AutoCAD. The worst reason first: no tool, nothing connected, an old plug-in, two releases. When this chat's AutoCAD is connected, its plug-in says which padlocks are off or held by a Windows policy; otherwise the padlocks the job needs are only named ([D-67](DECISIONS.md), D-59) |
+| [`autocad_why`](tools/heron-itself-looking-commands-and-settings.md#autocad_why) | Read | (Heron's own) | | Needs no AutoCAD. The worst reason first: no tool, nothing connected, an old plug-in, two releases. When this chat's AutoCAD is connected, it also says which padlocks are off or held by a Windows policy ([D-67](DECISIONS.md), D-59) |
 | [`autocad_gaps`](tools/heron-itself-looking-commands-and-settings.md#autocad_gaps) | Read | (Heron's own log) | | Needs no AutoCAD. The last 1 to 90 days: calls, failures by reason and the slowest jobs. File names only, no contents ([D-67](DECISIONS.md)) |
 | [`autocad_activity`](tools/heron-itself-looking-commands-and-settings.md#autocad_activity) | Read | (Heron's own log) | | This chat's changes, newest first, and whether the last one can still be undone ([D-54](DECISIONS.md)) |
-| [`autocad_undo_last`](tools/heron-itself-looking-commands-and-settings.md#autocad_undo_last) | Change | U | | Only Heron's own last change, one level, and only when Heron saw no change since. Once refused, it stays refused until Heron's next change. What it cannot see: [05 §46](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits) ([D-54](DECISIONS.md), [D-184](DECISIONS.md)) |
+| [`autocad_undo_last`](tools/heron-itself-looking-commands-and-settings.md#autocad_undo_last) | Change | U | | Only Heron's own last change, one level, and only when Heron saw no change since. What it cannot see: [05 §46](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits) ([D-54](DECISIONS.md), [D-184](DECISIONS.md)) |
 | [`autocad_use_autocad`](tools/heron-itself-looking-commands-and-settings.md#autocad_use_autocad) | Read | (Heron's own) | | With two or more AutoCADs connected, nothing is sent until you pick one ([D-49](DECISIONS.md)); each is named by its year and drawing ([D-164](DECISIONS.md)). `release=true` lets go of this chat's hold ([D-165](DECISIONS.md)) |
 | [`autocad_companion`](tools/heron-itself-looking-commands-and-settings.md#autocad_companion) | Read | (a page in the browser) | | One HTML file for each chat on this PC, written again after every job. No server, no port, no script; `stop` ends it ([D-71](DECISIONS.md)) |
 | [`autocad_project_notes`](tools/heron-itself-looking-commands-and-settings.md#autocad_project_notes) | Read | (Heron's own) | | Your answers (scale, standard, text heights), kept for the drawing's folder. `autocad_status` gives them to every chat ([D-53](DECISIONS.md)) |

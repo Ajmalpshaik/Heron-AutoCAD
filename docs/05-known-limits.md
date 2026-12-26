@@ -339,7 +339,7 @@ lights and the exposure, and you press Render. `autocad_render`, which typed `-r
 command waits on prompts and can stall AutoCAD ([D-87](DECISIONS.md),
 [#158](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/158)).
 
-All of these need the plug-in ([D-42](DECISIONS.md), [D-86](DECISIONS.md), [D-87](DECISIONS.md)).
+The lights, the camera view, the sun's date and time, and making a material need the plug-in ([D-42](DECISIONS.md), [D-86](DECISIONS.md), [D-87](DECISIONS.md)).
 
 **Lights**
 
@@ -736,7 +736,7 @@ From [D-104](DECISIONS.md) and [D-105](DECISIONS.md) (#68). NOT RUN (group AN).
   Manager, then set it on a sheet with `autocad_page_setup(plot_style_table=...)`.
 - **A multileader style is text with straight leaders.** No tag bubble, no spline leaders, no frame, no angle
   constraints; colours and lineweights stay what AutoCAD gives a new style. Make such a
-  style with AutoCAD's MLEADERSTYLE, or paste in a multileader that has it. `autocad_import_from_drawing` does not take
+  style with AutoCAD's MLEADERSTYLE. `autocad_import_from_drawing` does not take
   multileader or table styles.
 - **Annotative styles are not made here.** A new style carries its own scale (`'scale': '1:50'`). An annotative style
   that is there keeps following the annotation scale; a `scale` asked for it is noted, not set.
