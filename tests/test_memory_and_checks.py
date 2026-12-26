@@ -214,6 +214,7 @@ def test_status_hands_the_notes_to_the_next_chat():
 @pytest.fixture
 def fresh(monkeypatch):
     monkeypatch.setattr(gate, "_last_change", None)
+    monkeypatch.setattr(gate, "_no_undo", gate.NO_CHANGE_YET)
     monkeypatch.setattr(gate, "_activity", gate.deque(maxlen=50))
 
 

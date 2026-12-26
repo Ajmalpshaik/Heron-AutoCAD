@@ -463,7 +463,27 @@ namespace Heron.AutoCAD.Bridge
                 w.WriteStartArray("erasedHandles");
                 foreach (var handle in report.ErasedHandles) w.WriteStringValue(handle);
                 w.WriteEndArray();
+                // Which objects, by type (D-162). Optional: an older server does not read it.
+                if (report.Objects.Length > 0)
+                {
+                    w.WriteStartArray("objects");
+                    foreach (var row in report.Objects) WriteCounted(w, row);
+                    w.WriteEndArray();
+                }
             });
+        }
+
+        private static void WriteCounted(Utf8JsonWriter w, CountedRow row)
+        {
+            w.WriteStartObject();
+            w.WriteString("what", row.What);
+            w.WriteString("type", row.Type);
+            w.WriteNumber("count", row.Count);
+            w.WriteString("during", row.During);
+            w.WriteStartArray("handles");
+            foreach (var handle in row.Handles) w.WriteStringValue(handle);
+            w.WriteEndArray();
+            w.WriteEndObject();
         }
 
         /// <summary>

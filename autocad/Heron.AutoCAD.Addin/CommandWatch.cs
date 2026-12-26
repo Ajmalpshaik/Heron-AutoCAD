@@ -21,6 +21,9 @@ namespace Heron.AutoCAD.Addin
         /// <summary>The command the active drawing is in, or null. Safe from any thread.</summary>
         public static string? Current => _active?.Current;
 
+        /// <summary>Every command the active drawing is in, outermost first (CommandTracker.Path); "" for none.</summary>
+        public static string Path => _active?.Path ?? "";
+
         public static void Hook()
         {
             if (_hooked) return;

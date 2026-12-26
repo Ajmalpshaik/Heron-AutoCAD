@@ -601,7 +601,7 @@ def plugin_merge(sources: Sequence[str], target: str, moving: Sequence[dict[str,
     if not shaped:
         raise AutocadError(
             "Outcome unknown: Heron in AutoCAD merged the layers but its answer could not be read. Look at the "
-            "drawing (one Ctrl+Z takes the merge back) before trying again."
+            "drawing before trying again."
         )
     return {"removed": removed, "kept": {layer: why for layer, why in kept}, "current": current}
 

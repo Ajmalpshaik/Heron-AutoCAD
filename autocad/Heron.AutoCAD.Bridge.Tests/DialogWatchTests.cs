@@ -84,6 +84,7 @@ public class DialogWatchTests
     [Theory]
     [InlineData("Heron - Keep this change?")]
     [InlineData("Heron - Heron erased objects")]
+    [InlineData("Heron - Objects were erased")]
     [InlineData("Heron AI")]
     public void Heron_own_windows_are_never_touched(string title)
     {

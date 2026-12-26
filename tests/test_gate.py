@@ -676,7 +676,7 @@ def test_a_change_whose_erase_was_all_brought_back_is_nothing_changed(env):
     erase, _ = make_tool("autocad_delete_entities", '{"deleted": 4}')
     whole = call(erase)
     first = answers.split(whole)[0]
-    assert first.startswith("NOTHING CHANGED - the job erased 4 object(s)"), first
+    assert first.startswith("NOTHING CHANGED - 4 object(s) were erased while the job ran"), first
     assert "all of them brought back" in first
     result = json.loads(answered(whole, "NOTHING CHANGED"))
     assert result["heron_changes"] == {"added": 0, "modified": 0, "erased": 0}
@@ -1039,7 +1039,7 @@ def test_every_other_tools_erase_question_is_unchanged(env):
     first = answers.split(call(make_tool("autocad_delete_entities", '{"deleted": 4}')[0]))[0]
     assert env["marks"] == 0 and env["discards"] == 0
     assert FakeBridge.erase_whole == [()]  # asked with (job, summary) only, as before D-136
-    assert first.startswith("NOTHING CHANGED - the job erased 4 object(s)")
+    assert first.startswith("NOTHING CHANGED - 4 object(s) were erased while the job ran")
 
 
 # ---- replace-shaped edits D-136 did not cover: steps, and four more tools (D-140, #255) ------

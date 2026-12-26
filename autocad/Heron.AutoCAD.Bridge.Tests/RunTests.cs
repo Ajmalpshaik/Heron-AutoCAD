@@ -830,6 +830,21 @@ public class CommandTrackerTests
     }
 
     [Fact]
+    public void The_path_names_every_open_command_outermost_first()
+    {
+        // D-162: "AUTOLISP > ERASE" and a bare "ERASE" read differently in the answer.
+        var tracker = new CommandTracker();
+        Assert.Equal("", tracker.Path);
+        tracker.Started("AUTOLISP");
+        tracker.Started("_.ERASE");
+        Assert.Equal("AUTOLISP > ERASE", tracker.Path);
+        tracker.Ended("ERASE");
+        Assert.Equal("AUTOLISP", tracker.Path);
+        tracker.Ended("AUTOLISP");
+        Assert.Equal("", tracker.Path);
+    }
+
+    [Fact]
     public void An_end_with_no_start_changes_nothing()
     {
         var tracker = new CommandTracker();
