@@ -12,6 +12,7 @@ from ..acad.selection import (
     filter_pairs,
     iter_selection,
     select_filtered,
+    wildcard_match,
 )
 from ..acad.tables import describe_layer, ensure_layer, ensure_linetype, validate_name
 from ..core.connection import get_doc, run
@@ -19,6 +20,39 @@ from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ._shared import before_after, faster_read, same_value
 from .layer_states import layer_state_list
+from .materials import match_name, material_names
+
+
+def _layer_material(layer: Any) -> str | None:
+    """The layer's material as AutoCAD names it, or None when it will not say (#323).
+
+    Read here and not in describe_layer: that row is compared with a standard,
+    a checklist and a DXF file's layers, which know no material.
+    """
+    try:
+        return str(layer.Material)
+    except BaseException as exc:  # noqa: BLE001 - said as null in the answer
+        raise_if_busy(exc)
+        return None
+
+
+def _material_for_layer(doc: Any, wanted: str) -> str:
+    """The drawing's own spelling of a material a layer can have, or a refusal."""
+    clean = wanted.strip()
+    if clean.lower() in ("", "bylayer", "byblock"):
+        raise AutocadError(
+            f"A layer needs a material of its own, not '{clean}'. 'Global' is AutoCAD's plain one, which a "
+            "new layer starts with. Nothing was changed."
+        )
+    available = [n for n in material_names(doc) if n.lower() not in ("bylayer", "byblock")]
+    real = match_name(clean, available)
+    if real is None:
+        raise AutocadError(
+            f"There is no material called '{clean}' in this drawing. "
+            + (f"It has: {', '.join(sorted(available))}. " if available else "It has none. ")
+            + "Make it with autocad_create_material first. Nothing was changed."
+        )
+    return real
 
 
 @mcp.tool(
@@ -37,21 +71,35 @@ async def autocad_list_layers(
             ),
         ),
     ] = False,
+    name: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            description=(
+                "Only the layers of this name; AutoCAD's wildcards work: 'E-*' is every layer "
+                "starting with E-, 'E-*,L-*' two groups. Omit for all layers."
+            ),
+        ),
+    ] = None,
 ) -> str:
-    """List every layer with its colour, linetype and visibility state.
+    """List every layer with its colour, linetype, material and visibility state.
 
     Reading the layer list first is the reliable way to use the drawing's own
     naming convention instead of inventing new layers alongside it.
 
     Args:
         include_entity_counts (bool): Also count entities per layer.
+        name (Optional[str]): Only these layers, wildcards allowed.
 
     Returns:
-        str: JSON: {"count": int, "current_layer": str, "layers": [
+        str: JSON: {"count": int, "total_layers": int, "current_layer": str, "layers": [
              {"name": str, "color": int, "linetype": str, "lineweight": int,
               "on": bool, "frozen": bool, "locked": bool, "plottable": bool,
-              "entity_count": int}],
+              "material": str | null, "entity_count": int}],
              "layer_states": [{"name": str, "remembers": [str], "description": str}]}
+             "count" is the layers listed (those that match "name", when given),
+             "total_layers" all the layers in the drawing. "material" is null
+             when AutoCAD would not say it.
              "entity_count" appears only when include_entity_counts is true.
              "layer_states" (the saved layer states) is read by Heron's plug-in;
              null, with a note, when it cannot be read.
@@ -61,13 +109,23 @@ async def autocad_list_layers(
         - Use when: before drawing, to match the existing naming convention.
         - Use when: "which layer states are saved in this drawing?" — they come
           back in "layer_states"; autocad_layer_states saves and restores them.
+        - Use when: "show me only the electrical layers" -> name="E-*".
+        - Use when: "which material does this layer have?" before a render.
     """
 
     def work() -> dict[str, Any]:
         doc = get_doc()
         layers = []
-        for i in range(doc.Layers.Count):
-            info = describe_layer(doc.Layers.Item(i))
+        total = int(doc.Layers.Count)
+        wanted = name.strip() if name is not None else None
+        for i in range(total):
+            layer = doc.Layers.Item(i)
+            if wanted is not None:
+                real = str(layer.Name)
+                if real.lower() != wanted.lower() and not wildcard_match(wanted, real):
+                    continue
+            info = describe_layer(layer)
+            info["material"] = _layer_material(layer)
             if include_entity_counts and info["name"]:
                 sel = select_filtered(
                     doc, None, info["name"], None, None, name="MCP_LAYER_COUNT"
@@ -77,8 +135,15 @@ async def autocad_list_layers(
                 finally:
                     discard_selection_set(doc, "MCP_LAYER_COUNT")
             layers.append(info)
+        filtered: dict[str, Any] = {}
+        if wanted is not None:
+            filtered["filter"] = wanted
+            if not layers:
+                filtered["note"] = f"None of the drawing's {total} layers matches '{wanted}'."
         return {
             "count": len(layers),
+            "total_layers": total,
+            **filtered,
             "current_layer": str(doc.ActiveLayer.Name),
             "layers": sorted(layers, key=lambda item: item["name"].lower()),
             # Saved layer states, through the plug-in (#107, D-81).
@@ -136,6 +201,16 @@ async def autocad_create_layer(
             description="Make this the current layer, so new geometry lands on it.",
         ),
     ] = False,
+    material: Annotated[
+        str | None,
+        Field(
+            description=(
+                "The layer's material, for renders and realistic views: one already in the drawing "
+                "(autocad_list_materials). Objects whose own material is ByLayer show it, parts inside "
+                "blocks too. 'Global' is AutoCAD's plain one."
+            ),
+        ),
+    ] = None,
 ) -> str:
     """Create a layer, or update one that already exists.
 
@@ -148,10 +223,12 @@ async def autocad_create_layer(
         linetype (Optional[str]): Linetype name.
         lineweight (Optional[int]): Lineweight in hundredths of a millimetre.
         make_current (bool): Also make it the current layer.
+        material (Optional[str]): A material already in the drawing.
 
     Returns:
         str: JSON: {"name": str, "created": bool, "current": bool,
              "color": int, "linetype": str, "lineweight": int, ...,
+             "material": str,      # only when a material was asked for
              "before_after": [{layer, property, from, to}]}
              "created" is false when the layer already existed and was updated.
              A new layer is one row: property "layer", from "not there" to
@@ -160,6 +237,10 @@ async def autocad_create_layer(
 
     Examples:
         - Use when: "make a layer M-HVAC-DUCT, cyan, dashed".
+        - Use when: "give everything on this layer the painted metal material,
+          the equipment blocks too" -> name=<the layer>, material=<its name>.
+          Parts with a material of their own keep it (autocad_list_blocks
+          contents=<block> shows which); autocad_apply_material sets objects.
         - Don't use when: you are sorting out a whole import - the layers come
           out of autocad_remap_layers already.
     """
@@ -169,7 +250,10 @@ async def autocad_create_layer(
     def work() -> dict[str, Any]:
         doc = get_doc()
         rows: list[dict[str, Any]] = []
+        # Checked before anything is written: a wrong name must not leave a new layer behind.
+        surface = _material_for_layer(doc, material) if material is not None else None
         existing = _existing_layer(doc, name)
+        had = _layer_material(existing) if surface is not None and existing is not None else None
         now: dict[str, Any] | None = None
         if existing is not None:
             try:
@@ -185,10 +269,14 @@ async def autocad_create_layer(
             wanted = {"color": aci, "linetype": linetype.strip() if linetype else None, "lineweight": lineweight}
             rows = [{"layer": now["name"], "property": key, "from": now[key], "to": value}
                     for key, value in wanted.items() if value is not None and not same_value(now[key], value)]  # fmt: skip
+            if surface is not None and not same_value(had, surface):
+                rows.append({"layer": now["name"], "property": "material", "from": had, "to": surface})
             current = same_value(now["current"], now["name"])
             if not rows and (not make_current or current):
                 info = describe_layer(existing)
                 info.update(created=False, current=current, **before_after([]))
+                if surface is not None:
+                    info["material"] = had
                 return info
         with undo_mark(doc):
             layer, created = ensure_layer(doc, name)
@@ -211,6 +299,15 @@ async def autocad_create_layer(
                         "or -1 for the default. (details: "
                         f"{com_message(exc)})"
                     ) from exc
+            if surface is not None:
+                try:
+                    layer.Material = surface
+                except BaseException as exc:  # noqa: BLE001
+                    raise_if_busy(exc)
+                    raise AutocadError(
+                        f"AutoCAD would not give the layer '{layer.Name}' the material '{surface}'. "
+                        f"(details: {com_message(exc)})"
+                    ) from exc
             if make_current:
                 doc.ActiveLayer = layer
                 if not same_value(previous, str(layer.Name)):
@@ -223,6 +320,8 @@ async def autocad_create_layer(
         info = describe_layer(layer)
         info["created"] = created
         info["current"] = make_current
+        if surface is not None:
+            info["material"] = _layer_material(layer)
         if created or now is not None:
             info.update(before_after(rows))
         # else: the layer was there but never read first, so the rows are not every change;

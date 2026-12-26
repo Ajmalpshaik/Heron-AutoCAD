@@ -155,3 +155,27 @@ def test_an_empty_layer_is_said_as_that(doc, monkeypatch):
     monkeypatch.setattr(materials, "select_filtered", lambda d, **k: [])
     said = text_of(materials.autocad_apply_material(material="Painted Metal", layer_filter="M-EQUP"))
     assert said.startswith("Error:") and "applied to nothing" in said and "M-EQUP" in said and "solids_only" not in said
+
+
+# ---- a name filter on the layer list (#314) -------------------------------------
+
+
+def layer_list(doc, **kw):
+    doc.Layers[:] = [Layer(n) for n in ("0", "E-LIGHT", "E-POWER", "M-DUCT", "A.B", "A-B")]
+    return json.loads(text_of(layers.autocad_list_layers(**kw)))
+
+
+def test_the_list_can_be_filtered_by_name(doc):
+    found = layer_list(doc, name="e-*")
+    assert [row["name"] for row in found["layers"]] == ["E-LIGHT", "E-POWER"]
+    assert found["count"] == 2 and found["total_layers"] == 6 and found["filter"] == "e-*"
+
+
+def test_no_filter_lists_every_layer_as_before(doc):
+    found = layer_list(doc)
+    assert found["count"] == found["total_layers"] == 6 and "filter" not in found and "note" not in found
+
+
+def test_a_filter_that_finds_nothing_says_so(doc):
+    found = layer_list(doc, name="P-*")
+    assert found["count"] == 0 and found["layers"] == [] and "6 layers" in found["note"] and "P-*" in found["note"]
