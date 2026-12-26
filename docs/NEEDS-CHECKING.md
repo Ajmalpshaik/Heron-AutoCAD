@@ -1582,6 +1582,28 @@ has a title block and a viewport, and a 3D model with a sun; every padlock off; 
 | BR7 | 3D view, `autocad_switch_lights` default_lighting=false sun=true: `autocad_preview` area=view in the hidden style, then in realistic; in realistic again with the sun at 10:00 and at 16:00 | `visual_style` is the style on screen and `lighting_note` says it is not a render. Record whether the two realistic pictures differ | NOT RUN |
 | BR8 | Time `autocad_preview` of a sheet with detail=1 and detail=2, and of a detailed 3D view | Record `plot_seconds` and the whole call's time: it tells whether the wait is AutoCAD's plotter (#319, #344) | NOT RUN |
 
+## Group BS - Several AutoCADs at once, and freeing the one-chat hold (D-164, D-165) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). Built and tested offline
+only. **Nothing here has run in AutoCAD.** Server and plug-in both changed. Set-up, once: **build and install the
+plug-in from this change with every AutoCAD closed**, restart the server (reopen the chat), start AutoCAD **three
+times**. In A open a saved drawing. In B and C leave the empty `Drawing1.dwg`. Press **Heron** in all three, turn
+Changes on in all three, Ask to Keep off.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BS1 | Ask "check the AutoCAD connection" | Refused: "3 AutoCADs are connected to Heron", each by year, drawing in front and process number. The numbers are the ones Bridge Status shows in A, B and C. Nothing drawn | NOT RUN |
+| BS2 | "Work in process <B>", check the status, draw a circle of 100 at 0,0 | The circle is in B, which has only the unsaved Drawing1. Nothing in A or C | NOT RUN |
+| BS3 | The same for C, then for A | Each circle lands in the AutoCAD named, no other | NOT RUN |
+| BS4 | In A type `OPEN` and leave the box open. Ask for a line in B (pick B, status, line) | The line is drawn in B at once; no "AutoCAD stayed busy" | NOT RUN |
+| BS5 | Draw a line in B with Heron, pick C (it shows Drawing1.dwg too), check the status, "undo what you just did" | Refused, naming the other AutoCAD; nothing undone in C or in B | NOT RUN |
+| BS6 | Close C by the X without disconnecting; ask for the list of AutoCADs | C closes as always and leaves no `acad.exe` in Task Manager; the list has A and B only | NOT RUN |
+| BS7 | A second chat: pick A and draw. First chat: pick A, check the status | Refused: "in use by another chat", how many seconds ago, "3 quiet minutes", Free this AutoCAD / HERONFREE | NOT RUN |
+| BS8 | Right after BS7, end the second chat's `python.exe` in Task Manager (or close that chat). First chat: check the status | It works at once, no 3 minutes | NOT RUN |
+| BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | NOT RUN |
+| BS10 | Publish off. A chat starts a long `autocad_run_lisp` in A (Admin on; for example 20,000 circles); end that chat's `python.exe` while it runs. When AutoCAD is idle again wait 15 seconds, then press Ctrl+S in A | The drawing saves; no "Publish is off" message | NOT RUN |
+| BS11 | With the plug-in installed before this change (1.10.0 or older) in all three: BS2 | Refused, and it says to open or save a drawing in that AutoCAD, or to update the plug-in. After saving the drawing in B, BS2 passes | NOT RUN |
+
 ## Group BT - Window plot area, true sheet copies, tab order, change a viewport (D-166) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-166](DECISIONS.md), #335, #339, #340, #342). Built and tested offline only. **Nothing
@@ -1601,6 +1623,22 @@ plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", pa
 | BT8 | Negative: the handle of the sheet's own main viewport (`autocad_list_entities` on the sheet); of a line; a viewport clipped to a polyline with paper_width; a viewport showing an isometric view with centre | Each refused in plain words, nothing changed; the clipped one still takes `scale` | NOT RUN |
 | BT9 | With the plug-in from before this change: BT3 once, then BT5 | The copy still ends extents, 1:1, centred and last; `autocad_change_viewport` says a newer Heron plug-in is needed and nothing changed | NOT RUN |
 
+## Group BU - A PDF published again is really replaced (D-167) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-167](DECISIONS.md), #334). Tested offline on real files only. **Nothing here has run in
+AutoCAD.** Plug-in and server both built from this change (BU7: the server only). Changes and Publish on, a saved
+drawing with 3 sheets, a test folder, `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BU1 | `autocad_publish_pdf` to a new path P. Change a sheet, save, publish to P again with overwrite=true | `replaced` true, no `heron_dialogs`; P's file time is now and it shows the changed sheet, 3 pages; no `~heron-` folder is left | NOT RUN |
+| BU2 | Look at the title and the bookmarks of the PDF after each publish of BU1 (viewer tab, Document Properties) | The same both times: no `~heron-` in them | NOT RUN |
+| BU3 | P open in Acrobat or Reader, publish again with overwrite=true | An error, "NOT replaced", not DONE; P is the old one; the new one is `P (new).pdf` and opens; no `~heron-` folder | NOT RUN |
+| BU4 | P marked read-only, publish again with overwrite=true | Refused at once, nothing plotted; P unchanged | NOT RUN |
+| BU5 | Press Esc or Cancel in AutoCAD's plot progress while BU1's second publish runs (3 or more sheets) | Best: an error and P is still the old one. If the answer is `replaced` with pages missing, write it down: Heron cannot see that cancel | NOT RUN |
+| BU6 | BU1 with P on a network drive, and in a OneDrive or Desktop Connector folder | As BU1 | NOT RUN |
+| BU7 | BU1 with the released plug-in 1.10.0 (built before D-167) and this server | An error, "NOT published ... still the earlier PDF", and to update the plug-in; P unchanged | NOT RUN |
+
 ## Group BV - Finding and listing: real block names, leaders, short answers, extents (D-168) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312). Tested offline only.
@@ -1617,19 +1655,3 @@ Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312).
 | BV6 | `autocad_find_text` query=DN*, match=wildcard, compact=true, limit=500, then with layer=one layer | One line per text that starts with DN; `total_matching` is right; the second only that layer | NOT RUN |
 | BV7 | Draw a circle at 0,0 and one at 500000,0,9000; ZOOM Extents; erase the far one. `autocad_get_extents` | The box of the first circle, height 0 in Z, and a `note` that AutoCAD's stored extents are bigger. After ZOOM Extents: no note | NOT RUN |
 | BV8 | BV7 and BV1 with plug-in 1.8.x, or the server started with --no-bridge | BV7 gives the big box and `note` says it is the stored one; BV1 gives the same blocks | NOT RUN |
-
-## Group BU - A PDF published again is really replaced (D-167) (AutoCAD 2027, this PC)
-
-Added on 2026-12-26 ([D-167](DECISIONS.md), #334). Tested offline on real files only. **Nothing here has run in
-AutoCAD.** Plug-in and server both built from this change (BU7: the server only). Changes and Publish on, a saved
-drawing with 3 sheets, a test folder, `autocad_status` first.
-
-| Row | Do | Pass looks like | Result |
-|---|---|---|---|
-| BU1 | `autocad_publish_pdf` to a new path P. Change a sheet, save, publish to P again with overwrite=true | `replaced` true, no `heron_dialogs`; P's file time is now and it shows the changed sheet, 3 pages; no `~heron-` folder is left | NOT RUN |
-| BU2 | Look at the title and the bookmarks of the PDF after each publish of BU1 (viewer tab, Document Properties) | The same both times: no `~heron-` in them | NOT RUN |
-| BU3 | P open in Acrobat or Reader, publish again with overwrite=true | An error, "NOT replaced", not DONE; P is the old one; the new one is `P (new).pdf` and opens; no `~heron-` folder | NOT RUN |
-| BU4 | P marked read-only, publish again with overwrite=true | Refused at once, nothing plotted; P unchanged | NOT RUN |
-| BU5 | Press Esc or Cancel in AutoCAD's plot progress while BU1's second publish runs (3 or more sheets) | Best: an error and P is still the old one. If the answer is `replaced` with pages missing, write it down: Heron cannot see that cancel | NOT RUN |
-| BU6 | BU1 with P on a network drive, and in a OneDrive or Desktop Connector folder | As BU1 | NOT RUN |
-| BU7 | BU1 with the released plug-in 1.10.0 (built before D-167) and this server | An error, "NOT published ... still the earlier PDF", and to update the plug-in; P unchanged | NOT RUN |

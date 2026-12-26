@@ -6604,7 +6604,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10).
 
 ### `autocad_saved_command`
 
@@ -6875,24 +6875,25 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Technical shape of the answer: `JSON: {"undone": str, "drawing": str, "removed": [handles]}`
 
 **Limits and versions.**
-- Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing is another one, when anything changed since, when Heron ...
+- Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing or the AutoCAD is another one, when anything changed since ...
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).
 
 ### `autocad_use_autocad`
 
-**What it does.** List the AutoCADs connected to Heron, or pick the one to work in.
-With one AutoCAD connected, Heron works in it and this is not needed. With two or more, nothing is sent until one is picked here: Heron never guesses, because a change in the wrong AutoCAD is the worst mistake it can make. If the picked one closes, Heron stops and asks again; it never moves on to another by itself. After picking, call autocad_status before drawing: the other AutoCAD's drawing may be in other units.
+**What it does.** List the AutoCADs connected to Heron, pick the one to work in, or let go of one.
+With one AutoCAD connected, Heron works in it and this is not needed. With two or more, nothing is sent until one is picked here: Heron never guesses, because a change in the wrong AutoCAD is the worst mistake it can make. If the picked one closes, Heron stops and asks again; it never moves on to another by itself. After picking, call autocad_status before drawing: the other AutoCAD's drawing may be in other units. One chat works in an AutoCAD at a time.
 
 **The problem it solves.**
-- A tool says "2 AutoCADs are connected to Heron" - list them, ask the modeller which (by version), then pick it.
+- A tool says "2 AutoCADs are connected to Heron" - list them, ask the modeller which (by version and drawing), then pick it.
 - "work in the AutoCAD 2025 one" or "use the other AutoCAD".
+- "you are finished, let my other chat use this AutoCAD" -> release=True.
 - *Not for:* only one AutoCAD is connected - Heron already works in it.
 - *Not for:* switching drawings inside one AutoCAD - autocad_switch_drawing.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
-On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once.
+On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat use this AutoCAD at once, whichever chat holds it. **Bridge Status** there shows this AutoCAD's process number.
 
 **How to use it.**
 1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
@@ -6900,11 +6901,11 @@ On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat us
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `pid`.
+- Optional: `pid`, `release`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"connected": [{"pid", "acad_version", "plugin_version", "connected_since", "in_use"}], "in_use": int | null, "note": str}`
+- Technical shape of the answer: `JSON: {"connected": [{"pid", "acad_version", "plugin_version", "connected_since", "drawing", "in_use"}], "in_use": int | null, "released": [pid] (with release), "note": str}.`
 
 **Limits and versions.**
 - A process that is not an AutoCAD connected to Heron is refused, with the list of those that are.

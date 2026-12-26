@@ -95,6 +95,71 @@ run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BT).
    view, a scale in perspective. There is **no COM way round** for an older plug-in: COM has no view centre to
    write or to read back, so the call says to update Heron.
 
+## D-165 - The one-chat hold: a chat that is gone lets go at once, a chat can let go itself, the refusal says how
+
+**Decided:** 2026-12-26 (#316, #343). **Status:** in force.
+Tested offline only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BS).
+
+1. **The plug-in knows the chat's process.** It asks Windows who is at the other end of the pipe
+   (`Bridge/ChatProcess.cs`), so no server has to send it, none can claim to be another, and it works with every
+   older server. A process is its number **and** the moment it was created: Windows gives numbers out again.
+   When every process that spoke for the holder is gone, the hold is free for the next chat at once. When
+   Windows will not say, nothing is assumed: the 3 quiet minutes decide, as before.
+2. **Never under work.** While Heron itself works in AutoCAD for the holder, nothing frees the hold, a dead chat
+   included. A job that runs over COM says nothing to the plug-in between its begin and its end, so after
+   3 minutes another chat could get in half-way; now such a job keeps the hold for as long as its chat is
+   there, 20 minutes at most. So does an open Keep, Discard or erase question: **Free this AutoCAD** waits for your
+   answer too, as it already waited for Heron's own work in AutoCAD. Otherwise it frees at once, as before.
+3. **The job of a killed chat is ended.** Its `end` never came, so with Publish off the add-in went on stopping
+   the modeller's own Ctrl+S until AutoCAD was restarted. The plug-in now ends it itself, once AutoCAD is in no
+   command and no AutoLISP (what the chat typed runs on without it, and stays watched until then). A new job from
+   the same server process ends it too: every server since 1.8.0 runs one job at a time, behind one lock.
+4. **The refusal says how to get in.** Same start and same `InUse`; then how long ago the other chat used it,
+   that it frees itself after 3 quiet minutes, and Free this AutoCAD / `HERONFREE`. While a job runs it says that
+   instead. The server adds the same help to the short refusal of a plug-in of 1.10.0 or older.
+5. **A chat lets go of its own hold: `autocad_use_autocad(release=true)`.** Level **Read**: it touches no drawing,
+   and it is the tool that answers when Heron cannot say which AutoCAD is meant. The plug-in frees only the hold
+   of the chat that asks, never another's, and not under that chat's own running job. Freeing **another** chat's
+   hold stays the modeller's alone, in AutoCAD: a chat that could do it would undo the rule. A new tool was not
+   added; one more optional parameter says it.
+
+## D-164 - Several AutoCADs at once: each is reached by its own process, and named so the modeller can choose
+
+**Decided:** 2026-12-26 (#346: "if I open 2 or 3 AutoCADs it does not work properly"). Extends D-49,
+which stands: **Heron never guesses which AutoCAD, and never moves to another by itself.** **Status:** in force.
+Tested offline with two and three stand-in AutoCADs, real Windows processes; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group BS).
+
+1. **Why only one worked.** Windows answers "the running AutoCAD" with the first one started, and lists the
+   others only by their *saved* drawings. A second AutoCAD with only `Drawing1.dwg` was on no list: it could be
+   picked, and then every call failed. Now the plug-in lists its own AutoCAD in Windows' running objects as
+   `Heron.AutoCAD.<process number>` on connect (`Bridge/RunningObject.cs`; Visual Studio does the same) and
+   takes it off on disconnect. The server asks for that name first, then the two old ways, and checks the
+   process number each time. If Windows refuses the listing, connecting goes on and the log says so.
+2. **A busy AutoCAD no longer blocks another.** The first one with a dialog open used to fail the job of the
+   picked, free one. "Busy" is now said only when the picked one is not found any other way, and a busy
+   AutoCAD is no longer reported as having no drawing open.
+3. **An AutoCAD that is gone is not counted.** One that crashed leaves its address file; Windows gives its
+   number to another program, and one AutoCAD read as two. The file now carries when its process was created.
+   For a file from an older plug-in the server must be sure: the process is newer than the file and is not
+   AutoCAD. Such a file is deleted.
+4. **The choice can be made.** The refusal and `autocad_use_autocad` name each AutoCAD by its year and the
+   drawing in front ("AutoCAD 2027 with Plan.dwg in front (process 4242)"), asked of each plug-in only then.
+5. **A job stays where it began**, whatever is connected or disconnected meanwhile. One picked for the chat
+   still stops the job when it is disconnected (D-49). Undo Heron's last change is refused in another AutoCAD
+   than the one it was made in: two can both show `Drawing1.dwg`, and the UNDO would take the modeller's work.
+6. **Moving on lets go.** A chat that picks another AutoCAD lets go of its own hold on the one it leaves.
+7. **Administrator.** The address file says whether that AutoCAD runs as Administrator; Windows keeps it apart
+   from a chat that does not. The refusal and `autocad://diagnose` say so.
+
+8. **The address is written once the pipes are there.** The plug-in wrote its address file and left opening the
+   pipes to .NET's shared worker threads. With all of those taken (another add-in, a loaded PC) a chat found the
+   address and no pipe, for 5 seconds and more in the tests. The pipes are now opened first, so a chat that finds
+   the address can always connect. Answering it still needs one of those threads, as before.
+
+**Older parts.** An older server works with this plug-in as before. With a plug-in of 1.10.0 or older, a second
+AutoCAD still needs a saved drawing open; the refusal says so and says to update.
+
 ## D-163 - The preview's size fits the drawing, an empty answer is proven, and a sheet tab opens with no padlock
 
 **Decided:** 2026-12-26, for #315, #345, #318, #329, #344 and #319. **Status:** in force; refines D-102, D-151,

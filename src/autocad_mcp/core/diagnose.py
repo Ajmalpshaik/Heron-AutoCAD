@@ -21,7 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from .. import __version__
-from .bridge import PROTOCOL_VERSION, _alive, bridges_dir
+from . import processes
+from .bridge import PROTOCOL_VERSION, _alive, bridges_dir, clear_left_over
 from .folders import roaming_app_data
 
 # When this server's code was loaded. A .py file newer than this means the
@@ -68,25 +69,34 @@ def installed_plugin(folder: Path | None = None) -> str | None:
 
 
 def connected_autocads(folder: Path | None = None) -> list[dict[str, Any]]:
-    """Each AutoCAD whose Heron button is pressed: process, versions, since when."""
+    """Each AutoCAD whose Heron button is pressed: process, versions, since when.
+
+    The file of an AutoCAD that crashed is deleted here, and one whose process
+    number now belongs to another program: neither is an AutoCAD, and counting
+    one would make a single AutoCAD read as two (D-164).
+    """
     found = []
     for path in sorted((folder or bridges_dir()).glob("*.json")):
         try:
             address = json.loads(path.read_text(encoding="utf-8-sig"))
             pid = int(address.get("pid") or path.stem)
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError, AttributeError):
             continue
-        if not _alive(pid):
+        if not _alive(pid) or processes.is_another(pid, address):
+            clear_left_over(path)
             continue
-        found.append(
-            {
-                "pid": pid,
-                "acad_version": address.get("acadVersion", ""),
-                "plugin_version": address.get("addinVersion", ""),
-                "protocol_version": address.get("protocolVersion"),
-                "connected_since": address.get("startedAt", ""),
-            }
-        )
+        acad = {
+            "pid": pid,
+            "acad_version": address.get("acadVersion", ""),
+            "plugin_version": address.get("addinVersion", ""),
+            "protocol_version": address.get("protocolVersion"),
+            "connected_since": address.get("startedAt", ""),
+        }
+        if isinstance(address.get("elevated"), bool):
+            acad["elevated"] = address["elevated"]  # run as Administrator, from a plug-in that says so
+        if address.get("runningObject"):
+            acad["running_object"] = address["runningObject"]  # Windows lists it by its process number
+        found.append(acad)
     return found
 
 
@@ -145,6 +155,22 @@ def report(
                 f"{name} still runs plug-in {acad['plugin_version']}; {installed} is installed. "
                 "Close and restart AutoCAD to load it.",
             ))  # fmt: skip
+
+    mine = processes.elevated() if any("elevated" in acad for acad in running) else None
+    for acad in running:
+        if mine is not None and acad.get("elevated") not in (None, mine):
+            checks.append(_check(
+                "AutoCAD and this chat run alike", FAIL,
+                f"AutoCAD (process {acad['pid']}) {'runs' if acad['elevated'] else 'does not run'} as Administrator and this "
+                f"chat {'does' if mine else 'does not'}, so Windows keeps them apart. Close the one that does and start it "
+                "the normal way.",
+            ))  # fmt: skip
+    if len(running) > 1:
+        checks.append(_check(
+            "several AutoCADs", PASS,
+            f"{len(running)} AutoCADs are connected. Each chat works only in the one picked for it with "
+            "autocad_use_autocad; Heron never guesses.",
+        ))  # fmt: skip
 
     # D-59: the padlocks live in each AutoCAD's memory, not in a file. The old
     # padlock lines in heron-autocad.config are ignored, so they are not read here.

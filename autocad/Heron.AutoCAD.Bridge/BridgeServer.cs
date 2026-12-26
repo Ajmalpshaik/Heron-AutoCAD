@@ -21,6 +21,8 @@ namespace Heron.AutoCAD.Bridge
     public sealed class BridgeServer : IDisposable
     {
         private const int Listeners = 4;
+        /// <summary>How often the jobs of a chat that is gone are looked for (D-165).</summary>
+        private static readonly TimeSpan LostJobsEvery = TimeSpan.FromSeconds(10);
 
         private readonly IJobHost _host;
         private readonly Func<HeronConfig> _config;
@@ -30,6 +32,8 @@ namespace Heron.AutoCAD.Bridge
         private readonly object _gate = new object();
         private CancellationTokenSource? _stop;
         private readonly List<Task> _loops = new List<Task>();
+        private Timer? _lostJobs;
+        private RunningObject? _listed;
 
         public BridgeServer(IJobHost host, Func<HeronConfig> config, string acadVersion, string addinVersion,
             string? folder = null, string? pipeName = null)
@@ -63,6 +67,17 @@ namespace Heron.AutoCAD.Bridge
 
         /// <summary>Handed to every protocol this server starts: see <see cref="BridgeProtocol.Drawings"/>.</summary>
         public DrawingEvents? Drawings { get; set; }
+
+        /// <summary>
+        /// This AutoCAD's Automation object, from the add-in. With it, Start puts
+        /// this AutoCAD in Windows' list of running objects under its own process
+        /// number, so a chat reaches exactly this one (D-164).
+        /// </summary>
+        public Func<object?>? Automation { get; set; }
+
+        /// <summary>Told what went wrong when that list refused, for the log. Connecting never fails over it.</summary>
+        public Action<string, Exception>? Problem { get; set; }
+
         public DateTime StartedAt { get; private set; }
 
         public bool IsRunning
@@ -88,8 +103,16 @@ namespace Heron.AutoCAD.Bridge
                 {
                     var protocol = Protocol;
                     var token = _stop.Token;
-                    _loops.Add(Task.Run(() => Listen(protocol, token)));
+                    // The pipe is there before the address is written, and each loop starts on a thread of
+                    // its own: .NET's worker threads are shared with every other add-in, and while those are
+                    // all taken a chat found the address and no pipe behind it (D-164).
+                    var first = FirstPipe();
+                    _loops.Add(Task.Factory.StartNew(() => Listen(protocol, token, first), CancellationToken.None,
+                        TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap());
                 }
+                var serving = Protocol;
+                _lostJobs = new Timer(_ => EndLostJobs(serving), null, LostJobsEvery, LostJobsEvery);
+                ListInWindows();
                 WriteAddress();
             }
         }
@@ -97,14 +120,27 @@ namespace Heron.AutoCAD.Bridge
         public void Stop()
         {
             CancellationTokenSource? stop;
+            RunningObject? listed;
             lock (_gate)
             {
                 stop = _stop;
                 _stop = null;
                 Token = null;
                 Protocol = null;
+                _lostJobs?.Dispose();
+                _lostJobs = null;
+                listed = _listed;
+                _listed = null;
             }
             if (stop == null) return;
+            try
+            {
+                listed?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Problem?.Invoke("Take this AutoCAD off Windows' list", ex);
+            }
             try
             {
                 File.Delete(AddressPath);
@@ -126,6 +162,46 @@ namespace Heron.AutoCAD.Bridge
 
         public void Dispose() => Stop();
 
+        /// <summary>On a timer's own thread, where an exception nobody catches would close AutoCAD.</summary>
+        private void EndLostJobs(BridgeProtocol serving)
+        {
+            try
+            {
+                serving.EndLostJobs();
+            }
+            catch (Exception ex)
+            {
+                Problem?.Invoke("End the job of a chat that is gone", ex);
+            }
+        }
+
+        private void ListInWindows()
+        {
+            if (Automation == null) return;
+            try
+            {
+                var automation = Automation();
+                if (automation != null) _listed = RunningObject.List(RunningObject.NameFor(ProcessId), automation);
+            }
+            catch (Exception ex)
+            {
+                Problem?.Invoke("Put this AutoCAD on Windows' list", ex);
+            }
+        }
+
+        /// <summary>Does this AutoCAD run as Administrator? A chat that does not cannot reach it (D-164). Null when unknown.</summary>
+        private static bool? Elevated()
+        {
+            try
+            {
+                using (var me = WindowsIdentity.GetCurrent()) return new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         private void WriteAddress()
         {
             var json = new StringBuilder();
@@ -136,6 +212,13 @@ namespace Heron.AutoCAD.Bridge
             json.Append("  \"addinVersion\": \"").Append(_addinVersion).Append("\",\n");
             json.Append("  \"protocolVersion\": ").Append(BridgeProtocol.Version).Append(",\n");
             json.Append("  \"token\": \"").Append(Token).Append("\",\n");
+            // Which process wrote this, beyond its number: Windows gives the number of an AutoCAD that
+            // crashed to another program (D-164). An older server reads none of the three.
+            var me = ChatProcess.Of(ProcessId);
+            if (me != null) json.Append("  \"processCreated\": ").Append(me.Created).Append(",\n");
+            var elevated = Elevated();
+            if (elevated.HasValue) json.Append("  \"elevated\": ").Append(elevated.Value ? "true" : "false").Append(",\n");
+            if (_listed != null) json.Append("  \"runningObject\": \"").Append(_listed.Name).Append("\",\n");
             json.Append("  \"startedAt\": \"").Append(StartedAt.ToString("o")).Append("\"\n}\n");
             AtomicFile.Write(AddressPath, json.ToString());
         }
@@ -155,14 +238,29 @@ namespace Heron.AutoCAD.Bridge
 #endif
         }
 
-        private async Task Listen(BridgeProtocol protocol, CancellationToken stop)
+        /// <summary>A pipe for a loop to begin with, or null when Windows refuses now: the loop then tries again.</summary>
+        private NamedPipeServerStream? FirstPipe()
+        {
+            try
+            {
+                return CreatePipe();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Problem?.Invoke("Open Heron's pipe", ex);
+                return null;
+            }
+        }
+
+        private async Task Listen(BridgeProtocol protocol, CancellationToken stop, NamedPipeServerStream? first)
         {
             while (!stop.IsCancellationRequested)
             {
                 NamedPipeServerStream pipe;
                 try
                 {
-                    pipe = CreatePipe();
+                    pipe = first ?? CreatePipe();
+                    first = null;
                 }
                 catch (IOException)
                 {
@@ -191,17 +289,19 @@ namespace Heron.AutoCAD.Bridge
                     }
                 }
             }
+            first?.Dispose(); // disconnected before this loop began
         }
 
         private static async Task Serve(NamedPipeServerStream pipe, BridgeProtocol protocol, CancellationToken stop)
         {
+            var from = ChatProcess.AtOtherEnd(pipe);
             var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 4096, true);
             var writer = new StreamWriter(pipe, new UTF8Encoding(false), 4096, true) { NewLine = "\n", AutoFlush = true };
             while (!stop.IsCancellationRequested && pipe.IsConnected)
             {
                 var line = await reader.ReadLineAsync().ConfigureAwait(false);
                 if (line == null) return;
-                var reply = protocol.Handle(line);
+                var reply = protocol.Handle(line, from);
                 await writer.WriteLineAsync(reply).ConfigureAwait(false);
             }
         }

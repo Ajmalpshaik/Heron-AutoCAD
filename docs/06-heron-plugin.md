@@ -14,7 +14,7 @@ Tab **Heron**, panel **AI Bridge**: two buttons, the same layout and icons as He
 | **Heron** (arrow) -> Bridge Status | The state, the Changes card, and Connect / Disconnect | `HERONSTATUS` |
 | **Heron** (arrow) -> Heron palette | Opens or closes the docked Heron palette: Activity and Saved commands ([section 10](#10-the-heron-palette-plug-in-160-d-68)) | `HERONPALETTE` |
 | **Heron** (arrow) -> Stop Heron now | The emergency stop ([D-51](DECISIONS.md)): every chat is refused at once, a running job stops at its next request to the plug-in, and Esc is pressed for the command running now. Sticky until picked again. What AutoCAD already has queued (one batch) still finishes | `HERONSTOP` |
-| **Heron** (arrow) -> Free this AutoCAD | Lets another chat use this AutoCAD now, whichever chat holds it (not while one of its jobs is running). Changes nothing in a drawing | `HERONFREE` |
+| **Heron** (arrow) -> Free this AutoCAD | Lets another chat use this AutoCAD now, whichever chat holds it (not while Heron itself is working in AutoCAD for it, or a question to you is open). Changes nothing in a drawing | `HERONFREE` |
 | **Settings** | The five switches in one window: per switch its padlock picture, its name, one line, and an ON / OFF button (red ON for a padlock, green ON for Ask to Keep and the erase question; HELD when a Windows policy holds it off) | `HERONSETTINGS` |
 
 | Switch in Settings | What it does | Command |
@@ -141,18 +141,27 @@ chat is told so: nothing is ever undone on a guess.
 
 "Chat" here means one server connection: in Claude Code each chat starts its own server, so it is
 one chat; Claude Desktop and the HTTP transport serve several chats from one server, which then count
-as one. A second one is refused with *"This AutoCAD is in use by another chat. Nothing was sent to
-AutoCAD."* The hold frees itself after 3 quiet minutes, or when you disconnect.
+as one. A second one is refused with *"This AutoCAD is in use by another chat."*, then how long ago that
+chat used it and how to free it. The hold is per AutoCAD and ends ([D-165](DECISIONS.md)):
+
+- at once when that chat is closed or its process is gone;
+- when that chat lets go itself (`autocad_use_autocad` with `release`), or picks another AutoCAD;
+- after 3 quiet minutes, which do not count while its job runs or a question to you is open;
+- when you press **Free this AutoCAD** (`HERONFREE`) or disconnect.
+
+With several AutoCADs open, press Heron in each one a chat may work in. Each chat works in the one picked
+for it; Heron never guesses and never moves on by itself ([D-49](DECISIONS.md), [D-164](DECISIONS.md)).
 
 ## 6. How the server and the plug-in talk (protocol 1)
 
 | Piece | Where |
 |---|---|
 | Pipe | `\\.\pipe\heron.autocad.<AutoCAD pid>`, current Windows user only |
-| Address file | `%LOCALAPPDATA%\Heron\autocad\bridges\<pid>.json`: pid, pipe, versions, token, start time. Written on connect, deleted on disconnect; a file whose AutoCAD is gone is deleted by the server |
+| Address file | `%LOCALAPPDATA%\Heron\autocad\bridges\<pid>.json`: pid, pipe, versions, token, start time, when the process was created, whether it runs as Administrator, its name in Windows' list. Written on connect, deleted on disconnect; a file whose AutoCAD is gone, or whose number now belongs to another program, is deleted by the server |
+| Windows' list | `Heron.AutoCAD.<AutoCAD pid>` in the running objects, on connect only: how the server reaches exactly this AutoCAD ([D-164](DECISIONS.md)) |
 | Token | 24 random bytes, new on every connect, compared in constant time |
 | Message | one JSON line each way: `{op, token, client, conversation, ...}` |
-| Ops | `ping` (also says which padlocks are on and which a Windows policy holds, read-only, [D-59](DECISIONS.md); the command AutoCAD is in; `quietLimit`, the longest line `send_quiet` types, [D-98](DECISIONS.md)), `info`, `release`, `begin`, `end`, `ask_keep`, `send_quiet` (batch input, echo off, only inside a running change job, [D-22](DECISIONS.md); refused once another drawing came to the front during the job, or for a line over `quietLimit`), `run` (one of the plug-in's own operations, below, [D-40](DECISIONS.md)), `dialogs` (the boxes the dialog watch closed in this job, [D-66](DECISIONS.md)), `expect_dialog` (an Admin job names one button for one box it expects, [D-74](DECISIONS.md)), `drawings` (the drawing events after a number, read only, section 6b, [D-98](DECISIONS.md)) |
+| Ops | `ping` (also says which padlocks are on and which a Windows policy holds, read-only, [D-59](DECISIONS.md); the command AutoCAD is in; `quietLimit`, the longest line `send_quiet` types, [D-98](DECISIONS.md); `hold`: free, yours or other, and how long quiet, [D-165](DECISIONS.md)), `info`, `release` (only the asking chat's own hold; `released` says whether it let go), `begin`, `end`, `ask_keep`, `send_quiet` (batch input, echo off, only inside a running change job, [D-22](DECISIONS.md); refused once another drawing came to the front during the job, or for a line over `quietLimit`), `run` (one of the plug-in's own operations, below, [D-40](DECISIONS.md)), `dialogs` (the boxes the dialog watch closed in this job, [D-66](DECISIONS.md)), `expect_dialog` (an Admin job names one button for one box it expects, [D-74](DECISIONS.md)), `drawings` (the drawing events after a number, read only, section 6b, [D-98](DECISIONS.md)) |
 
 **Units first ([D-19](DECISIONS.md)).** Nothing is changed in a drawing until Heron has run
 `autocad_status` on it, which reports its units. A switch to another drawing needs a new status check
