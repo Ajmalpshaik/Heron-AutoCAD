@@ -952,7 +952,7 @@ it stay NOT RUN until AutoCAD.
 
 ## Earlier - 2026-11-21 (this PC updated: server 1.7.0, plug-in 1.5.0 installed)
 
-On Ajmal's word, with AutoCAD closed, the main checkout `D:\06_Development\09_Autocad MCP\Autocad MCP`
+On Ajmal's word, with AutoCAD closed, the main checkout
 was fast-forwarded to `main` a29b4a8 (PR #33). `tools/build_plugin.py` built plug-in **1.5.0**
 (0 warnings), and `tools/install_plugin.py` replaced the installed 1.4.2 in
 `%APPDATA%\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle`. No Python reinstall was needed: only
@@ -1005,7 +1005,7 @@ passes. Follow-ups are GitHub issues, opened on 2026-11-21.
 
 PRs #28, #29, #30 and #31 were merged into `main` on 2026-11-16, in order; `main` = e776c38,
 `ci` and `weekly` green there. No open pull requests. Server **1.7.0**, plug-in **1.5.0**, 135
-tools. **Not done on this PC:** the main checkout `D:\06_Development\09_Autocad MCP\Autocad MCP`
+tools. **Not done on this PC:** the main checkout
 was 10 commits behind (still the 1.6.0 server other sessions use), and the installed plug-in is
 the old one. Checked before updating it: none of the 277 raw command / AutoLISP steps of the Luxury
 Suite 3 player is refused by D-47, and none erases, so D-50 asks nothing during that recording.

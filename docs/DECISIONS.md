@@ -1859,7 +1859,7 @@ server. Tidying the generators is on the [ROADMAP](ROADMAP.md).
 ## D-07 - Generator paths come from `generators/paths.py`
 
 **Decided:** 2026-10-26. **Status:** in force.
-Five scripts carried a typed `D:\06_Development\...` path. They now import `SERVER`, `AHU_OUT`,
+Five scripts carried a typed `D:\...` path. They now import `SERVER`, `AHU_OUT`,
 `CCTV_OUT`, `ENCL_OUT` from `paths.py`, worked out from the file's own location, so the repository
 runs from any folder or PC.
 
