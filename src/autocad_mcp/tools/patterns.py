@@ -19,7 +19,7 @@ from ..acad import patterns as pat
 from ..core import unused
 from ..core.answers import NO_NEW_FILE
 from ..core.connection import get_doc, one_write, run
-from ..core.errors import AutocadError, com_message, raise_if_busy
+from ..core.errors import AutocadError, CalledOff, com_message, raise_if_busy
 from ..core.folders import heron_local
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 
@@ -178,6 +178,8 @@ async def autocad_create_hatch_pattern(
 
         try:
             added = await run(work)
+        except CalledOff:
+            raise
         except AutocadError as exc:
             if str(path) in str(exc):
                 raise

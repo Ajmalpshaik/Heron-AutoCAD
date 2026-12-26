@@ -1892,8 +1892,8 @@ NOT_KNOWN = (
     "older than 1.5.0)."
 )
 NO_TRACE = (
-    "AutoCAD was busy as that change ended, so Heron could not note how the drawing looked then and cannot tell whether "
-    "you changed or zoomed something since."
+    "Heron could not read how the drawing looked when that change ended (AutoCAD was most likely busy), so it cannot tell "
+    "whether you changed or zoomed something since."
 )
 NO_MARK_AND_A_VIEW = (
     "Heron zoomed or showed objects since its last change (the Keep or Discard question zooms too), and Heron put no "

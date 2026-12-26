@@ -30,7 +30,13 @@ from ..core.connection import (
     run,
     sheet_on_screen,
 )
-from ..core.errors import AutocadError, com_message, is_retryable, raise_if_busy
+from ..core.errors import (
+    AutocadError,
+    CalledOff,
+    com_message,
+    is_retryable,
+    raise_if_busy,
+)
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, double_array, point_to_list
 from ._shared import before_after, current_ucs, faster_read, in_plugin, plugin_read
@@ -1820,6 +1826,8 @@ async def autocad_export(
     before = _mtime(target)
     try:
         result = await run(work)
+    except CalledOff:
+        raise
     except AutocadError as exc:
         # The undo group counts as a write that began. An unknown end may still bring a file.
         if "Outcome unknown" in str(exc) or _mtime(target) != before:

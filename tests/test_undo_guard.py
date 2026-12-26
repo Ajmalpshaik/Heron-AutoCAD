@@ -440,7 +440,7 @@ def test_a_change_whose_end_met_a_busy_autocad_is_not_undone_on_a_guess(at_work,
     cad.modeller.turns_the_wheel()
     for _ in range(2):
         said = undo()
-        assert said.startswith("REFUSED") and "AutoCAD was busy as that change ended" in said and "Ctrl+Z" in said
+        assert said.startswith("REFUSED") and "could not read how the drawing looked when that change ended" in said and "Ctrl+Z" in said
     assert cad.sent == [] and cad.of("heron") == ["2A"]
     assert json.loads(asyncio.run(activity.autocad_activity()))["undo_last"]["possible"] is False
 

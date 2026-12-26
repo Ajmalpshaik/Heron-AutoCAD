@@ -548,6 +548,20 @@ def test_an_export_that_failed_looks_whether_a_file_came(env, doc, monkeypatch, 
     assert "A9" in rest
 
 
+@pytest.mark.parametrize("tool", ["an export", "a pattern"])
+def test_a_stopped_call_stays_one_through_the_tools_own_words(doc, monkeypatch, tmp_path, tool):
+    async def stopped(work):
+        raise CalledOff
+
+    monkeypatch.setattr(document, "run", stopped)
+    monkeypatch.setattr(patterns, "run", stopped)
+    with pytest.raises(CalledOff):
+        if tool == "an export":
+            asyncio.run(bare(document.autocad_export, path=str(tmp_path / "a.pdf")))
+        else:
+            asyncio.run(bare(patterns.autocad_create_hatch_pattern, name="INS"))
+
+
 def test_a_command_still_says_how_to_take_it_back():
     """What a command or AutoLISP did is in the drawing: there the sentence is right."""
     raw = answers.line(answers.Facts("Error: boom", ok=False, outcome="failed", wrote=True, can_count=False))

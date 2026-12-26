@@ -1923,7 +1923,7 @@ both for the other rows. A scratch drawing, `autocad_status` first, Changes on,
 | CK22 | Ask to Keep on. Ask for two circles in one message, so the second call waits. Stop the chat while the first question is open | The second does not wait for minutes: after about 10 seconds it is refused with the reason. Answer the question: AutoCAD is free | NOT RUN |
 | CK23 | **Before the new plug-in is installed:** the new server with the plug-in you have (1.8.0 to 1.10.0). One circle by Heron and nothing else, "undo that": Ask to Keep on and off. Then a circle, a layer made by hand, "undo that" | The circle goes both times. After the layer it is refused, and the layer is still there | NOT RUN |
 | CK24 | Heron connected, one drawing open. **Open a second drawing by hand.** Heron draws a circle in it, you draw a line by hand, "undo that". The same in a new drawing (QNEW) | Refused with "your own work": the circle and your line are both still there | NOT RUN |
-| CK25 | Ask to Keep on, Keep pressed: Heron draws a circle, you click a sheet tab and then Model, press Ctrl+A and Esc, "undo that". Then the same with Ask to Keep off | On: the circle goes. Off: refused, use Ctrl+Z. If it says "your own work", note what you did last | NOT RUN |
+| CK25 | Ask to Keep on, Keep pressed: Heron draws a circle, you click a sheet tab and then Model, press Ctrl+A and Esc, "undo that". Then the same with Ask to Keep off | On: the circle goes. Off: refused, use Ctrl+Z. If it says "your own work", note what you did last. Then a circle, right-click a sheet tab, **New layout**, "undo that": refused as your own work, and the new sheet is still there | NOT RUN |
 
 ## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
 
