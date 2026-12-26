@@ -4,7 +4,7 @@
 
 Every one of Heron's **201** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **3** tools PASS, **20** PARTLY, **157** NOT RUN, **0** FAIL, **21** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **3** tools PASS, **20** PARTLY, **158** NOT RUN, **0** FAIL, **20** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -181,7 +181,7 @@ Every one of Heron's **201** tools, in plain words, grouped by the job it does. 
 | [`autocad_move_entities`](#autocad_move_entities) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_number_tags`](#autocad_number_tags) | Text, labels and tables | Changes | NO ROW |
 | [`autocad_offset_entities`](#autocad_offset_entities) | Editing and reading objects | Changes | NO ROW |
-| [`autocad_open_drawing`](#autocad_open_drawing) | Files and drawings | none: changes only what is on screen | NO ROW |
+| [`autocad_open_drawing`](#autocad_open_drawing) | Files and drawings | none: changes only what is on screen | NOT RUN |
 | [`autocad_overkill`](#autocad_overkill) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_page_setup`](#autocad_page_setup) | Sheets and printing | Changes | NOT RUN |
 | [`autocad_place_along`](#autocad_place_along) | Blocks, attributes and references | Changes | NO ROW |
@@ -1531,7 +1531,7 @@ Use this to size a sheet, place a title block clear of the drawing, or work out 
 - A layer holding only rays or construction lines has no extents either, and says so.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AS4, AS5, AM1, BV7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AS4, AS5, AM1, BV7, CB8).
 
 ### `autocad_group`
 
@@ -4029,7 +4029,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7).
 
 ### `autocad_merge_layers`
 
@@ -4281,6 +4281,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 **The problem it solves.**
 - "what sheets are in this drawing" -> tab order, paper size, plotter, how much is on each.
 - Before a sheet-set job, to see which sheets are set up wrong.
+- *Not for:* a sheet should come to the front on screen - give its name to autocad_show(layout=...).
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -6232,13 +6233,13 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"opened": true, "name": str, "path": str, "units": str, "read_only": bool, "model_space_entities": int}`
+- Technical shape of the answer: `JSON: {"opened": true, "name": str, "path": str, "units": str, "read_only": bool, "model_space_entities": int, "ucs_advice": str (only when its UCS is not the world one), "checked": bool} # true: its units count as checked, draw at once;`
 
 **Limits and versions.**
 - Returns a path error naming the resolved path if the file does not exist, before AutoCAD is contacted at all.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CB3).
 
 ### `autocad_read_file`
 
@@ -6309,7 +6310,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 ### `autocad_switch_drawing`
 
 **What it does.** Make a different open drawing the active one.
-All other tools act on the active drawing, so switch before working on a second file.
+All other tools act on the active drawing, so switch before working on a second file. It does not read the drawing's units: call autocad_status after it, before the first change.
 
 **The problem it solves.**
 - You have the wrong drawing active. Call autocad_status afterwards: the gate checks the units of the drawing it is about to change.
@@ -6426,7 +6427,7 @@ Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows W2, W5, W6, AX7).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows W2, W5, W6, AX7, CB5).
 
 ### `autocad_get_selection`
 
@@ -6612,7 +6613,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5).
 
 ### `autocad_saved_command`
 
@@ -6818,7 +6819,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4).
+**Live proof.** **PARTLY**: rows J2 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4).
 
 ### `autocad_tiled_viewports`
 

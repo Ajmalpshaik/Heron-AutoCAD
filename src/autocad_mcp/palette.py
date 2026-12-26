@@ -135,7 +135,9 @@ async def run_saved(request: dict[str, Any], acad_pid: int | None) -> dict[str, 
             heron = json.loads(status).get("heron", {})
         except (ValueError, AttributeError):
             heron = {}
-        if isinstance(heron, dict) and heron.get("connected") is False and heron.get("bridge") != "off":
+        if isinstance(heron, dict) and (
+            heron.get("in_use_by_another_chat") or (heron.get("connected") is False and heron.get("bridge") != "off")
+        ):
             return _no(heron.get("message") or NOT_CONNECTED)
         text = await saved_commands.autocad_saved_command(action="run", name=name, inputs=inputs)
         return outcome(name, text)

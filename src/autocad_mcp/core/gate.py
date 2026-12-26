@@ -45,6 +45,7 @@ from . import (
     diagnose,
     progress,
     project_notes,
+    releases,
     sessions,
 )
 from . import bridge as bridge_module
@@ -57,7 +58,7 @@ from .bridge import (
     bridge_enabled,
 )
 from .connection import get_app, run
-from .drawing_events import Mark, Verdict, front_moved, judge
+from .drawing_events import Mark, Verdict, front_moved, judge, not_opened_here
 from .errors import AutocadError, com_message, is_retryable, raise_if_busy
 from .risk import Risk, risk_of
 
@@ -74,6 +75,15 @@ NO_AUTOCAD_TOOLS = {"autocad_why", "autocad_gaps", "autocad_read_file", "autocad
 # until one of them has run on it (Ajmal, 2026-10-26: "the first time in a
 # drawing, you have to understand the unit").
 _CHECKS_DRAWING = {STATUS_TOOL, "autocad_create_drawing"}
+# Counts as a check too, but only when the plug-in's events prove that Heron itself opened the
+# drawing in front now (#309, D-175): see _opened_checked. Never the switch tool: it brings a drawing
+# forward that the modeller opened, and gives no units.
+OPEN_TOOL = "autocad_open_drawing"
+OPEN_CHECKED = (
+    "Heron opened this drawing and read its units, so autocad_status is not needed before the first change. It is needed "
+    "again when the drawing is closed and opened again, or another one comes to the front."
+)
+OPEN_NOT_CHECKED = "Call autocad_status before the first change in this drawing: {why}."
 BRIDGE_OFF = (
     "Heron's plug-in checks are switched off for this server (--no-bridge, "
     "developer use): no padlocks, banner or Keep or Discard apply."
@@ -317,6 +327,47 @@ async def _mark_now(job: Job | None, pid: int | None) -> Mark | None:
     return Mark(pid, found[0], found[1]) if found else None
 
 
+async def _opened_checked(job: Job, pid: int | None, result: str) -> tuple[str, str, Mark | None]:
+    """After autocad_open_drawing: is the drawing it opened as good as checked (#309, D-175)?
+
+    Returns (the answer with ``checked`` and why, the drawing, its mark), the
+    mark None when it is not. Only a yes from every fact counts: opened for
+    writing, units read, and the plug-in's events since the job began show
+    this job's own open, not closed since, with that drawing in front in the
+    same AutoCAD. The mark is where those events end, so anything after them
+    is judged at the next change as after autocad_status (#48).
+    """
+    payload = _payload(result)
+    if not isinstance(payload, dict) or payload.get("opened") is not True:
+        return result, "", None
+    path, history = str(payload.get("path") or ""), None
+    if payload.get("read_only") is not False:
+        why = "it is open read-only"
+    elif payload.get("units") in (None, "", "unknown"):
+        why = "AutoCAD did not give its units"
+    else:
+        since = getattr(job.bridge, "drawing_seq_at_begin", None)
+        ask = getattr(job.bridge, "drawing_events", None)
+        if since is not None and ask is not None:
+            history = await asyncio.to_thread(ask, since)
+        why = not_opened_here(path, history)
+        if not why:
+            try:
+                front = await _probe()
+            except AutocadError:
+                front = (None, "")
+            if front[0] != pid or front[1].casefold() != path.casefold():
+                why = "another drawing is in front now"
+    payload["checked"] = not why
+    payload["heron_note"] = OPEN_NOT_CHECKED.format(why=why) if why else OPEN_CHECKED
+    if why or pid is None or history is None:
+        return json.dumps(payload, indent=2, default=str), path, None
+    notes = project_notes.for_status(path)
+    if notes:
+        payload["project_notes"] = notes  # what autocad_status would have handed over (D-53)
+    return json.dumps(payload, indent=2, default=str), path, Mark(pid, history["epoch"], int(history["seq"]))
+
+
 def _title(tool: str) -> str:
     from .registry import mcp  # registry imports this module
 
@@ -476,13 +527,21 @@ def _created(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def _versions(state: dict[str, Any], job: Job | None) -> dict[str, Any]:
-    """What autocad_status adds about Heron itself: versions, and an update the chat has not loaded."""
+def _versions(state: dict[str, Any], job: Job | None, bridge: Bridge | None = None) -> dict[str, Any]:
+    """What autocad_status adds about Heron itself: versions, and an update the chat has not loaded.
+
+    ``versions`` says whether the plug-in and the server were released together,
+    and which part to update (#306). ``bridge``: with no job, the plug-in that
+    is connected but works for another chat.
+    """
     state["server_version"] = __version__
-    if job and job.bridge:
-        address = job.bridge.find() or {}
+    asked = job.bridge if job else bridge
+    if asked:
+        address = asked.find() or {}
         if address.get("addinVersion"):
             state["plugin_version"] = address["addinVersion"]
+            state["versions"] = releases.pairing(str(address["addinVersion"]), __version__)
+    if job and job.bridge:
         notes = project_notes.for_status(job.drawing)
         if notes:
             # The modeller's own answers for this project (D-53): use them, do not ask again.
@@ -634,6 +693,7 @@ async def guarded(
             refusal = NOT_CONNECTED
 
         job: Job | None = None
+        held: Bridge | None = None  # connected, and working for another chat
         if refusal is None and probed and bridge_enabled():
             bridge = Bridge(pid)
             title = ("Dry run: " if dry_run else "") + _title(tool)
@@ -642,9 +702,16 @@ async def guarded(
                 job = Job(tool, risk, title, drawing, bridge, job_id, ask, started)
             except BridgeRefused as exc:
                 refusal = str(exc)
+                if exc.refused_by == "InUse":
+                    held = bridge
 
         if refusal is not None:
             _record(tool, risk, drawing, False, "refused", started, refusal)
+            if tool == STATUS_TOOL and held is not None:
+                # Connected: "not connected" sent the modeller to press Heron, which changes nothing (#316).
+                # Still nothing about the drawing: it is the other chat's now, and its units were not read.
+                state = {"connected": True, "in_use_by_another_chat": True, "message": refusal}
+                return _status_heron(_versions(state, None, held))
             if tool == STATUS_TOOL:
                 # Status still answers, but says nothing about a drawing in
                 # an AutoCAD that is not connected.
@@ -660,6 +727,7 @@ async def guarded(
         ok, outcome, result = False, "failed", None
         counted: dict[str, Any] | None = None
         wrote = marked = brought_back = asked_keep = keep_zoomed = False
+        logged: tuple[str, str] | None = None
         # Status reads the drawing found above: where the drawing log stood
         # then is its mark, so a close during the call is not swallowed (#48).
         mark_before = await _mark_now(job, pid) if tool == STATUS_TOOL else None
@@ -775,15 +843,19 @@ async def guarded(
                 # the plug-in decides that and says so, never the server.
                 result, counted, said, brought_back = await _ask_erase(job, result, counted, risk)
 
-            if job and risk in WATCHED:
-                # One plain line first: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN (D-62).
+            if risk in WATCHED:
                 facts = answers.Facts(
                     text, ok=ok, outcome=outcome, counted=counted, wrote=wrote, marked=marked,
                     can_count=risk is Risk.CHANGE, writes_files=risk is Risk.PUBLISH,
                     word=said[0] if said else None, note=said[1] if said else None,
                     busy=busy, where=where,
                 )  # fmt: skip
-                result = answers.with_line(result, answers.line(facts))
+                if job:
+                    # One plain line first: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN (D-62).
+                    result = answers.with_line(result, answers.line(facts))
+                if ok and outcome == "done":
+                    # A LISP error or a time-out comes back as JSON: the log says it as the line does (#359).
+                    logged = answers.failure(facts)
 
             if ok and tool in _CHECKS_DRAWING:
                 if risk is Risk.VIEW:
@@ -794,14 +866,23 @@ async def guarded(
                 _last_drawing = drawing
                 # A new drawing: after the work, so the drawing it opened is not news (#48).
                 _checked_mark = mark_before if tool == STATUS_TOOL else await _mark_now(job, pid)
+            elif ok and tool == OPEN_TOOL and job and isinstance(result, str):
+                result, opened, mark = await _opened_checked(job, pid, result)
+                if mark is not None:
+                    drawing = _last_drawing = opened
+                    _checked_mark = mark
             return result
         finally:
             sessions.stay_in(None)
+            if logged:
+                ok, outcome = False, logged[0]
             if job and job.bridge:
                 # Whether Heron's UNDO mark is really there: the palette's Undo goes back to it only then (#206).
                 await asyncio.to_thread(job.bridge.end, job.id, ok, outcome, job.title, _ms(started), marked)
             # The audit keeps the tool's own words, without the plain line (D-62).
             message = "" if ok or not isinstance(result, str) else answers.body(result)
+            if logged:
+                message = logged[1]  # never the JSON: it holds the code or the text that was sent
             _record(tool, risk, drawing, ok, outcome, started, message)
             _remember(
                 tool, risk, drawing, ok, outcome, started, job, result, counted, wrote, marked, dry_run,
@@ -1174,10 +1255,13 @@ async def _ask_whole(
         answers.NOTHING_CHANGED,
         f"{why}, so Heron undid the whole change: the drawing is back exactly as it was before the job.",
     )
+    # Checked above: what it made is gone and what it erased is back, so nothing is counted any more.
+    now = {**counted, "added": 0, "modified": 0, "erased": 0, "erased_handles": [], "objects": []}
     if not ok:
         # The tool failed part-way after it erased: its own error stays, the job stays failed.
-        return (_with_note(result, undone) if isinstance(result, str) else result), None, counted, line
-    return undone, "discarded", counted, line
+        result = _restate_changes(result, counted, now)
+        return (_with_note(result, undone) if isinstance(result, str) else result), None, now, line
+    return undone, "discarded", now, line
 
 
 def _remember(

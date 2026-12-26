@@ -56,6 +56,13 @@ def own_dlls(bundle: Path) -> list[Path]:
 
 
 def main() -> int:
+    from autocad_mcp import __version__
+    from autocad_mcp.core import releases
+
+    # The server's own list says which plug-in and server belong together (#306): never a release without its line.
+    wrong = releases.unpaired(build_plugin.VERSION, __version__)
+    if wrong:
+        raise SystemExit(wrong)
     build_plugin.main()
     signing.sign(own_dlls(build_plugin.DIST / build_plugin.BUNDLE))
     name = f"HeronAutoCAD-{build_plugin.VERSION}-win64"

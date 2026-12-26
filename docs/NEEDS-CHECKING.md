@@ -1708,3 +1708,19 @@ BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style tha
 | BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | NOT RUN |
 | BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
 | BY8 | The same table with none of the three new options | As before this change | NOT RUN |
+
+## Group CB - Status, an opened drawing, the log, a silent AutoCAD (D-175) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-175](DECISIONS.md), #306, #309, #316, #328, #359). Tested offline only. **Nothing here has run
+in AutoCAD.** Only the server changed: restart it. Use a **copy** of a drawing, never the original.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CB1 | `autocad_status` with the plug-in of this release, then with an older one installed | `versions` begins MATCH, then DIFFERENT RELEASES and names the plug-in as the part to update | NOT RUN |
+| CB2 | Two chats: draw in the first, then `autocad_status` in the second within 3 minutes | `connected: true`, `in_use_by_another_chat: true`, how to free it, nothing about the drawing | NOT RUN |
+| CB3 | `autocad_open_drawing` on a copy, then draw a line at once | `checked: true` with the units; the line is drawn | NOT RUN |
+| CB4 | After CB3 close that drawing and open it again by hand; draw. The same with a drawing opened only by hand, and with one Heron opened read-only | Refused each time: call `autocad_status` first | NOT RUN |
+| CB5 | `autocad_run_lisp` with `(car 5)`; then `autocad_gaps` | The answer's first line says it failed, and the gaps report counts one failed `autocad_run_lisp` | NOT RUN |
+| CB6 | Start a long RENDER by hand and ask for `autocad_list_layers` while it runs | It says AutoCAD is busy or still running, with the command's name if the plug-in gives it; it never says AutoCAD is gone | NOT RUN |
+| CB7 | Save all, close AutoCAD while the chat is connected, then ask for `autocad_list_layers` | It says AutoCAD is closed or not connected; never "still running" | NOT RUN |
+| CB8 | A layer with objects in model space and on a sheet: `autocad_get_extents` with that layer; then a layer used only on a sheet | The first box fits the model space objects alone; the second has a `note` about the sheets | NOT RUN |
