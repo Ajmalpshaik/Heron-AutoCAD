@@ -19,7 +19,8 @@ means, where to stop and how to go on.
   not what the job expects, and says which steps ran.
 - **It stays in the drawing it began in.** The gate is free between two steps,
   so another call of the same chat can make Heron check another drawing; the
-  next step is then not sent. A Save As is the same drawing (D-180).
+  next step is then not sent. A Save As is the same drawing (D-180). A step that
+  only reads is refused too when the modeller has another drawing in front (#421).
 - **It is played in parts.** A chat gives a call only so long, so a part ends
   after ``max_seconds`` and the answer says where to go on. What was played is
   written down as it goes (``acad/play_record.py``), so a cancelled call or a
@@ -52,7 +53,7 @@ from ..core.bridge import bridge_enabled
 from ..core.errors import AutocadError
 from ..core.quiet import quiet, trouble_in
 from ..core.registry import calls_other_tools, dumps, mcp, tool_meta
-from ..core.risk import Risk, risk_of
+from ..core.risk import Risk
 from . import sequence
 from .advanced import (
     PUBLISH_REFUSED,
@@ -135,11 +136,11 @@ class Place:
         the same chat can check another one. Nothing is awaited after a yes, so the step is the next at the gate.
         """
         while True:
-            self.waits = await _let_waiting_calls_through()
+            self.waits = await gate.let_waiting_calls_through()
             if self.waits:
                 return False
             if _checked_now() == self.checked:
-                self.mark = gate._checked_mark
+                self.mark = gate.checked_mark()
                 return True
             if not await self.follow():
                 return False
@@ -474,8 +475,9 @@ def _says_it_went_wrong(said: Said, expected: dict[str, Any]) -> tuple[str, str]
     ended_early = answers.not_finished(answer, expected)
     if ended_early:
         return UNKNOWN, ended_early
-    if answer.get("confirmed") is False and "confirmed" not in expected:
-        return NOT_RUN, "It only looked and changed nothing: its answer says it is not confirmed."
+    looked = answers.only_looked(answer, expected)
+    if looked:
+        return NOT_RUN, looked
     failed = answers.failed_parts(answer, expected)
     if failed:
         what = f"its answer says {failed[0]}: {answers.shortly(answer[failed[0]])}."
@@ -507,25 +509,8 @@ def _to_pass_on(said: Said) -> dict[str, Any]:
     return trouble_in(said.data) | {key: said.data[key] for key in ("heron_dialogs", "heron_note") if said.data.get(key)}
 
 
-async def _let_waiting_calls_through() -> str:
-    """Return when no other call of this chat holds the gate or waits for it.
-
-    The gate takes calls in the order they came, so one that was waiting would run between the player's look at
-    the drawing and its step, and could check another drawing there. Not "" when one the chat stopped is still
-    being finished, perhaps with a question open in AutoCAD: the gate's own sentence, after its own ten seconds.
-    """
-    turn = gate._lock
-    while turn.locked() or getattr(turn, "_waiters", None):
-        earlier = await gate._turn()
-        if earlier is not None:
-            return gate._still_closing(earlier)
-        turn.release()
-        await asyncio.sleep(0)  # a waiter that was stopped leaves the queue only when it gets a turn on the loop
-    return ""
-
-
 async def _play(job: Job, steps: list[Checked], first: int, record: Record, seconds: int, full: bool) -> Part:
-    place = Place(record.drawing or "", record.drawing or "", gate._checked_mark)
+    place = Place(record.drawing or "", record.drawing or "", gate.checked_mark())
     part = Part(job, first, place, last=first - 1)
     room = Room(MOST_CHARS - ENVELOPE - MOST_OF_ONE - (0 if full else FOR_LINES))
     started = time.monotonic()
@@ -551,7 +536,8 @@ async def _play(job: Job, steps: list[Checked], first: int, record: Record, seco
             break
         record.began(step.number, step.name)
         sent = time.monotonic()
-        said = await _send(checked, args, context)
+        with gate.held_to(place.checked, place.name):
+            said = await _send(checked, args, context)
         part.inside += time.monotonic() - sent
         if _checked_now() != place.checked:
             await place.follow()  # the gate followed a Save As in this step; another drawing stops the next one
@@ -857,4 +843,4 @@ async def autocad_play_steps(
     finally:
         # A line of its own in the log, with only its own time: every step has a line already.
         own = started + (part.inside if part else 0.0)
-        gate._record(SELF, risk_of(SELF), drawing, ok, outcome, own, message)
+        gate.write_down(SELF, drawing, ok, outcome, own, message)

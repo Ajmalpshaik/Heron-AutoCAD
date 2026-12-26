@@ -197,6 +197,16 @@ class TestOverkillTool:
         assert "plan_id" in refused(cleanup.autocad_overkill(confirm=True))
         assert doc.deleted == [] and doc.set == [] and doc.marks == []
 
+    @pytest.mark.parametrize("confirm", [False, True])
+    def test_a_clean_drawing_is_not_called_a_look_when_it_was_confirmed(self, monkeypatch, confirm):
+        """Nothing to erase is no reason for a sequence or a played job to stop at this step (#421)."""
+        doc = Doc()
+        doc.line("1A", (0, 0), (600, 0), "A-WALL")
+        patch(monkeypatch, cleanup, doc)
+        out = call(cleanup.autocad_overkill(confirm=confirm))
+        assert out["confirmed"] is confirm and out["erase_count"] == 0 and "Nothing was changed" in out["note"]
+        assert doc.deleted == [] and doc.marks == []
+
     def test_confirm_after_the_drawing_changed_does_nothing(self, monkeypatch):
         doc = patch(monkeypatch, cleanup, self.drawing())
         listed = call(cleanup.autocad_overkill())

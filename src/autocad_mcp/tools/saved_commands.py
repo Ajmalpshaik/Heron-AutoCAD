@@ -136,6 +136,21 @@ def left_out(record: dict[str, Any], given: dict[str, Any]) -> list[unused.Unuse
     return found + [unused.Unused("inputs", name) for name in not_read(record)]
 
 
+# The values each action reads. dry_run is not here: with an action that only looks, nothing is lost by it.
+READS = {
+    "list": (),
+    "show": ("name",),
+    "delete": ("name",),
+    "run": ("name", "inputs"),
+    "save": ("name", "steps", "inputs", "description"),
+}
+
+
+def not_for(action: str, **given: Any) -> list[unused.Unused]:
+    """The tool's own parameters given with an action that does not read them, such as 'steps' with run (#421)."""
+    return [unused.Unused(f"action={action}", name) for name, value in given.items() if value and name not in READS[action]]
+
+
 def saved() -> list[dict[str, Any]]:
     found = []
     folder = commands_dir()
@@ -236,22 +251,23 @@ async def autocad_saved_command(
           nothing is saved.
         - Running with an unknown or missing input names it; nothing is run.
     """
+    ignored = not_for(action, name=name, steps=steps, inputs=inputs, description=description)
     if action == "list":
         listed = [{"name": r["name"], "description": r.get("description", ""), "inputs": sorted(r.get("inputs", {})),
                    "steps": len(r.get("steps", []))} for r in saved()]  # fmt: skip
-        return dumps({"commands": listed})
+        return dumps(unused.say({"commands": listed}, ignored))
     if not name:
         raise AutocadError(f"'{action}' needs the command's name.")
     if action == "show":
-        return dumps(load(name))
+        return dumps(unused.say(load(name), ignored))
     if action == "delete":
         path = _file(name)
         if not path.is_file():
             raise AutocadError(f"There is no saved command called '{name}'.")
         if dry_run:
-            return dumps({"dry_run": True, "would_delete": name})
+            return dumps(unused.say({"dry_run": True, "would_delete": name}, ignored))
         path.unlink()
-        return dumps({"deleted": name})
+        return dumps(unused.say({"deleted": name}, ignored))
     if action == "save":
         record = check(name, steps or [], inputs or {})
         record["description"] = (description or "").strip()
@@ -274,6 +290,7 @@ async def autocad_saved_command(
     body = getattr(sequence.autocad_sequence, "__wrapped__", sequence.autocad_sequence)
     report = json.loads(await body(steps=filled, stop_on_error=True, dry_run=dry_run))
     # The steps have named theirs already; an input is named only when this run was given it.
-    told = unused.say(report, [unused.Unused("inputs", name) for name in not_read(record) if name in (inputs or {})])
+    unread = [unused.Unused("inputs", name) for name in not_read(record) if name in (inputs or {})]
+    told = unused.say(report, unread, ignored)
     told |= {unused.NOT_USED: {**report.get(unused.NOT_USED, {}), **told[unused.NOT_USED]}} if unused.NOT_USED in told else {}
     return dumps({"command": record["name"], "inputs": values, **told})

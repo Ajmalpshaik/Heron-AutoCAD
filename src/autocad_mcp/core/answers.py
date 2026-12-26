@@ -199,7 +199,7 @@ _WORKED = (
 def _none_worked(text: str) -> bool:
     """Every part of the job failed: the tool lists failures and, beside them, nothing that worked (#359)."""
     payload = _payload(text)
-    if not _part_failed(text) or payload.get("before_after"):
+    if not _part_failed(text) or payload.get("before_after") or payload.get("only_looked"):
         return False
     done = [payload[key] for key in _WORKED if key in payload]
     return bool(done) and not any(done)
@@ -388,6 +388,7 @@ def _script_stopped(text: str) -> bool:
 
 _ENDED_EARLY = ("lisp_error", "timed_out", "cancelled_command")
 _FAILED_PARTS = ("failed", "failures", "errors")
+ONLY_LOOKED = "It only looked and changed nothing: its answer says it is not confirmed."
 
 
 def shortly(value: Any) -> str:
@@ -415,6 +416,11 @@ def not_finished(answer: dict[str, Any], expected: Container[str] = ()) -> str |
     return None
 
 
+def only_looked(answer: dict[str, Any], expected: Container[str] = ()) -> str | None:
+    """Why this change did nothing at all: ``confirm`` was left out, so its tool only said what it would do (#421)."""
+    return ONLY_LOOKED if answer.get("confirmed") is False and "confirmed" not in expected else None
+
+
 def failed_parts(answer: dict[str, Any], expected: Container[str] = ()) -> tuple[str, int] | None:
     """(the field, how many) when this change says parts of it failed though it ran to its end; None when none did."""
     for key in _FAILED_PARTS:
@@ -428,6 +434,13 @@ def _steps_in_part(text: str) -> int:
     """How many steps of a sequence did only part of their work."""
     payload = _payload(text)
     count = payload.get("failed_in_part") if isinstance(payload, dict) else None
+    return count if type(count) is int else 0
+
+
+def _steps_that_looked(text: str) -> int:
+    """How many steps of a sequence only looked; 0 when another one failed, which that would hide."""
+    payload = _payload(text)
+    count = payload.get("only_looked") if isinstance(payload, dict) and not payload.get("failed") else None
     return count if type(count) is int else 0
 
 
@@ -529,6 +542,9 @@ def line(facts: Facts) -> str:
         word = NOTHING_CHANGED
         if _previewed(facts.text):
             why = "a dry run: the drawing is as it was; the answer says what the job would do."
+        elif looked := _steps_that_looked(facts.text):
+            some = "1 step only looked at what it" if looked == 1 else f"{looked} steps only looked at what they"
+            why = f"{some} would do, see 'hint' below."
         else:
             why = "the job ran and changed nothing in the drawing."
     elif facts.writes_files and not facts.wrote and _previewed(facts.text):

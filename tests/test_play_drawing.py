@@ -151,6 +151,63 @@ class TestAnotherCallChecksAnotherDrawing:
         assert play(acad.job(CIRCLE, CIRCLE))[1]["stopped_at"]["step"] == 2 and acad.landed == [A]
 
 
+class TestTheModellerBringsAnotherDrawingToTheFront:
+    """No call checked it, so Heron still holds the job to its own drawing; a change was refused, a read was not (#421)."""
+
+    def to_front(self, acad, drawing):  # noqa: F811
+        async def work():
+            acad.env["drawing"] = drawing
+
+        return work
+
+    def test_a_read_step_does_not_answer_from_it(self, acad, chat):  # noqa: F811
+        chat.at(1, self.to_front(acad, C))
+        path = acad.job(CIRCLE, LAYERS, CIRCLE)
+        line, out = play(path)
+        assert acad.landed == [A] and (out["stopped_at"]["step"], out["stopped_at"]["did_its_work"]) == (2, False)
+        assert "a.dwg" in out["stopped_at"]["why"] and "c.dwg" in out["stopped_at"]["why"]
+        acad.env["drawing"] = A
+        assert play(path, start_at=2)[1]["status"] == "finished" and acad.landed == [A, A, A]
+
+    def test_handles_read_there_never_reach_a_change_here(self, acad, chat):  # noqa: F811
+        """Every drawing uses the same handles: read in one, they are other objects in the job's own."""
+        chat.at(1, self.to_front(acad, C))
+        chat.at(2, self.to_front(acad, A))  # the modeller comes back before the next change
+        acad.answer = {2: {"layers": [], "handles": ["2F"]}}
+        move = {"tool": "autocad_move_entities", "args": {"handles": "{{found.handles}}", "displacement": [1, 0]}}
+        out = play(acad.job(CIRCLE, {**LAYERS, "name": "found"}, move))[1]
+        assert out["status"] == "stopped" and "move_entities" not in [name for name, _ in acad.ran]
+
+    def test_with_the_plugins_events_too(self, acad, chat, plugin):  # noqa: F811
+        start_in(A)
+
+        async def to_front():
+            plugin("activated", C)
+            acad.env["drawing"] = C
+
+        chat.at(1, to_front)
+        assert play(acad.job(CIRCLE, LAYERS))[1]["stopped_at"]["step"] == 2 and acad.landed == [A]
+
+    def test_a_read_of_the_chat_itself_is_as_before(self, acad):  # noqa: F811
+        acad.env["drawing"] = C
+        call = asyncio.run(play_steps.mcp.call_tool("autocad_list_layers", {}))
+        assert "Error" not in call.content[0].text and len(acad.ran) == 1
+
+    def test_and_so_it_is_after_a_job(self, acad, chat):  # noqa: F811
+        play(acad.job(CIRCLE, LAYERS))
+        self.test_a_read_of_the_chat_itself_is_as_before(SimpleNamespace(env=acad.env, ran=Counted(acad)))
+
+
+class Counted:
+    """The calls that ran since this was made."""
+
+    def __init__(self, acad):  # noqa: F811
+        self.acad, self.before = acad, len(acad.ran)
+
+    def __len__(self):
+        return len(self.acad.ran) - self.before
+
+
 class TestASaveAsIsTheSameDrawing:
     def saved_as(self, acad, plugin, new):  # noqa: F811
         async def work():
@@ -181,6 +238,23 @@ class TestASaveAsIsTheSameDrawing:
         path = acad.job(CIRCLE, CIRCLE, CIRCLE, CIRCLE)
         assert play(path)[1]["status"] == "finished" and acad.landed == [A, B, B, B]
         assert play_record.load(Path(path)).drawing == B  # the last step included
+
+    def test_a_read_after_it_with_a_plugin_that_cannot_tell(self, acad, chat):  # noqa: F811
+        """No events, so the gate still has the old name; the job knows the new one from its own save."""
+
+        class Ran(type(acad.ran)):
+            def append(self, call):
+                super().append(call)
+                if call[0] == "save_drawing":
+                    acad.env["drawing"] = B
+
+        acad.ran = Ran()
+        assert play(acad.job(CIRCLE, {**SAVE, "args": {"path": B}}, LAYERS))[1]["status"] == "finished"
+
+    def test_a_read_after_one_by_the_modeller(self, acad, chat, plugin):  # noqa: F811
+        start_in(A)
+        chat.at(1, self.saved_as(acad, plugin, B))
+        assert play(acad.job(CIRCLE, LAYERS, CIRCLE))[1]["status"] == "finished" and acad.landed == [A, B, B]
 
     def test_a_part_that_ends_right_after_it_says_to_look_at_the_drawing_again(self, acad, chat, monkeypatch):  # noqa: F811
         # The gate follows the new name at the next change, so until then this chat still has the old one.
@@ -279,7 +353,7 @@ class TestAfterAStoppedCall:
                 return await take()
 
             monkeypatch.setattr(gate, "_turn", counted)
-            assert await play_steps._let_waiting_calls_through() == ""
+            assert await gate.let_waiting_calls_through() == ""
             assert not lock.locked()
             await asyncio.gather(waiting, return_exceptions=True)
             return len(turns)

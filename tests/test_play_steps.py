@@ -135,6 +135,15 @@ class TestEachStepIsACallOfItsOwn:
         loose = [name for name, tool in mcp._tool_manager._tools.items() if getattr(tool.fn, "heron_calls_other_tools", False)]
         assert loose == ["autocad_play_steps"]
 
+    def test_it_uses_nothing_private_of_the_gate(self):
+        """What the player needs of the gate has a public name there, so a change inside the gate cannot break it (#421)."""
+        tree = ast.parse(inspect.getsource(play_steps))
+        private = {
+            node.attr for node in ast.walk(tree)
+            if isinstance(node, ast.Attribute) and node.attr.startswith("_") and getattr(node.value, "id", "") == "gate"
+        }  # fmt: skip
+        assert private == set() and "_waiters" not in inspect.getsource(play_steps)
+
     def test_its_own_code_never_touches_autocad(self):
         """It runs outside the gate, so it may not hold a drawing, a COM object or the COM thread."""
         source = inspect.getsource(play_steps)

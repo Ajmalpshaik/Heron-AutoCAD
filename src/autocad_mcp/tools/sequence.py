@@ -389,14 +389,16 @@ async def autocad_sequence(
         str: JSON: {
           "ran": int, "failed": int, "skipped": int, "dry_run": bool,
           "steps": [{"index", "tool", "label", "level", "ok",
-                     "why" (a step that did not finish),
+                     "why" (a step that did not finish, or only looked),
                      "result": {...} | str, "skipped": bool}]
         }
         Each step's "result" is that tool's own answer, so handles from one
         step can be read out and used in the next call. A step that ran to its
         end but says parts of it failed (three objects on a locked layer) still
         counts as ran, and the next one runs: "failed_in_part" counts those steps and
-        "hint" names them. A tool's parameter
+        "hint" names them. A step that only looked, because its tool wants
+        confirm=true, changed nothing: its "ok" is null, "only_looked" counts
+        those and not "ran", and the next one runs. A tool's parameter
         written beside a step's 'args' is not used: "warning" and "not_used" name it.
 
     Examples:
@@ -455,7 +457,10 @@ async def autocad_sequence(
         text = await _call(_tool(step["tool"]), step["args"])
         answer = _payload(text)
         why, in_part = _short_of_done(step, answer)
-        ok = why is None and not str(text).startswith("Error:")
+        ok: bool | None = why is None and not str(text).startswith("Error:")
+        if ok and not in_part and step["level"] == Risk.CHANGE.value and isinstance(answer, dict):
+            why = answers.only_looked(answer)
+            ok = None if why else ok  # neither done nor failed: it changed nothing, and the steps after it run (D-186)
         if quiet:
             answer = quieted(answer) if isinstance(answer, dict) else quiet_text(answer)
             answer = say_once(answer, step["index"], said, step["args"])
@@ -463,7 +468,7 @@ async def autocad_sequence(
         rows.append(row | ({"why": why} if why else {}) | ({"failed_in_part": in_part} if in_part else {}) | {"result": answer})
         if ok:
             ran += 1
-        else:
+        elif ok is False:
             failed += 1
             if stop_on_error:
                 stopped = True
@@ -478,13 +483,13 @@ async def autocad_sequence(
         "steps": rows,
     }
     if halted:
-        done = sum(1 for row in rows if row.get("ok") is not None)
+        done = sum(1 for row in rows if not row["skipped"])
         result["hint"] = (
             f"The modeller stopped Heron in AutoCAD (HERONSTOP) after step {done}. The steps before "
             "it are in the drawing; the rest were not run. Do nothing more until the modeller says so."
         )
     elif switched is not None:
-        done = sum(1 for row in rows if row.get("ok") is not None)
+        done = sum(1 for row in rows if not row["skipped"])
         result["hint"] = switched_in_job(switched[0], switched[1], done)
     elif failed and stop_on_error and result["skipped"]:
         last = next(row for row in rows if row.get("ok") is False)
@@ -505,6 +510,14 @@ async def autocad_sequence(
         if len(short) > MOST_NAMED:
             named += f"; and {len(short) - MOST_NAMED} more"
         told = f"Not every step did all of its work: {named}. What did work is in the drawing; see each step's result."
+        result["hint"] = f"{result['hint']} {told}" if "hint" in result else told
+    looked = [row for row in rows if row.get("why") == answers.ONLY_LOOKED]
+    if looked:
+        result["only_looked"] = len(looked)
+        named = ", ".join(f"step {row['index']} ({row['label']})" for row in looked[:MOST_NAMED])
+        if len(looked) > MOST_NAMED:
+            named += f" and {len(looked) - MOST_NAMED} more"
+        told = f"Not confirmed, so {named} only looked and changed nothing: its result says what it would do."
         result["hint"] = f"{result['hint']} {told}" if "hint" in result else told
     return dumps(unused.say(result, not_used))
 
