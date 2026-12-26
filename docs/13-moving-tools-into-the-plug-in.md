@@ -1,9 +1,14 @@
 # 13 - Moving tools into the plug-in
 
-**What this page owns:** which `autocad_*` tools would gain most from being done by Heron's plug-in
-inside AutoCAD instead of over COM, what each move risks, and which session area each tool sits
-in. The rule for moving one is [D-114](DECISIONS.md); the umbrella issue is
-[#74](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/74).
+Which tools read or write through Heron's plug-in inside AutoCAD instead of over COM, why that is faster, and what is left. For whoever
+works on the speed of Heron. A modeller needs none of it: a tool answers the same either way.
+
+| | |
+|---|---|
+| **Is it current?** | Yes, checked against the code on **2026-12-26** |
+| **In short** | The nine tools of the ranked list are all moved, in plug-in 1.8.0 and 1.9.0. Nothing is planned after them |
+| **Proven?** | Not in AutoCAD: groups AS, AU, BB, BE, BI, BJ, BK, BV and CJ of [NEEDS-CHECKING](NEEDS-CHECKING.md) are NOT RUN |
+| **The rule** | [D-114](DECISIONS.md). The issue it all began with, [#74](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/74), is closed |
 
 ## Why move a tool at all
 
@@ -50,31 +55,23 @@ There are three kinds of gain:
 | `autocad_check_standards` (the entity rules) | `entity_properties` (one past `max_entities`; a box only for dimensions, only for the overlap rule); the rules stay in Python, the layers and the reference COM's | 5 per object up to 20,000 (3 now over COM for a layer-0 check), +1 per dimension for the overlap rule | plug-in 1.9.0, [#196](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/196), [D-145](DECISIONS.md) |
 | `autocad_merge_layers` | `layer_objects` (the objects on the old layers, in the COM read's order), then `merge_layers`: the planned objects moved and the empty old layers purged in **one transaction**, all or none | 2-3 per item of every block definition, 2-3 per attribute, then one write per moved object; a failure half way left part moved | plug-in 1.9.0, [#199](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/199), [D-147](DECISIONS.md) |
 
-Live checks: Groups AS, AU, BB, BE, BI, BJ and BK in [NEEDS-CHECKING](NEEDS-CHECKING.md), all NOT RUN.
+| `autocad_delete_layer` (what is on the layer) | `layer_objects`, the same read as the merge | as the merge's read | plug-in 1.9.0; the server that asks it is in no release yet ([#395](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/395)) |
+| `autocad_preview(area='extents')` | `entity_extents`, for model space and for a sheet | not speed: EXTMIN/EXTMAX can be old | plug-in 1.9.0, [D-151](DECISIONS.md), [D-154](DECISIONS.md) |
 
-## Ranked: what to move next
+The round trips were counted from the code, not timed. The live row of each move times it.
 
-Ranked by gain first, then by how safe the move is. Round trips are counted from the code (an
-`Item` call, each property read, each failed try), not timed: the live row of each move times it.
-"Area" is the session area that owns the tool's file today: a tool is moved only when no running
-session is changing it.
+## The ranked list, all done
 
-| Rank (issue) | Tool | COM round trips today | What it risks | Area |
-|---|---|---|---|---|
-| 1 ([#192](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/192)) | ~~`autocad_count_blocks`~~ **moved**, see above | | | |
-| 2 ([#193](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/193)) | ~~`autocad_drawing_report`~~ **moved**, see above | | | |
-| 3 ([#194](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/194)) | ~~`autocad_list_blocks`~~ **moved**, see above | | | |
-| 4 ([#195](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/195)) | ~~`autocad_total_length`, `autocad_measure(layer=...)`~~ **moved**, see above | | | |
-| 5 ([#196](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/196)) | ~~`autocad_check_standards` (entity rules)~~ **moved**, see above | | | |
-| 6 ([#197](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/197)) | ~~`autocad_count_text`, `autocad_find_text`~~ **moved**, see above | | | |
-| 7 ([#198](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/198)) | ~~`autocad_extract_attributes`, `autocad_export_attribute_sheet` and the read half of `autocad_set_attributes` / `autocad_apply_attribute_sheet`~~ **moved**, see above | | | |
-| 8 ([#199](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/199)) | ~~`autocad_merge_layers`~~ **moved**, see above | | | |
-| 9 ([#200](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/200)) | ~~`autocad_apply_attribute_sheet`, `autocad_set_attributes` (the writes)~~ **moved**, see above | | | |
+Nine moves were ranked by gain, then by how safe they were, each with its own issue:
+[#192](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/192) block counts, [#193](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/193) the drawing report,
+[#194](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/194) the block list, [#195](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/195) lengths,
+[#196](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/196) the standards check, [#197](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/197) texts,
+[#198](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/198) reading attributes, [#199](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/199) the layer merge,
+[#200](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/200) writing attributes. All nine are in the table above; the last ones were made on 2026-11-23.
 
-All nine ranked tools are moved (the last three on 2026-11-23: D-145, D-147, D-148); each still waits for
-its live rows. What is left of #74 is the list below, none of it ranked.
+## What is left, and not ranked
 
-Not ranked, because the gain is small: `autocad_list_layers` (9 per layer; drawings rarely have
+The gain is small: `autocad_list_layers` (9 per layer; drawings rarely have
 more than a few hundred), `autocad_list_styles`, `autocad_xref_tree`, and the single-object draw
 and modify tools.
 
@@ -91,4 +88,8 @@ camera views. Multileader and table styles are made by the plug-in ([D-104](DECI
 | `autocad_batch_draw` | Already one AutoLISP round trip for the whole batch ([02](02-architecture.md)) |
 | Single-object draw and modify tools | One object, a few trips: nothing to save |
 
-Each further move has its own issue, linked from [#74](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/74).
+A further move starts with its own issue that says what is slow, in which drawing.
+
+## See also
+
+[02 - Architecture](02-architecture.md) · [06 - The Heron plug-in](06-heron-plugin.md) · [DECISIONS](DECISIONS.md): D-14, D-40, D-114

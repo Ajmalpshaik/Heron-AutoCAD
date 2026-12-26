@@ -1,14 +1,14 @@
 # 14 - Heron AI for AutoCAD as Heron AI's AutoCAD side
 
-> **Status, 2026-11-22:** this side is ready to be offered; Heron AI's capability registry is not
-> built yet, so nothing connects the two. Issue #75 stays open until it is ([D-12](DECISIONS.md),
-> [D-122](DECISIONS.md)). **Nothing in Heron AI was changed, and nothing here may change it**
-> ([AGENTS.md](../AGENTS.md): copy its ideas, not its files).
+How Heron AI for Revit could one day use this repository to work in AutoCAD: what it would call, what this side already gives it, what is
+missing on its own side, and the steps. For whoever joins the two.
 
-Heron AI for Revit is a separate, private repository. D-12 says that when its **capability
-registry** is ready (one list of what each platform can do), this repository is offered as its
-AutoCAD side. This page says what Heron would need to do that, what this repository now gives it,
-what is still missing on Heron's side, and the steps to take when the registry is ready.
+| | |
+|---|---|
+| **Is it current?** | Yes, checked against `tools/export_capabilities.py` on **2026-12-26**. First written 2026-11-22 |
+| **Where it stands** | This side is ready to be offered. **Nothing connects the two today** |
+| **What it waits for** | Heron AI's **capability registry**: one list of what each platform can do. [#75](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/75) stays open until it is there |
+| **Rules** | Heron AI for Revit is a separate, private repository. Nothing here may change it, and only its ideas are used, never its files ([AGENTS.md](../AGENTS.md), [D-12](DECISIONS.md), [D-122](DECISIONS.md)) |
 
 ## 1. How Heron AI would call AutoCAD
 
@@ -73,8 +73,8 @@ plug-in operation with its level, the resources, and how many tools are in each 
 - **A tool that runs other tools** (`autocad_sequence`, `autocad_saved_command`, `autocad_play_steps`) is listed as
   `gate`; the tools in its steps say what they need.
 
-On 2026-11-22 it listed 199 tools: 5 PASS, 14 PARTLY, 1 FAIL, 150 NOT RUN, 29 NO ROW. Run it for
-today's numbers; numbers typed here go stale.
+On 2026-12-26 it listed 204 tools: 2 PASS, 21 PARTLY, 0 FAIL, 164 NOT RUN, 17 NO ROW. Run it for
+today's numbers; numbers typed here go stale. A new row that is not run yet turns a PASS tool into PARTLY.
 
 ## 3. What is still missing on Heron AI's side
 
@@ -84,7 +84,7 @@ None of this can be done from here; each is for a session working in Heron AI's 
 2. **A way to start or reach another platform's MCP server** and send it a request: here,
    `autocad-mcp` on the same PC.
 3. **A rule for proof states.** For example, offer only PASS and PARTLY tools, or every tool with a
-   warning on the unproven ones. That is Heron's choice, made with Ajmal.
+   warning on the unproven ones. That is Heron's choice, made with the owner.
 4. **Its own padlock words mapped to these levels** (`read`, `view`, `change`, `publish`, `admin`),
    and a plain sentence for the modeller that AutoCAD's padlocks are set in AutoCAD, not in Revit.
 5. **Where to find the server** on a PC: the release installs it at
@@ -113,3 +113,7 @@ None of this can be done from here; each is for a session working in Heron AI's 
   ([D-14](DECISIONS.md), [D-59](DECISIONS.md)).
 - Call a tool proven because the manifest lists it: only a PASS row in
   [NEEDS-CHECKING](NEEDS-CHECKING.md) proves it.
+
+## See also
+
+[03 - Start options](03-tools-reference.md#start-options) · [02 - Architecture](02-architecture.md) · [tools/README](../tools/README.md)

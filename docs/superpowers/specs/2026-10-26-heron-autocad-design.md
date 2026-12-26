@@ -1,5 +1,11 @@
 # Heron AI for AutoCAD - design
 
+> [!IMPORTANT]
+> **This page is history: the first design of 2026-10-26, kept as it was. Do not carry it out and do not take facts from it.**
+> Names, versions, counts and file places changed since. What Heron is today: [the documentation](../../README.md),
+> [02 - Architecture](../../02-architecture.md), [06 - The Heron plug-in](../../06-heron-plugin.md). Why it is so:
+> [DECISIONS](../../DECISIONS.md). What is left: [HANDOVER](../../HANDOVER.md).
+
 **Date:** 2026-10-26. **Owner:** Ajmal. **Status:** approved in conversation (sections 1-3); the
 owner delegated remaining decisions ("you can decide the things and do it the best ... finally I
 will check").
