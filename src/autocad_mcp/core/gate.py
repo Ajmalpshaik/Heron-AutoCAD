@@ -58,7 +58,7 @@ from .bridge import (
     bridge_enabled,
 )
 from .connection import get_app, run
-from .drawing_events import Mark, Verdict, front_moved, judge
+from .drawing_events import Mark, Verdict, front_moved, judge, not_opened_here
 from .errors import AutocadError, com_message, is_retryable, raise_if_busy
 from .risk import Risk, risk_of
 
@@ -75,6 +75,15 @@ NO_AUTOCAD_TOOLS = {"autocad_why", "autocad_gaps", "autocad_read_file", "autocad
 # until one of them has run on it (Ajmal, 2026-10-26: "the first time in a
 # drawing, you have to understand the unit").
 _CHECKS_DRAWING = {STATUS_TOOL, "autocad_create_drawing"}
+# Counts as a check too, but only when the plug-in's events prove that Heron itself opened the
+# drawing in front now (#309, D-175): see _opened_checked. Never the switch tool: it brings a drawing
+# forward that the modeller opened, and gives no units.
+OPEN_TOOL = "autocad_open_drawing"
+OPEN_CHECKED = (
+    "Heron opened this drawing and read its units, so autocad_status is not needed before the first change. It is needed "
+    "again when the drawing is closed and opened again, or another one comes to the front."
+)
+OPEN_NOT_CHECKED = "Call autocad_status before the first change in this drawing: {why}."
 BRIDGE_OFF = (
     "Heron's plug-in checks are switched off for this server (--no-bridge, "
     "developer use): no padlocks, banner or Keep or Discard apply."
@@ -316,6 +325,47 @@ async def _mark_now(job: Job | None, pid: int | None) -> Mark | None:
     ask = getattr(job.bridge, "drawing_mark", None)
     found = await asyncio.to_thread(ask) if ask else None
     return Mark(pid, found[0], found[1]) if found else None
+
+
+async def _opened_checked(job: Job, pid: int | None, result: str) -> tuple[str, str, Mark | None]:
+    """After autocad_open_drawing: is the drawing it opened as good as checked (#309, D-175)?
+
+    Returns (the answer with ``checked`` and why, the drawing, its mark), the
+    mark None when it is not. Only a yes from every fact counts: opened for
+    writing, units read, and the plug-in's events since the job began show
+    this job's own open, not closed since, with that drawing in front in the
+    same AutoCAD. The mark is where those events end, so anything after them
+    is judged at the next change as after autocad_status (#48).
+    """
+    payload = _payload(result)
+    if not isinstance(payload, dict) or payload.get("opened") is not True:
+        return result, "", None
+    path, history = str(payload.get("path") or ""), None
+    if payload.get("read_only") is not False:
+        why = "it is open read-only"
+    elif payload.get("units") in (None, "", "unknown"):
+        why = "AutoCAD did not give its units"
+    else:
+        since = getattr(job.bridge, "drawing_seq_at_begin", None)
+        ask = getattr(job.bridge, "drawing_events", None)
+        if since is not None and ask is not None:
+            history = await asyncio.to_thread(ask, since)
+        why = not_opened_here(path, history)
+        if not why:
+            try:
+                front = await _probe()
+            except AutocadError:
+                front = (None, "")
+            if front[0] != pid or front[1].casefold() != path.casefold():
+                why = "another drawing is in front now"
+    payload["checked"] = not why
+    payload["heron_note"] = OPEN_NOT_CHECKED.format(why=why) if why else OPEN_CHECKED
+    if why or pid is None or history is None:
+        return json.dumps(payload, indent=2, default=str), path, None
+    notes = project_notes.for_status(path)
+    if notes:
+        payload["project_notes"] = notes  # what autocad_status would have handed over (D-53)
+    return json.dumps(payload, indent=2, default=str), path, Mark(pid, history["epoch"], int(history["seq"]))
 
 
 def _title(tool: str) -> str:
@@ -816,6 +866,11 @@ async def guarded(
                 _last_drawing = drawing
                 # A new drawing: after the work, so the drawing it opened is not news (#48).
                 _checked_mark = mark_before if tool == STATUS_TOOL else await _mark_now(job, pid)
+            elif ok and tool == OPEN_TOOL and job and isinstance(result, str):
+                result, opened, mark = await _opened_checked(job, pid, result)
+                if mark is not None:
+                    drawing = _last_drawing = opened
+                    _checked_mark = mark
             return result
         finally:
             sessions.stay_in(None)
