@@ -176,6 +176,25 @@ class TestWindowPlotArea:
         # "Outcome unknown" is what makes the plain line say so, not REFUSED (core/answers.py).
         assert "Outcome unknown" in answer and "'S-01'" in answer and "nosuch.ctb" in answer
 
+    def test_autocad_busy_part_way_puts_every_sheet_back_and_says_busy(self, sheet, monkeypatch):
+        doc, _ = sheet
+        first, second = doc.Layouts.items[1:3]
+        before = page_of(first), page_of(second)
+        real, runs = sheets._set_page, []
+
+        def busy_on_the_second(layout, *rest, **more):
+            runs.append(layout.Name)
+            if layout is second:
+                raise BUSY
+            return real(layout, *rest, **more)
+
+        monkeypatch.setattr(sheets, "_set_page", busy_on_the_second)
+        answer = setup(layouts=["S-01", "S-02"], paper_size="A3", plot_area="extents")
+        # Everything is back, so it is a plain refusal: known, not "Outcome unknown", and not run twice.
+        assert answer.startswith("Error") and "busy" in answer.lower() and "put back" in answer
+        assert "Outcome unknown" not in answer and runs == ["S-01", "S-02"]
+        assert (page_of(first), page_of(second)) == before
+
     def test_the_kept_copies_are_taken_away_after_a_good_run(self, sheet):
         doc, _ = sheet
         call(sheets.autocad_page_setup(all_layouts=True, scale="fit"))

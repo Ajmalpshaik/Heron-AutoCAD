@@ -101,6 +101,7 @@ COLOR_TOOLS = (
     "autocad_modify_entity",
     "autocad_list_entities",
     "autocad_add_viewport",
+    "autocad_change_viewport",
     "autocad_add_centre_marks",
     "autocad_add_multileader",
     "autocad_add_revision_cloud",
@@ -338,7 +339,7 @@ class TestToolSurface:
     asserted rather than assumed."""
 
     async def test_all_tools_registered(self, tools):
-        assert len(tools) == 200
+        assert len(tools) == 201
 
     async def test_every_name_is_namespaced(self, tools):
         assert all(tool.name.startswith("autocad_") for tool in tools)
