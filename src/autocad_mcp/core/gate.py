@@ -429,14 +429,18 @@ def _marked_drawing(app: Any) -> tuple[Any, bool]:
         _open_drawings = None
         return front, True
     window, name = _marked_in
-    count = int(app.Documents.Count)
-    _open_drawings = count
-    seen = [(doc, _which(doc) or (0, "")) for doc in (app.Documents.Item(i) for i in range(count))]
+    here = _which(front)
+    try:
+        seen = [(doc, _which(doc) or (0, "")) for doc in (app.Documents.Item(i) for i in range(int(app.Documents.Count)))]
+        _open_drawings = len(seen)
+    except Exception as exc:  # noqa: BLE001 - AutoCAD will not list them: the one in front can still be the one
+        raise_if_busy(exc)
+        seen, _open_drawings = [(front, here or (0, ""))], None
     hits = [row for row in seen if window and row[1][0] == window]
     hits = hits or [row for row in seen if name and row[1][1].casefold() == name.casefold()]
     if len(hits) != 1:
         return None, False
-    return hits[0][0], hits[0][1] == _which(front)
+    return hits[0][0], hits[0][1] == here
 
 
 def _where_marked() -> str:
@@ -503,6 +507,11 @@ async def _discard() -> None:
 
     def back() -> None:
         doc, in_front = _marked_drawing(get_app())
+        if doc is None:
+            raise AutocadError(
+                f"Heron cannot tell which open drawing has its UNDO mark ({_where_marked()} is not open any more, or open "
+                "twice), so it sent no UNDO."
+            )
         if not in_front:
             # UNDO Back in another drawing goes back to a mark of its own: the modeller's work there.
             front = _which(get_app().ActiveDocument)

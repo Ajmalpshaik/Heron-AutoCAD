@@ -108,9 +108,22 @@ def test_a_drawing_whose_window_changed_is_found_by_its_name(acad):
 def test_two_open_copies_of_one_file_are_not_guessed_between(acad):
     go(gate._mark())
     acad.open[0].HWND, acad.open[1].FullName, acad.open[1].HWND = 98, PLAN, 99
-    with pytest.raises(AutocadError, match="plan.dwg"):
+    with pytest.raises(AutocadError, match=r"cannot tell which open drawing.*plan\.dwg.*no UNDO"):
         go(gate._discard())
     assert not any("_Back" in text for doc in acad.open for text in doc.sent)
+
+
+def test_when_autocad_will_not_list_its_drawings_the_one_in_front_still_counts(acad, monkeypatch):
+    def broken(self, i):
+        raise RuntimeError("no list")
+
+    go(gate._mark())
+    monkeypatch.setattr(App, "Item", broken)
+    go(gate._discard())
+    assert acad.open[0].live == {"B1", "KEEP"}
+    acad.ActiveDocument = acad.open[1]
+    with pytest.raises(AutocadError, match="no UNDO"):
+        go(gate._discard())
 
 
 def test_a_drawing_closed_meanwhile_cannot_be_checked(acad):
