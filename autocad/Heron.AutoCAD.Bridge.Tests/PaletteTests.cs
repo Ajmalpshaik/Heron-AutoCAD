@@ -792,7 +792,17 @@ public class PaletteServerTests : IDisposable
     public void The_runner_is_told_the_request_and_this_autocad()
     {
         Assert.Equal("-m autocad_mcp --run-saved \"C:\\Users\\A B\\r.json\" --acad-pid 4242",
-            PaletteServer.Arguments(@"C:\Users\A B\r.json", 4242));
+            PaletteServer.Arguments(@"C:\Heron\.venv\Scripts\python.exe", @"C:\Users\A B\r.json", 4242));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Users\A B\AppData\Local\Heron\autocad\autocad-mcp.exe")]
+    [InlineData(@"C:\HERON\AUTOCAD-MCP.EXE")]
+    public void The_installed_server_is_no_python_and_is_never_given_dash_m(string exe)
+    {
+        // autocad-mcp.exe of 1.12.0 and before refuses "-m autocad_mcp" (#373).
+        Assert.Equal("--run-saved \"C:\\Users\\A B\\r.json\" --acad-pid 4242",
+            PaletteServer.Arguments(exe, @"C:\Users\A B\r.json", 4242));
     }
 
     [Fact]

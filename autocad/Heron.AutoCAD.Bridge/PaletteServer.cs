@@ -10,7 +10,8 @@ namespace Heron.AutoCAD.Bridge
     /// <summary>
     /// How the palette's Run reaches Heron's server (D-68). The server lives
     /// with the chat, so the palette starts its own copy for one run:
-    /// <c>python -m autocad_mcp --run-saved request.json --acad-pid N</c>. That
+    /// <c>python -m autocad_mcp --run-saved request.json --acad-pid N</c>, or in
+    /// an installed Heron <c>autocad-mcp.exe --run-saved ...</c> (D-181). That
     /// copy is a chat of its own to the plug-in: the same gate, hold,
     /// padlocks, Keep or Discard and HERONSTOP as any chat, never round them.
     /// Every server writes where it runs from to server.json when it starts,
@@ -26,7 +27,7 @@ namespace Heron.AutoCAD.Bridge
         public static string RequestFolder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Heron", "autocad", "palette");
 
-        /// <summary>The Python that last ran Heron's server, or null with why not.</summary>
+        /// <summary>What last ran Heron's server, a Python or the installed autocad-mcp.exe, or null with why not.</summary>
         public static string? FindPython(string serverFile, Func<string, bool> exists, out string problem)
         {
             problem = "";
@@ -86,8 +87,18 @@ namespace Heron.AutoCAD.Bridge
         public static readonly string[] ChatVariables = { "HERON_CONVERSATION_ID", "CLAUDE_CODE_SESSION_ID" };
 
         /// <summary>The runner's arguments, quoted as Windows reads them.</summary>
-        public static string Arguments(string requestFile, int acadPid) =>
-            Join(new[] { "-m", "autocad_mcp", "--run-saved", requestFile, "--acad-pid", acadPid.ToString() });
+        public static string Arguments(string runner, string requestFile, int acadPid)
+        {
+            var run = new[] { "--run-saved", requestFile, "--acad-pid", acadPid.ToString() };
+            return Join(IsServerItself(runner) ? run : new[] { "-m", "autocad_mcp" }.Concat(run));
+        }
+
+        /// <summary>
+        /// The server built as one program, which is no Python and refuses "-m autocad_mcp"
+        /// (server 1.12.0 and before). Told by its name, as those servers write nothing more.
+        /// </summary>
+        public static bool IsServerItself(string runner) =>
+            string.Equals(Path.GetFileName(runner), "autocad-mcp.exe", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Windows command-line quoting (CommandLineToArgvW rules).</summary>
         public static string Join(IEnumerable<string> args) => string.Join(" ", args.Select(Quote));

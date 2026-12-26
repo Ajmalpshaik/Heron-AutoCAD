@@ -19,7 +19,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude" / "hooks" / "guard_padlocks.py"
 SETTINGS = ROOT / ".claude" / "settings.json"
-CONFIG = r"C:\Users\ajmal\AppData\Roaming\Heron\autocad\heron-autocad.config"
+CONFIG = r"C:\Users\you\AppData\Roaming\Heron\autocad\heron-autocad.config"
 
 
 def run(tool: str, **tool_input) -> subprocess.CompletedProcess:

@@ -3970,7 +3970,7 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5, CH4).
 
 ### `autocad_layer_states`
 
@@ -5999,7 +5999,7 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
 
 ### `autocad_checklist`
 

@@ -16,6 +16,7 @@ packed; without one the build says "Not signed" and goes on.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -29,7 +30,21 @@ import signing  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = Path(__file__).resolve().parent / "release_files"
-LAUNCHER = "from autocad_mcp.server import main\nmain()\n"
+PACKAGE = ROOT / "src" / "autocad_mcp"
+LAUNCHER = "from autocad_mcp.server import main\nraise SystemExit(main())\n"
+
+
+def data_arguments() -> list[str]:
+    """PyInstaller's words for the server's files that are not Python (core/shipped.py), each where the server looks for it."""
+    sys.path.insert(0, str(ROOT / "src"))
+    try:
+        from autocad_mcp.core import shipped
+    finally:
+        sys.path.remove(str(ROOT / "src"))
+    words = []
+    for name in shipped.DATA_FILES:
+        words += ["--add-data", f"{PACKAGE / name}{os.pathsep}{(Path('autocad_mcp') / name).parent.as_posix()}"]
+    return words
 
 
 def build_server_exe(work: Path) -> Path:
@@ -43,11 +58,19 @@ def build_server_exe(work: Path) -> Path:
             "--exclude-module", "mcp.cli",
             "--hidden-import", "win32com.client", "--hidden-import", "pythoncom",
             "--hidden-import", "pywintypes",
+            *data_arguments(),
             str(launcher),
         ],
         check=True,
     )
     return work / "exe" / "autocad-mcp.exe"
+
+
+def check_server_exe(exe: Path) -> None:
+    """Start the new exe and stop the build when a file it reads is not in it (#375)."""
+    done = subprocess.run([str(exe), "--check-files"], capture_output=True, text=True, timeout=180)
+    if done.returncode != 0:
+        raise SystemExit(f"{exe.name} is not complete (tools/make_release.py packs core/shipped.py's list):\n{done.stdout}{done.stderr}")
 
 
 def own_dlls(bundle: Path) -> list[Path]:
@@ -68,6 +91,7 @@ def main() -> int:
     name = f"HeronAutoCAD-{build_plugin.VERSION}-win64"
     with tempfile.TemporaryDirectory(prefix="hrel") as tmp:
         exe = build_server_exe(Path(tmp))
+        check_server_exe(exe)
         signing.sign([exe])
         folder = build_plugin.DIST / name
         if folder.exists():

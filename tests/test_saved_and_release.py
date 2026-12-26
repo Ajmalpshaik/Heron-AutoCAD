@@ -153,15 +153,15 @@ def test_the_release_carries_the_capability_manifest(tmp_path, monkeypatch):
 def test_an_update_keeps_the_version_it_replaces_and_rollback_asks_first():
     script = (RELEASE / "Install.ps1").read_text(encoding="ascii")
     install = script[script.index("$was = Get-BundleVersion"):]
-    assert install.index("$previous") < install.index("Remove-Item $target"), "keep the old one before removing it"
+    assert install.index("Copy-Item $target (Join-Path \"$previous$fresh\"") < install.index("Set-HeronFiles $bundle"), "keep the old one before removing it"
     rollback = script[script.index("if ($Rollback)"):script.index("$bundle = Join-Path")]
-    assert rollback.index("Read-Host") < rollback.index("Remove-Item"), "Rollback must ask before replacing"
+    assert rollback.index("Read-Host") < rollback.index("Set-HeronFiles $oldBundle"), "Rollback must ask before replacing"
     assert "Nothing was changed" in rollback
 
 
 def test_the_update_check_never_installs():
     script = (RELEASE / "Install.ps1").read_text(encoding="ascii")
-    check = script[script.index("if ($CheckUpdate)"):script.index("# Windows PowerShell's")]
+    check = script[script.index("if ($CheckUpdate)"):script.index("# --- Heron's files")]
     assert "Copy-Item" not in check and "Remove-Item" not in check
     assert "Nothing was installed" in check
 
@@ -169,6 +169,20 @@ def test_the_update_check_never_installs():
 def test_the_new_bat_files_run_the_one_script():
     assert "-Rollback" in (RELEASE / "Rollback.bat").read_text(encoding="ascii")
     assert "-CheckUpdate" in (RELEASE / "CheckForUpdate.bat").read_text(encoding="ascii")
+
+
+def test_the_release_is_built_only_after_every_ci_check_passed():
+    flows = ROOT / ".github" / "workflows"
+    text = (flows / "release.yml").read_text(encoding="utf-8")
+    jobs = text[text.index("\njobs:"):]
+    assert "\n  tests:\n" in jobs and "uses: ./.github/workflows/ci.yml" in jobs
+    build = jobs[jobs.index("\n  build:"):jobs.index("\n    steps:")]
+    assert "needs: tests" in build
+    ci = (flows / "ci.yml").read_text(encoding="utf-8")
+    assert "workflow_call:" in ci and 'pytest -m "not live"' in ci
+    # The same concurrency group in both would cancel or block the release that calls it.
+    group = [line.split("group:")[1].strip() for line in (*ci.splitlines(), *text.splitlines()) if line.strip().startswith("group:")]
+    assert len(group) == 2 and group[0] != group[1]
 
 
 def test_the_release_workflow_publishes_only_from_a_tag_matching_the_version():
