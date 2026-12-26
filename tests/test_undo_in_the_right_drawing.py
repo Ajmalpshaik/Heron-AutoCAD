@@ -64,6 +64,8 @@ def acad(monkeypatch):
 
     monkeypatch.setattr(gate, "run", run)
     monkeypatch.setattr(gate, "get_app", lambda: app)
+    for name in ("_marked_in", "_open_drawings"):
+        monkeypatch.setattr(gate, name, None)  # the real _mark sets them: put back for the tests after these
     return app
 
 
