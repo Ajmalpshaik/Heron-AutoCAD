@@ -163,6 +163,38 @@ public class EraseProtocolTests
     }
 
     [Fact]
+    public void Changes_names_the_objects_by_type_when_the_host_does()
+    {
+        Begin("admin");
+        _host.Report = new ChangeReport
+        {
+            Modified = 1, Erased = 1, ErasedHandles = new[] { "B" },
+            Objects = new[]
+            {
+                new CountedRow { What = "modified", Type = "table", Count = 1, During = "AUTOLISP", Handles = new[] { "A" } },
+                new CountedRow { What = "erased", Type = "viewport", Count = 1, Handles = new[] { "B" } },
+            },
+        };
+        var rows = Send(new { op = "changes", token = Token, conversation = "chat-a", job = "j1" }).GetProperty("objects");
+        Assert.Equal(2, rows.GetArrayLength());
+        Assert.Equal("modified", rows[0].GetProperty("what").GetString());
+        Assert.Equal("table", rows[0].GetProperty("type").GetString());
+        Assert.Equal(1, rows[0].GetProperty("count").GetInt32());
+        Assert.Equal("AUTOLISP", rows[0].GetProperty("during").GetString());
+        Assert.Equal("A", rows[0].GetProperty("handles")[0].GetString());
+        Assert.Equal("", rows[1].GetProperty("during").GetString());
+    }
+
+    [Fact]
+    public void Changes_with_nothing_to_name_is_the_reply_an_older_server_knows()
+    {
+        Begin("admin");
+        _host.Report = new ChangeReport { Added = 3 };
+        var reply = Send(new { op = "changes", token = Token, conversation = "chat-a", job = "j1" });
+        Assert.False(reply.TryGetProperty("objects", out _));
+    }
+
+    [Fact]
     public void Another_chat_never_reads_a_jobs_changes()
     {
         Begin("admin");

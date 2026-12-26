@@ -16,11 +16,20 @@ from pathlib import Path
 
 import pytest
 
-from autocad_mcp.acad import why
-from autocad_mcp.core import audit, diagnose, gate
+from autocad_mcp.acad import dxf_file, why
+from autocad_mcp.core import answers, audit, diagnose, gate
+from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.core.registry import mcp
 from autocad_mcp.core.risk import RISK, Risk, risk_of
-from autocad_mcp.tools import explain, register_all, resources
+from autocad_mcp.tools import (
+    _shared,
+    advanced,
+    explain,
+    files,
+    register_all,
+    resources,
+    sections,
+)
 
 register_all()
 
@@ -326,6 +335,97 @@ class TestReasonWords:
     def test_every_word_has_plain_words_and_a_fix(self):
         for word, (says, do) in audit.REASONS.items():
             assert says and do, word
+
+
+def _raised(call, *args) -> str:
+    """The answer a chat gets when ``call`` refuses, as tool_errors words it: built by the code that raises it."""
+    try:
+        call(*args)
+    except ValueError as exc:  # LispTextError and friends
+        return f"Error: Invalid input - {exc}"
+    except AutocadError as exc:
+        return f"Error: {exc}"
+    raise AssertionError("it did not refuse")
+
+
+class TestMoreReasonWords:
+    """#307: failures that were logged as "other" get a word of their own."""
+
+    @pytest.mark.parametrize("variable", ["", r"C:\none\converter.exe"])
+    def test_a_missing_converter(self, monkeypatch, variable):
+        monkeypatch.setenv(dxf_file.ODA_ENV, variable)
+        assert audit.reason_of("Error: " + dxf_file.no_dwg_reader(Path("plan.dwg"))) == "no_converter"
+
+    @pytest.mark.parametrize("code", [
+        "(setq a", "(setq a 1))", '(setq a "x', "a", ";; only a comment",
+        "(setq a \"" + "x" * 1800 + "\")", "(setq a 1)" * 20000,
+    ])  # fmt: skip
+    def test_lisp_that_cannot_be_sent(self, code):
+        assert audit.reason_of(_raised(advanced.lisp_chunks, code)) == "bad_lisp"
+
+    def test_refusals_built_from_the_tools_own_words(self, tmp_path):
+        other_kind = tmp_path / "a.txt"
+        other_kind.write_text("x", encoding="utf-8")
+        said = [
+            (_raised(dxf_file.open_file, str(tmp_path / "none.dxf")), "not_found"),
+            (_raised(dxf_file.open_file, str(other_kind)), "bad_input"),
+            (_raised(dxf_file.open_file, "plan.dxf"), "bad_input"),
+            (_raised(dxf_file.clean_path, ""), "bad_input"),
+            (_raised(advanced.expectation, "Box", None), "bad_input"),
+            ("Error: " + advanced.PUBLISH_REFUSED.format(what="QSAVE"), "command_refused"),
+            ("Error: " + advanced._refused(RuntimeError("no"), 1, 1), "bad_lisp"),
+            ("Error: " + _shared.TILTED_UCS, "view_not_plan"),
+            ("Error: " + _shared.FLIPPED_UCS.format(what="text"), "view_not_plan"),
+            ("Error: " + _shared.PLUGIN_ONLY.format(what="A section"), "not_connected"),
+            ("Error: " + sections.OLD_FOR_JOGS, "old_plugin"),
+            (_raised(sections._point, [1.0], "insert_at"), "bad_input"),
+            (_raised(sections._large_cut_pattern, None, 10.0, None, True), "bad_input"),
+        ]
+        for message, word in said:
+            assert audit.reason_of(message) == word, message
+
+    @pytest.mark.parametrize("message,word", [
+        ("Error: No layer named 'A' exists. List them with autocad_list_layers.", "not_found"),
+        ("Error: This drawing has no tab named 'A1'. Tabs: Model.", "not_found"),
+        ("Error: The output folder 'x' does not exist.", "not_found"),
+        ("Error: AutoCAD did not write the preview. Check that the plotter is listed.", "not_written"),
+        ("Error: a.dxf is not a DXF file Heron can read (bad). Nothing was read.", "file_unreadable"),
+        ("Error: This drawing already has a view called 'A'. Pass replace=true.", "bad_input"),
+        ("Error: AutoCAD could not generate the 2D section of 2F (eInvalidInput).", "autocad_rejected"),
+        ("Error: Unexpected KeyError - 'the layer does not exist'", "heron_error"),
+        ("Error: There is no file A.xlsx. Check the name; nothing was changed.", "not_found"),
+        ("Error: This drawing has never been saved, so there is no file to pack. Save it first.", "other"),
+        ("Error: AutoCAD would not save the view 'A': the file does not exist", "autocad_rejected"),
+    ])  # fmt: skip
+    def test_the_common_groups(self, message, word):
+        assert audit.reason_of(message) == word
+
+    def test_an_earlier_word_still_wins(self):
+        said = {
+            "Error: Invalid input - the folder 'x' does not exist": "bad_input",
+            "Error: AutoCAD rejected the operation - Key does not exist.": "autocad_rejected",
+            "Error: Outcome unknown: AutoCAD reported a LISP error (x) while PDFIMPORT ran": "outcome_unknown",
+        }
+        for message, word in said.items():
+            assert audit.reason_of(message) == word, message
+
+    def test_an_unexpected_error_keeps_its_word_under_the_plain_line(self):
+        # The gate audits the answer with its plain line taken off again (D-62).
+        answer = answers.with_line("Error: Unexpected KeyError - 'x'", "REFUSED: the tool turned the job down.")
+        assert audit.reason_of(answers.body(answer)) == "heron_error"
+
+    def test_the_signs_and_the_words_match(self):
+        # summary() turns a word with no entry into "other" without a sound.
+        assert {word for word, _ in audit._REASON_SIGNS} | {"other"} == set(audit.REASONS)
+
+    def test_a_dwg_with_no_converter_reaches_the_gaps_report(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+        monkeypatch.setattr(dxf_file, "find_oda_converter", lambda: None)
+        drawing = tmp_path / "plan.dwg"
+        drawing.write_bytes(b"AC1032")
+        assert asyncio.run(files.autocad_read_file(path=str(drawing))).startswith("Error:")
+        failures = json.loads(asyncio.run(explain.autocad_gaps(days=1)))["failures"]
+        assert [f["reason"] for f in failures] == ["no_converter"]
 
 
 class TestAuditFolder:

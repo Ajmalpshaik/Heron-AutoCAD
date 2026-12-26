@@ -207,6 +207,10 @@ AutoCAD measures ordinates from ([D-37](DECISIONS.md)). A datum elsewhere is ref
   publishes this drawing's own sheets only, not a folder of drawings. Each sheet uses its own page
   setup; a sheet whose page setup has no PDF-capable paper comes out on the publisher's default. It
   needs plug-in **1.3.0** or newer ([D-41](DECISIONS.md)).
+- Replacing a PDF (`overwrite=true`) needs a plug-in built from [D-167](DECISIONS.md): a plug-in built
+  before it, the released 1.10.0 included, leaves the old PDF in place, and the server says "NOT published". A PDF open in a viewer stays; the new one is
+  kept beside it as `<name> (new).pdf`. Heron checks that the new file is a PDF, not how many pages it has. If
+  AutoCAD itself stops part-way, a `~heron-` folder can stay beside the PDF: look in it before deleting it.
 - `autocad_xref_tree` finds an xref's file the way AutoCAD does first (full path, then from the
   drawing's folder, then the bare name beside it), but not through AutoCAD's support path: an xref
   found only there still reads `loaded`, because AutoCAD itself reports it loaded. Overlay or

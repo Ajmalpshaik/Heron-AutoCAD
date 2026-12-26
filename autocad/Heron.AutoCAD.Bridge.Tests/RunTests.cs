@@ -215,13 +215,16 @@ public class RunTests
     public void Sheets_and_viewports_are_changes_and_the_active_sheet_a_read()
     {
         // #64, #39, D-90: a sheet or a viewport needs the Changes padlock; status reading the sheet never does.
-        foreach (var name in new[] { "create_layout", "add_viewport" })
+        foreach (var name in new[] { "create_layout", "add_viewport", "change_viewport" })
         {
             Assert.True(PluginOperations.TryLevel(name, out var level), name);
             Assert.Equal(Risk.Change, level);
         }
-        Assert.True(PluginOperations.TryLevel("active_sheet", out var read));
-        Assert.Equal(Risk.Read, read);
+        foreach (var name in new[] { "active_sheet", "read_viewport" })
+        {
+            Assert.True(PluginOperations.TryLevel(name, out var read), name);
+            Assert.Equal(Risk.Read, read);
+        }
     }
 
     [Fact]
@@ -553,7 +556,7 @@ public class RunReviewTests
         };
         Assert.True(Run().GetProperty("ok").GetBoolean());
         Assert.False(othersBegin!.Value.GetProperty("ok").GetBoolean());
-        Assert.Equal(Texts.InUse, othersBegin.Value.GetProperty("message").GetString());
+        Assert.StartsWith(Texts.InUseStart, othersBegin.Value.GetProperty("message").GetString());
         // Straight after, the hold still belongs to chat A: its Keep or Discard comes next.
         Assert.False(Begin("chat-b", "j3").GetProperty("ok").GetBoolean());
     }
@@ -824,6 +827,21 @@ public class CommandTrackerTests
         tracker.Started("PAN");
         tracker.Ended("pline");
         Assert.Null(tracker.Current);
+    }
+
+    [Fact]
+    public void The_path_names_every_open_command_outermost_first()
+    {
+        // D-162: "AUTOLISP > ERASE" and a bare "ERASE" read differently in the answer.
+        var tracker = new CommandTracker();
+        Assert.Equal("", tracker.Path);
+        tracker.Started("AUTOLISP");
+        tracker.Started("_.ERASE");
+        Assert.Equal("AUTOLISP > ERASE", tracker.Path);
+        tracker.Ended("ERASE");
+        Assert.Equal("AUTOLISP", tracker.Path);
+        tracker.Ended("AUTOLISP");
+        Assert.Equal("", tracker.Path);
     }
 
     [Fact]

@@ -14,6 +14,16 @@ namespace Heron.AutoCAD.Bridge
     /// the count. An object made and erased inside the same job (a scratch
     /// object) is neither added nor erased. An object an UNDO brings back is
     /// no longer erased. The rules live here so they are tested offline.
+    ///
+    /// Whoever did it: the modeller's own work in that time is in the count too,
+    /// because AutoCAD does not say whose an event is. So the changed and erased
+    /// ones are named by type and by the command AutoCAD was in (D-162), and no
+    /// text built on the count may say "the job erased". Naming never leaves an
+    /// object out: one that cannot be named is counted as "object".
+    ///
+    /// Two open drawings use the same handles, so every object is kept by its
+    /// drawing and its handle: made in one drawing can never hide an erase in
+    /// another.
     /// </summary>
     public sealed class JobChanges
     {
@@ -35,9 +45,11 @@ namespace Heron.AutoCAD.Bridge
         // Table records (a block, a layer, a style) made in this job: not counted as added,
         // and so not as erased either when the same job takes them away again (#218).
         private readonly HashSet<string> _madeRecords = new HashSet<string>();
-        private readonly HashSet<string> _modified = new HashSet<string>();
+        private readonly Dictionary<string, CountedNote> _modified = new Dictionary<string, CountedNote>();
+        // Changed first, erased after: counted as erased only. Un-erased, the change is still there.
+        private readonly Dictionary<string, CountedNote> _changedThenErased = new Dictionary<string, CountedNote>();
         private readonly List<string> _erased = new List<string>();
-        private readonly HashSet<string> _erasedSet = new HashSet<string>();
+        private readonly Dictionary<string, CountedNote> _erasedNotes = new Dictionary<string, CountedNote>();
 
         public static bool Watches(Risk risk) => risk == Risk.Change || risk == Risk.Admin || risk == Risk.Publish;
 
@@ -60,8 +72,9 @@ namespace Heron.AutoCAD.Bridge
                 _added.Clear();
                 _madeRecords.Clear();
                 _modified.Clear();
+                _changedThenErased.Clear();
                 _erased.Clear();
-                _erasedSet.Clear();
+                _erasedNotes.Clear();
                 _job = job;
                 _last = _job;
                 _before = _outside;
@@ -101,10 +114,12 @@ namespace Heron.AutoCAD.Bridge
             lock (_gate) return _last != null && _last == job && _job == null ? _outside : (bool?)null;
         }
 
-        public void Appended(string handle)
+        /// <param name="handle">The object's handle.</param>
+        /// <param name="drawing">Which open drawing it is in: any text that tells two of them apart.</param>
+        public void Appended(string handle, string drawing = "")
         {
             lock (_gate)
-                if (_job != null) _added.Add(handle);
+                if (_job != null) _added.Add(Key(handle, drawing));
         }
 
         /// <summary>
@@ -113,41 +128,79 @@ namespace Heron.AutoCAD.Bridge
         /// the same job is "never made", as for a scratch object: an xref the super
         /// hatch attached and detached again on a refusal is no erase to ask about.
         /// </summary>
-        public void RecordMade(string handle)
+        public void RecordMade(string handle, string drawing = "")
         {
             lock (_gate)
-                if (_job != null) _madeRecords.Add(handle);
+                if (_job != null) _madeRecords.Add(Key(handle, drawing));
         }
 
-        public void Modified(string handle)
+        /// <param name="handle">The object's handle.</param>
+        /// <param name="drawing">Which open drawing it is in.</param>
+        /// <param name="note">What it is; asked only the first time the object is counted.</param>
+        public void Modified(string handle, string drawing = "", Func<CountedNote>? note = null)
         {
+            var key = Key(handle, drawing);
             lock (_gate)
-                if (_job != null && !_added.Contains(handle) && !_erasedSet.Contains(handle)) _modified.Add(handle);
+                if (_job != null && !_added.Contains(key) && !_erasedNotes.ContainsKey(key) && !_modified.ContainsKey(key)) _modified.Add(key, Noted(note));
         }
 
+        /// <param name="handle">The object's handle.</param>
         /// <param name="erased">True when it was erased, false when an UNDO or un-erase brought it back.</param>
-        public void Erased(string handle, bool erased)
+        /// <param name="drawing">Which open drawing it is in.</param>
+        /// <param name="note">What it is; asked only when the object is newly counted as erased.</param>
+        public void Erased(string handle, bool erased, string drawing = "", Func<CountedNote>? note = null)
         {
+            var key = Key(handle, drawing);
             lock (_gate)
             {
                 if (_job == null) return;
-                if (_added.Contains(handle))
+                if (_added.Contains(key))
                 {
                     // Made in this job: erased is "never made", brought back is "made".
-                    if (erased) _added.Remove(handle);
+                    if (erased) _added.Remove(key);
                     return;
                 }
                 // A table record made in this job: its erase and un-erase are both its own.
-                if (_madeRecords.Contains(handle)) return;
+                if (_madeRecords.Contains(key)) return;
                 if (erased)
                 {
-                    _modified.Remove(handle);
-                    if (_erasedSet.Add(handle)) _erased.Add(handle);
+                    if (_modified.TryGetValue(key, out var changed))
+                    {
+                        _changedThenErased[key] = changed;
+                        _modified.Remove(key);
+                    }
+                    if (_erasedNotes.ContainsKey(key)) return;
+                    _erasedNotes.Add(key, Noted(note));
+                    _erased.Add(key);
                 }
-                else if (_erasedSet.Remove(handle))
+                else if (_erasedNotes.Remove(key))
                 {
-                    _erased.Remove(handle);
+                    _erased.Remove(key);
+                    if (_changedThenErased.TryGetValue(key, out var changed))
+                    {
+                        _changedThenErased.Remove(key);
+                        _modified[key] = changed;
+                    }
                 }
+            }
+        }
+
+        private const char DrawingEnds = ':'; // never in a handle, which is hexadecimal
+
+        private static string Key(string handle, string drawing) => drawing.Length == 0 ? handle : drawing + DrawingEnds + handle;
+
+        private static string Handle(string key) => key.Substring(key.LastIndexOf(DrawingEnds) + 1);
+
+        /// <summary>What the object is. An object that cannot say is still counted.</summary>
+        private static CountedNote Noted(Func<CountedNote>? note)
+        {
+            try
+            {
+                return note?.Invoke() ?? CountedNote.Unknown;
+            }
+            catch (Exception)
+            {
+                return CountedNote.Unknown;
             }
         }
 
@@ -162,10 +215,13 @@ namespace Heron.AutoCAD.Bridge
                     Added = _added.Count,
                     Modified = _modified.Count,
                     Erased = _erased.Count,
-                    ErasedHandles = _erased.Take(MostHandles).ToArray(),
-                    AllErasedHandles = _erased.ToArray(),
-                    AddedHandles = _added.Take(MostShown).ToArray(),
-                    ModifiedHandles = _modified.Take(MostShown).ToArray(),
+                    ErasedHandles = _erased.Take(MostHandles).Select(Handle).ToArray(),
+                    AllErasedHandles = _erased.Select(Handle).ToArray(),
+                    AddedHandles = _added.Take(MostShown).Select(Handle).ToArray(),
+                    ModifiedHandles = _modified.Keys.Take(MostShown).Select(Handle).ToArray(),
+                    Objects = CountedRows.Of("modified", _modified.Select(o => new KeyValuePair<string, CountedNote>(Handle(o.Key), o.Value)))
+                        .Concat(CountedRows.Of("erased", _erased.Select(key => new KeyValuePair<string, CountedNote>(Handle(key), _erasedNotes[key]))))
+                        .ToArray(),
                 };
             }
         }
@@ -184,6 +240,8 @@ namespace Heron.AutoCAD.Bridge
         public string[] AddedHandles { get; set; } = new string[0];
         /// <summary>At most <see cref="JobChanges.MostShown"/>, for the palette (D-68).</summary>
         public string[] ModifiedHandles { get; set; } = new string[0];
+        /// <summary>The changed and the erased ones by type and command (D-162); each kind adds up to its count.</summary>
+        public CountedRow[] Objects { get; set; } = new CountedRow[0];
     }
 
     public sealed class EraseRequest

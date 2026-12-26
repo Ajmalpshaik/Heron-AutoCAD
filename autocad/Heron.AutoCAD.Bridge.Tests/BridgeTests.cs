@@ -200,12 +200,20 @@ public class FakeHost : IJobHost
     public string Answer { get; set; } = "keep";
 
     public void Begin(JobInfo job) => Begun.Add(job);
-    public void End(JobEnd end) => Ended.Add(end);
+    public Action<JobEnd>? OnEnd { get; set; }
+    public void End(JobEnd end)
+    {
+        Ended.Add(end);
+        OnEnd?.Invoke(end);
+    }
     /// <summary>What the host says about its zoom; null says nothing, as an older host.</summary>
     public bool? KeepZoomed { get; set; }
+    /// <summary>Runs while the Keep, Discard or erase question is open.</summary>
+    public Action? OnAsk { get; set; }
     public string AskKeep(KeepRequest request)
     {
         Asked.Add(request);
+        OnAsk?.Invoke();
         if (KeepZoomed.HasValue) request.Zoomed = KeepZoomed.Value;
         return Answer;
     }
@@ -252,6 +260,7 @@ public class FakeHost : IJobHost
     public EraseAnswer AskErase(EraseRequest request)
     {
         EraseAsked.Add(request);
+        OnAsk?.Invoke();
         if (EraseThrows) throw new InvalidOperationException("the box failed");
         return EraseReply;
     }
@@ -334,7 +343,8 @@ public class ProtocolTests
     {
         Send(Begin("read", "chat-a"));
         var reply = Send(Begin("read", "chat-b"));
-        Assert.Equal(Texts.InUse, reply.GetProperty("message").GetString());
+        Assert.Equal("InUse", reply.GetProperty("refusedBy").GetString());
+        Assert.StartsWith(Texts.InUseStart, reply.GetProperty("message").GetString());
     }
 
     [Fact]
@@ -481,6 +491,7 @@ public class ServerTests : IDisposable
     }
 }
 
+[Collection(Alone.Name)] // they wait for Python to start
 public class CrossLanguageTests : IDisposable
 {
     private readonly string _home = Path.Combine(Path.GetTempPath(), "heron-x-" + Guid.NewGuid().ToString("N"));
@@ -490,8 +501,11 @@ public class CrossLanguageTests : IDisposable
         if (Directory.Exists(_home)) Directory.Delete(_home, true);
     }
 
+    /// <summary>The repo's own .venv, or the Python HERON_TEST_PYTHON names (a worktree has no .venv of its own).</summary>
     private static string? RepoPython()
     {
+        var named = Environment.GetEnvironmentVariable("HERON_TEST_PYTHON");
+        if (!string.IsNullOrEmpty(named)) return named;
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "pyproject.toml"))) dir = dir.Parent;
         if (dir == null) return null;
@@ -518,32 +532,81 @@ public class CrossLanguageTests : IDisposable
                 "from autocad_mcp.core.bridge import Bridge, BridgeRefused\n" +
                 "b = Bridge(int(os.environ['HERON_TEST_PID']))\n" +
                 "out = {}\n" +
-                "out['read'] = bool(b.begin('autocad_list_layers', 'read', 'List Layers', 'a.dwg'))\n" +
+                // As the gate does it: a job is ended, by its own number, before the next one begins (D-165).
+                "job, _ = b.begin('autocad_list_layers', 'read', 'List Layers', 'a.dwg')\n" +
+                "out['read'] = bool(job)\n" +
+                "b.end(job, True, 'done', 'List Layers', 12)\n" +
                 "try:\n    b.begin('autocad_draw_line', 'change', 'Draw Line', 'a.dwg'); out['change'] = 'allowed'\n" +
                 "except BridgeRefused as e:\n    out['change'] = str(e)\n" +
-                "b.end('j', True, 'done', 'List Layers', 12)\n" +
                 "out['keep'] = b.ask_keep('j', 'Draw Line', ['2A'])\n" +
                 "print(json.dumps(out))\n";
-            var start = new System.Diagnostics.ProcessStartInfo(python, "-c \"" + script.Replace("\"", "\\\"") + "\"")
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-            };
-            start.Environment["LOCALAPPDATA"] = _home;
-            start.Environment["HERON_TEST_PID"] = System.Diagnostics.Process.GetCurrentProcess().Id.ToString();
-            using var process = System.Diagnostics.Process.Start(start)!;
-            var stdout = process.StandardOutput.ReadToEnd();
-            var stderr = process.StandardError.ReadToEnd();
-            Assert.True(process.WaitForExit(30000));
-            Assert.True(process.ExitCode == 0, stderr);
-
-            var result = JsonDocument.Parse(stdout).RootElement;
+            var result = RunPython(python, script);
             Assert.True(result.GetProperty("read").GetBoolean());
             Assert.Equal(Texts.ChangesOff, result.GetProperty("change").GetString());
             Assert.Equal("keep", result.GetProperty("keep").GetString());
             Assert.Equal("autocad_list_layers", Assert.Single(host.Begun).Tool);
             Assert.Equal(12, Assert.Single(host.Ended).Ms);
+        }
+        finally
+        {
+            server.Stop();
+        }
+    }
+
+    private JsonElement RunPython(string python, string script)
+    {
+        var start = new System.Diagnostics.ProcessStartInfo(python, "-c \"" + script.Replace("\"", "\\\"") + "\"")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        start.Environment["LOCALAPPDATA"] = _home;
+        start.Environment["HERON_TEST_PID"] = System.Diagnostics.Process.GetCurrentProcess().Id.ToString();
+        using var process = System.Diagnostics.Process.Start(start)!;
+        var stdout = process.StandardOutput.ReadToEnd();
+        var stderr = process.StandardError.ReadToEnd();
+        Assert.True(process.WaitForExit(30000));
+        Assert.True(process.ExitCode == 0, stderr);
+        return JsonDocument.Parse(stdout).RootElement;
+    }
+
+    [Fact]
+    public void Python_reads_the_drawing_in_front_lets_go_of_its_hold_and_knows_this_very_process()
+    {
+        var python = RepoPython();
+        if (python == null) return; // as above
+
+        var drawings = new DrawingEvents();
+        var server = new BridgeServer(new FakeHost(), () => new HeronConfig(), "26.0", "1.0.0",
+            Path.Combine(_home, "Heron", "autocad", "bridges"), "heron.autocad.test." + Guid.NewGuid().ToString("N"))
+        {
+            Drawings = drawings,
+        };
+        server.Start();
+        try
+        {
+            drawings.Start(@"C:\Jobs\Plan.dwg");
+            var script =
+                "import os, json\n" +
+                "from autocad_mcp.core import bridge, diagnose, processes\n" +
+                "pid = int(os.environ['HERON_TEST_PID'])\n" +
+                "b = bridge.Bridge(pid)\n" +
+                "out = {'front': b.front_drawing(), 'connected': len(diagnose.connected_autocads())}\n" +
+                "out['same'] = b.find()['processCreated'] == processes.created(pid)\n" +
+                "out['none'] = b.release()\n" +
+                "job, _ = b.begin('autocad_list_layers', 'read', 'List Layers', 'a.dwg')\n" +
+                "out['working'] = b.release()\n" +
+                "b.end(job, True, 'done', 'List Layers', 12)\n" +
+                "out['done'] = b.release()\n" +
+                "print(json.dumps(out))\n";
+            var result = RunPython(python, script);
+            Assert.Equal("Plan.dwg", result.GetProperty("front").GetString());
+            Assert.Equal(1, result.GetProperty("connected").GetInt32());
+            Assert.True(result.GetProperty("same").GetBoolean());
+            Assert.Equal("[false, \"free\"]", result.GetProperty("none").GetRawText());
+            Assert.Equal("[false, \"yours\"]", result.GetProperty("working").GetRawText());
+            Assert.Equal("[true, \"free\"]", result.GetProperty("done").GetRawText());
         }
         finally
         {

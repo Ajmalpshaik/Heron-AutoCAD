@@ -297,7 +297,7 @@ def plugin_write_attributes(changes: list[dict[str, Any]], objects: Any) -> bool
     if report.get("written") != len(sent):
         raise AutocadError(
             "Outcome unknown: Heron in AutoCAD wrote the attributes but its answer could not be read. Look at the "
-            "drawing (one Ctrl+Z takes the writes back) before trying again."
+            "drawing before trying again."
         )
     return True
 
