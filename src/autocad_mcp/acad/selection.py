@@ -8,11 +8,14 @@ large drawing.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
+from functools import lru_cache
 from typing import Any
 
 from ..core.errors import raise_if_busy
 from ..core.variants import int_array, variant_array
+from .entities import OBJECT_NAME_MAP, real_block_name
 
 # DXF group codes used in selection filters.
 DXF_ENTITY_TYPE = 0
@@ -30,6 +33,9 @@ SELECT_LAST = 4
 SELECT_ALL = 5
 
 # Friendly names an agent may use -> the DXF type string AutoCAD filters on.
+# Every short name this server reports (entities.OBJECT_NAME_MAP) is here, so a
+# type read off one answer can go into the next call (#312). 'solid' is the flat
+# 2D SOLID; a 3D solid is '3dsolid'.
 ENTITY_TYPE_ALIASES = {
     "line": "LINE",
     "circle": "CIRCLE",
@@ -43,13 +49,16 @@ ENTITY_TYPE_ALIASES = {
     "block": "INSERT",
     "blockreference": "INSERT",
     "insert": "INSERT",
-    "dimension": "DIMENSION",
+    # Arc-length and jogged radius dimensions have DXF names of their own.
+    "dimension": "DIMENSION,ARC_DIMENSION,LARGE_RADIAL_DIMENSION",
     "hatch": "HATCH",
     "ellipse": "ELLIPSE",
     "spline": "SPLINE",
     "point": "POINT",
     "solid": "SOLID",
+    "3dsolid": "3DSOLID",
     "region": "REGION",
+    "multiline": "MLINE",
     "leader": "LEADER",
     "mleader": "MULTILEADER",
     "viewport": "VIEWPORT",
@@ -61,14 +70,199 @@ ENTITY_TYPE_ALIASES = {
     "image": "IMAGE",
 }
 
+# A class this server has no short name for is reported by its AutoCAD class
+# name ('AcDbFace'), so that name is taken back too, as its DXF type.
+CLASS_DXF_NAMES = {
+    "AcDbFace": "3DFACE",
+    "AcDbTrace": "TRACE",
+    "AcDbPolygonMesh": "POLYLINE",
+    "AcDbPolyFaceMesh": "POLYLINE",
+    "AcDbSubDMesh": "MESH",
+    "AcDbHelix": "HELIX",
+    "AcDbFcf": "TOLERANCE",
+    "AcDbShape": "SHAPE",
+    "AcDbBody": "BODY",
+    "AcDbLight": "LIGHT",
+    "AcDbSurface": "SURFACE",
+    "AcDbExtrudedSurface": "EXTRUDEDSURFACE",
+    "AcDbRevolvedSurface": "REVOLVEDSURFACE",
+    "AcDbSweptSurface": "SWEPTSURFACE",
+    "AcDbLoftedSurface": "LOFTEDSURFACE",
+    "AcDbPlaneSurface": "PLANESURFACE",
+    "AcDbNurbSurface": "NURBSURFACE",
+    "AcDbOle2Frame": "OLE2FRAME",
+    "AcDbPdfReference": "PDFUNDERLAY",
+    "AcDbDwfReference": "DWFUNDERLAY",
+    "AcDbDgnReference": "DGNUNDERLAY",
+}
+_DXF_BY_CLASS = {
+    **{name.lower(): ENTITY_TYPE_ALIASES[short] for name, short in OBJECT_NAME_MAP.items()},
+    **{name.lower(): dxf for name, dxf in CLASS_DXF_NAMES.items()},
+}
+
 TEMP_SELSET_NAME = "MCP_TEMP_SELSET"
+
+
+def _known_dxf(entity_type: str) -> str | None:
+    key = entity_type.strip().lower()
+    return ENTITY_TYPE_ALIASES.get(key) or _DXF_BY_CLASS.get(key)
+
+
+def known_type(entity_type: str) -> bool:
+    """True for a type name a tool can filter on: a short name, a class name this
+    server reports, or a DXF name given in capitals."""
+    return _known_dxf(entity_type) is not None or entity_type.strip().isupper()
 
 
 def dxf_type_for(entity_type: str) -> str:
     """Resolve a friendly type name to the DXF name used in filters."""
-    return ENTITY_TYPE_ALIASES.get(
-        entity_type.strip().lower(), entity_type.strip().upper()
-    )
+    return _known_dxf(entity_type) or entity_type.strip().upper()
+
+
+# ---- names the way AutoCAD's own filters read them ------------------------------
+
+_SPECIAL = frozenset("#@.*?~[]-`,")
+
+
+def literal_pattern(name: str) -> str:
+    """A name as a selection filter value that matches only that name (` makes the next character plain)."""
+    return "".join("`" + c if c in _SPECIAL else c for c in name)
+
+
+def _alternatives(pattern: str) -> list[str]:
+    """The pattern cut at its commas; one after a ` or inside [...] does not cut."""
+    parts, start, i, inside = [], 0, 0, False
+    while i < len(pattern):
+        c = pattern[i]
+        if c == "`":
+            i += 1
+        elif c == "[" and not inside:
+            inside = "]" in pattern[i + 1 :]
+        elif c == "]":
+            inside = False
+        elif c == "," and not inside:
+            parts.append(pattern[start:i])
+            start = i + 1
+        i += 1
+    return [part for part in [*parts, pattern[start:]] if part]
+
+
+def _bracket(body: str) -> str:
+    """The inside of [...] as a regular expression's character class."""
+    invert, body = body.startswith("~"), body.removeprefix("~")
+    out, i = "", 0
+    while i < len(body):
+        if body[i] == "`" and i + 1 < len(body):
+            i += 1
+            out += re.escape(body[i])
+        elif body[i] == "-" and 0 < i < len(body) - 1:
+            out += "-"
+        else:
+            out += re.escape(body[i])
+        i += 1
+    return f"[{'^' if invert else ''}{out}]"
+
+
+_ONE = {"#": r"\d", "@": r"[^\W\d_]", ".": r"[\W_]", "*": ".*", "?": "."}
+
+
+@lru_cache(maxsize=64)
+def _wildcards(pattern: str) -> tuple[tuple[bool, re.Pattern[str]], ...]:
+    """(leave out, expression) for each alternative of the pattern."""
+    found = []
+    for part in _alternatives(pattern):
+        leave_out = part.startswith("~") and len(part) > 1
+        text, out, i = part[1:] if leave_out else part, "", 0
+        while i < len(text):
+            c = text[i]
+            close = text.find("]", i + 2) if c == "[" else -1
+            if c == "`" and i + 1 < len(text):
+                i += 1
+                out += re.escape(text[i])
+            elif close > 0:
+                out += _bracket(text[i + 1 : close])
+                i = close
+            else:
+                out += _ONE.get(c) or re.escape(c)
+            i += 1
+        try:
+            found.append((leave_out, re.compile(out, re.IGNORECASE | re.DOTALL)))
+        except re.error:  # a range the wrong way round, [z-a]: matches nothing, as in AutoCAD
+            continue
+    return tuple(found)
+
+
+def wildcard_match(pattern: str, value: str) -> bool:
+    """Whether the whole value matches, with the wildcards of AutoCAD's own filters (WCMATCH); case ignored.
+
+    # a digit, @ a letter, . neither, * anything, ? one character, [abc] [a-c]
+    [~abc] one of (not of) these, ~ first: anything but this, a comma between
+    alternatives, ` makes the next character plain.
+    """
+    return any((rule.fullmatch(value) is None) == leave_out for leave_out, rule in _wildcards(pattern))
+
+
+# ---- blocks by their real name (#301, D-168) ------------------------------------
+
+# AutoCAD keeps a changed copy of a dynamic block under a name of its own (*U12):
+# DXF code 2 holds that name, so a filter on the block's name misses the copy.
+_CHANGED_COPIES = "`*U*"
+
+
+def block_name_filter(block_name: str) -> str:
+    """The DXF 2 filter value that can hold every copy of the block: a first sieve only.
+
+    It lets in every dynamic block's changed copies; block_name_matches then
+    keeps the right ones. The name goes in both as given (its wildcards work)
+    and as plain text, so a name with # or [ in it is found too.
+    """
+    wanted = block_name.strip()
+    plain = literal_pattern(wanted)
+    return ",".join([wanted, *([plain] if plain != wanted else []), _CHANGED_COPIES])
+
+
+def block_name_matches(block_name: str, real: str, stored: str | None = None) -> bool:
+    """Whether a placed block is one of those asked for; case ignored, AutoCAD's wildcards work.
+
+    ``real`` is the name the modeller knows (COM's EffectiveName), ``stored``
+    the one the drawing keeps (COM's Name, *U12 for a changed dynamic copy). A
+    stored *U name counts only when it was asked for as such.
+    """
+    wanted = block_name.strip()
+    if wanted.casefold() == real.strip().casefold() or wildcard_match(wanted, real):
+        return True
+    if not stored or not stored.startswith("*") or stored == real:
+        return False
+    if wanted.casefold() == stored.casefold():
+        return True
+    return any(part.startswith("`*") and wildcard_match(part, stored) for part in _alternatives(wanted))
+
+
+def _selects_blocks(entity_type: str | None) -> bool:
+    return not entity_type or dxf_type_for(entity_type) == "INSERT"
+
+
+class NamedBlocks(list):
+    """The block references of a selection that have the name asked for, read like a selection set (Count, Item)."""
+
+    def __init__(self, sel_set: Any, block_name: str) -> None:
+        super().__init__()
+        for ref in iter_selection(sel_set):
+            try:
+                stored = str(ref.Name)
+                real = real_block_name(ref, stored)
+            except BaseException as exc:  # noqa: BLE001 - it will not say its name
+                raise_if_busy(exc)
+                continue
+            if block_name_matches(block_name, real, stored):
+                self.append(ref)
+
+    @property
+    def Count(self) -> int:  # noqa: N802 - COM's name
+        return len(self)
+
+    def Item(self, index: int) -> Any:  # noqa: N802 - COM's name
+        return self[index]
 
 
 def filter_pairs(
@@ -83,16 +277,25 @@ def filter_pairs(
     (build_filter), the plug-in as the same pairs in JSON (D-114), so both
     select exactly the same objects.
 
-    Layer and block-name values pass through unchanged, so AutoCAD's own
-    wildcards work: "A-*" matches every layer starting with A-.
+    Layer and block-name values keep AutoCAD's own wildcards: "A-*" matches
+    every layer starting with A-.
+
+    With block_name the pairs are a first sieve, not the answer: they also let
+    in the changed copies of every dynamic block, which only their real name
+    tells apart (block_name_filter). select_filtered keeps the right ones; a
+    plug-in read must do it with block_name_matches. block_name means block
+    references unless another type is given.
     """
     pairs: list[tuple[int, Any]] = []
+    if block_name and not entity_type:
+        entity_type = "block"
     if entity_type:
         pairs.append((DXF_ENTITY_TYPE, dxf_type_for(entity_type)))
     if layer:
         pairs.append((DXF_LAYER, layer.strip()))
     if block_name:
-        pairs.append((DXF_BLOCK_NAME, block_name.strip()))
+        blocks = _selects_blocks(entity_type)
+        pairs.append((DXF_BLOCK_NAME, block_name_filter(block_name) if blocks else block_name.strip()))
     if color is not None:
         pairs.append((DXF_COLOR, int(color)))
     return pairs
@@ -156,13 +359,20 @@ def select_filtered(
     color: int | None = None,
     name: str = TEMP_SELSET_NAME,
 ) -> Any:
-    """Select every entity in the drawing matching the given filter."""
+    """Select every entity in the drawing matching the given filter.
+
+    With block_name the answer is a NamedBlocks list, read like the selection
+    set: the blocks whose real name matches, a dynamic block's changed copies
+    (*U12) included (#301).
+    """
     sel = make_selection_set(doc, name)
     codes, values = build_filter(entity_type, layer, block_name, color)
     if codes is None:
         sel.Select(SELECT_ALL)
     else:
         sel.Select(SELECT_ALL, None, None, codes, values)
+    if block_name and _selects_blocks(entity_type):
+        return NamedBlocks(sel, block_name)
     return sel
 
 
