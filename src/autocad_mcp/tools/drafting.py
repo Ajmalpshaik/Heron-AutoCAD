@@ -18,6 +18,7 @@ from ..acad.curves import curve_length
 from ..acad.entities import resolve_handle
 from ..acad.geometry import MOST_SPLINE_DEGREE, control_spline
 from ..acad.tables import apply_properties
+from ..core import unused
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
@@ -396,7 +397,8 @@ async def autocad_edit_spline(
     Returns:
         str: JSON: {"edited": true, "handle": str, "fit_points_before": int,
              "fit_points": int, "closed": bool, "points": [[x, y, z]],
-             "before_after": [{"handle", "property", "from", "to"}]}
+             "before_after": [{"handle", "property", "from", "to"}]}, with
+             "warning" and "not_used" when an edit had a name that is not read
 
     Examples:
         - Use when: "move the third point of that duct spline to 4200,1800" ->
@@ -437,6 +439,7 @@ async def autocad_edit_spline(
                             # Checked as numbers before the UCS sees them, so nothing becomes 0.
                             moved[field] = world_coords(edit_point(moved[field], n, field), ucs)
                 given.append(moved)
+            given = unused.watch(given)
             steps, result, rows = plan_fit_edits(current, given, is_closed)
         except ValueError as exc:
             raise AutocadError(f"{handle}: {exc}. Nothing was changed.") from exc
@@ -455,7 +458,7 @@ async def autocad_edit_spline(
             "points": [[round(v, 6) for v in p] for p in result],
             **before_after([{"handle": str(handle), **row} for row in rows]),
         }
-        return ucs_used(payload, ucs)
+        return unused.say(ucs_used(payload, ucs), unused.find("edits", given))
 
     return dumps(await run(work))
 

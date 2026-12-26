@@ -22,6 +22,7 @@ from ..acad.curves import curve_length, read_path
 from ..acad.entities import resolve_handle, resolve_handles
 from ..acad.selection import discard_selection_set, iter_selection, select_filtered
 from ..acad.tables import apply_properties
+from ..core import unused
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
@@ -106,6 +107,21 @@ def places_along(path: dict, spacing: float | None = None, count: int | None = N
         x, y, direction = geometry.point_at(segs, d)
         out.append({"position": [x, y], "rotation": direction if align else 0.0, "distance": d})
     return out
+
+
+def heights_not_used(rows: list[dict]) -> list[unused.Unused]:
+    """The rows with a z that is not 0: blocks go in at x and y, on the ground (D-178)."""
+    found = []
+    for i, row in enumerate(rows, start=1):
+        for name, value in row.items():
+            if str(name).strip().lower() == "z" and str("" if value is None else value).strip():
+                try:
+                    level = float(value) == 0.0
+                except (TypeError, ValueError):
+                    level = False
+                if not level:
+                    found.append(unused.Unused("rows", name, i, first=1))
+    return found
 
 
 def rows_to_places(rows: list[dict], default_block: str | None) -> list[dict[str, Any]]:
@@ -435,7 +451,8 @@ async def autocad_place_from_csv(
     For device, pole and camera schedules, or setting-out points from a survey.
 
     Returns:
-        JSON: {"placed": n, "handles", "attributes_not_found"}
+        JSON: {"placed": n, "handles", "attributes_not_found"}, with "warning"
+        and "not_used" when rows have a z other than 0: blocks go in at z 0
 
     Examples:
         - Use when: "place all 42 cameras from this schedule, with their tags
@@ -477,7 +494,7 @@ async def autocad_place_from_csv(
                 handles.append(str(ref.Handle))
         return {"placed": len(handles), "handles": handles, "attributes_not_found": sorted(missing)}
 
-    return dumps(await run(work))
+    return dumps(unused.say(await run(work), heights_not_used(data)))
 
 
 @mcp.tool(name="autocad_break_at_blocks", **tool_meta("Break Lines at Blocks"))

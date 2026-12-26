@@ -48,6 +48,7 @@ from ..acad import checklist, checklist_report
 from ..acad.entities import read_attributes
 from ..acad.selection import discard_selection_set, iter_selection, select_filtered
 from ..acad.tables import describe_layer
+from ..core import unused
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError, raise_if_busy
 from ..core.folders import heron_local
@@ -634,7 +635,9 @@ async def autocad_checklist(
         max_entities (int): most objects read.
 
     Returns:
-        str: JSON. run: {"checklist", "verdict", "coverage", "counts",
+        str: JSON. save: {"saved", "checks", "ids", "where", ...}, with
+             "warning" and "not_used" when a check had a name that is not
+             read. run: {"checklist", "verdict", "coverage", "counts",
              "pass_means", "lists" {"office", "project"}, "checks_used"
              [{"id", "label", "from"}], "results": [{"id", "check", "label",
              "state", "severity", "source", "from", "target",
@@ -704,10 +707,12 @@ async def autocad_checklist(
             shown["warning"] = found["warning"]
         return dumps(shown)
     if action == "save":
-        record = await asyncio.to_thread(save, name, checks or [])
-        return dumps({"saved": record["name"], "checks": len(record["checks"]), "file": str(_file(name)),
-                      "where": THIS_PC, "ids": [c["id"] for c in record["checks"]],
-                      "share": "autocad_share_checklist(share='office_list') puts it in the office folder for the team."})  # fmt: skip
+        asked = unused.watch(checks or [])
+        record = await asyncio.to_thread(save, name, asked)
+        saved = {"saved": record["name"], "checks": len(record["checks"]), "file": str(_file(name)),
+                 "where": THIS_PC, "ids": [c["id"] for c in record["checks"]],
+                 "share": "autocad_share_checklist(share='office_list') puts it in the office folder for the team."}  # fmt: skip
+        return dumps(unused.say(saved, unused.find("checks", asked, first=1)))
     if action == "delete":
         path = _file(name)
         if not path.is_file():
