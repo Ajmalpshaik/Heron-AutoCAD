@@ -6354,7 +6354,7 @@ The page is one HTML file on this PC (one per chat). This call reads the drawing
 ### `autocad_gaps`
 
 **What it does.** Sum up Heron's own log of recent days: what ran, what failed and why, what was slow.
-Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call, every chat): calls per tool, how many failed or were refused, the failures grouped by their plain reason with what to do (a padlock off, Heron not pressed, AutoCAD busy, an old plug-in), and the slowest jobs. Drawings appear by file name only; the log holds no drawing contents, so neither does this.
+Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call, every chat): calls per tool, how many failed or were refused, the failures grouped by their plain reason with what to do (a padlock off, Heron not pressed, AutoCAD busy, an old plug-in, something not found, broken AutoLISP, a wrong value, no ODA File Converter), and the slowest jobs. Drawings appear by file name only; the log holds no drawing contents, so neither does this.
 
 **The problem it solves.**
 - "what went wrong this week?" / "what keeps failing?" / "which jobs were slow?"
