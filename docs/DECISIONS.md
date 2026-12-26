@@ -114,7 +114,7 @@ An entry can stand under more than one subject. Newest first.
 - [D-51](#d-51---an-emergency-stop-the-modeller-presses-in-autocad): An emergency stop the modeller presses in AutoCAD
 - [D-49](#d-49---one-autocad-connected-is-the-one-two-need-a-pick-and-heron-never-moves-on): One AutoCAD connected is the one; two need a pick, and Heron never moves on
 - [D-48](#d-48---diagnose-heron-is-a-resource-that-needs-no-autocad): "Diagnose Heron" is a resource that needs no AutoCAD
-- [D-17](#d-17---status-always-answers-resources-go-through-the-gate): Status always answers; resources go through the gate (**partly replaced**: the rule for units after "check status" replaced by [D-19](#d-19---units-are-checked-before-anything-is-changed-in-a-drawing))
+- [D-17](#d-17---status-always-answers-resources-go-through-the-gate): Status always answers; resources go through the gate (**partly replaced**: its "re-arming rule" replaced by [D-19](#d-19---units-are-checked-before-anything-is-changed-in-a-drawing))
 
 ### A busy AutoCAD, and the boxes it opens
 
@@ -124,7 +124,7 @@ An entry can stand under more than one subject. Newest first.
 - [D-133](#d-133---text-typed-with-sendcommand-refuses-control-characters-run_lisp-asks-for-a-named-box-once-per-job-a-stopped-job-gets-no-expect_dialog): Text typed with SendCommand refuses control characters; run_lisp asks for a named box once per job; a stopped job gets no expect_dialog
 - [D-129](#d-129---text-sent-to-autolisp-has-every-control-character-escaped-a-lisp-error-is-answered-at-once): Text sent to AutoLISP has every control character escaped; a LISP error is answered at once
 - [D-128](#d-128---every-busy-refusal-in-the-block-table-light-and-copy-tools-is-proven-per-tool-save_viewreplacetrue-never-deletes-a-layouts-view): Every busy refusal in the block, table, light and copy tools is proven per tool; `save_view(replace=true)` never deletes a layout's view
-- [D-100](#d-100---a-busy-refusal-goes-up-as-it-is-from-every-except-a-source-test-keeps-it-so): A busy refusal goes up as it is from every `except`; a source test keeps it so (**partly replaced**: what a COM error means narrowed by [D-149](#d-149---a-property-autocad-will-not-set-is-asked-about-once-and-answered-at-once-a-busy-one-is-still-asked-again) and [D-153](#d-153---a-get-of-a-member-the-object-lacks-is-asked-about-once-only-after-it-failed-and-answered-at-once-a-busy-one-is-still-asked-again))
+- [D-100](#d-100---a-busy-refusal-goes-up-as-it-is-from-every-except-a-source-test-keeps-it-so): A busy refusal goes up as it is from every `except`; a source test keeps it so
 - [D-74](#d-74---a-command-or-expression-may-name-one-button-for-one-box-it-expects): A command or expression may name one button for one box it expects
 - [D-66](#d-66---a-box-autocad-opens-during-a-heron-job-is-closed-with-cancel-and-named): A box AutoCAD opens during a Heron job is closed with Cancel and named
 - [D-58](#d-58---autocad_run_lisp-waits-through-refused-reads-it-puts-the-variables-back-patiently): autocad_run_lisp waits through refused reads; it puts the variables back patiently

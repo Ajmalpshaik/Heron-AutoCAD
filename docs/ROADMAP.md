@@ -39,6 +39,8 @@ Each waits for a live row. Build it only when the row says it is needed, or that
 | **DWFx** in `autocad_export` ([#216](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/216)) | Group AQ | Server |
 | **Coordinate systems in feet** in `autocad_geo_location` ([#216](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/216)) | Group AQ | Plug-in |
 | **PDF import in AutoCAD 2020**: its questions were never checked there. Once a PC with 2020 shows the same six, add it to `RELEASES` in `acad/pdf_import.py` ([D-159](DECISIONS.md)) | A PC with 2020 | Server |
+| **The preview's shape**: it came out upright with the drawing at the left edge. Fixed in the code ([D-163](DECISIONS.md)); look at one before calling it done | BR1, BR2, J6 | Nothing, if it looks right |
+| **Two old rows of the Keep box**: the ribbon's words "Keep: rest of job", and the box coming up without moving the mouse | A9, A8e | Nothing, if seen |
 | **Text that holds an AutoCAD field**: replacing it may turn the field into plain text ([#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421)) | No row yet: try it | Server, if so |
 
 ## Can be built now: the server
@@ -48,7 +50,7 @@ Each waits for a live row. Build it only when the row says it is needed, or that
 | `autocad_export(area='window')` in a 3D view | It frames the window the way the preview did before [D-160](DECISIONS.md), so the PDF probably shows the wrong place. Give it the preview's handling, or refuse |
 | Hatch **patterns** in `autocad_batch_draw` | It fills solid only; `autocad_add_hatch` does patterns. The batch would need each pattern's lines written out from acad.pat ([D-96](DECISIONS.md)) |
 | Radial, diametric and angular dimensions in `autocad_batch_draw` | Linear only today; `autocad_add_dimension` does them all ([D-96](DECISIONS.md)) |
-| More rows in `tools/live_check.py` | The groups made after v1.10.0 are not all measured by the script: [what is run by hand](../tools/README.md#groups-to-run-by-hand) |
+| More rows in `tools/live_check.py` | Of the groups made after v1.10.0 it measures 35 rows (in BQ, BR, BT, BV, BW, CI, CJ, CK and CL), and T7. It has none for BM, BO, BP, BS, BU, BX, BY and CA to CH: [what is run by hand](../tools/README.md#groups-to-run-by-hand). In all it measures 305 rows and leaves 446 to a person |
 | Small things of [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | The words when a read step of a played job is refused; two files that still read private names of the gate; one PC's path in the repository's own chat settings |
 
 ## Can be built now: the plug-in

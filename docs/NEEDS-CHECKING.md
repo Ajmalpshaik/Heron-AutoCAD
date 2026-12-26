@@ -57,8 +57,8 @@ eye: M3, M4 and X25 are NOT RUN, and A8e is "likely".
 
 ## Which groups to run first
 
-1. **CK23, before a newer plug-in is installed.** It checks the new server with the old plug-in, and cannot be done afterwards
-   without going back.
+1. **Before a newer plug-in is installed: CK23 and CK18**, then BQ9, BT9, BW9, BU7, BO9, BS11 and the second half of CH2. They check
+   the new server with the older plug-in (1.10.0 or before), and cannot be done afterwards without going back.
 2. **The groups in bold in the tables below, BO to CL:** the work made after v1.10.0. They decide whether the next release is safe.
    Which rows of them first, one by one: [HANDOVER](HANDOVER.md#the-live-rows-to-run-first).
 3. **BL and BM:** the fixes that came with v1.10.0.
@@ -70,7 +70,7 @@ eye: M3, M4 and X25 are NOT RUN, and A8e is "likely".
 
 **Set-up for every row:** build and install the plug-in (`tools/build_plugin.py`, close AutoCAD,
 `tools/install_plugin.py`), start AutoCAD, open a scratch drawing, and connect Claude Code in this
-folder. The one exception is CK23: do it with the plug-in you have.
+folder. The exceptions are the rows for the older plug-in ([first in the list above](#which-groups-to-run-first)).
 
 **Many rows run themselves** ([which groups do not](../tools/README.md#groups-to-run-by-hand); D-118). With AutoCAD open,
 Heron pressed, **Changes on in Settings** and Ask to Keep off:

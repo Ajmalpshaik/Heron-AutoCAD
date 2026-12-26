@@ -55,7 +55,7 @@ There are three kinds of gain:
 | `autocad_check_standards` (the entity rules) | `entity_properties` (one past `max_entities`; a box only for dimensions, only for the overlap rule); the rules stay in Python, the layers and the reference COM's | 5 per object up to 20,000 (3 now over COM for a layer-0 check), +1 per dimension for the overlap rule | plug-in 1.9.0, [#196](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/196), [D-145](DECISIONS.md) |
 | `autocad_merge_layers` | `layer_objects` (the objects on the old layers, in the COM read's order), then `merge_layers`: the planned objects moved and the empty old layers purged in **one transaction**, all or none | 2-3 per item of every block definition, 2-3 per attribute, then one write per moved object; a failure half way left part moved | plug-in 1.9.0, [#199](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/199), [D-147](DECISIONS.md) |
 
-| `autocad_delete_layer` (what is on the layer) | `layer_objects`, the same read as the merge | as the merge's read | plug-in 1.9.0, [D-183](DECISIONS.md) |
+| `autocad_delete_layer` (what is on the layer) | `layer_objects`, the same read as the merge | as the merge's read | plug-in 1.9.0; the server that asks it is in no release yet ([#395](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/395)) |
 | `autocad_preview(area='extents')` | `entity_extents`, for model space and for a sheet | not speed: EXTMIN/EXTMAX can be old | plug-in 1.9.0, [D-151](DECISIONS.md), [D-154](DECISIONS.md) |
 
 The round trips were counted from the code, not timed. The live row of each move times it.

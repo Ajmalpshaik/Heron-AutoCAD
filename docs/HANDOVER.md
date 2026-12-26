@@ -21,10 +21,10 @@ The next step needs AutoCAD open.
 
 ## What is left, in this order
 
-1. **Check row CK23, with the plug-in that is installed now** (1.8.0 to 1.10.0) and the new server. Once the new plug-in is in,
-   this row cannot be done without going back.
+1. **Run round 1, with the plug-in that is installed now** (1.10.0 or older) and the new server: [its rows](#round-1-with-the-old-plug-in).
+   Once the new plug-in is in, they cannot be done without going back.
 2. **Build the plug-in from `main` and install it**, with AutoCAD closed ([SETUP](SETUP.md)). Most of the other rows need it.
-3. **Run the live rows**, in [the order below](#the-live-rows-to-run-first).
+3. **Run round 2**, the other live rows, in [the order below](#round-2-with-the-new-plug-in).
 4. **Close the issues** whose rows passed. Fix what failed.
 5. **Make a release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Group CH can only be checked after it.
 6. **Then the rest:** the small list in [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421), and the [ROADMAP](ROADMAP.md).
@@ -53,7 +53,7 @@ The next step needs AutoCAD open.
 | [#346](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/346) | Several AutoCADs at once | Rows BS2 to BS4 |
 | [#358](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/358), [#369](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/369) | Bring back and undo in the right drawing | Rows CD1 to CD4, CF1 to CF3 |
 | [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360) | Saving over another drawing | The owner |
-| [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | Smaller things left for later | Time |
+| [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | Smaller things left for later. Done: unused values of a saved command, a step that only looked, public names of the gate, read steps of a played job ([#426](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/426)), the split catalogue ([#425](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/425)), and 35 new rows in the live script ([#427](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/427)) | Time |
 | [#263](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/263) | An empty undo step | Row T7 |
 | [#216](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/216) | Turned array grids, DWFx, coordinate systems in feet | Group AQ |
 | [#75](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/75) | Heron AI's AutoCAD side | Heron AI's own list of tools ([14](14-heron-ai-adapter.md)) |
@@ -61,10 +61,33 @@ The next step needs AutoCAD open.
 
 ## The live rows to run first
 
-Each row is in [NEEDS-CHECKING](NEEDS-CHECKING.md): search the page for its number. Which rows `tools/live_check.py` measures by
-itself, with the commands, and which are done by hand: [tools/README](../tools/README.md).
+Each row is in [NEEDS-CHECKING](NEEDS-CHECKING.md): search the page for its number. `tools/live_check.py` measures some of them by itself.
+Which it does not: [groups to run by hand](../tools/README.md#groups-to-run-by-hand) and
+[left by hand after the open issues run](../tools/README.md#left-by-hand-after-the-open-issues-run). None of it was run in AutoCAD yet.
 
-1. **CK23**, before the new plug-in is installed.
+### Round 1, with the old plug-in
+
+1. By the script: **CK23** and **CK18**, with Changes on and Ask to Keep off. Then turn Ask to Keep on and run the same line again
+   without `--write`.
+
+   ```powershell
+   .venv\Scripts\python.exe tools/live_check.py --row CK23 --row CK18 --write
+   ```
+
+2. By hand: **BQ9, BT9, BW9, BU7, BO9, BS11** and the second half of **CH2**. BU7 needs plug-in 1.10.0 itself; CH2 needs the server built as an `.exe`.
+
+Then install the new plug-in.
+
+### Round 2, with the new plug-in
+
+1. The script first, for the rows it can measure. Changes, Publish and Admin on; Ask to Keep and "Ask before keeping erased objects" off:
+
+   ```powershell
+   .venv\Scripts\python.exe tools/live_check.py --group BQ,BR,BT,BV,BW,CI,CJ,CK,CL --write
+   .venv\Scripts\python.exe tools/live_check.py --row T7 --write
+   ```
+
+   Then the rows below that it left to you.
 2. **BP4**: an ordinary job from Claude Desktop and from Claude Code. If one of them adds an option of its own, every call would
    now be refused.
 3. **CK1 and CK7**: stop the chat while the Keep box is open, then press Discard; ask "undo that" twice after a line of your own.
