@@ -13,6 +13,7 @@ import pytest
 import test_play_steps
 import test_sequence
 
+from autocad_mcp import palette
 from autocad_mcp.core import answers, connection, gate
 from autocad_mcp.core.errors import AutocadError, OutcomeUnknown
 from autocad_mcp.core.registry import mcp
@@ -137,6 +138,43 @@ class TestASavedCommand:
         assert saved(action="save", name="Run", steps=steps, inputs=spec)["not_used"] == {"inputs": {"who": {}}}
         assert "not_used" not in saved(action="run", name="Run", inputs={"length": 5, "mark": "R2"})
 
+    @pytest.mark.parametrize("dry_run", [False, True])
+    def test_what_a_run_does_not_read_is_named(self, offline, dry_run):
+        """The steps given with a run are not added to the saved ones: only 'save' reads them (#421)."""
+        saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS)
+        plain = saved(action="run", name="Run", inputs={"length": 500}, dry_run=dry_run)
+        drawn = len(offline.drawn)
+        out = saved(action="run", name="Run", inputs={"length": 500}, steps=[LINE], description="longer", dry_run=dry_run)
+        assert out["not_used"] == {"action=run": {"steps": {}, "description": {}}}
+        assert "'steps' in action=run" in out["warning"] and "longer" not in json.dumps(out)
+        assert {k: v for k, v in out.items() if k not in ("warning", "not_used")} == plain
+        assert len(offline.drawn) == 2 * drawn  # it ran as before, no step more
+
+    def test_it_is_told_beside_what_the_steps_do_not_use(self, offline):
+        saved(action="save", name="Run", steps=[{**self.STEP, "layer": "E-POWER"}], inputs=self.INPUTS)
+        out = saved(action="run", name="Run", inputs={"length": 500}, steps=[LINE])
+        assert set(out["not_used"]) == {"steps", "action=run"}
+        assert "'steps' in action=run" in out["warning"] and "args.layer" in out["warning"]
+
+    @pytest.mark.parametrize(("action", "given", "named"), [
+        ("list", {"name": "Run", "inputs": {"length": 5}}, {"name", "inputs"}),
+        ("show", {"name": "Run", "inputs": {"length": 5}, "steps": [LINE]}, {"inputs", "steps"}),
+        ("delete", {"name": "Run", "inputs": {"length": 5}, "description": "x"}, {"inputs", "description"}),
+        ("delete", {"name": "Run", "steps": [LINE], "dry_run": True}, {"steps"}),
+    ])  # fmt: skip
+    def test_every_other_action_names_it_too(self, action, given, named):
+        saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS)
+        out = saved(action=action, **given)
+        assert set(out["not_used"]) == {f"action={action}"} and set(out["not_used"][f"action={action}"]) == named
+
+    @pytest.mark.parametrize(("action", "given"), [
+        ("list", {"dry_run": True}), ("show", {"name": "Run", "inputs": {}, "steps": [], "description": ""}),
+        ("run", {"name": "Run", "inputs": {"length": 5}, "steps": []}), ("delete", {"name": "Run"}),
+    ])  # fmt: skip
+    def test_what_loses_nothing_is_not_told(self, offline, action, given):
+        saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS, description="a run")
+        assert "not_used" not in saved(action=action, **given)
+
     def test_a_dry_run_saves_nothing_and_deletes_nothing(self):
         out = saved(action="save", name="Run", steps=[self.STEP], inputs=self.INPUTS, dry_run=True)
         assert out["dry_run"] is True and out["would_save"] == "Run" and "saved" not in out
@@ -184,6 +222,92 @@ class TestADryRunSaysWhatItDidNotCheck:
     def test_a_job_file(self, acad):
         _, out = test_play_steps.play(acad.job(test_play_steps.CIRCLE), dry_run=True)
         assert sequence.NOT_CHECKED in out["note"] and acad.ran == []
+
+
+class TestAStepThatOnlyLooked:
+    """With 'confirm' left out some tools say what they would do and change nothing: that step did not do its work (#421)."""
+
+    LOOKED = {"confirmed": False, "would_delete": 9}
+    CIRCLE = test_play_steps.CIRCLE
+
+    @pytest.fixture(autouse=True)
+    def nothing_between_the_steps(self, monkeypatch):
+        async def closed():
+            return None
+
+        monkeypatch.setattr(sequence, "_close_undo_groups", closed)
+        monkeypatch.setattr(test_play_steps.FakeBridge, "stopped", lambda self: False, raising=False)
+
+    @staticmethod
+    def through_the_gate(**given):
+        call = mcp.call_tool("autocad_sequence", given)
+        line, body = answers.split(asyncio.run(call).content[0].text)
+        return line, json.loads(body)
+
+    @pytest.mark.parametrize("quiet", [False, True])
+    @pytest.mark.parametrize("stop_on_error", [False, True])
+    def test_the_steps_after_it_still_run_and_it_is_not_counted_as_done(self, acad, quiet, stop_on_error):
+        acad.answer = {2: self.LOOKED}
+        test_play_steps.FakeBridge.counted = {"added": 2, "modified": 0, "erased": 0, "objects": []}
+        steps = [self.CIRCLE, {**self.CIRCLE, "label": "detach the survey"}, self.CIRCLE]
+        line, out = self.through_the_gate(steps=steps, quiet=quiet, stop_on_error=stop_on_error)
+        assert len(acad.ran) == 3 and line.startswith("DONE - 2 added")
+        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (2, 0, 0, 1)
+        row = out["steps"][1]
+        assert row["ok"] is None and row["skipped"] is False and row["why"] == answers.ONLY_LOOKED
+        assert row["result"]["would_delete"] == 9
+        assert "step 2 (detach the survey) only looked" in out["hint"] and "Stopped" not in out["hint"]
+
+    def test_a_step_that_fails_after_it_is_the_one_it_stopped_at(self, acad, monkeypatch):
+        acad.answer = {1: self.LOOKED, 2: AutocadError("locked")}
+        monkeypatch.setattr(connection, "mark_writing", lambda: None)
+        line, out = self.through_the_gate(steps=[self.CIRCLE] * 3)
+        assert line == "NOTHING CHANGED - the job ran and changed nothing in the drawing."  # never "only looked": one failed
+        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (0, 1, 1, 1)
+        assert "Stopped at step 2" in out["hint"] and "step 1 (draw circle) only looked" in out["hint"]
+
+    def test_the_stop_command_counts_it_among_the_steps_that_were_sent(self, acad, monkeypatch):
+        monkeypatch.setattr(test_play_steps.FakeBridge, "stopped", lambda self: len(acad.ran) == 2)
+        acad.answer = {2: self.LOOKED}
+        _, out = self.through_the_gate(steps=[self.CIRCLE] * 3)
+        assert "after step 2" in out["hint"] and out["skipped"] == 1
+
+    @pytest.mark.parametrize("counted", [None, {"added": 0, "modified": 0, "erased": 0, "objects": []}])
+    def test_alone_the_first_line_says_it_only_looked(self, acad, monkeypatch, counted):
+        monkeypatch.setattr(connection, "mark_writing", lambda: None)  # a tool that only looks writes nothing
+        monkeypatch.setattr(test_play_steps.FakeBridge, "counted", counted)
+        acad.answer = {1: self.LOOKED, 2: self.LOOKED}
+        line, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE])
+        assert line == "NOTHING CHANGED - 2 steps only looked at what they would do, see 'hint' below."
+        assert (out["ran"], out["failed"], out["only_looked"]) == (0, 0, 2)
+        ended = [call[2:] for call in test_play_steps.FakeBridge.calls if call[0] == "end"]
+        assert ended == [(True, "done")]  # the log says as before that the call went well
+
+    def test_undo_is_not_offered_for_more_than_before(self):
+        """A look may leave an empty undo step (a selection), so one step back need not be the change."""
+        assert gate._one_step(json.dumps({"ran": 1, "failed": 0}))
+        assert not gate._one_step(json.dumps({"ran": 1, "failed": 0, "only_looked": 1}))
+
+    def test_the_palette_names_it_and_does_not_say_all_went_well(self, acad):
+        acad.answer = {2: self.LOOKED}
+        _, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE])
+        said = palette.outcome("Tidy", json.dumps(out))
+        assert said["ok"] is False and "1 of 2 step(s)" in said["message"] and "only looked" in said["message"]
+
+    def test_a_step_that_was_confirmed_is_as_before(self, acad):
+        acad.answer = {1: {"confirmed": True, "deleted": 9}}
+        _, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE])
+        assert (out["ran"], out["failed"]) == (2, 0) and "only_looked" not in out and "hint" not in out
+
+    def test_what_a_read_says_of_itself_is_its_finding(self, acad):
+        acad.answer = {1: {"confirmed": False}}
+        _, out = self.through_the_gate(steps=[test_play_steps.LAYERS, self.CIRCLE])
+        assert (out["ran"], out["failed"]) == (2, 0)
+
+    def test_the_player_says_it_in_the_same_words(self, acad):
+        acad.answer = {1: self.LOOKED}
+        _, out = test_play_steps.play(acad.job(self.CIRCLE, self.CIRCLE))
+        assert out["stopped_at"]["why"] == answers.ONLY_LOOKED and out["stopped_at"]["did_its_work"] is False
 
 
 class TestTheGatesSentencesThePlayerReads:

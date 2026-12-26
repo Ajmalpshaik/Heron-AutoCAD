@@ -304,6 +304,7 @@ async def autocad_overkill(
         if max(len(found["erase"]), len(found["change"]), len(found["rebuild"])) > MOST_LISTED:
             result["listed"] = f"The first {MOST_LISTED} of each are listed; the counts are whole."
         if not found["erase"] and not found["change"] and not found["rebuild"]:
+            result["confirmed"] = confirm  # with a yes there was nothing left to do, which is not the same as only looking
             result["note"] = "Nothing doubled or overlapping was found. Nothing was changed."
             return result
         if not confirm:
