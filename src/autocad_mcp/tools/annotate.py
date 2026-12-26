@@ -384,6 +384,59 @@ def table_size(table: Any, planned_height: float) -> dict[str, Any]:
     return out
 
 
+# AcCellAlignment's middle row: the text stays in the vertical middle (D-83).
+CELL_ALIGNMENTS = {"left": 4, "centre": 5, "center": 5, "right": 6}
+CELL_WORDS = {4: "left", 5: "centre", 6: "right"}
+MARGIN_PROPERTIES = {"horizontal_margin": "HorzCellMargin", "vertical_margin": "VertCellMargin"}
+
+
+def column_alignment_values(words: list[str] | None, columns: int) -> list[int]:
+    """One cell alignment per column from the words asked; [] when none were."""
+    if words is None:
+        return []
+    if len(words) not in (1, columns):
+        raise AutocadError(
+            f"column_alignments has {len(words)} word(s) for a table of {columns} columns: "
+            "give one for each column, or one for them all."
+        )
+    values = []
+    for word in words:
+        value = CELL_ALIGNMENTS.get(str(word).strip().lower())
+        if value is None:
+            raise AutocadError(f"column_alignments takes left, centre or right, not '{word}'.")
+        values.append(value)
+    return values * columns if len(values) == 1 else values
+
+
+def read_cell_options(
+    table: Any, margins: dict[str, float], aligned_columns: int, first_data_row: int
+) -> dict[str, Any]:
+    """The margins and column alignments as the table gives them back, or what it would not."""
+    out: dict[str, Any] = {}
+    not_read: list[str] = []
+    for name in margins:
+        try:
+            out[name] = round(float(getattr(table, MARGIN_PROPERTIES[name])), 6)
+        except BaseException as exc:  # noqa: BLE001 - said in not_read
+            raise_if_busy(exc)
+            out[name] = None
+            not_read.append(name)
+    words: list[str | None] = []
+    for column in range(aligned_columns):
+        try:
+            value = int(table.GetCellAlignment(first_data_row, column))
+            words.append(CELL_WORDS.get(value, f"other ({value})"))
+        except BaseException as exc:  # noqa: BLE001 - said in not_read
+            raise_if_busy(exc)
+            words.append(None)
+            not_read.append(f"alignment of column {column}")
+    if words:
+        out["column_alignments"] = words
+    if not_read:
+        out["not_read"] = not_read
+    return out
+
+
 @mcp.tool(name="autocad_add_table", **tool_meta("Add A Table"))
 @tool_errors
 async def autocad_add_table(
@@ -433,12 +486,24 @@ async def autocad_add_table(
     layer: Annotated[str | None, LAYER_OPT] = None,
     space: Annotated[str, Field(default="model", description="'model' or 'paper'. A schedule normally belongs on the sheet, so 'paper'.", pattern="^(model|paper)$")] = "model",
     coords: Annotated[str, COORDS_OPT] = "world",
+    column_alignments: Annotated[
+        list[str] | None,
+        Field(default=None, description="'left', 'centre' or 'right' for each column's data cells, e.g. [\"centre\",\"left\",\"right\"]; one word is used for every column. The title and headings keep the table style's own. Omit to keep the style's."),
+    ] = None,
+    horizontal_margin: Annotated[
+        float | None,
+        Field(default=None, ge=0, description="Space left and right of the text inside every cell, in drawing units. Omit to keep the table style's own."),
+    ] = None,
+    vertical_margin: Annotated[
+        float | None,
+        Field(default=None, ge=0, description="Space above and below the text inside every cell, in drawing units. Omit to keep the table style's own."),
+    ] = None,
 ) -> str:
     """Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text.
 
     A table the modeller can edit, sort and restyle, with a title and headings.
     Text sits in the vertical middle of each cell, keeping the style's left /
-    centre / right. Pair it with autocad_extract_attributes: read the blocks, then put the rows
+    centre / right unless column_alignments says otherwise. Pair it with autocad_extract_attributes: read the blocks, then put the rows
     on the sheet.
 
     One undo step.
@@ -456,12 +521,19 @@ async def autocad_add_table(
         layer (Optional[str]): target layer, created if missing.
         space (str): 'model' or 'paper'.
         coords (str): 'world' or 'ucs'.
+        column_alignments (Optional[list[str]]): 'left' / 'centre' / 'right' per
+            column (or one for all), on the data rows.
+        horizontal_margin (Optional[float]): cell margin left and right, every row.
+        vertical_margin (Optional[float]): cell margin above and below, every row.
 
     Returns:
         str: JSON: {"created": true, "handle": str, "rows": int, "columns": int,
              "data_rows": int, "cells_written": int, "not_set": [str],
              "extents": {"min": [x, y, z], "max": [x, y, z]}, "width": float,
              "height": float, "planned_height": float, "grew": str}
+        With the options that were passed, also "column_alignments" (read back
+        from the first data row), "horizontal_margin" and "vertical_margin" as
+        the table gives them, and "not_read" for any it would not give.
         "extents" is the table as AutoCAD built it, in world coordinates:
         rows grow past row_height for wrapped text or the style's margins, so
         place anything below the table under extents.min, never at
@@ -471,6 +543,8 @@ async def autocad_add_table(
         - Use when: "make a camera schedule from the CAM blocks" —
           autocad_extract_attributes, then this.
         - Use when: "put this door schedule on the sheet".
+        - Use when: "numbers centred, descriptions to the left, small cell
+          margins" - column_alignments and the margins here, in this one call.
         - Use when: stacking a legend or notes under a schedule: the answer's
           extents.min[1] is where the table really ends.
         - Don't use when: you want the data back as text or CSV
@@ -481,7 +555,10 @@ async def autocad_add_table(
         - Cells AutoCAD refuses are counted and the row and column are reported;
           the table itself still lands.
         - A text height or text style AutoCAD refuses is in "not_set" with
-          its reason; the table keeps its style's own.
+          its reason; the table keeps its style's own. So are a margin or a
+          cell alignment it refuses.
+        - A wrong alignment word, the wrong number of words or a negative
+          margin is refused before anything is drawn.
     """
     if len(position) < 2:
         raise AutocadError("position needs [x, y].")
@@ -493,6 +570,14 @@ async def autocad_add_table(
         raise AutocadError("That gives a table with no columns. Give at least one value in a row.")
     data = [row + [""] * (columns - len(row)) for row in data]
     head = (list(headers) + [""] * (columns - len(headers))) if headers else None
+    alignments = column_alignment_values(column_alignments, columns)
+    margins: dict[str, float] = {}
+    for name, value in (("horizontal_margin", horizontal_margin), ("vertical_margin", vertical_margin)):
+        if value is None:
+            continue
+        if not 0 <= value < float("inf"):
+            raise AutocadError(f"{name} must be 0 or more, got {value}.")
+        margins[name] = float(value)
 
     # AutoCAD's table rows: the title first when there is one, then the header
     # row when there is one, then the data.
@@ -568,7 +653,8 @@ async def autocad_add_table(
                     raise_if_busy(exc)
                     not_set.append(f"width of column {index}")
 
-            if height or text_style:
+            held = bool(height or text_style or alignments or margins)
+            if held:
                 try:
                     table.RegenerateTableSuppressed = True
                 except BaseException as exc:  # noqa: BLE001 - only a speed-up
@@ -583,41 +669,61 @@ async def autocad_add_table(
                     raise_if_busy(exc)
                     not_set.append(f"cell {row},{column}")
 
-            at = 0
-            if title:
-                put(at, 0, str(title))
-                at += 1
-            if head:
-                for column, value in enumerate(head):
-                    put(at, column, value)
-                at += 1
-            for row in data:
-                for column, value in enumerate(row):
-                    put(at, column, value)
-                at += 1
+            # The rebuild is let go again whatever happens in here.
+            try:
+                for name, value in margins.items():
+                    try:
+                        setattr(table, MARGIN_PROPERTIES[name], value)
+                    except BaseException as exc:  # noqa: BLE001 - the style keeps its own
+                        raise_if_busy(exc)
+                        not_set.append(f"{name} ({com_message(exc)})")
 
-            if text_style:
-                try:
-                    table.SetTextStyle(TABLE_ALL_ROWS, str(text_style).strip())
-                except BaseException as exc:  # noqa: BLE001 - the style keeps its own
-                    raise_if_busy(exc)
-                    not_set.append(f"text_style ({com_message(exc)})")
-            if height:
-                try:
-                    table.SetTextHeight(TABLE_ALL_ROWS, height)
-                except BaseException as exc:  # noqa: BLE001 - the style keeps its own
-                    raise_if_busy(exc)
-                    not_set.append(f"text_height ({com_message(exc)})")
-            # Heron's tables keep their text in the vertical middle of each cell (D-83).
-            aligned = middle_rows(table)
-            if height or text_style:
-                try:
-                    table.RegenerateTableSuppressed = False
-                except BaseException:  # noqa: BLE001
-                    pass
+                at = 0
+                if title:
+                    put(at, 0, str(title))
+                    at += 1
+                if head:
+                    for column, value in enumerate(head):
+                        put(at, column, value)
+                    at += 1
+                for row in data:
+                    for column, value in enumerate(row):
+                        put(at, column, value)
+                    at += 1
+
+                if text_style:
+                    try:
+                        table.SetTextStyle(TABLE_ALL_ROWS, str(text_style).strip())
+                    except BaseException as exc:  # noqa: BLE001 - the style keeps its own
+                        raise_if_busy(exc)
+                        not_set.append(f"text_style ({com_message(exc)})")
+                if height:
+                    try:
+                        table.SetTextHeight(TABLE_ALL_ROWS, height)
+                    except BaseException as exc:  # noqa: BLE001 - the style keeps its own
+                        raise_if_busy(exc)
+                        not_set.append(f"text_height ({com_message(exc)})")
+                # Heron's tables keep their text in the vertical middle of each cell (D-83).
+                aligned = middle_rows(table)
+                # A column's own left / centre / right, after the row types so it stands.
+                if alignments:
+                    for row_index in range(title_rows + header_rows, total_rows):
+                        for column, value in enumerate(alignments):
+                            try:
+                                table.SetCellAlignment(row_index, column, value)
+                            except BaseException as exc:  # noqa: BLE001 - one cell, not the table
+                                raise_if_busy(exc)
+                                not_set.append(f"alignment of cell {row_index},{column}")
+            finally:
+                if held:
+                    try:
+                        table.RegenerateTableSuppressed = False
+                    except BaseException:  # noqa: BLE001
+                        pass
 
             notes = apply_properties(doc, table, layer, None, None)
             size = table_size(table, total_rows * row_h)
+            options = read_cell_options(table, margins, len(alignments), title_rows + header_rows)
 
         result: dict[str, Any] = {
             "created": True,
@@ -631,6 +737,7 @@ async def autocad_add_table(
             "has_header": bool(head),
             "rows_aligned_middle": aligned,
             **size,
+            **options,
         }
         if suppressed:
             result["suppressed"] = suppressed

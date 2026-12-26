@@ -28,12 +28,12 @@ The group headings below give the level.
 
 | Tool | Purpose |
 |---|---|
-| `autocad_status` | Connection check, units, current layer, entity counts |
+| `autocad_status` | Connection check, units, current layer, entity counts; `versions`: whether the plug-in and server are from one release and which to update; `in_use_by_another_chat` when another chat holds AutoCAD ([D-175](DECISIONS.md)) |
 | `autocad_list_drawings` | Every drawing currently open |
 | `autocad_create_drawing` | New drawing, optionally from a template |
-| `autocad_open_drawing` | Open a .dwg or .dxf |
+| `autocad_open_drawing` | Open a .dwg or .dxf. `checked: true` when its units were read, so the next change needs no `autocad_status` first ([D-175](DECISIONS.md)) |
 | `autocad_save_drawing` | Save, or Save As to a new path |
-| `autocad_switch_drawing` | Make another open drawing active |
+| `autocad_switch_drawing` | Make another open drawing active; call `autocad_status` before changing it |
 | `autocad_saved_command` | **Change.** Keep a job that worked as a named command with `{{inputs}}`, and run it again exactly: the same steps through the same gate as `autocad_sequence`, nothing planned again ([D-55](DECISIONS.md)) |
 | `autocad_activity` | **Read.** What Heron did in this chat, newest first: tool, drawing, outcome, created handles, what the plug-in counted; and whether its last change can still be undone ([D-54](DECISIONS.md)) |
 | `autocad_why` | **Read, needs no AutoCAD.** For one job in plain words: the real reason it cannot run (no tool, nothing connected, a plug-in older than the tool needs, server and plug-in from different releases) and what to do, worst first; names the padlocks the job needs, which it cannot see from outside AutoCAD (D-59) ([D-67](DECISIONS.md)) |
@@ -129,6 +129,12 @@ dashes, 280 characters and a 47-character description for a linetype) and write 
 The arrow is sized from DIMSCALE (a leader made over COM ignores the override). Dimensions made by
 `autocad_add_dimension` get DIMSCALE the same way.
 
+AutoCAD draws no arrowhead on a leader whose first segment is under about twice the arrow size. Such a
+leader is made straight, or given a longer slanted first segment, without moving the text
+(`leader_adjusted`); `no_arrow` says when neither fits, and the batch lists those in `no_arrow_labels`
+(D-171, not yet checked in AutoCAD). With an annotative dimension style the annotation scale is not used
+in this check, and `arrow_note` says so.
+
 `autocad_batch_labels` places a whole column of labels in **one call and one undo step**, with the
 same TLD geometry. Shared settings (`height`, `shape` - `angled` by default here, `text_align`, `kind`,
 `layer`, ...) can be overridden per label. Every label is checked first: a bad one stops the batch
@@ -179,7 +185,7 @@ it was typed is called off (it can then never draw) and sent once more; the answ
 | `autocad_get_entity` | All properties and bounding box of one entity; a leader's points and the text attached to it ([D-168](DECISIONS.md)) |
 | `autocad_get_selection` | What you have selected in AutoCAD right now |
 | `autocad_find_text` | Search text, mtext and block attributes: any part, a wildcard or a regular expression, on one layer or all, `compact` for one line each ([D-168](DECISIONS.md)); read by the plug-in in one go, COM for an older one ([D-134](DECISIONS.md)) |
-| `autocad_get_extents` | Bounding box of the drawing or one layer, measured from the objects by the plug-in in one go ([D-114](DECISIONS.md), [D-168](DECISIONS.md)); an older one: a layer over COM, the drawing from AutoCAD's stored extents, with a note |
+| `autocad_get_extents` | Bounding box of the drawing or one layer in model space, measured from the objects by the plug-in in one go ([D-114](DECISIONS.md), [D-168](DECISIONS.md)); an older one: a layer over COM, the drawing from AutoCAD's stored extents, with a note |
 | `autocad_measure` | Point-to-point distance, or total length / area of entities or a layer (a layer read by the plug-in in one go, COM for an older one, [D-134](DECISIONS.md)) |
 | `autocad_drawing_report` | A received drawing in one read: units, layers (off / frozen / locked), blocks, xrefs, text and dimension styles, linetypes, sheets with their paper, model-space counts by type (up to 50,000; counted by the plug-in in one go, COM for an older one, #193) |
 
@@ -267,7 +273,7 @@ alternative, because a dialog blocks COM until a person closes it.
 | `autocad_count_text` | Read | Count text / tag values (`source`, `tag`, `pattern`), optional `sum_numeric` (read by the plug-in in one go, COM for an older one, [D-134](DECISIONS.md)) |
 | `autocad_polyline_info` | Read | Vertices, segments (arcs: centre, radius, sweep), total, area, centroid |
 | `autocad_select_connected` | Read | A whole run joined end to end: handles, total length, open ends |
-| `autocad_list_layouts` | Read | Layouts in tab order with plotter, paper, object count |
+| `autocad_list_layouts` | Read | Layouts in tab order with plotter, paper, object count. To open one on screen: `autocad_show(layout=...)` |
 | `autocad_set_dynamic_properties` | Change | Set visibility, size, distance, flip; typed and checked; failures listed |
 | `autocad_set_attributes` | Change | Attributes from `values`, `rows` or `csv_path`, matched by `key` (a tag or `layout`); `dry_run` (the blocks read by the plug-in in one go and the changes written in one transaction, all or none, COM for an older one, [D-138](DECISIONS.md), [D-148](DECISIONS.md)) |
 | `autocad_export_attribute_sheet` | Publish | Every block's attributes in a new `.xlsx` next to the drawing (one row per block, one column per tag, handle first), with an "As exported" copy; never over an earlier one ([D-69](DECISIONS.md); the blocks read by the plug-in in one go, COM for an older one, [D-138](DECISIONS.md)) |
@@ -409,7 +415,7 @@ bend and flange (`join=true` makes one), each checked against the box it should 
 | `autocad_list_annotation_scales` | **Read.** The drawing's scale list, the current one (CANNOSCALE), and which scales each object carries, with its paper height |
 | `autocad_add_centre_marks` | The cross on every circle and arc, by handle or by layer; `extend` makes full centre lines |
 | `autocad_add_multileader` | One note with **as many arrows as it needs**; text or block content; `annotative` |
-| `autocad_add_table` | A schedule as a real AutoCAD table, with title and headings; `text_height` and `text_style` on every row; text in the vertical middle of each cell. The answer gives the table's real `extents`, `width` and `height` (rows grow for wrapped text) and `grew` when it did (D-157) |
+| `autocad_add_table` | A schedule as a real AutoCAD table, with title and headings; `text_height` and `text_style` on every row; text in the vertical middle of each cell; `column_alignments` (left / centre / right per column, data rows), `horizontal_margin` and `vertical_margin` set in the same call (D-171). The answer gives the table's real `extents`, `width` and `height` (rows grow for wrapped text) and `grew` when it did (D-157) |
 | `autocad_table_from_excel` | An Excel range as a table: a real **Data Link** made by the plug-in, so it can be updated; filled from the sheet with `"linked": false` and the reason when a link cannot be made. Cells Excel only shows as a date or percent are listed, not written ([D-83](DECISIONS.md)) |
 | `autocad_update_table_links` | Update linked tables from their sheets (DATALINKUPDATE), keeping the table's formatting |
 | `autocad_set_table_cells` | Change cells of a table by address (`B3`) or row / column, counted from 1 at the top-left cell, title and header rows included; old -> new; `grow` adds rows or columns; linked and locked cells are listed and left alone |

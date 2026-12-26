@@ -114,13 +114,17 @@ letting a half-finished command produce confusing results.
 
 ---
 
-## "Lost the COM connection to AutoCAD"
+## "Lost the COM connection to AutoCAD", or "still running ... but did not answer Heron"
 
-The connection worked and then stopped. Usually AutoCAD was closed, crashed, or
-showed a drawing-recovery dialog.
+Two different things, and the message says which ([D-175](DECISIONS.md), #328):
 
-Check AutoCAD is still running. The server re-dispatches automatically on the
-next call, so once AutoCAD is back there is nothing to restart on this side.
+- **"it is no longer running"**: AutoCAD closed or crashed. Start it, open the drawing, press Heron.
+- **"AutoCAD is still running ... but did not answer Heron"**: nothing is lost. The message names the
+  command AutoCAD is in, when the plug-in can say. Let it finish, or close the box that is open,
+  then try again.
+- **"cannot tell whether AutoCAD is still running"**: look at AutoCAD, then do one of the two above.
+
+The server connects again by itself on the next call: there is nothing to restart on this side.
 
 ---
 

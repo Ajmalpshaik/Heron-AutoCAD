@@ -1451,7 +1451,11 @@ async def autocad_open_drawing(
 
     Returns:
         str: JSON: {"opened": true, "name": str, "path": str, "units": str,
-             "read_only": bool, "model_space_entities": int}
+             "read_only": bool, "model_space_entities": int,
+             "ucs_advice": str (only when its UCS is not the world one),
+             "checked": bool}   # true: its units count as checked, draw at once;
+             false: heron_note says why autocad_status comes first (read-only,
+             already open before, units not given, an older plug-in)
 
     Error Handling:
         - Returns a path error naming the resolved path if the file does not
@@ -1473,7 +1477,7 @@ async def autocad_open_drawing(
     def work() -> dict[str, Any]:
         app = get_app(launch_if_needed=True)
         doc = app.Documents.Open(resolved, read_only)
-        return {
+        result = {
             "opened": True,
             "name": str(doc.Name),
             "path": str(doc.FullName),
@@ -1481,6 +1485,12 @@ async def autocad_open_drawing(
             "read_only": bool(doc.ReadOnly),
             "model_space_entities": int(doc.ModelSpace.Count),
         }
+        # This answer can stand for autocad_status before the first change (#309), so the warning
+        # status gives about the modeller's UCS is given here too.
+        note = ucs_advice(current_ucs(doc))
+        if note:
+            result["ucs_advice"] = note
+        return result
 
     return dumps(await run(work))
 
@@ -1569,7 +1579,8 @@ async def autocad_switch_drawing(
     """Make a different open drawing the active one.
 
     All other tools act on the active drawing, so switch before working on a
-    second file.
+    second file. It does not read the drawing's units: call autocad_status
+    after it, before the first change.
 
     Args:
         name (str): File name of an open drawing.

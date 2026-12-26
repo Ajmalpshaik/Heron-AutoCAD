@@ -155,6 +155,8 @@ async def autocad_list_layouts() -> str:
           size, plotter, how much is on each.
         - Use when: before a sheet-set job, to see which sheets are set up
           wrong.
+        - Don't use when: a sheet should come to the front on screen - give
+          its name to autocad_show(layout=...).
     """
 
     def work() -> dict[str, Any]:

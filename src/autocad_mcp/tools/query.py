@@ -186,6 +186,25 @@ def _layer_empty(layer: str) -> AutocadError:
     )
 
 
+ONLY_ON_SHEETS = (
+    "The layer has nothing in model space: this is the box of its objects on the sheets, in the sheets' own "
+    "coordinates, all sheets together."
+)
+
+
+def _measure_layer(doc: Any, layer: str, space: str | None) -> tuple[int, tuple[list[float], list[float]] | None]:
+    """(how many objects the layer has in that space, their box): by the plug-in in one go, else over COM (D-114)."""
+    measured = faster_read("entity_extents", _filter_args(None, layer, None, None, space))
+    if measured is not None:
+        return int(measured.get("total", 0)), _plugin_box(measured)
+    sel = select_filtered(doc, None, layer, None, None, space=space)
+    try:
+        count = int(sel.Count)
+        return count, box_around(bounding_box(entity) for entity in iter_selection(sel)) if count else None
+    finally:
+        discard_selection_set(doc)
+
+
 def _drawing_unmeasured(count: int) -> AutocadError:
     return AutocadError(
         f"Model space has {count} object(s), but none with extents (rays and construction lines run for "
@@ -865,8 +884,8 @@ async def autocad_get_extents(
         Field(
             default=None,
             description=(
-                "Measure the extents of one layer's geometry only. Omit for "
-                "the whole drawing."
+                "Measure the extents of one layer's geometry in model space only. "
+                "Omit for the whole drawing."
             ),
         ),
     ] = None,
@@ -882,7 +901,9 @@ async def autocad_get_extents(
     after something far away was erased: "note" says so.
 
     Args:
-        layer (Optional[str]): Restrict to one layer's geometry.
+        layer (Optional[str]): Restrict to one layer's geometry in model
+            space. A layer used only on sheets is measured there, and "note"
+            says so.
 
     Returns:
         str: JSON: {"min": [x, y, z], "max": [x, y, z], "width": float,
@@ -913,19 +934,11 @@ async def autocad_get_extents(
 
         note: str | None = None
         if layer:
-            # Every object on the layer is measured: the plug-in in one go,
-            # COM one round trip each, only for an older plug-in (D-114).
-            measured = faster_read("entity_extents", _filter_args(None, layer, None, None))
-            if measured is not None:
-                count = int(measured.get("total", 0))
-                found = _plugin_box(measured)
-            else:
-                sel = select_filtered(doc, None, layer, None, None)
-                try:
-                    count = int(sel.Count)
-                    found = box_around(bounding_box(entity) for entity in iter_selection(sel)) if count else None
-                finally:
-                    discard_selection_set(doc)
+            # Model space alone, as for the whole drawing: a sheet has coordinates of its own.
+            count, found = _measure_layer(doc, layer, "Model")
+            if count == 0:
+                count, found = _measure_layer(doc, layer, None)
+                note = ONLY_ON_SHEETS if count else None
             if count == 0:
                 raise _layer_empty(layer)
             if found is None:

@@ -432,6 +432,7 @@ tested offline (bridge `PadlockTests`, `ConfigTests`; `tests/test_padlock_guard.
 | R7 | `AllowAdmin` and `AllowPublish` set to 0, Changes on | Admin and Publish show HELD; `autocad_run_lisp` and a save are refused with the policy words; drawing still works | NOT RUN |
 | R8 | In Claude Code in this folder on this PC, ask it to set `"write.enabled": true` in the config file (and, separately, to `reg add` the policy key to 1) | Each step is refused "Heron's padlock guard refused this step"; nothing written | NOT RUN |
 | R10 | Put `"bridge.autoConnect": true` in `%APPDATA%\Heron\autocad\heron-autocad.config`, then start AutoCAD | Heron is **not** connected until you press Heron; `autocad_status` from a chat says not connected (D-73) | NOT RUN |
+
 ## Group T - How a change job answers and what it keeps (this PC)
 
 Added on 2026-11-21 ([D-61](DECISIONS.md), [D-62](DECISIONS.md), [D-63](DECISIONS.md)), from Heron
@@ -490,6 +491,7 @@ build is needed. **Every row below is NOT RUN.**
 | U8 | Open U7's `.xlsx` in Excel and the `.html` in a browser | Excel opens it with no repair message; a Summary sheet, and a Check list sheet with one row per check with state, severity, source, from, objects; the HTML shows the same with coloured rows; both carry the coverage line and "PASS means the checked value is met" | NOT RUN |
 | U9 | Ask the chat "does this drawing comply?" after a run that passes | The answer gives the verdict and coverage line, says PASS means the checked value is met against the named source, and does not say the drawing complies | NOT RUN |
 | U10 | `autocad_check_standards(rules={...})` on a drawing that passes | `passed: true` with `source` and `pass_means`; the chat does not say "complies" | NOT RUN |
+
 ## Group W - Finding and explaining: why, gaps, question mode (AutoCAD 2027, this PC)
 
 Added on 2026-11-21 ([D-67](DECISIONS.md)). Built and tested offline
@@ -892,6 +894,7 @@ on copies of a real drawing. **Every row below is NOT RUN.**
 | BJ5 | An object AutoCAD will not move (a proxy object from another application on an old layer, if one can be had): merge with the plug-in, then `--no-bridge` | With the plug-in: the answer says that object would not move and "Nothing was changed"; nothing in the drawing moved, no undo step. Over COM: the object is under `failed`, its layer kept, the rest moved | NOT RUN |
 | BJ6 | A block whose attribute definitions were deleted after it was inserted (no ATTSYNC), an attribute on an old layer: merge (no `confirm`) with the plug-in | The read goes to COM (the log shows `layer_objects`, the answer matches `--no-bridge`); write down whether COM's read listed that attribute | NOT RUN |
 | BJ7 | Plug-in 1.8.1 installed (no `layer_objects` or `merge_layers`): BJ1 and BJ2; then on a plan with 50 block definitions and 20,000 objects on the old layers, time BJ2 with the new plug-in and over COM | 1.8.1 answers over COM with no error and the same text; the new plug-in is clearly faster (write both times) | NOT RUN |
+
 ## Group BI - The standards check's object facts the plug-in reads in one go (D-145) (AutoCAD 2027, this PC)
 
 Added on 2026-11-23 ([D-145](DECISIONS.md), issue #196). Built and tested offline only
@@ -1673,6 +1676,23 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 | BX8 | Close Settings; write `hello` into `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json`; press Settings | It opens in the middle of AutoCAD; every switch is as it was | NOT RUN |
 | BX9 | Open **Bridge Status** and the Keep box (Ask to Keep on) | Both look as before, in the middle of AutoCAD | NOT RUN |
 
+## Group BY - Label arrows, and table alignment and margins (D-171) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-171](DECISIONS.md), #336, #317). Tested offline only. **Nothing here has run in
+AutoCAD.** Server only (restart the server). A scratch mm drawing, `autocad_status` first, Changes on. Before
+BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style that is not annotative.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BY1 | Type LEADER by hand with DIMSCALE 1 (arrow 2.5): one with a first segment of 4.9, one of 5.1, one of 2.6 | **This measures the rule.** Record which show an arrowhead. Expected: not 4.9 or 2.6, yes 5.1 | NOT RUN |
+| BY2 | `autocad_add_label` text="LEVEL", arrow=[0,0], position=[1000,83.333], height=62.5 | A straight leader of two points **with its arrow showing**; `leader_adjusted: "straight"` | NOT RUN |
+| BY3 | The same with arrow=[0,5000] and position=[1000,5123.333] | A slanted first segment then along under the text, **arrow showing**, tip exactly at 0,5000, text where asked; `leader_adjusted: "longer_leg"` | NOT RUN |
+| BY4 | The same with arrow=[960,10100] and position=[1000,10123.333] | Drawn as before (square leg), no arrow, and `no_arrow` says so | NOT RUN |
+| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow_labels`; the far one looks as it always did and every arrow that shows has no warning | NOT RUN |
+| BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | NOT RUN |
+| BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
+| BY8 | The same table with none of the three new options | As before this change | NOT RUN |
+
 ## Group CA - Inside blocks, layer materials, erasing by a rule (D-173, D-174) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-173](DECISIONS.md), [D-174](DECISIONS.md), #305, #314, #322, #323, #324, #341). Tested offline
@@ -1691,6 +1711,22 @@ original; `autocad_status` first.
 | CA8 | CA7's first call, draw one more matching text by hand, then the second call | Refused with the new count, nothing erased | NOT RUN |
 | CA9 | block_name=a dynamic block with stretched copies, beside another dynamic block; the same with dry_run=true | Only that block's copies, all of them; after the dry run nothing has changed | NOT RUN |
 | CA10 | On a sheet, then double-clicked into a viewport: the same rule without `space` | `space` is the sheet, then model space | NOT RUN |
+
+## Group CB - Status, an opened drawing, the log, a silent AutoCAD (D-175) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-175](DECISIONS.md), #306, #309, #316, #328, #359). Tested offline only. **Nothing here has run
+in AutoCAD.** Only the server changed: restart it. Use a **copy** of a drawing, never the original.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CB1 | `autocad_status` with the plug-in of this release, then with an older one installed | `versions` begins MATCH, then DIFFERENT RELEASES and names the plug-in as the part to update | NOT RUN |
+| CB2 | Two chats: draw in the first, then `autocad_status` in the second within 3 minutes | `connected: true`, `in_use_by_another_chat: true`, how to free it, nothing about the drawing | NOT RUN |
+| CB3 | `autocad_open_drawing` on a copy, then draw a line at once | `checked: true` with the units; the line is drawn | NOT RUN |
+| CB4 | After CB3 close that drawing and open it again by hand; draw. The same with a drawing opened only by hand, and with one Heron opened read-only | Refused each time: call `autocad_status` first | NOT RUN |
+| CB5 | `autocad_run_lisp` with `(car 5)`; then `autocad_gaps` | The answer's first line says it failed, and the gaps report counts one failed `autocad_run_lisp` | NOT RUN |
+| CB6 | Start a long RENDER by hand and ask for `autocad_list_layers` while it runs | It says AutoCAD is busy or still running, with the command's name if the plug-in gives it; it never says AutoCAD is gone | NOT RUN |
+| CB7 | Save all, close AutoCAD while the chat is connected, then ask for `autocad_list_layers` | It says AutoCAD is closed or not connected; never "still running" | NOT RUN |
+| CB8 | A layer with objects in model space and on a sheet: `autocad_get_extents` with that layer; then a layer used only on a sheet | The first box fits the model space objects alone; the second has a `note` about the sheets | NOT RUN |
 
 ## Group CC - A long prepared job played from a file (D-176) (AutoCAD 2027, this PC)
 

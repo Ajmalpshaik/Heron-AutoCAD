@@ -122,6 +122,26 @@ def closed_since(checked: str, at: str, current: str) -> str:
     )
 
 
+def not_opened_here(path: str, history: dict[str, Any] | None) -> str:
+    """Why ``path`` is not surely the drawing this job itself opened, or "" when it is (#309, D-175).
+
+    ``history`` holds the events since the job began. Exactly one open of that
+    path, no close of it, and it in front: then the units the job read are
+    those of the copy in memory now. No open at all means AutoCAD only brought
+    a drawing forward that was open before, which is the modeller's.
+    """
+    if history is None or history.get("lost") is True or history.get("active") is None:
+        return "Heron's plug-in cannot tell what was opened in this job"
+    kinds = [event.get("kind") for event in history.get("events") or [] if _eq(str(event.get("drawing") or ""), path)]
+    if "opened" not in kinds:
+        return "it was already open, so Heron did not open it"
+    if kinds.count("opened") > 1 or "closed" in kinds:
+        return "it was closed or opened again while Heron opened it"
+    if not _eq(str(history["active"]), path):
+        return "another drawing is in front now"
+    return ""
+
+
 def front_moved(drawing: str, history: dict[str, Any] | None) -> str | None:
     """The drawing in front now ("" for none) when it moved away from ``drawing`` (#165), else None.
 
