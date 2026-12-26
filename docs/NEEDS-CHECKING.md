@@ -1617,3 +1617,19 @@ Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312).
 | BV6 | `autocad_find_text` query=DN*, match=wildcard, compact=true, limit=500, then with layer=one layer | One line per text that starts with DN; `total_matching` is right; the second only that layer | NOT RUN |
 | BV7 | Draw a circle at 0,0 and one at 500000,0,9000; ZOOM Extents; erase the far one. `autocad_get_extents` | The box of the first circle, height 0 in Z, and a `note` that AutoCAD's stored extents are bigger. After ZOOM Extents: no note | NOT RUN |
 | BV8 | BV7 and BV1 with plug-in 1.8.x, or the server started with --no-bridge | BV7 gives the big box and `note` says it is the stored one; BV1 gives the same blocks | NOT RUN |
+
+## Group BU - A PDF published again is really replaced (D-167) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-167](DECISIONS.md), #334). Tested offline on real files only. **Nothing here has run in
+AutoCAD.** Plug-in and server both built from this change (BU7: the server only). Changes and Publish on, a saved
+drawing with 3 sheets, a test folder, `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BU1 | `autocad_publish_pdf` to a new path P. Change a sheet, save, publish to P again with overwrite=true | `replaced` true, no `heron_dialogs`; P's file time is now and it shows the changed sheet, 3 pages; no `~heron-` folder is left | NOT RUN |
+| BU2 | Look at the title and the bookmarks of the PDF after each publish of BU1 (viewer tab, Document Properties) | The same both times: no `~heron-` in them | NOT RUN |
+| BU3 | P open in Acrobat or Reader, publish again with overwrite=true | An error, "NOT replaced", not DONE; P is the old one; the new one is `P (new).pdf` and opens; no `~heron-` folder | NOT RUN |
+| BU4 | P marked read-only, publish again with overwrite=true | Refused at once, nothing plotted; P unchanged | NOT RUN |
+| BU5 | Press Esc or Cancel in AutoCAD's plot progress while BU1's second publish runs (3 or more sheets) | Best: an error and P is still the old one. If the answer is `replaced` with pages missing, write it down: Heron cannot see that cancel | NOT RUN |
+| BU6 | BU1 with P on a network drive, and in a OneDrive or Desktop Connector folder | As BU1 | NOT RUN |
+| BU7 | BU1 with the released plug-in 1.10.0 (built before D-167) and this server | An error, "NOT published ... still the earlier PDF", and to update the plug-in; P unchanged | NOT RUN |

@@ -848,6 +848,22 @@ def test_a_box_named_on_an_error_keeps_the_error_first(env):
     assert "heron_dialog: AutoCAD showed 'AutoCAD Message'; Heron closed it with Esc" in result
 
 
+def test_a_tool_can_ask_which_boxes_got_no_yes_while_it_runs(env):
+    # #334: a publish must not read as a clean success then. A box a job named a button for is not one.
+    refused = {"title": "File Exists Alert", "pressed": "No", "closed": True, "asked": False}
+    FakeBridge.boxes = [refused, {"title": "Purge", "pressed": "Yes", "closed": True, "asked": True}]
+    assert gate.boxes_so_far() == []  # outside a job
+    seen = []
+
+    async def tool() -> str:
+        seen.extend(gate.boxes_so_far())
+        return '{"published": true}'
+
+    tool.__name__ = "autocad_publish_pdf"
+    call(tool_errors(tool))
+    assert seen == [refused]
+
+
 def test_a_box_that_would_not_close_says_what_to_do():
     said = gate.dialog_sentence({"title": "Stubborn", "pressed": "Cancel", "closed": False})
     assert said.startswith("AutoCAD showed 'Stubborn'; Heron pressed Cancel but it is still open.")

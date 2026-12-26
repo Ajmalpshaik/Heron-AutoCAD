@@ -308,6 +308,12 @@ def _part_failed(text: str) -> bool:
     return bool(failed) and not isinstance(failed, bool)
 
 
+def _published_with_warning(text: str) -> bool:
+    """A file was published, but not cleanly: the tool says why in its ``warning`` (#334)."""
+    payload = _payload(text)
+    return isinstance(payload, dict) and payload.get("published") is True and bool(payload.get("warning"))
+
+
 def line(facts: Facts) -> str:
     """The first line of the answer: one of WORDS, a dash, one plain sentence."""
     total = _total(facts.counted)
@@ -388,6 +394,8 @@ def line(facts: Facts) -> str:
         if listed:
             why = f"{listed}; {why}"
 
+    if word == DONE and _published_with_warning(facts.text):
+        why = f"the file is written, but check it before it is used, see 'warning' below; {why}"
     if facts.note and not facts.word:
         why = f"{why} {facts.note}"
     if word == OUTCOME_UNKNOWN and not facts.word:

@@ -625,6 +625,8 @@ class PdfPlugin:
             if self.old:
                 raise AutocadError("Heron in AutoCAD does not have the operation 'active_sheet'. Update Heron so both sides match. Nothing was sent to AutoCAD.")
             return {"layout": "Model", "model": True, "entities": 5, "viewports": 0}
+        with open(args["path"], "wb") as pdf:  # the tool looks at the file itself (#334)
+            pdf.write(b"%PDF-1.7")
         answer = {"published": True, "path": args["path"], "count": 3, "sheets": ["M-101", "M-102", "M-201"]}
         if args.get("drawings"):
             answer.update({"drawings": 2, "pages": [{"drawing": d, "layout": "M-101"} for d in args["drawings"]]})

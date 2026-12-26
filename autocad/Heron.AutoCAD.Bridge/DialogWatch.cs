@@ -206,6 +206,15 @@ namespace Heron.AutoCAD.Bridge
         }
 
         /// <summary>
+        /// The titles of the boxes closed without a yes in the job running now (#334): a
+        /// job that writes a file must not call it whole then. Empty when there were none.
+        /// </summary>
+        public IReadOnlyList<string> Refused()
+        {
+            lock (_gate) return _notes.Values.SelectMany(list => list).Where(n => !n.Asked).Select(n => n.Title).Distinct().ToList();
+        }
+
+        /// <summary>
         /// One look. <paramref name="front"/> is the window in front of AutoCAD
         /// (null when there is none); <paramref name="isOpen"/> says whether a
         /// window still exists. Returns what to press now, or null. The caller
