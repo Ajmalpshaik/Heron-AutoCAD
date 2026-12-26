@@ -183,7 +183,7 @@ def test_the_arrow_size_is_dimasz_times_the_batch_arrow_scale(doc):
         labels=[item], height=25, shape="L", arrow_scale=40)))
     assert "leader_adjusted" not in small["labels"][0]  # 100 >= 2 x 25
     assert big["labels"][0]["leader_adjusted"] == "longer_leg"  # 100 < 2 x 100
-    assert small["no_arrow"] == [] and big["no_arrow"] == []
+    assert small["no_arrow_labels"] == [] and big["no_arrow_labels"] == []
 
 
 def test_the_batch_lists_the_labels_that_will_show_no_arrow(doc):
@@ -191,7 +191,7 @@ def test_the_batch_lists_the_labels_that_will_show_no_arrow(doc):
     items = [{"text": "A", "arrow": [1300, 200], "position": [0, 500]},
              {"text": "B", "arrow": [1010, 500], "position": [0, 500]}]
     result = json.loads(asyncio.run(labels.autocad_batch_labels(labels=items, height=25, shape="L")))
-    assert result["no_arrow"] == [1]
+    assert result["no_arrow_labels"] == [1]
 
 
 def test_the_size_the_leader_was_made_with_is_believed_over_dimasz(doc):
@@ -217,3 +217,8 @@ def test_a_dimasz_of_zero_means_no_arrows_at_all(doc):
     doc.vars["DIMASZ"] = 0.0
     result = one(arrow=[1300, 200])
     assert "(DIMASZ) is 0" in result["no_arrow"]
+
+
+def test_an_annotative_style_is_said_not_to_be_judged_at_its_scale(doc):
+    doc.vars.update(DIMASZ=2.5, DIMANNO=1)
+    assert "annotative" in one(arrow=[1300, 200])["arrow_note"]

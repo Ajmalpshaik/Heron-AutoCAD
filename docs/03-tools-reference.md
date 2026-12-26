@@ -131,7 +131,9 @@ The arrow is sized from DIMSCALE (a leader made over COM ignores the override). 
 
 AutoCAD draws no arrowhead on a leader whose first segment is under about twice the arrow size. Such a
 leader is made straight, or given a longer slanted first segment, without moving the text
-(`leader_adjusted`); `no_arrow` names a label where neither fits (D-171, not yet checked in AutoCAD).
+(`leader_adjusted`); `no_arrow` says when neither fits, and the batch lists those in `no_arrow_labels`
+(D-171, not yet checked in AutoCAD). With an annotative dimension style the annotation scale is not used
+in this check, and `arrow_note` says so.
 
 `autocad_batch_labels` places a whole column of labels in **one call and one undo step**, with the
 same TLD geometry. Shared settings (`height`, `shape` - `angled` by default here, `text_align`, `kind`,

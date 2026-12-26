@@ -172,7 +172,7 @@ def _number(read: Callable[[], Any]) -> float | None:
 
 def _arrow_notes(
     lead: Any, pts: list[tuple[float, float]], plain: list[tuple[float, float]],
-    dimasz: float | None, scale: float,
+    dimasz: float | None, scale: float, annotative: bool,
 ) -> dict[str, Any]:
     """What to say about a drawn leader's arrowhead; {} when there is nothing to say."""
     notes: dict[str, Any] = {}
@@ -192,11 +192,22 @@ def _arrow_notes(
             f"and AutoCAD needs about {MIN_LEG_ARROWS * size * scale:g}. Move the text further from "
             "the arrow point, or use a smaller arrow."
         )
+    if annotative and "arrow_note" not in notes:
+        notes["arrow_note"] = (
+            "The current dimension style is annotative: the arrowhead was judged without the annotation "
+            "scale, so look that it shows."
+        )
     return notes
 
 
+def _arrow_settings(doc: Any) -> tuple[float | None, bool]:
+    """(DIMASZ, whether the current dimension style is annotative), read once a call."""
+    dimasz = _number(lambda: doc.GetVariable("DIMASZ"))
+    return dimasz, _number(lambda: doc.GetVariable("DIMANNO")) == 1
+
+
 def _place(
-    doc: Any, space: Any, spec: dict[str, Any], scale: float, dimasz: float | None
+    doc: Any, space: Any, spec: dict[str, Any], scale: float, arrow_settings: tuple[float | None, bool]
 ) -> dict[str, Any]:
     """Draw one label (inside an open undo mark). Shared by the single and batch tools."""
     text, arrow, position, height = spec["text"], spec["arrow"], spec["position"], spec["height"]
@@ -229,6 +240,7 @@ def _place(
         left=float(low[0]), right=float(high[0]), top=float(high[1]),
         height=float(height), spacing=float(getattr(label, "LineSpacingFactor", 1.0) or 1.0),
     )
+    dimasz, annotative = arrow_settings
     tip = (float(arrow[0]), float(arrow[1]))
     plain = leader_points(frame, tip, spec["shape"], spec["extension"])
     pts = leader_points(
@@ -241,7 +253,7 @@ def _place(
             "handle": str(label.Handle), "text_handle": str(label.Handle),
             "leader_handle": str(lead.Handle), "handles": [str(label.Handle), str(lead.Handle)],
             "points": [list(p) for p in pts], "arrow_scale": scale, **notes,
-            **_arrow_notes(lead, pts, plain, dimasz, scale)}
+            **_arrow_notes(lead, pts, plain, dimasz, scale, annotative)}
 
 
 def _arrow_scale(doc: Any, arrow_scale: float | None) -> float:
@@ -310,9 +322,9 @@ async def autocad_add_label(
         doc = get_doc()
         require_idle(doc)
         space = get_space(doc, "model")
-        dimasz = _number(lambda: doc.GetVariable("DIMASZ"))
+        settings = _arrow_settings(doc)
         with undo_mark(doc):
-            return _place(doc, space, spec, _arrow_scale(doc, None), dimasz)
+            return _place(doc, space, spec, _arrow_scale(doc, None), settings)
 
     return dumps(await run(work))
 
@@ -392,12 +404,12 @@ async def autocad_batch_labels(
     that crosses is listed in "crossing" (drafting rule 4: fix those).
 
     A leader too short to show its arrowhead is reshaped as autocad_add_label
-    does it ("leader_adjusted" on that label). "no_arrow" lists the labels
-    (kind='leader') that will still show none: each says why.
+    does it ("leader_adjusted" on that label). "no_arrow_labels" lists the labels
+    (kind='leader') that will still show none: "no_arrow" on each says why.
 
     Returns:
         JSON: {"created": n, "labels": [per-label result, in order],
-               "crossing": [[i, j], ...], "no_arrow": [i, ...], "arrow_scale": float}
+               "crossing": [[i, j], ...], "no_arrow_labels": [i, ...], "arrow_scale": float}
 
     Examples:
         - Use when: "label all the parts of this detail in a column on the right".
@@ -414,11 +426,11 @@ async def autocad_batch_labels(
         require_idle(doc)
         space = get_space(doc, "model")
         scale = _arrow_scale(doc, arrow_scale)
-        dimasz = _number(lambda: doc.GetVariable("DIMASZ"))
+        settings = _arrow_settings(doc)
         with undo_mark(doc):
-            done = [_place(doc, space, spec, scale, dimasz) for spec in specs]
+            done = [_place(doc, space, spec, scale, settings) for spec in specs]
         return {"created": len(done), "labels": done, "arrow_scale": scale,
-                "no_arrow": [i for i, d in enumerate(done) if "no_arrow" in d],
+                "no_arrow_labels": [i for i, d in enumerate(done) if "no_arrow" in d],
                 "crossing": leaders_crossing([[tuple(p) for p in d["points"]] for d in done])}
 
     return dumps(await run(work))

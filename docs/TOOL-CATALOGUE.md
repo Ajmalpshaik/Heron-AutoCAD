@@ -2541,7 +2541,7 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": n, "labels": [per-label result, in order], "crossing": [[i, j], ...], "no_arrow": [i, ...], "arrow_scale": float}`
+- Technical shape of the answer: `JSON: {"created": n, "labels": [per-label result, in order], "crossing": [[i, j], ...], "no_arrow_labels": [i, ...], "arrow_scale": float}`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.

@@ -1611,7 +1611,7 @@ BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style tha
 | BY2 | `autocad_add_label` text="LEVEL", arrow=[0,0], position=[1000,83.333], height=62.5 | A straight leader of two points **with its arrow showing**; `leader_adjusted: "straight"` | NOT RUN |
 | BY3 | The same with arrow=[0,5000] and position=[1000,5123.333] | A slanted first segment then along under the text, **arrow showing**, tip exactly at 0,5000, text where asked; `leader_adjusted: "longer_leg"` | NOT RUN |
 | BY4 | The same with arrow=[960,10100] and position=[1000,10123.333] | Drawn as before (square leg), no arrow, and `no_arrow` says so | NOT RUN |
-| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow`; the far one looks as it always did and every arrow that shows has no warning | NOT RUN |
-| BY6 | BY3 in an **annotative** dimension style | Record whether the arrow shows and whether the answer agrees | NOT RUN |
+| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow_labels`; the far one looks as it always did and every arrow that shows has no warning | NOT RUN |
+| BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | NOT RUN |
 | BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
 | BY8 | The same table with none of the three new options | As before this change | NOT RUN |

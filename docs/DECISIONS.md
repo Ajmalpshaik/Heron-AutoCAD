@@ -26,7 +26,8 @@ AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BY). Server only: no plug-i
    with the line under the text (within 0.1 x text height), one straight line at the arrow's height; beside the
    text, a slanted first segment to a knee on that line, stopping short of the letters; one straight line to the
    far end, when it stays in the gap between line 1 and line 2 where it passes the text. The arrow point and the
-   text never move. When none fits, the label is drawn as asked and `no_arrow` says so.
+   text never move. When none fits, the label is drawn as asked and `no_arrow` says so. With an annotative
+   dimension style the real arrow size is not known to Heron: `arrow_note` says the scale was not used.
 3. **Table alignment is for the data rows (#317);** the title and headings keep the table style's own. Margins are
    the whole table's. All are set while the rebuild is held, which is released even on a failure, and read back.
    That the AutoLISP way was slow because of the rebuild after each cell is **likely, not measured**.
