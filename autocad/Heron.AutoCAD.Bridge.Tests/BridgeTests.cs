@@ -507,23 +507,10 @@ public class CrossLanguageTests : IDisposable
         if (Directory.Exists(_home)) Directory.Delete(_home, true);
     }
 
-    /// <summary>The repo's own .venv, or the Python HERON_TEST_PYTHON names (a worktree has no .venv of its own).</summary>
-    private static string? RepoPython()
-    {
-        var named = Environment.GetEnvironmentVariable("HERON_TEST_PYTHON");
-        if (!string.IsNullOrEmpty(named)) return named;
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "pyproject.toml"))) dir = dir.Parent;
-        if (dir == null) return null;
-        var python = Path.Combine(dir.FullName, ".venv", "Scripts", "python.exe");
-        return File.Exists(python) ? python : null;
-    }
-
-    [Fact]
+    [PythonFact]
     public void Python_client_and_csharp_server_understand_each_other()
     {
-        var python = RepoPython();
-        if (python == null) return; // CI without the repo's venv: covered by each side's own tests
+        var python = PythonFactAttribute.Required;
 
         var host = new FakeHost();
         var config = new HeronConfig();
@@ -577,11 +564,10 @@ public class CrossLanguageTests : IDisposable
         return JsonDocument.Parse(stdout).RootElement;
     }
 
-    [Fact]
+    [PythonFact]
     public void Python_reads_the_drawing_in_front_lets_go_of_its_hold_and_knows_this_very_process()
     {
-        var python = RepoPython();
-        if (python == null) return; // as above
+        var python = PythonFactAttribute.Required;
 
         var drawings = new DrawingEvents();
         var server = new BridgeServer(new FakeHost(), () => new HeronConfig(), "26.0", "1.0.0",
