@@ -21,7 +21,7 @@ from ..acad import geometry
 from ..acad.curves import curve_length, read_path
 from ..acad.entities import resolve_handle, resolve_handles
 from ..acad.selection import discard_selection_set, iter_selection, select_filtered
-from ..acad.tables import apply_properties
+from ..acad.tables import apply_properties, ready_properties
 from ..core import unused
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -228,6 +228,8 @@ async def autocad_add_field_label(
         ids = [_object_id(doc, o) for o in resolve_handles(doc, handles)]
         code = field_code(ids, prop, precision, factor)
         content = f"{prefix}{code}{suffix}"
+        if position is not None:
+            ready_properties(doc, layer)
         with undo_mark(doc):
             if position is not None:
                 target = get_space(doc, "model").AddMText(point(position, "position"), 0.0, content)
@@ -340,6 +342,7 @@ async def autocad_label_segment_lengths(
         spaces = [space_of(doc, [e])[0] for e in targets]  # each label where its line is (D-182)
         cutters = _gather_curves(doc, split_at_layer) if split_at_layer else []
         items = []
+        ready_properties(doc, layer)
         with undo_mark(doc):
             for e, space in zip(targets, spaces, strict=True):
                 cuts = []
@@ -423,6 +426,7 @@ async def autocad_place_along(
         path = read_path(run_curve)
         spots = places_along(path, spacing, count, align)
         space, where = space_of(doc, [run_curve])  # the blocks go where the run is (D-182)
+        ready_properties(doc, layer)
         handles, missing = [], set()
         with undo_mark(doc):
             for s in spots:
@@ -487,6 +491,7 @@ async def autocad_place_from_csv(
             except BaseException as exc:  # noqa: BLE001
                 raise_if_busy(exc)
                 raise AutocadError(f"No block named '{name}' in this drawing; see autocad_list_blocks.") from None
+        ready_properties(doc, layer)
         space = get_space(doc, "model")
         handles, missing = [], set()
         with undo_mark(doc):

@@ -1830,7 +1830,7 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 
 ## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #404). Tested offline only. **Nothing here has run in AutoCAD.** Only
+Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #402, #404, #408). Tested offline only. **Nothing here has run in AutoCAD.** Only
 the server changed: restart it. A scratch drawing in millimetres, `autocad_status` first, Changes on.
 
 | Row | Do | Pass looks like | Result |
@@ -1845,6 +1845,8 @@ the server changed: restart it. A scratch drawing in millimetres, `autocad_statu
 | CI8 | `autocad_batch_draw` with a rectangle (`"bulges"` and `"elevation": 100` on it), a polyline and a hatch with elevation 100, in world; then `autocad_set_ucs` with the origin at Z 1000 and the same with coords="ucs" | The same shapes, square corners both times; Z 100, then Z 1100. `bulges` is named as not used both times | NOT RUN |
 | CI9 | PLINETYPE 0, then PLINE with four corners. `autocad_get_entity` on it | Four corners, with the x and y of the drawing | NOT RUN |
 | CI10 | Layers M.DUCT and M-DUCT, a text "25" on each. `autocad_find_replace_text` 25 to 30 with layer="M.DUCT", then the same with layer="M?DUCT" | First only the text on M.DUCT changes, then the other one too | NOT RUN |
+| CI11 | A drawing with "DN50" as a text, in a multileader and in a table. `autocad_count_text(pattern="DN50")`, then `autocad_find_text(query="DN50")` | The count is 1 and `not_counted` names the labels and tables; the search finds all three | NOT RUN |
+| CI12 | `autocad_make_block` and `autocad_place_along` named POST, with layer="A/B"; then `autocad_batch_draw` with two points, on layers NEW-A and "B/AD" | Each refused with nothing drawn, no block POST and no layer NEW-A in the drawing | NOT RUN |
 
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 

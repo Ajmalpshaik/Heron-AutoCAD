@@ -33,7 +33,7 @@ from ..acad.lisp import (
     parse_output,
     quiet_pieces,
 )
-from ..acad.tables import ensure_layer
+from ..acad.tables import ensure_layer, validate_name
 from ..acad.units import rad
 from ..core import unused
 from ..core.connection import get_doc, mark_writing, require_idle, run
@@ -1018,7 +1018,10 @@ async def draw_operations(
             )
         entities.append(BUILDERS[kind](op, index))
         if op.get("layer"):
-            layers_needed.add(str(op["layer"]).strip())
+            try:  # here, or the layers of the good steps are made before the bad name is found (#402)
+                layers_needed.add(validate_name(str(op["layer"]), "layer"))
+            except AutocadError as exc:
+                raise AutocadError(f"Operation {index}: {exc} Nothing was drawn.") from None
 
     token = uuid.uuid4().hex[:12]
     output_path = os.path.join(tempfile.gettempdir(), f"mcp_batch_{token}.txt")

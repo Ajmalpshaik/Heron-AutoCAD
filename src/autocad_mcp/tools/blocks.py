@@ -24,7 +24,7 @@ from pydantic import Field
 from ..acad.block_attributes import AttributeSpecError, plan_definitions, plan_sync
 from ..acad.entities import resolve_handles
 from ..acad.selection import discard_selection_set, iter_selection, select_filtered
-from ..acad.tables import apply_properties
+from ..acad.tables import PropertiesRefused, apply_properties, ready_properties
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
@@ -151,13 +151,14 @@ async def autocad_make_block(
         # Everything that can be refused is refused before anything is written (D-182).
         space, where = space_of(doc, objects, "Nothing was made.")
         if not keep_originals:
-            locked = sorted({layer for obj in objects if (layer := locked_layer(doc, obj))})
+            locked = sorted({shut for obj in objects if (shut := locked_layer(doc, obj))})
             if locked:
                 raise AutocadError(
                     f"The block would take the objects' place, but some are on a locked layer ({', '.join(locked)}) "
                     "and cannot be erased. Nothing was made. Unlock it with autocad_set_layer_state, or use "
                     "keep_originals=true."
                 )
+            ready_properties(doc, layer)
         with undo_mark(doc):
             definition = doc.Blocks.Add(point(base_point, "base_point"), name)
             ref = None
@@ -177,9 +178,14 @@ async def autocad_make_block(
                     notes = apply_properties(doc, ref, layer, None, None)
             except BaseException as exc:
                 # The originals are all still there: leave no half-made block that blocks its own name.
-                if stays := _take_away(ref, definition, name):
+                stays = _take_away(ref, definition, name)
+                why = com_message(exc)
+                if isinstance(exc, PropertiesRefused):  # its own words say the insert is there: it is not any more
+                    why = f"AutoCAD would not put it on the layer '{layer}': {exc.reason.rstrip('.')}"
+                    stays = stays or "the block was taken away again"
+                if stays:
                     raise AutocadError(
-                        f"The block was not finished ({com_message(exc)}). The original objects are untouched, but {stays}."
+                        f"The block was not finished ({why}). The original objects are untouched, but {stays}."
                     ) from exc
                 raise
             made = (

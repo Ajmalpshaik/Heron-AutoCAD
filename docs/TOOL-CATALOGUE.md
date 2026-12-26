@@ -488,7 +488,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8).
+**Live proof.** **PARTLY**: rows A8c, A22, A21 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12).
 
 ### `autocad_convert_points`
 
@@ -2578,7 +2578,7 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB7, BB8, BB9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB7, BB8, BB9, CI11).
 
 ### `autocad_create_styles`
 
@@ -2680,7 +2680,7 @@ This is the fastest way to locate something described by its label — a room na
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6, CL1, CL6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB6, BB10, BV6, CI11, CL1, CL6).
 
 ### `autocad_label_segment_lengths`
 
@@ -3569,7 +3569,7 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 - A tag with a space, a tag given twice, a constant attribute with no default, or constant and preset together are refused before anything is made.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A25 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2).
+**Live proof.** **PARTLY**: rows A25 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
 
 ### `autocad_manage_xref`
 
@@ -3638,7 +3638,7 @@ For sprinklers, lights, diffusers, supports and cameras along a corridor. Number
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CI4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CI4, CI12).
 
 ### `autocad_place_from_csv`
 

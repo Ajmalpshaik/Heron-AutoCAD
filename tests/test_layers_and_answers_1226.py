@@ -609,10 +609,6 @@ def test_an_object_that_refuses_its_colour_is_said_to_be_there(use):
     assert first.startswith("OUTCOME UNKNOWN") and "nothing was changed" not in first
 
 
-# Drawing tools of another session's files: a refusal there says the object is in the drawing; the check before is owed.
-_CHECK_OWED = {"blocks.py", "geometry_tools.py", "text_tools.py"}
-
-
 def test_every_drawing_tool_checks_the_names_before_it_draws():
     late = []
     for path in (SRC / "tools").glob("*.py"):
@@ -626,7 +622,7 @@ def test_every_drawing_tool_checks_the_names_before_it_draws():
                 before = [c for c in named["ready_properties"] if c.lineno < call_.lineno and len(c.args) >= 2 + linetype]
                 if not linetype:
                     before += [c for c in named["ensure_layer"] + named["_check_layer"] if c.lineno < call_.lineno]
-                if not before and path.name not in _CHECK_OWED and function.name != "_place":  # labels: its callers check
+                if not before and function.name != "_place":  # labels: its callers check
                     late.append(f"{path.name}:{call_.lineno}")
     assert not late, f"call ready_properties (acad/tables.py) before the first Add...: {late}"
 

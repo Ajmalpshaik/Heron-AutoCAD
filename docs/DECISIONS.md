@@ -81,7 +81,7 @@ a multileader was wrong, and nothing said so.
 
 ## D-182 - A drawing tool changes the whole object, in its own space, or leaves it and says why
 
-**Decided:** 2026-12-26 (#389 to #394, #404, #408). **Status:** in force. Tested offline only; **nothing was
+**Decided:** 2026-12-26 (#389 to #394, #402, #404, #408). **Status:** in force. Tested offline only; **nothing was
 run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D-96 and D-178. No plug-in change.
 
 1. **Flatten** (`autocad_tidy_entities`) looks at both ends of a line and sets both; it is read back before it counts
@@ -107,7 +107,10 @@ run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CI). Extends D-97, D
    point 9) in the text, tidy and geometry tools too. Wildcards stay where they were offered.
 8. **A count says what it did not count** (#408): `not_counted` in `autocad_count_text`. The number itself stays as it
    was, and `autocad_find_text` ([D-185](#d-185---find-text-looks-wherever-words-are-drawn-and-says-where-it-did-not))
-   looks in the other places. Both tools read the words of an MText with one function, `unformat`.
+   looks in the other places.
+9. **The names are checked before the first object** (`ready_properties`, #402) in make block, blocks along a run and from
+   a schedule, length and field labels and tag numbers, which D-183 had left owed. A batch with a bad layer name in one
+   step is refused as a whole, as before, but no longer leaves the layers of the other steps behind.
 
 ---
 

@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from autocad_mcp.acad.tables import PropertiesRefused
 from autocad_mcp.tools import blocks
 
 
@@ -243,3 +244,32 @@ def test_an_original_that_will_not_go_is_named(setup):
     doc = setup()
     doc.objs["1A"].Delete = stuck
     assert "Nothing was made" in refused(name="POST", handles=["1A"], base_point=[0, 0]) and untouched(doc)
+
+
+def test_a_layer_name_autocad_cannot_take_makes_nothing(setup):
+    doc = setup()
+    said = refused(name="POST", handles=["1A"], base_point=[0, 0], layer="A/B")
+    assert "A/B" in said and "Nothing was changed" in said
+    assert doc.copied is None and doc.Blocks.items == {} and not doc.objs["1A"].deleted
+
+
+def test_a_layer_refused_after_the_insert_never_says_the_block_is_in(setup, monkeypatch):
+    """The insert is taken away again: "it is in the drawing, do not draw it again" would be wrong (#402)."""
+    doc = setup()
+
+    def will_not(d, entity, *_):
+        raise PropertiesRefused(entity, "the layer 'M-NEW'", "On locked layer")
+
+    monkeypatch.setattr(blocks, "apply_properties", will_not)
+    said = refused(name="POST", handles=["1A"], base_point=[0, 0], layer="M-NEW")
+    assert "M-NEW" in said and "On locked layer" in said and "in the drawing" not in said and "again: set that" not in said
+    assert "taken away again" in said and "untouched" in said
+    assert doc.ModelSpace.inserts == [] and doc.Blocks.items == {} and not doc.objs["1A"].deleted
+
+
+def test_the_block_goes_on_the_layer_asked_for(setup, monkeypatch):
+    setup()
+    asked = []
+    monkeypatch.setattr(blocks, "apply_properties", lambda d, e, layer, *_: asked.append(layer) or {})
+    call(name="POST", handles=["1A"], base_point=[0, 0], layer="M-NEW")
+    assert asked == ["M-NEW"]

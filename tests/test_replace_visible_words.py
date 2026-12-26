@@ -95,9 +95,15 @@ def test_the_codes_come_out_as_they_went_in():
     "PUMP P-01", r"{\fArial|b1;ROOM 12}\PFFL 0.00", r"\A1;DN100", r"{\H25;\C1;AB \LCD\l} E{\W0.8;G}", r"a\\b \{x\}", r"\S1/2; in", r"A\~B",
 ])  # fmt: skip
 def test_what_find_text_reads_is_what_a_change_is_matched_on(raw):
-    """autocad_find_text reads a text with ``unformat``: a word it finds, find and replace must find too."""
+    """autocad_find_text reads a text with ``unformat``: a word it finds, find and replace must find too (a sign typed as a code apart, below)."""
     shown = "".join(" " if u.shown == "\n" else u.shown or "" for u in words.units(raw, True)[0])
     assert shown == words.unformat(raw)
+
+
+@pytest.mark.parametrize("raw, found, replaced", [("%%c50", "%%c50", "Ø50"), (r"25 m\U+00B2", r"25 m\U+00B2", "25 m²"), ("90%%d", "90%%d", "90°")])
+def test_where_the_two_still_differ(raw, found, replaced):
+    """Known limits section 45: a sign typed as a code. autocad_count_text keys go by ``unformat``, so it stays."""
+    assert (words.unformat(raw), "".join(u.shown or "" for u in words.units(raw, True)[0])) == (found, replaced)
 
 
 # ---- the tool ----------------------------------------------------------------------

@@ -36,7 +36,7 @@ from ..acad.selection import (
     select_filtered,
     wildcard_match,
 )
-from ..acad.tables import apply_properties
+from ..acad.tables import apply_properties, ready_properties
 from ..acad.text import replace_words, unformat
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
@@ -608,6 +608,7 @@ async def autocad_number_tags(
             labels = number_labels(len(order), start, step, prefix, suffix, pad)
             if dry_run:
                 return {"numbered": 0, "dry_run": True, "assigned": [{"position": list(pts[k]), "number": n} for k, n in zip(order, labels, strict=False)]}
+            ready_properties(doc, layer)
             space = get_space(doc, "model")
             assigned = []
             with undo_mark(doc):
@@ -652,7 +653,7 @@ async def autocad_number_tags(
 # Said with every count: a number that leaves the labels out looks like the whole drawing (#408).
 _NOT_COUNTED = (
     "Words in multileaders, dimensions, tables and xrefs, and text drawn inside blocks. autocad_find_text looks in "
-    "all of these but xrefs."
+    "labels, tables and the typed words of dimensions, and inside blocks with in_blocks=true; never in xrefs."
 )
 _ATTRIBUTES_ONLY = "Attributes of a block nested in another block or in an xref."
 

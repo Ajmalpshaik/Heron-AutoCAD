@@ -8,12 +8,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from autocad_mcp.tools import geometry_tools
+from autocad_mcp.tools import geometry_tools, text_tools
 
 
 class Made:
     def __init__(self, handle):
-        self.Handle, self.HasAttributes = handle, False
+        self.Handle, self.HasAttributes, self.TextString = handle, False, "100"
 
 
 class Space:
@@ -26,7 +26,7 @@ class Space:
         self.made.append(Made(f"{self.Layout.Name}-{len(self.made)}"))
         return self.made[-1]
 
-    InsertBlock = AddText = _new
+    InsertBlock = AddText = AddMText = _new
 
 
 class Line:
@@ -45,7 +45,7 @@ def cad(monkeypatch):
     lines = {h: Line(h, owner) for h, owner in (("M1", 1), ("S1", 2), ("M2", 1))}
     doc = SimpleNamespace(
         Blocks=SimpleNamespace(Item=lambda name: name), HandleToObject=lines.__getitem__,
-        ObjectIdToObject=lambda number: {1: model, 2: sheet}[number], StartUndoMark=lambda: None, EndUndoMark=lambda: None)
+        ObjectIdToObject=lambda number: {1: model, 2: sheet}[number], StartUndoMark=lambda: None, EndUndoMark=lambda: None, Regen=lambda which: None)
 
     async def now(fn):
         return fn()
@@ -76,3 +76,22 @@ def test_a_label_goes_where_its_line_is_and_only_that_space_splits_it(cad):
     # The branch line is in model space: it splits the model line in two, never the sheet's.
     assert [item["of"] for item in out["items"]] == ["M1", "M1", "S1"]
     assert (len(cad.model.made), len(cad.sheet.made)) == (2, 1)
+
+
+@pytest.mark.parametrize("tool", [
+    lambda **k: geometry_tools.autocad_place_along(path_handle="M1", block_name="LAMP", count=2, **k),
+    lambda **k: geometry_tools.autocad_place_from_csv(rows=[{"x": 0, "y": 0, "block": "LAMP"}], **k),
+    lambda **k: geometry_tools.autocad_label_segment_lengths(handles=["M1"], height=2.5, **k),
+    lambda **k: geometry_tools.autocad_add_field_label(handles=["M1"], position=[0, 0], **k),
+    lambda **k: text_tools.autocad_number_tags(positions=[[0, 0], [5, 0]], **k),
+], ids=["along", "csv", "lengths", "field", "tags"])  # fmt: skip
+def test_a_layer_name_autocad_cannot_take_draws_nothing(cad, tool, monkeypatch):
+    for module in (geometry_tools, text_tools):
+        for name in ("run", "get_doc", "require_idle", "apply_properties"):
+            monkeypatch.setattr(module, name, getattr(geometry_tools, name))
+        monkeypatch.setattr(module, "get_space", lambda doc, space: cad.model)
+    monkeypatch.setattr(geometry_tools, "_object_id", lambda doc, entity: 1)
+    said = asyncio.run(tool(layer="A/B"))
+    assert said.startswith("Error") and "A/B" in said and "Nothing was changed" in said and cad.model.made == []
+    ask(tool(layer="M-NEW"))
+    assert cad.model.made
