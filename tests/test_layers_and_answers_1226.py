@@ -314,15 +314,50 @@ def test_a_locked_layer_is_refused_with_its_reason(use):
     assert "locked" in said and "autocad_set_layer_state" in said and doc.erased == [] and doc.groups == 0
 
 
-def test_the_hidden_blocks_of_erased_dimensions_go_with_the_layer(use):
+class Dimension(Part):
+    """Its lines are in a hidden *D block, which stays when it is erased and follows it to another layer (live, 2026-12-26)."""
+
+    def __setattr__(self, name, value):
+        super().__setattr__(name, value)
+        if name == "Layer":
+            for drawn in self.lines.parts:
+                drawn.__dict__["Layer"] = value
+
+
+def dimension(doc, layer, block, inside=None):
+    doc.define(block, layer)
+    lines = doc.Blocks.items[-1]
+    lines.Delete = lambda: pytest.fail("a hidden block of a dimension is never deleted")
+    part = Dimension(doc, doc.handle(), layer, "def-*Model_Space", "line")
+    part.__dict__.update(ObjectName="AcDbAlignedDimension", lines=lines)
+    (doc.placed if inside is None else inside).append(part)
+    return part
+
+
+def test_a_layer_goes_with_the_dimensions_that_were_on_it(use):
     """AutoCAD keeps *D1 after its dimension is erased, and refused the layer for it (live check CJ14, 2026-12-26)."""
-    doc = use(Doc("M-DIMS", "M-DUCT", "Defpoints"))
-    doc.place("M-DIMS"), doc.place("M-DUCT")
-    doc.define("*D1", "M-DIMS", "Defpoints"), doc.define("*D2", "M-DUCT", "Defpoints")
-    for block in doc.Blocks.items:
-        block.Delete = lambda block=block: doc.Blocks.items.remove(block)
+    doc = use(Doc("M-DIMS", "M-DUCT"))
+    dimension(doc, "M-DIMS", "*D1")
+    other = dimension(doc, "M-DUCT", "*D2")
     assert call(layers.autocad_delete_layer(name="M-DIMS", delete_contents=True, confirm=True))["deleted"] is True
-    assert "M-DIMS" not in names(doc) and [b.Name for b in doc.Blocks.items] == ["*Model_Space", "*D2"]
+    assert "M-DIMS" not in names(doc) and doc.placed == [other] and other.lines.parts[0].Layer == "M-DUCT"
+
+
+def test_a_dimension_inside_an_array_keeps_its_lines_and_the_layer_stays(use):
+    """An array's own hidden block: its dimension lives, so nothing of it may go."""
+    doc = use(Doc("M-DIMS"))
+    doc.place("M-DIMS"), doc.define("*U1")
+    living = dimension(doc, "M-DIMS", "*D1", inside=doc.Blocks.items[-1].parts)
+    assert "is still there" in refused(layers.autocad_delete_layer(name="M-DIMS", delete_contents=True, confirm=True))
+    assert "M-DIMS" in names(doc) and living.Layer == "M-DIMS" and living.lines.parts[0].Layer == "M-DIMS"
+
+
+def test_a_dimension_that_will_not_go_is_back_on_its_layer(use, monkeypatch):
+    doc = use(Doc("M-DIMS"))
+    part = dimension(doc, "M-DIMS", "*D1")
+    monkeypatch.setattr(Dimension, "Delete", lambda self: _no(self, None), raising=False)
+    assert "would not go" in refused(layers.autocad_delete_layer(name="M-DIMS", delete_contents=True, confirm=True))
+    assert part.Layer == "M-DIMS"
 
 
 @pytest.mark.parametrize("name", ["M-DUCT", "0"])

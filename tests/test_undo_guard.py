@@ -338,6 +338,28 @@ def test_a_count_that_does_not_answer_ends_it_after_one_step(looked, monkeypatch
     assert cad.sent == ["_.UNDO 1 "] and cad.of("modeller") == ["his line"]
 
 
+@pytest.mark.parametrize("named", [True, False], ids=["the erased object is known", "it is not"])
+def test_an_erased_object_that_is_back_ends_it_though_no_count_shows_it(looked, monkeypatch, named):
+    """AutoCAD's un-erase is in no count of the plug-in: one more step would have been the modeller's own work."""
+    cad = looked(1)
+    cad.steps[:] = [("modeller", "his line"), ("erase", "2B"), ("look", "")]
+    gate._last_change.update(created=[], changes={"added": 0, "modified": 0, "erased": 1}, erased=["2B"] if named else [])
+
+    def by_handle(handle):
+        if ("erase", handle) in cad.steps:
+            raise KeyError(handle)
+        return object()
+
+    monkeypatch.setattr(cad, "HandleToObject", by_handle, raising=False)
+    monkeypatch.setattr(test_gate.FakeBridge, "changes", lambda self, job: {"added": 0, "modified": 0, "erased": 0})
+    said = undo()
+    assert cad.of("modeller") == ["his line"]
+    if named:
+        assert '"undone"' in said and len(cad.sent) == 2
+    else:
+        assert said.startswith("OUTCOME UNKNOWN") and len(cad.sent) == 1
+
+
 @pytest.mark.parametrize("counted, plugin", [(0, NewPlugin), (1, OldPlugin)], ids=["a layer", "plug-in 1.10.0"])
 def test_what_heron_could_not_see_come_back_gets_one_step_and_is_never_called_undone(looked, counted, plugin):
     cad = looked(1, counted, plugin)
