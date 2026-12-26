@@ -186,7 +186,8 @@ def test_known_tools_need_what_their_code_asks_of_the_plugin(by_name):
     assert merging["version_needed"] is None and merging["faster_from"] == READS_1_9_SINCE
     # The preview's extents read is a 1.8.0 operation, but only with the space filter (DXF 410) of 1.9.0 (D-151).
     preview = by_name["autocad_preview"]["plugin"]
-    assert preview["role"] == "when_there" and preview["operations"] == ["entity_extents"]
+    # It also reads the view's visual style, to say what a plot does not show of the lights (D-163).
+    assert preview["role"] == "when_there" and preview["operations"] == ["current_view", "entity_extents"]
     assert preview["faster_from"] == READS_1_9_SINCE
     assert by_name["autocad_batch_draw"]["plugin"]["role"] == "when_there"  # quiet input when it is there
     assert by_name["autocad_sequence"]["plugin"]["runs_other_tools"] is True

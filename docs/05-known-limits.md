@@ -583,7 +583,8 @@ From [D-94](DECISIONS.md), [D-95](DECISIONS.md) and [D-152](DECISIONS.md); all N
 ## 33. One preview picture cannot show a whole big sheet's small text
 
 From [D-102](DECISIONS.md), issue #41; NOT RUN live (NEEDS-CHECKING group AM).
-- AutoCAD's PNG plotter has fixed pixel sizes, and the preview takes the one nearest `width_px`.
+- AutoCAD's PNG plotter has fixed pixel sizes, and the preview takes the one that fits the shape of what
+  is plotted near `width_px` ([D-163](DECISIONS.md), #315); a long thin area still leaves blank bands.
   A whole A1 at 1:1 is about 0.5 mm a pixel: 2.5 mm text and thin lines do not show, though a heavy
   frame does. The answer's `smallest_clear_text` says what reads; use `detail=2` or `3`, or a
   window over one part. A bigger PNG needs a custom size added to `PublishToWeb PNG.pc3` by hand;
@@ -595,7 +596,13 @@ From [D-102](DECISIONS.md), issue #41; NOT RUN live (NEEDS-CHECKING group AM).
   same way against PEXTMIN/PEXTMAX, by the sheet's own name, with the sheet's overall viewport (the
   paper-space view, whose box is the screen) left out; the floating viewports count. No plug-in, or one
   built before D-154 (it does not say it left the viewport out), still uses the variables
-  (AM4, AM8, AM9 NOT RUN).
+  (AM4, AM8, AM9 NOT RUN). When the variables hold no box at all, the plug-in's measurement is the box; with
+  neither, the answer says it could not be measured ([D-163](DECISIONS.md), #345).
+- **Each close-up is a plot of its own**, about as long as the first picture: `detail=2` took 16 to 17 s where
+  one picture took 3.7 s (#344), and a detailed 3D view took about 9 s (#319). For one part, ask for a window
+  with `detail=1`. `plot_seconds` in the answer is AutoCAD's plotting time for each picture.
+- **A preview is a plot, not a render.** Moving the sun changed no pixel of it (#329). With default lighting
+  off or the sun on, `lighting_note` names the view's visual style and says so.
 - Close-ups need a plan view in the world UCS (or a window you give): in a 3D view the plan box does
   not match the picture, so they are skipped with the reason.
 - **A model-space window out of plan** is taken from a plan view of the world, and the view is put back
@@ -725,5 +732,5 @@ From [D-106](DECISIONS.md); all NOT RUN live (NEEDS-CHECKING group AO).
   first never draws). Why AutoCAD sat on the input after a zoom is not known (BL5).
 - **The preview's window warning reads EXTMIN/EXTMAX** (PEXTMIN/PEXTMAX on a sheet). Those are only ever
   too big, so a warning is never wrong, but a window just beside the objects inside stale extents gets
-  none.
+  one only when the picture came out one colour ([D-163](DECISIONS.md)).
 

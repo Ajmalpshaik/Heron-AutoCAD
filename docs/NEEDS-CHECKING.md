@@ -1532,3 +1532,20 @@ the rest need only the server restarted. Changes on, **Ask to Keep off**, a scra
 | BO14 | Orbit by hand (3DORBIT, the owner presses) so the view's target is away from 0,0,0, then the BO1 window preview | The picture frames the box as in BO1 (the preview moves the target to 0,0,0 for the picture, which autocad_set_3d_view never does); the orbit view is back afterwards | NOT RUN |
 | BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | NOT RUN |
 | BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | NOT RUN |
+
+## Group BR - The preview fits the drawing, and a sheet tab opens with no padlock (D-163) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-163](DECISIONS.md), #315, #318, #319, #329, #344, #345). Built and tested offline only.
+**Nothing here has run in AutoCAD.** Server only (restart the server). A drawing with an A1 landscape sheet that
+has a title block and a viewport, and a 3D model with a sun; every padlock off; `autocad_status` first.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| BR1 | Sheet in front: `autocad_preview` detail=1 with width_px=1200, then 1400, then no width; then a window 170 wide x 530 tall, width_px=700 | The sheet always on a landscape picture, at least as wide as asked, with only a thin blank band; the window on an upright picture and most of its height. Record each `size` | NOT RUN |
+| BR2 | Model tab, a wide 3D view: `autocad_preview` area=view, width_px=1000 | A landscape picture the model fills, not an upright one | NOT RUN |
+| BR3 | Make a sheet by copying one with a title block and a viewport, open it, `autocad_preview` layout=that sheet, detail=2 | Five pictures. If `extents_note` says AutoCAD gave no extents, that is the #345 case, now measured. Never "nothing drawn" | NOT RUN |
+| BR4 | The same sheet, a window at 23700,-2200 to 25000,-1500 | A blank picture **with** `window_warning` | NOT RUN |
+| BR5 | "Show me sheet E-104", then "go back to Model", then a sheet name that is not there | Each tab comes in front and stays, no padlock asked for and no Keep box; the wrong name is refused with the tabs listed | NOT RUN |
+| BR6 | Changes on: draw a line, `autocad_show` layout=a sheet, then `autocad_undo_last` | The line is taken back, or it refuses naming a view step in between. Never says done with the line still there | NOT RUN |
+| BR7 | 3D view, `autocad_switch_lights` default_lighting=false sun=true: `autocad_preview` area=view in the hidden style, then in realistic; in realistic again with the sun at 10:00 and at 16:00 | `visual_style` is the style on screen and `lighting_note` says it is not a render. Record whether the two realistic pictures differ | NOT RUN |
+| BR8 | Time `autocad_preview` of a sheet with detail=1 and detail=2, and of a detailed 3D view | Record `plot_seconds` and the whole call's time: it tells whether the wait is AutoCAD's plotter (#319, #344) | NOT RUN |

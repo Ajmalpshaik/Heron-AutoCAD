@@ -5,6 +5,38 @@
 
 ---
 
+## D-163 - The preview's size fits the drawing, an empty answer is proven, and a sheet tab opens with no padlock
+
+**Decided:** 2026-12-26, for #315, #345, #318, #329, #344 and #319. **Status:** in force; refines D-102, D-151,
+D-154 and D-157. Tested offline only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md)
+group BR). Server only: no plug-in change, and every plug-in the server took before still works.
+
+1. **The picture size is chosen for the shape (#315).** By width alone an A1 landscape sheet at 1200 went on
+   1200 x 1600, half blank. Now the area is known first and the size is **the smallest picture in which the
+   area itself is at least `width_px` wide; when none is, the one that gives it the most pixels**, less blank
+   first (`_picture_size`, pure). A size with a side over twice `width_px` (and over 1600) is passed over, so
+   a big size a modeller added to the plotter is not taken unasked. The current view's shape is SCREENSIZE.
+   Shape not known (a 3D extents preview, nothing measured): the nearest width, as before.
+2. **"Nothing drawn" only when it is known (#345).** With no box in PEXTMIN/PEXTMAX the plug-in's own
+   measurement was never asked. It now is, for the extents and for the off-window warning, and that box is
+   plotted as a window (`extents_note`). Neither: "could not be measured". "Nothing drawn" needs AutoCAD's own
+   count of the layout's block to say so. Why AutoCAD held no box is **not known**. So the picture is read
+   too: one colour all over is said (`window_warning` for a window, else `blank_note`), whatever the extents.
+3. **A sheet tab opens at VIEW level (#318): `autocad_show(layout=...)`.** A parameter, not another tool: it is
+   the same act, and `handles` with `layout` shows objects on that tab. It needs the connection and no padlock,
+   like a zoom, because nothing drawn changes. It sets CTAB and reads CTAB back; COM's ActiveLayout can lag it
+   (D-125, #39) and is never believed. A wrong name lists the tabs. It is not a Change: no Keep question, the
+   checked drawing and units stand, and Heron's last change stays undoable by its mark; like every View job it
+   counts as one view step (D-143), so an unmarked undo refuses instead of undoing the tab.
+4. **A preview is not a render (#329).** On the Model tab with DEFAULTLIGHTING 0 or SUNSTATUS 1 the answer names
+   the visual style the plug-in reads and says not to judge the light from the picture. Which styles do follow
+   the sun in a plot is not known; none is promised to.
+5. **Close-ups stay one plot each (#344), and a 3D view stays a plot (#319).** One big plot cut in pieces needs a
+   picture about twice as wide for the same readable text. The plotter's sizes seen so far end at 1600 across,
+   a bigger one is made by hand in the .pc3, and COM cannot add it (D-102); a smaller one would lose the
+   text the close-ups are for. Where the seconds go is not known, so the answer now gives `plot_seconds`,
+   AutoCAD's plotting time for each picture, to decide on.
+
 ## D-160 - Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
 
 **Decided:** 2026-12-18. Found on 2026-12-06 (fan-coil CAD blocks, AutoCAD 2027) and, for the import,
