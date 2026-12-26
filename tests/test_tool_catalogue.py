@@ -1,4 +1,4 @@
-"""docs/TOOL-CATALOGUE.md covers every tool and is not stale (tools/make_tool_catalogue.py). No AutoCAD."""
+"""The tool catalogue (docs/TOOL-CATALOGUE.md and docs/tools/) covers every tool and is not stale. No AutoCAD."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from autocad_mcp.core.registry import mcp
 from autocad_mcp.tools import register_all
 
 ROOT = Path(__file__).resolve().parents[1]
-CATALOGUE = ROOT / "docs" / "TOOL-CATALOGUE.md"
+DOCS = ROOT / "docs"
 
 
 def _load():
@@ -34,8 +34,18 @@ def names():
 
 
 @pytest.fixture(scope="module")
-def generated():
+def pages():
     return maker.generate()
+
+
+@pytest.fixture(scope="module")
+def generated(pages):
+    """The text of every group page, one after another."""
+    return "\n".join(text for name, text in pages.items() if name != maker.INDEX)
+
+
+def _on_disk():
+    return "\n".join(path.read_text(encoding="utf-8") for path in sorted((DOCS / "tools").glob("*.md")))
 
 
 def test_every_tool_is_in_a_group(names):
@@ -43,19 +53,29 @@ def test_every_tool_is_in_a_group(names):
 
 
 def test_catalogue_names_every_tool(names):
-    text = CATALOGUE.read_text(encoding="utf-8")
-    assert maker.missing_from(text, names) == [], "run python tools/make_tool_catalogue.py"
-    assert f"**{len(names)}** tools" in text
+    assert maker.missing_from(_on_disk(), names) == [], "run python tools/make_tool_catalogue.py"
+    index = (DOCS / maker.INDEX).read_text(encoding="utf-8")
+    assert f"**{len(names)}** tools" in index
+    # Each tool is listed once, and its link opens the page that has its section.
+    for name in names:
+        page = maker.page_of(next(title for key, title, _ in maker.GROUPS if key == maker.GROUP_OF[name]))
+        assert index.count(f"| [`{name}`]({page}#{name}) |") == 1, name
+        assert f"### `{name}`" in (DOCS / page).read_text(encoding="utf-8"), name
 
 
 def test_missing_tool_is_caught(names):
-    text = CATALOGUE.read_text(encoding="utf-8").replace("### `autocad_loft`", "### `autocad_lost`")
+    text = _on_disk().replace("### `autocad_loft`", "### `autocad_lost`")
     assert maker.missing_from(text, names) == ["autocad_loft"]
 
 
-def test_catalogue_is_not_stale(generated):
-    on_disk = CATALOGUE.read_text(encoding="utf-8")
-    assert on_disk == generated, "docs/TOOL-CATALOGUE.md is stale: run python tools/make_tool_catalogue.py"
+def test_catalogue_is_not_stale(pages):
+    assert maker.stale_pages(pages) == [], "run python tools/make_tool_catalogue.py"
+
+
+def test_a_changed_a_missing_and_a_left_over_page_are_stale(pages):
+    first, second = list(pages)[1:3]
+    changed = {name: text for name, text in pages.items() if name != second} | {first: "x", "tools/new.md": "x"}
+    assert maker.stale_pages(changed) == sorted([first, second, "tools/new.md"])
 
 
 def test_every_section_has_every_part(generated):
@@ -90,6 +110,7 @@ def test_a_sequence_and_a_saved_command_are_not_one_undo_step_either(generated):
         assert "an undo step of its own" in section and "runs none" in section, tool
 
 
-def test_catalogue_stays_under_githubs_render_limit():
-    # GitHub stops rendering a Markdown file at 512 KB: split the catalogue by group before it gets there.
-    assert CATALOGUE.stat().st_size < 500_000
+def test_no_page_comes_near_githubs_render_limit(pages):
+    # GitHub stops rendering a Markdown file at 512 KB, and a page is hard to read long before that.
+    for name, text in pages.items():
+        assert len(text.encode("utf-8")) < 200_000, f"{name}: split its group in _G"

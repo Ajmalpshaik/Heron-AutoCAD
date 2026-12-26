@@ -102,7 +102,7 @@ job it cannot do says so.
 - **`autocad_gaps` gives a real reason** where it used to say "other" (#307), and counts AutoLISP errors and
   time-outs as failures (#359).
 - **The documents are easier to read:** steps first, seven short [guides](docs/README.md), and a [help page](docs/TROUBLESHOOTING.md) with
-  a table of messages.
+  a table of messages. The [tool catalogue](docs/TOOL-CATALOGUE.md) is a short list now, with a page for each group.
 
 ### Fixed
 
