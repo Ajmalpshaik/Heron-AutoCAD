@@ -614,7 +614,8 @@ namespace Heron.AutoCAD.Bridge
                 Answered(root, conversation, answer == "discard");
                 if (pinned) _hold.Unpin(_clock());
             }
-            if (answer == "keep_rest")
+            // Turned off meanwhile: nothing more is asked anyway, and turned on again it asks from the first job.
+            if (answer == "keep_rest" && _config().AskBeforeKeeping)
                 lock (_grantGate)
                 {
                     _grantConversation = conversation;

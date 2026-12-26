@@ -405,6 +405,20 @@ public class ProtocolTests
     }
 
     [Fact]
+    public void Keep_the_rest_said_after_ask_to_keep_was_turned_off_is_not_remembered()
+    {
+        _config.WriteEnabled = true;
+        _config.AskBeforeKeeping = true;
+        Send(Begin("change"));
+        _config.AskBeforeKeeping = false;
+        _host.Answer = "keep_rest";
+        Assert.Equal("keep_rest", Send(Ask()).GetProperty("answer").GetString());
+        _config.AskBeforeKeeping = true; // on again: asked from the first job
+        Send(Ask());
+        Assert.Equal(2, _host.Asked.Count);
+    }
+
+    [Fact]
     public void Ask_to_keep_on_asks_the_modeller()
     {
         _config.AskBeforeKeeping = true;

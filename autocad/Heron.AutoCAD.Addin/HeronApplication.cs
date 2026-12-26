@@ -127,6 +127,7 @@ namespace Heron.AutoCAD.Addin
             catch (System.Exception ex)
             {
                 HeronLog.Error("Connect after a cancelled close", ex);
+                HeronActions.Say("Heron could not connect again after the close was cancelled: " + ex.Message + " Press Heron to connect.");
             }
             HeronRibbon.Repaint();
         }
