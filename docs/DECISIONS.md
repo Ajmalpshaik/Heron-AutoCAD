@@ -59,6 +59,26 @@
 
 ---
 
+## D-171 - A label's leader is long enough for its arrow, and a table takes column alignment and margins
+
+**Decided:** 2026-12-26. From #336 and #317. **Status:** in force. Tested offline only; **nothing was run in
+AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BY). Server only: no plug-in change.
+
+1. **AutoCAD draws no arrowhead on a short first segment (#336).** Heron takes "short" as under **2 x the arrow
+   size** (`MIN_LEG_ARROWS`), the arrow being DIMASZ x the scale put on the leader. The figure 2 is from
+   Autodesk's forums; it was **not** found in Autodesk's documentation and not measured here.
+2. **A leader that is long enough is drawn exactly as before.** Only a short one is reshaped, in this order: level
+   with the line under the text (within 0.1 x text height), one straight line at the arrow's height; beside the
+   text, a slanted first segment to a knee on that line, stopping short of the letters; one straight line to the
+   far end, when it stays in the gap between line 1 and line 2 where it passes the text. The arrow point and the
+   text never move. When none fits, the label is drawn as asked and `no_arrow` says so. With an annotative
+   dimension style the real arrow size is not known to Heron: `arrow_note` says the scale was not used.
+3. **Table alignment is for the data rows (#317);** the title and headings keep the table style's own. Margins are
+   the whole table's. All are set while the rebuild is held, which is released even on a failure, and read back.
+   That the AutoLISP way was slow because of the rebuild after each cell is **likely, not measured**.
+
+---
+
 ## D-170 - The Settings window remembers its place and nothing else, and each row says what its switch really does
 
 **Decided:** 2026-12-26, from the owner's request to polish Settings, fix its faults and "work on its memory"
@@ -86,6 +106,8 @@
    asks exactly as a click does. **Turn on has no letter**, on purpose: WPF takes a bare letter for an Alt
    one, so typing could have answered yes. Every lit, outlined and flat Heron button, the palette's too, shows an
    orange ring to someone using the keys.
+
+---
 
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 
