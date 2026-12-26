@@ -292,6 +292,21 @@ def test_kinds_and_layer_hold_inside_blocks_too(cad):
     assert words(doc)["BOM"] == ["X", "ABC", "ABC"]
 
 
+def test_every_kind_of_text_is_found_inside_a_block(cad):
+    cells = [["ABC", "x"]]
+    parts = [
+        Part("AcDbMLeader", TextString="ABC"),
+        *(Part(cls, TextOverride="ABC") for cls in ("AcDbRotatedDimension", "AcDbAlignedDimension", "AcDbArcDimension")),
+        Part("AcDbTable", Rows=1, Columns=2, GetText=lambda r, c: cells[r][c],
+             SetText=lambda r, c, v: cells[r].__setitem__(c, v)),
+    ]  # fmt: skip
+    doc = cad(Block("*Model_Space", layout=True), Block("BOM", parts))
+    assert ask(text_tools.autocad_find_replace_text(find="ABC", replace="X", dry_run=True))["in_blocks"]["names"] == ["BOM"]
+    inside = ask(text_tools.autocad_find_replace_text(find="ABC", replace="X", in_blocks=True))["in_blocks"]
+    assert inside["replaced"] == 5 and cells == [["X", "x"]] and doc.Blocks[1].parts[0].TextString == "X"
+    assert [p.TextOverride for p in parts[1:4]] == ["X"] * 3
+
+
 def test_a_changed_copy_nested_in_a_block_is_reached(cad):
     doc = cad(Block("*Model_Space", layout=True), Block("SKID", [placed("*U9", "DYN")]),
               Block("DYN", [text("ABC")]), Block("*U9", [text("ABC")]))  # fmt: skip

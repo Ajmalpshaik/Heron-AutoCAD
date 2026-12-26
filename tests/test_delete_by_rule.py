@@ -203,6 +203,8 @@ def test_the_gate_still_gives_the_dry_run():
     ({"layer": "", "entity_type": "line"}, "empty"),
     ({"entity_type": "wall"}, "not a type"),
     ({"entity_type": "LINE,*"}, "not a type"),
+    ({"entity_type": "*"}, "not a type"),
+    ({"entity_type": "all"}, "not a type"),
     ({"entity_type": "viewport"}, "iewport"),
     ({"entity_type": "line", "text": "DN*"}, "text"),
     ({"entity_type": "line", "block_name": "ARROW"}, "block"),
