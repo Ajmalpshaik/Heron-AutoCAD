@@ -1,22 +1,46 @@
-# Heron AI for AutoCAD - Documentation index
+# Heron AI for AutoCAD: documentation
 
-> **Status, 2026-12-26:** the newest release is v1.10.0. The code is ahead of it: what is new is under
-> "Unreleased" in the [CHANGELOG](../CHANGELOG.md). It passes its offline tests, and the plug-in builds for
-> AutoCAD 2020-2027. **Only AutoCAD 2027 has been checked live**, and only for the rows marked PASS in
-> [NEEDS-CHECKING](NEEDS-CHECKING.md). What was checked, piece by piece:
-> [README](../README.md#what-has-really-been-checked). Where work stopped: [HANDOVER](HANDOVER.md).
->
-> Counts typed on these pages go stale. Derive them: `.venv\Scripts\autocad-mcp.exe --list-tools`
-> for tools, `pytest --collect-only -q` and `dotnet test --list-tests` for tests.
+New here? Read the **Start** column from top to bottom. Looking for one thing? Use the second table.
 
-## Which document do I read?
+| Start | Guides | Help |
+|---|---|---|
+| **[Install](INSTALL.md)**<br>Download, install, connect Claude | **[Buttons and padlocks](guides/buttons-and-padlocks.md)**<br>What each switch allows | **[Help](TROUBLESHOOTING.md)**<br>Every message and its fix |
+| **[First use](guides/first-use.md)**<br>Your first ten minutes | **[Keep, undo and erased objects](guides/keep-and-undo.md)**<br>Take back what Heron did | **[What Heron cannot do](guides/what-heron-cannot-do.md)**<br>The limits, in short |
+| **[Update](INSTALL.md#8-update)**<br>From any older version | **[Sheets and PDF](guides/sheets-and-pdf.md)**<br>From model space to an issued PDF | **[What was checked](NEEDS-CHECKING.md)**<br>Row by row |
+| **[Uninstall](INSTALL.md#9-uninstall)** | **[3D and render](guides/3d-and-render.md)**<br>Solids, views, ready to render | **[What is new](../CHANGELOG.md)** |
+| | **[Several AutoCADs](guides/several-autocads.md)**<br>And several chats | |
+
+## What do you want to do?
+
+| I want to | Read |
+|---|---|
+| put Heron on my PC | [Install](INSTALL.md) |
+| try it for the first time | [First use](guides/first-use.md) |
+| know which padlock a job needs | [The three padlocks](guides/buttons-and-padlocks.md#the-three-padlocks) |
+| take something back | [Keep, undo and erased objects](guides/keep-and-undo.md) |
+| make sheets, or a PDF | [Sheets and PDF](guides/sheets-and-pdf.md) |
+| clean up an IFC or Revit export | [An import into a shop drawing](guides/sheets-and-pdf.md#an-import-into-a-shop-drawing) |
+| model in 3D, or get ready to render | [3D and render](guides/3d-and-render.md) |
+| see everything Heron can do | [All tools, in plain words](TOOL-CATALOGUE.md) |
+| understand a message | [Help](TROUBLESHOOTING.md) |
+
+> [!NOTE]
+> The newest release is **v1.10.0**. The code is ahead of it: what is new is under "Unreleased" in the
+> [CHANGELOG](../CHANGELOG.md). **Only AutoCAD 2027 has been checked live**, and only for the rows marked PASS in
+> [NEEDS-CHECKING](NEEDS-CHECKING.md). [Piece by piece](../README.md#what-has-really-been-checked)
+
+---
+
+# For developers and the owner
 
 | You are | Start with | Then |
 |---|---|---|
 | **The owner** | [HANDOVER](HANDOVER.md) | [NEEDS-CHECKING](NEEDS-CHECKING.md), [ROADMAP](ROADMAP.md) |
-| **A modeller** | [INSTALL](INSTALL.md), then [06 - The Heron plug-in](06-heron-plugin.md) | [TOOL-CATALOGUE](TOOL-CATALOGUE.md) |
 | **Changing the code** | [PROJECT-MAP](PROJECT-MAP.md) | [02 - Architecture](02-architecture.md), [CONTRIBUTING](../CONTRIBUTING.md) |
 | **An AI agent** | [AGENTS.md](../AGENTS.md) | [PROJECT-MAP](PROJECT-MAP.md) |
+
+Counts typed on these pages go stale. Derive them: `.venv\Scripts\autocad-mcp.exe --list-tools` for tools,
+`pytest --collect-only -q` and `dotnet test --list-tests` for tests.
 
 ## The numbered set
 
@@ -46,6 +70,7 @@
 | [HANDOVER](HANDOVER.md) | Where the last session stopped and what is next |
 | [ROADMAP](ROADMAP.md) | Ideas and known gaps, not yet started |
 | [INSTALL](INSTALL.md) | For a modeller: download, check, install, connect Claude, first use, update, uninstall |
+| [guides/](guides/first-use.md) | For a modeller: seven short guides. The numbered set holds the detail; a guide links to it and does not repeat it |
 | [TOOL-CATALOGUE](TOOL-CATALOGUE.md) | Every tool in plain words, grouped by job: what to ask, which padlock, the result, its live-proof state. Made by `tools/make_tool_catalogue.py`; do not edit by hand |
 | [SETUP](SETUP.md), [TROUBLESHOOTING](TROUBLESHOOTING.md) | Build from source, and every error with its fix |
 | [PROJECT-MAP](PROJECT-MAP.md) | Folders, entry points, which source wins |
