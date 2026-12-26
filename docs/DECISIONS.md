@@ -5,6 +5,38 @@
 
 ---
 
+## D-166 - Sheets: a page setup lands whole or not at all, a copied sheet is a true copy, and a viewport can be changed
+
+**Decided:** 2026-12-26 (#335, #339, #340, #342). **Status:** in force. Tested offline only; **nothing was
+run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BT).
+
+1. **`autocad_page_setup(plot_area='window')` works, and a refused page setup is put back (#335).** The
+   corners went to `SetWindowToPlot` as three numbers; it takes two, so every window was refused after the
+   plotter and paper were already written, under the words "nothing was changed". The corners now go as two
+   numbers, lower left first, and a request that cannot work (no corners, no view name, a bad scale) is
+   refused before anything is written. Each sheet's own page setup is kept in a temporary named one
+   (`HERON_PAGE_RESTORE_n`, the way `autocad_export` does) and put back on **every** sheet of the call when
+   AutoCAD refuses a step. A sheet that cannot be put back is named under "Outcome unknown". Another plotter
+   named without a paper size keeps the sheet's size when that plotter offers it.
+2. **A copied sheet keeps its source's page setup, except what the call names (#339).** The plug-in set every
+   sheet, copy or new, to plot the layout at 1:1, and the server's default plotter was written on copies too.
+   Now neither: the default plotter is for new sheets only (a plotter the caller names is told apart from the
+   default, `_DefaultPlotter`), and the answer's `page_setup` is read off the sheet, with `kept_from`. A new
+   sheet is made as before. After a plug-in that still resets copies (1.10.0 or older) the server writes the
+   source's page back over COM, or says in `kept_note` that it could not.
+3. **A copy's tab goes last (#340),** or `after` a sheet or at a `position`. AutoCAD's CopyLayout puts it at
+   the second tab. Every tab gets its number, because AutoCAD wants them one after the other with none twice.
+   This is a change to where copies land, asked for by the issue; the sheets of `autocad_sheet_set` with a
+   template come out in list order too.
+4. **`autocad_change_viewport` changes a viewport already on a sheet (#342),** on the Changes padlock, by the
+   plug-in (`Viewports.cs`). The view is set whole from numbers (place, size, twist, view centre from the
+   viewport's own target, then CustomScale), so a new size alone keeps the scale and the middle. It is read
+   again in a **second** job after the commit, and a view that reads back different is "Outcome unknown", never
+   DONE: the owner's first script had been reported as done while the view stood still. Refused: the sheet's own
+   main viewport, a new size or place for a clipped viewport (its outline decides), a centre or twist for a 3D
+   view, a scale in perspective. There is **no COM way round** for an older plug-in: COM has no view centre to
+   write or to read back, so the call says to update Heron.
+
 ## D-160 - Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
 
 **Decided:** 2026-12-18. Found on 2026-12-06 (fan-coil CAD blocks, AutoCAD 2027) and, for the import,

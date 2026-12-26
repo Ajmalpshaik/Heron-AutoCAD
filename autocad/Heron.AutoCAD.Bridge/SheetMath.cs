@@ -112,6 +112,44 @@ namespace Heron.AutoCAD.Bridge
         }
 
         /// <summary>
+        /// The same for a viewport whose target is not the world origin: the view centre is
+        /// measured from the target, so it is taken off before the turn.
+        /// </summary>
+        public static void ViewCentre(double x, double y, double twistDegrees, double targetX, double targetY, out double dx, out double dy) =>
+            ViewCentre(x - targetX, y - targetY, twistDegrees, out dx, out dy);
+
+        /// <summary>The world point in the middle of a plan viewport, from its view centre: ViewCentre the other way.</summary>
+        public static void LookingAt(double dx, double dy, double twistDegrees, double targetX, double targetY, out double x, out double y)
+        {
+            ViewCentre(dx, dy, -twistDegrees, out var fromX, out var fromY);
+            x = fromX + targetX;
+            y = fromY + targetY;
+        }
+
+        /// <summary>
+        /// A viewport's scale, paper to drawing. What it shows (its height on the paper
+        /// over the height of its view) decides when that and the custom scale disagree.
+        /// </summary>
+        public static double ViewportScale(double customScale, double paperHeight, double viewHeight)
+        {
+            if (!(paperHeight > 0) || !(viewHeight > 0)) return customScale;
+            var shown = paperHeight / viewHeight;
+            return customScale > 0 && Math.Abs(customScale / shown - 1.0) < 1e-6 ? customScale : shown;
+        }
+
+        /// <summary>
+        /// The order of the sheet tabs with one put at a place among the others, 1 for the
+        /// first (#340): no place, or one past the end, is last.
+        /// </summary>
+        public static List<string> TabsWith(IEnumerable<string> others, string name, int? place)
+        {
+            var order = others.ToList();
+            var at = place ?? order.Count + 1;
+            order.Insert(Math.Min(Math.Max(at, 1), order.Count + 1) - 1, name);
+            return order;
+        }
+
+        /// <summary>
         /// Whether a sheet on this medium must plot turned 90 degrees to come out the way
         /// asked (D-125). The medium is matched the right way round whenever the plotter
         /// offers it (an A1 landscape is the 841 x 594 one), so this is false and the plot
