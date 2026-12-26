@@ -70,6 +70,9 @@ namespace Heron.AutoCAD.Bridge
         /// <summary>Handed to every protocol this server starts: see <see cref="BridgeProtocol.CurrentCommand"/>.</summary>
         public Func<string?>? CurrentCommand { get; set; }
 
+        /// <summary>Handed to every protocol this server starts: see <see cref="BridgeProtocol.Counted"/>.</summary>
+        public Func<long>? Counted { get; set; }
+
         /// <summary>Handed to every protocol this server starts: see <see cref="BridgeProtocol.Drawings"/>.</summary>
         public DrawingEvents? Drawings { get; set; }
 
@@ -102,6 +105,7 @@ namespace Heron.AutoCAD.Bridge
                 Protocol.Info["addinVersion"] = _addinVersion;
                 Protocol.BlockedBy = BlockedBy;
                 Protocol.CurrentCommand = CurrentCommand;
+                Protocol.Counted = Counted;
                 Protocol.Drawings = Drawings;
                 _stop = new CancellationTokenSource();
                 for (var i = 0; i < Listeners; i++)
@@ -180,6 +184,9 @@ namespace Heron.AutoCAD.Bridge
             try
             {
                 serving.EndLostJobs();
+                // The quiet seconds a job over the limit waits for are looked at one by one (D-184).
+                var every = serving.LookSoon ? LeftJobsEvery : LostJobsEvery;
+                lock (_gate) _lostJobs?.Change(every, every);
             }
             catch (Exception ex)
             {
