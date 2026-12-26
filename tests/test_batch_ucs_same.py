@@ -96,6 +96,12 @@ def test_a_height_that_is_not_used_is_named(ucs, monkeypatch):
     assert told({"type": "polyline", "points": [[0, 0, 9], [1, 0, 9]], "elevation": 9}) == {}
 
 
+def test_a_z_that_is_no_number_does_not_hide_that_the_batch_was_drawn(monkeypatch):
+    for step in ({"type": "polyline", "points": [[0, 0, "x"], [1, 0, [2]]]},
+                 {"type": "dimension", "point1": [0, 0], "point2": [1, 0], "text_position": [0, 1, "x"]}):  # fmt: skip
+        assert set(drawn(step, None, monkeypatch)[1]) == {f"operations.{'points' if 'points' in step else 'text_position'}"}
+
+
 def test_the_rectangle_mark_is_never_told_to_the_chat():
     asked = unused.watch([dict(STEPS[9])])
     batch.to_world_ops(asked, Ucs())

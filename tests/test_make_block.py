@@ -218,6 +218,19 @@ def test_a_failed_insert_leaves_no_definition_and_every_original(setup):
     assert call(name="POST", handles=["1A"], base_point=[0, 0])["created"] is True  # its name is free again
 
 
+def test_a_half_made_block_that_will_not_go_away_is_said(setup, monkeypatch):
+    doc = setup()
+    doc.no_insert = True
+
+    def stuck(self):
+        raise RuntimeError("in use")
+
+    monkeypatch.setattr(Block, "Delete", stuck)
+    said = refused(name="POST", handles=["1A"], base_point=[0, 0])
+    assert "would not insert it" in said and "'POST'" in said and "would not take" in said
+    assert "Nothing was made" not in said and not doc.objs["1A"].deleted
+
+
 def test_an_original_that_will_not_go_is_named(setup):
     doc = setup()
 

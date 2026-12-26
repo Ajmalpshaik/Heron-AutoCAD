@@ -63,14 +63,18 @@ def _text_height(doc: Any) -> float:
         return 0.0
 
 
-def _take_away(*made: Any) -> None:
-    """Erase what was just made, the insert before its definition; whatever will not go is left."""
-    for item in made:
+def _take_away(ref: Any, definition: Any, name: str) -> str:
+    """Erase the insert and the definition just made; what is left of them in words, "" when both went."""
+    left = []
+    for item, what in ((ref, "its insert"), (definition, f"the block definition '{name}'")):
         if item is not None:
             try:
                 item.Delete()
-            except BaseException:  # noqa: BLE001 - the error that brought us here is the answer
-                pass
+            except BaseException:  # noqa: BLE001 - said below, with the error that brought us here
+                left.append(what)
+    if not left:
+        return ""
+    return f"AutoCAD would not take {' and '.join(left)} away again: undo this change in AutoCAD"
 
 
 @mcp.tool(name="autocad_make_block", **tool_meta("Make Block from Objects"))
@@ -171,9 +175,12 @@ async def autocad_make_block(
                 if not keep_originals:
                     ref = space.InsertBlock(point(base_point, "base_point"), name, 1.0, 1.0, 1.0, 0.0)
                     notes = apply_properties(doc, ref, layer, None, None)
-            except BaseException:
+            except BaseException as exc:
                 # The originals are all still there: leave no half-made block that blocks its own name.
-                _take_away(ref, definition)
+                if stays := _take_away(ref, definition, name):
+                    raise AutocadError(
+                        f"The block was not finished ({com_message(exc)}). The original objects are untouched, but {stays}."
+                    ) from exc
                 raise
             made = (
                 {
@@ -193,10 +200,10 @@ async def autocad_make_block(
                 except BaseException as exc:  # noqa: BLE001 - the block is in: say which stayed under it
                     left.append({"handle": handle, "reason": com_message(exc)})
             if len(left) == len(objects):
-                _take_away(ref, definition)
+                stays = _take_away(ref, definition, name)
                 raise AutocadError(
-                    f"AutoCAD would not erase the original objects ({left[0]['reason']}), so the block was taken "
-                    "away again. Nothing was made."
+                    f"AutoCAD would not erase the original objects ({left[0]['reason']}). "
+                    + (f"They are all there, but {stays}." if stays else "The block was taken away again. Nothing was made.")
                 )
         result = {"created": True, "block": name, "handle": str(ref.Handle), "objects": len(objects), "space": where,
                   **made, **notes}  # fmt: skip

@@ -756,8 +756,12 @@ def heights_not_used(operations: Sequence[Any]) -> list[unused.Unused]:
 
     def look(field: str, vertices: Any, height: float, number: int, meant: str | None = "elevation") -> None:
         for vertex in vertices if isinstance(vertices, (list, tuple)) else ():
-            if isinstance(vertex, (list, tuple)) and len(vertex) > 2:
-                if vertex[2] is not None and abs(float(vertex[2]) - height) > 1e-9 and float(vertex[2]):
+            if isinstance(vertex, (list, tuple)) and len(vertex) > 2 and vertex[2] is not None:
+                try:  # the batch is drawn by now: a z that is no number is not used, never an error
+                    lost = float(vertex[2]) != 0.0 and abs(float(vertex[2]) - height) > 1e-9
+                except (TypeError, ValueError):
+                    lost = True
+                if lost:
                     found.append(unused.Unused(f"operations.{field}", "z", number, meant, 0))
                     return
 

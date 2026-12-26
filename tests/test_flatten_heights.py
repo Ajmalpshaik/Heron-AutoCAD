@@ -136,6 +136,21 @@ def test_what_lies_flat_goes_to_the_level_however_it_holds_its_height(tidy):
     assert things[6].Elevation == -20  # its own plane faces down, so +20 there is -20 in the world
 
 
+def test_everything_that_goes_by_one_point_is_still_brought_down(tidy):
+    """Moved before D-182 too, by the insertion point: a table, an attribute definition, a shape, a tolerance."""
+    at = {"InsertionPoint": (1.0, 2.0, 50.0)}
+    things = [
+        boxed("AcDbTable", "1", 50.0, 50.0, **at),  # a table has no Normal
+        Thing("AcDbAttributeDefinition", "2", Normal=UP, **at),
+        Thing("AcDbShape", "3", Normal=UP, **at),
+        Thing("AcDbFcf", "4", Normal=UP, **at),
+        boxed("AcDbTable", "5", 0.0, 50.0, **at),
+    ]
+    out = tidy(*things)
+    assert out["done"] == {"flatten_z": 4} and [row["handle"] for row in out["not_flattened"]["first"]] == ["5"]
+    assert all(t.InsertionPoint == (1, 2, 0) for t in things[:4])
+
+
 def test_what_cannot_be_flat_is_named_with_the_right_reason_and_not_counted(tidy):
     things = [
         boxed("AcDb3dPolyline", "1", 0.0, 900.0, Coordinates=(0.0, 0.0, 0.0, 1.0, 1.0, 900.0), Length=1.0),

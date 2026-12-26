@@ -404,6 +404,7 @@ _BY_ELEVATION = ("polyline", "polyline2d", "hatch")
 _BY_POINT = {
     "circle": "Center", "arc": "Center", "ellipse": "Center", "point": "Coordinates",
     "text": "InsertionPoint", "mtext": "InsertionPoint", "block": "InsertionPoint",
+    "attdef": "InsertionPoint", "table": "InsertionPoint", "AcDbShape": "InsertionPoint", "AcDbFcf": "InsertionPoint",
 }
 _OFF_LEVEL = 1e-6
 
@@ -416,7 +417,12 @@ def _heights(entity: Any, kind: str) -> tuple[list[float], str | None]:
             upright = abs(s[2] - e[2]) > _OFF_LEVEL and max(abs(s[0] - e[0]), abs(s[1] - e[1])) <= _OFF_LEVEL
             return [s[2], e[2]], "it is a vertical line: flat, nothing would be left of it" if upright else None
         if kind in _BY_ELEVATION or kind in _BY_POINT:
-            up = 1.0 if kind == "point" else float(entity.Normal[2])
+            up = 1.0 if kind == "point" else 0.0
+            if kind == "table":  # it has no Normal: a flat one has a flat box
+                low, high = entity.GetBoundingBox()
+                up = 1.0 if float(high[2]) - float(low[2]) <= _OFF_LEVEL else 0.0
+            elif kind != "point":
+                up = float(entity.Normal[2])
             if abs(abs(up) - 1.0) > 1e-9:
                 return [], "it is drawn on a tilted plane, so it has no one level"
             if kind in _BY_ELEVATION:
@@ -713,8 +719,8 @@ async def autocad_tidy_entities(
         color_bylayer / linetype_bylayer / lineweight_bylayer (bool): clear the
             per-object overrides (all on by default).
         flatten_z (Optional[float]): bring everything to one level: both ends
-            of a line, and circles, arcs, flat polylines, hatches, texts and
-            blocks (a block by its insertion point; what is drawn inside it
+            of a line, and circles, arcs, flat polylines, hatches, texts,
+            tables and blocks (a block by its insertion point; what is drawn inside it
             keeps its own heights). A 3D polyline, a solid, a dimension, a
             vertical line or work on a tilted plane is left and named.
         zero_thickness (bool): clear extruded thickness.
