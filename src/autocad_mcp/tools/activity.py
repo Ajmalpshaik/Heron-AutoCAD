@@ -31,10 +31,11 @@ async def autocad_activity(
     discarded, failed, refused), the handles it created and what the plug-in
     counted (added, modified, erased). Reads are left out. Pass handles to
     autocad_show to put a job's objects on screen. Says also whether Heron's
-    last change can still be undone with autocad_undo_last.
+    last change can still be undone with autocad_undo_last, and if not, why.
 
     Returns:
-        str: JSON: {"jobs": [...], "undo_last": {"possible": bool, "what": str}}
+        str: JSON: {"jobs": [...], "undo_last": {"possible": bool, "what": str,
+             "why": str (only when it is not possible)}}
 
     Examples:
         - Use when: "what have you done so far?" or "what did that last step make?"
@@ -47,6 +48,8 @@ async def autocad_activity(
     undo = {"possible": last is not None}
     if last:
         undo["what"] = f"{last['what']} ({last['at']}, {last['drawing']})"
+    else:
+        undo["why"] = f"Heron has no change of its own to undo in this chat: {gate.why_no_undo()}."
     return dumps({"jobs": gate.activity(limit), "undo_last": undo})
 
 
@@ -73,16 +76,16 @@ async def autocad_undo_last() -> str:
         - Don't use when: one object should go - autocad_delete_entities.
 
     Error Handling:
-        - Refused when Heron made no change in this chat, when the drawing is
+        - Refused when Heron made no change in this chat, when an AutoLISP
+          call, a raw command or a save came after it (even one that changed
+          nothing: Heron cannot tell), when the drawing is
           another one, when anything changed since, when Heron zoomed or ran a
           command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
     """
     last = gate.last_change()
     if last is None:
         raise AutocadError(
-            "Heron has no change of its own to undo in this chat (none yet, or it was already "
-            "undone, discarded, or followed by a raw command or a save, by a job that put an UNDO mark "
-            "down and wrote nothing, or by erased objects being brought back). Nothing was changed."
+            f"Heron has no change of its own to undo in this chat: {gate.why_no_undo()}. Nothing was changed."
         )
 
     def look() -> str:

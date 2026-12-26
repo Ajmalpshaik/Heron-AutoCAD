@@ -752,7 +752,7 @@ async def autocad_set_sun(
                         words = str(exc).replace("Nothing was changed.", "").strip()
                         raise AutocadError(
                             f"{words} The sun's date and time were not changed, but the place was "
-                            f"already set ({', '.join(done)}); one Ctrl+Z takes it back."
+                            f"already set ({', '.join(done)}); Ctrl+Z takes it back."
                         ) from exc
                     raise
                 done.append("sun date and time" if (dated or timed) else "daylight saving")

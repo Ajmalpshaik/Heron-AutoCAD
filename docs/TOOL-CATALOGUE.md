@@ -711,7 +711,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6).
 
 ### `autocad_draw_multiline`
 
@@ -1300,7 +1300,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9).
 
 ### `autocad_draw_order`
 
@@ -1917,7 +1917,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI2).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI2, BQ5).
 
 ### `autocad_offset_entities`
 
@@ -4457,7 +4457,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - A layout name that is not in the drawing(s) is named.
 - The plug-in does part of the work (`active_sheet`, `publish_pdf`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I3, I4, I5, I8, M7, AF12, BQ4).
 
 ### `autocad_save_view`
 
@@ -6296,7 +6296,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - A never-saved drawing with no path given returns an error asking for one, rather than triggering AutoCAD's blocking Save As dialog.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D30, T5, X26).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D30, T5, X26, BQ4).
 
 ### `autocad_switch_drawing`
 
@@ -6334,7 +6334,7 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 ### `autocad_activity`
 
 **What it does.** List what Heron did in this chat, newest first: each change, its drawing and what it made.
-Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last.
+Each entry: when, the tool, what it was, the drawing, the outcome (done, discarded, failed, refused), the handles it created and what the plug-in counted (added, modified, erased). Reads are left out. Pass handles to autocad_show to put a job's objects on screen. Says also whether Heron's last change can still be undone with autocad_undo_last, and if not, why.
 
 **The problem it solves.**
 - "what have you done so far?" or "what did that last step make?"
@@ -6354,12 +6354,12 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity** lists the sam
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"jobs": [...], "undo_last": {"possible": bool, "what": str}}`
+- Technical shape of the answer: `JSON: {"jobs": [...], "undo_last": {"possible": bool, "what": str, "why": str (only when it is not possible)}}`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4, BO13).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AX4, BO13, BQ6).
 
 ### `autocad_companion`
 
@@ -6604,7 +6604,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8).
 
 ### `autocad_saved_command`
 
@@ -6875,10 +6875,10 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Technical shape of the answer: `JSON: {"undone": str, "drawing": str, "removed": [handles]}`
 
 **Limits and versions.**
-- Refused when Heron made no change in this chat, when the drawing is another one, when anything changed since, when Heron zoomed or ran a command since (with Ask to Keep off), or with a plug-in older than 1.5.0.
+- Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing is another one, when anything changed since, when Heron ...
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BR6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).
 
 ### `autocad_use_autocad`
 
