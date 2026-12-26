@@ -178,6 +178,10 @@ _LEVELS: dict[Risk, tuple[str, ...]] = {
         "set_sun",
         "switch_lights",
         "set_render_exposure",
+        # A light already there, and the render's levels, time and light accuracy: four named
+        # variables, never any variable, so Changes and not Admin (D-169).
+        "change_light",
+        "set_render_quality",
         "transform_3d",
         "apply_material",
         "draw_3d_path",

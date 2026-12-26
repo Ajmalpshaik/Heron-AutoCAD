@@ -5,6 +5,30 @@
 
 ---
 
+## D-177 - Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
+
+**Decided:** 2026-12-26. From #358. **Status:** in force. Tested offline only; **nothing was run in AutoCAD**
+([NEEDS-CHECKING](NEEDS-CHECKING.md) group CD). Extends D-50, D-162 and D-165.
+
+1. **Each erased object comes back in the drawing it was erased from.** The handles were looked up in the drawing in
+   front, and every drawing uses the same handles: an object erased there long ago could come back instead. Drawing
+   and handle now stay together to the end, for all of them, not only the 200 the chat is told.
+2. **An open drawing has its own number, never given twice.** Not its name (two unsaved drawings, one file name in
+   two folders), and not its address in memory alone (AutoCAD may give a closed drawing's to the next one).
+3. **Never a guess.** A drawing closed meanwhile, or one AutoCAD did not name, gets nothing back, and the answer says
+   how many came back, how many did not, where and why. It goes in `message`, which every server already passes on.
+4. **A disconnect ends the job left running**, or with Publish off the modeller's own Ctrl+S stayed blocked: the end
+   had no pipe to come by. Only after AutoCAD has been in no command for 3 seconds, so a save inside what the chat
+   had already sent is still stopped. The same clean-up now ends a job whose chat Windows did not name, after 20
+   minutes, and a begin whose chat had stopped waiting for the answer.
+5. **The add-in log is written by one AutoCAD at a time.** A line that met another AutoCAD's was dropped without a
+   word. It now waits up to 0.1 s, then is kept and written with the next line. Each line has the process number:
+   `09:15:01.123 [12345:1] message`; older lines have the thread alone, `[1]`. The file name is the same.
+6. **A test that did not run is never shown as passed.** The tests of the real Python client against the plug-in's
+   server passed without running on CI. That job now has Python; elsewhere without it they show as skipped.
+
+---
+
 ## D-176 - A long prepared job is played by one tool, each step a real call; quiet says help once
 
 **Decided:** 2026-12-26. From #313 and #332. **Status:** in force. Tested offline only; **nothing was run in
@@ -171,6 +195,41 @@ AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BY). Server only: no plug-i
    orange ring to someone using the keys.
 
 ---
+
+## D-169 - The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
+
+**Decided:** 2026-12-26 (#321, #325, #326, #331). **Status:** in force; adds to D-86 and D-87. Tested offline
+only; **nothing was run in AutoCAD** ([NEEDS-CHECKING](NEEDS-CHECKING.md) group BW). Heron still never renders.
+
+1. **The sun's angle comes from a second read (#321).** `autocad_set_sun` gave the azimuth and altitude from
+   before the change, 4 times out of 4, while `autocad_list_lights` right after gave the new ones. The likely
+   cause is that the plug-in read them in the transaction that sets the time; that is **not proven**. So the server
+   no longer uses that angle at all: it reads the lights again once the change is in, with any plug-in that has
+   `set_sun`. An angle that cannot be read again, or that is still exactly the old one though the sun moved, is left
+   out with `angle_note`. The plug-in's own answer keeps its fields, so an older server still shows the old angle:
+   it is the server that needs the update.
+2. **The light list gives the aim and the shadows (#326).** New fields only: `target` for a spot or web light
+   (`targeted: false` when it has no target grip), `direction` for a distant light, `shadows`, `filter_rgb` and
+   `lamp_preset`. A distant light gets no position: AutoCAD uses only its direction. What AutoCAD does not hold is
+   left out, and an older plug-in is named in `note`.
+3. **`autocad_change_light` is a tool of its own (#325),** not options on `autocad_switch_lights`: switching is on
+   or off for many lights and lists what it switched, while a change has values before and after, as
+   `autocad_change_viewport` does (D-166). Changes padlock, one plug-in operation, one transaction, all of the
+   lights or none. Lights are named as in `autocad_switch_lights`. Only what is passed changes, so `kelvin` leaves
+   a filter colour on (the answer says so) and `rgb` leaves the lamp. A spot that is moved goes on aiming at the
+   same point. Refused: an aim for a point light, a place alone for a distant one, a place or aim for a light inside
+   a block (it would be the block's own, turned with each insert). It is read again afterwards, and a value that
+   reads back different is "Outcome unknown". An older plug-in is told to update; COM has no light object.
+4. **`autocad_set_render_quality` writes four variables together (#331).** Autodesk's help says the same for 2016
+   and for each release from 2020 to 2027 (pages RENDERTARGET, RENDERLEVEL, RENDERTIME and RENDERLIGHTCALC, read
+   on 2026-12-26): RENDERTARGET 0 is by levels, 1 by time, 2 until stopped; levels 0-50; minutes 1-32767; light
+   accuracy 0 simplified, 1 basic, 2 advanced. Levels or minutes always bring their own RENDERTARGET, which is what
+   went wrong by hand. `draft`, `good` and `best` are **Heron's own** bundles: 1, 5 and 10 levels, as Autodesk
+   describes its Low, Medium and High presets, with simplified, basic and advanced light. The light words are not
+   the palette's (Low, Draft, High), because its Draft is the middle one and would be taken for `quality='draft'`.
+   If AutoCAD refuses one, or it does not take, all go back. **Changes padlock, not Admin**: a fixed list of
+   variables is not the escape hatch `autocad_set_variable` is (`tools/settings.py`). Not proven: that Render obeys
+   the variables when a standard preset is current (BW8).
 
 ## D-168 - Finding and listing: a block by its real name, leaders with their text, answers that fit, extents of now
 

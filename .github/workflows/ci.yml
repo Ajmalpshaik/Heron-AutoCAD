@@ -42,7 +42,8 @@ jobs:
 
   plugin:
     # Builds the add-in for AutoCAD 2020 (net47), 2021-2024 (net48), 2025-2026 (net8) and 2027 (net10)
-    # against Autodesk's reference packages, and runs the bridge's offline tests.
+    # against Autodesk's reference packages, and runs the bridge's offline tests. Two of those
+    # talk to the plug-in's server with the real Python client, so this job has Python too (D-177).
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -52,7 +53,18 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - uses: actions/setup-python@v7
+        id: python
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install Heron's Python side
+        run: python -m pip install -e .
       - name: Build all four
         run: dotnet build autocad/Heron.AutoCAD.sln -c Release
       - name: Bridge tests
+        env:
+          HERON_TEST_PYTHON: ${{ steps.python.outputs.python-path }}
+          PYTHONPATH: ${{ github.workspace }}/src
         run: dotnet test autocad/Heron.AutoCAD.Bridge.Tests -c Release

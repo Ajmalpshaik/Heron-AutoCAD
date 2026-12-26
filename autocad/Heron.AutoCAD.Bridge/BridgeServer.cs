@@ -23,6 +23,8 @@ namespace Heron.AutoCAD.Bridge
         private const int Listeners = 4;
         /// <summary>How often the jobs of a chat that is gone are looked for (D-165).</summary>
         private static readonly TimeSpan LostJobsEvery = TimeSpan.FromSeconds(10);
+        /// <summary>How often a job left running by a disconnect is looked at (D-177).</summary>
+        private static readonly TimeSpan LeftJobsEvery = TimeSpan.FromSeconds(1);
 
         private readonly IJobHost _host;
         private readonly Func<HeronConfig> _config;
@@ -33,6 +35,9 @@ namespace Heron.AutoCAD.Bridge
         private CancellationTokenSource? _stop;
         private readonly List<Task> _loops = new List<Task>();
         private Timer? _lostJobs;
+        // Disconnected with a job still running: each stays here until that job is ended (D-177).
+        private readonly List<BridgeProtocol> _left = new List<BridgeProtocol>();
+        private Timer? _leftJobs;
         private RunningObject? _listed;
 
         public BridgeServer(IJobHost host, Func<HeronConfig> config, string acadVersion, string addinVersion,
@@ -126,6 +131,13 @@ namespace Heron.AutoCAD.Bridge
                 stop = _stop;
                 _stop = null;
                 Token = null;
+                // The chat's end has no pipe to come by any more: without this the add-in went on as if
+                // the job ran, and with Publish off stopped the modeller's own save for good (D-177).
+                if (Protocol != null && Protocol.Close())
+                {
+                    _left.Add(Protocol);
+                    if (_leftJobs == null) _leftJobs = new Timer(_ => EndLeftJobs(), null, LeftJobsEvery, LeftJobsEvery);
+                }
                 Protocol = null;
                 _lostJobs?.Dispose();
                 _lostJobs = null;
@@ -172,6 +184,39 @@ namespace Heron.AutoCAD.Bridge
             catch (Exception ex)
             {
                 Problem?.Invoke("End the job of a chat that is gone", ex);
+            }
+        }
+
+        /// <summary>
+        /// On a timer's own thread too. Not while a chat of a new connection has a job running:
+        /// the banner must never say "stopped" over a job that is going on.
+        /// </summary>
+        private void EndLeftJobs()
+        {
+            BridgeProtocol[] left;
+            lock (_gate)
+            {
+                if (Protocol != null && Protocol.Working) return;
+                left = _left.ToArray();
+            }
+            foreach (var protocol in left)
+            {
+                try
+                {
+                    if (!protocol.EndLeftJobs()) continue;
+                }
+                catch (Exception ex)
+                {
+                    Problem?.Invoke("End the job a disconnect left running", ex);
+                    continue;
+                }
+                lock (_gate)
+                {
+                    _left.Remove(protocol);
+                    if (_left.Count > 0) continue;
+                    _leftJobs?.Dispose();
+                    _leftJobs = null;
+                }
             }
         }
 
@@ -302,7 +347,15 @@ namespace Heron.AutoCAD.Bridge
                 var line = await reader.ReadLineAsync().ConfigureAwait(false);
                 if (line == null) return;
                 var reply = protocol.Handle(line, from);
-                await writer.WriteLineAsync(reply).ConfigureAwait(false);
+                try
+                {
+                    await writer.WriteLineAsync(reply).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException)
+                {
+                    protocol.Unheard(line, reply); // the chat stopped waiting
+                    throw;
+                }
             }
         }
     }

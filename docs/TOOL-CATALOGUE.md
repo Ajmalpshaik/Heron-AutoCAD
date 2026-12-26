@@ -2,9 +2,9 @@
 
 <!-- Made by tools/make_tool_catalogue.py from the live tool list. Do not edit by hand: run `python tools/make_tool_catalogue.py` instead. tests/test_tool_catalogue.py fails when this file is stale. -->
 
-Every one of Heron's **202** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
+Every one of Heron's **204** tools, in plain words, grouped by the job it does. For each tool: what it does, the problem it solves, where to find it, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **3** tools PASS, **20** PARTLY, **159** NOT RUN, **0** FAIL, **20** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **3** tools PASS, **20** PARTLY, **161** NOT RUN, **0** FAIL, **20** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -16,7 +16,7 @@ Every one of Heron's **202** tools, in plain words, grouped by the job it does. 
 |---|---|---|
 | Read (44 tools) | none: reads the drawing | looking, listing, measuring, checking |
 | View (9 tools) | none: changes only the screen | zoom, switch or open a drawing, 3D view direction |
-| Change (135 tools) | Changes | drawing, editing, text, blocks, layers, sheets, 3D |
+| Change (137 tools) | Changes | drawing, editing, text, blocks, layers, sheets, 3D |
 | Publish (9 tools) | Changes + Publish | saving, exporting, plotting, reports written to files |
 | Admin (5 tools) | Changes + Admin | commands, AutoLISP, system variables, purge, audit |
 
@@ -36,7 +36,7 @@ Every one of Heron's **202** tools, in plain words, grouped by the job it does. 
 | [Blocks, attributes and references](#blocks-attributes-and-references) | 21 | Blocks and their attributes, dynamic blocks, xrefs, underlays, taking objects from another drawing. |
 | [Layers and linetypes](#layers-and-linetypes) | 11 | Layers, layer states, the office layer standard, linetypes. |
 | [Sheets and printing](#sheets-and-printing) | 11 | Layouts, viewports, title blocks, drawing lists, page set-up, PDF. |
-| [3D, lights and rendering set-up](#3d-lights-and-rendering-set-up) | 36 | Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, cameras. Never the render itself. |
+| [3D, lights and rendering set-up](#3d-lights-and-rendering-set-up) | 38 | Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, cameras. Never the render itself. |
 | [Checks and reports](#checks-and-reports) | 8 | Check lists, standards checks, drawing reports, audit and purge. |
 | [Files and drawings](#files-and-drawings) | 8 | Open, create, save, export, switch drawing, read a file without AutoCAD. |
 | [Heron itself, looking, commands and settings](#heron-itself-looking-commands-and-settings) | 21 | The connection, what Heron did, undo, saved commands, looking at the drawing, and the Admin tools (commands, AutoLISP, system variables). |
@@ -83,6 +83,7 @@ Every one of Heron's **202** tools, in plain words, grouped by the job it does. 
 | [`autocad_break_curve`](#autocad_break_curve) | Editing and reading objects | Changes | NOT RUN |
 | [`autocad_break_dimensions`](#autocad_break_dimensions) | Dimensions | Changes | NOT RUN |
 | [`autocad_chamfer_solid_edges`](#autocad_chamfer_solid_edges) | 3D, lights and rendering set-up | Changes | NOT RUN |
+| [`autocad_change_light`](#autocad_change_light) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_change_viewport`](#autocad_change_viewport) | Sheets and printing | Changes | NOT RUN |
 | [`autocad_check_folder`](#autocad_check_folder) | Checks and reports | none: changes only what is on screen | NOT RUN |
 | [`autocad_check_interference`](#autocad_check_interference) | 3D, lights and rendering set-up | Changes | NOT RUN |
@@ -214,6 +215,7 @@ Every one of Heron's **202** tools, in plain words, grouped by the job it does. 
 | [`autocad_set_dynamic_properties`](#autocad_set_dynamic_properties) | Blocks, attributes and references | Changes | PASS |
 | [`autocad_set_layer_state`](#autocad_set_layer_state) | Layers and linetypes | Changes | NOT RUN |
 | [`autocad_set_render_exposure`](#autocad_set_render_exposure) | 3D, lights and rendering set-up | Changes | NOT RUN |
+| [`autocad_set_render_quality`](#autocad_set_render_quality) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_set_sun`](#autocad_set_sun) | 3D, lights and rendering set-up | Changes | NOT RUN |
 | [`autocad_set_table_cells`](#autocad_set_table_cells) | Text, labels and tables | Changes | NOT RUN |
 | [`autocad_set_ucs`](#autocad_set_ucs) | Drawing and coordinates | Changes | NOT RUN |
@@ -1601,7 +1603,7 @@ In AutoCAD, Ctrl+click on the object opens the link: a supplier's data sheet on 
 - An object that refuses (a locked layer) is listed under "failed"; the rest are still done.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ8).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ8, CD10).
 
 ### `autocad_join_curves`
 
@@ -4538,7 +4540,7 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 - A sheet AutoCAD refuses part-way stops the run: the answer lists the sheets made and why it stopped; one Ctrl+Z takes them all back.
 - The plug-in does part of the work (`add_viewport`, `create_layout`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AF9).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AF9, CD9).
 
 
 ## 3D, lights and rendering set-up
@@ -4596,6 +4598,7 @@ The lamp is set as a lighting designer would: brightness in lumens or candela, c
 - "use the Philips IES file for the bedroom downlights" — kind='web', web_file='C:/IES/philips-dl.ies'.
 - "add a light in the cove for a night render" — a point light every metre or so, or a glowing strip material (autocad_create_material with luminance).
 - *Not for:* the strip itself must glow in the picture — make a self-illuminated material with autocad_create_material and apply it.
+- *Not for:* the light is there and must be brighter, warmer or aimed elsewhere — autocad_change_light.
 - *Not for:* the light is already drawn and only needs copying — autocad_copy_entities, or make the fitting a block and autocad_insert_block.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -4876,6 +4879,45 @@ AutoCAD chamfers the edges of one face: name the face, and by default every edge
 - The plug-in does part of the work (`chamfer_edges`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H5).
+
+### `autocad_change_light`
+
+**What it does.** Change a light that is already there: brightness, colour, aim, place or shadows.
+Only what you pass changes. The lights are named as in autocad_switch_lights, and if one is not found nothing changes. The answer gives every value before and after, read again from AutoCAD once the change is in. To make a light "twice as strong", read its intensity with autocad_list_lights first. A light inside a block changes in every insert of that block; its place and aim are the block's own, so those are refused here.
+
+**The problem it solves.**
+- "make the south-west light stronger" — intensity=45000.
+- "the downlights are too yellow, make them 4000 K" — kelvin=4000.
+- "aim the spot at the painting" — target.
+- "no shadows from the fill light" — shadows=false.
+- *Not for:* it only needs switching on or off — autocad_switch_lights.
+- *Not for:* there is no such light yet — autocad_add_light.
+- *Not for:* the whole picture is too dark — autocad_set_render_exposure.
+
+**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+
+**How to use it.**
+1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+3. Ask Claude, for example: *"make the south-west light stronger"*
+4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+
+**What it needs from you.**
+- Needs `lights`: The lights to change, by name or handle from autocad_list_lights. A name that is in several blocks changes all of them.
+- Optional: `intensity`, `intensity_unit`, `kelvin`, `rgb`, `target`, `direction`, `position`, `shadows`, `coords`.
+
+**The result to expect.**
+- One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
+- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
+- Technical shape of the answer: `JSON: {"changed": int, "lights": [as in autocad_list_lights], "before_after": [{"handle", "property", "from", "to"}], "warning"?: str, "note": str}`
+
+**Limits and versions.**
+- lux for a point, spot or web light, or cd / lm for a distant one, is refused; so is an aim for a point light, and a place for a distant one on its own. All of the lights change, or none.
+- If a value reads back different from what was set, the answer is "Outcome unknown" and says both.
+- A light on a locked layer refuses the change: unlock the layer.
+- The plug-in does part of the work (`change_light`, `list_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
+
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BW3, BW9).
 
 ### `autocad_check_interference`
 
@@ -5236,14 +5278,16 @@ A face split this way can then be pulled, offset or coloured on its own: a plint
 ### `autocad_list_lights`
 
 **What it does.** Every light in the drawing with on / off and brightness, plus the sun, default lighting and exposure.
-Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name, kind (point, spot, web, distant), on or off, intensity and its unit (cd, lm, lux), colour in Kelvin, layer and position. Lights inside a block definition are listed too, with the block's name and how many inserts it has: switching one switches it in every insert. It also says why a render may be dark: default lighting on, every light off, LIGHTINGUNITS not 2, and the sun's on / off, date, time and place.
+Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name, kind (point, spot, web, distant), on or off, intensity and its unit (cd, lm, lux), colour in Kelvin, shadows, layer and position. A spot or web light shows the target it aims at; a distant light has no place, only the direction it shines. A value AutoCAD does not give is left out.
 
 **The problem it solves.**
 - "which lights are on in the villa?" — before a night render.
 - "why is my render black?" — it names default lighting, lights off or the sun.
 - "what is the sun set to?" — date, time and place.
+- "where do the distant lights aim?" — each one's direction.
 - *Not for:* you want to switch them — autocad_switch_lights.
 - *Not for:* you want a new light — autocad_add_light.
+- *Not for:* you want one brighter or aimed elsewhere — autocad_change_light.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
 
@@ -5257,14 +5301,14 @@ Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"count", "on", "off", "in_model_space", "in_blocks", "lights": [{"handle", "name", "kind", "on", "intensity", "intensity_unit", "kelvin"?, "layer", "position"?, "block"?, "inserts"?}], "default_lighting": bool, "lighting_units" ...`
+- Technical shape of the answer: `JSON: {"count", "on", "off", "in_model_space", "in_blocks", "lights": [{"handle", "name", "kind", "on", "intensity", "intensity_unit", "kelvin"?, "lamp_preset"?, "filter_rgb"?, "shadows"?, "layer", "position"?, "target"?, "targeted"? ...`
 
 **Limits and versions.**
 - Needs the Heron plug-in with the list_lights operation; an older one says it does not have it.
 - A variable this AutoCAD does not have reads as null.
 - The plug-in does part of the work (`list_lights`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE9, AE14, AV3).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE9, AE14, AV3, BW1, BW2, BW9).
 
 ### `autocad_list_materials`
 
@@ -5512,7 +5556,8 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 **The problem it solves.**
 - "the render is too dark" — exposure one or two lower than it is (autocad_list_lights shows the current one).
 - "the night render looks too yellow" — white_balance a little lower than the lamps' Kelvin.
-- *Not for:* the lights themselves are wrong — autocad_switch_lights or autocad_add_light.
+- *Not for:* the lights themselves are wrong — autocad_change_light or autocad_switch_lights.
+- *Not for:* the picture is grainy — autocad_set_render_quality.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -5537,10 +5582,47 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 
 **Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3).
 
+### `autocad_set_render_quality`
+
+**What it does.** Set the render quality: draft, good or best, or a number of levels or minutes, and the light accuracy.
+Written to the variables behind AutoCAD's Render Presets Manager (RENDERTARGET, RENDERLEVEL, RENDERTIME, RENDERLIGHTCALC) and read back. Levels and minutes each switch AutoCAD to stop by that number, so the number given is the one used. They are set together: if AutoCAD refuses one, all are put back. Only what is given changes: light_accuracy alone keeps the levels or minutes. The picture's size in pixels has no variable: the modeller picks it in the Render Presets Manager. One undo step.
+
+**The problem it solves.**
+- "set up the best render quality" — quality='best'.
+- "a quick draft render to check the lights" — quality='draft'.
+- "render 20 levels" — levels=20.
+- "let it render for half an hour, best quality" — quality='best', minutes=30.
+- *Not for:* the picture is too dark or too bright — autocad_set_render_exposure.
+- *Not for:* a glass or metal look is wrong — its material may be; autocad_create_material.
+
+**Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
+
+**How to use it.**
+1. Open the drawing in AutoCAD and press **Heron** on the Heron tab (or type `HERON`), so the heron is orange.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+3. Ask Claude, for example: *"set up the best render quality"*
+4. Read the first line of the answer: DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN. Ask for a preview to look at the result.
+
+**What it needs from you.**
+- Optional: `quality`, `levels`, `minutes`, `light_accuracy`.
+
+**The result to expect.**
+- One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
+- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
+- Technical shape of the answer: `JSON: {"render_by": "levels" | "time" | "until stopped", "levels"?: int, "minutes"?: int, "light_accuracy": str, "variables": {name: int}, "before_after": [{"variable", "property", "from", "to"}], "note": str}`
+
+**Limits and versions.**
+- levels with minutes, or a number out of range, is refused before anything changes.
+- A variable this AutoCAD does not have refuses the call, naming the Render Presets Manager instead; nothing is changed.
+- If AutoCAD refuses one, or it reads back different, every one is put back; one that cannot be put back is named under "Outcome unknown".
+- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BW7).
+
 ### `autocad_set_sun`
 
 **What it does.** Set the sun for a daylight render: the date, the clock time and the place, then read them back.
-The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time live on the current model viewport's sun, which Heron's plug-in sets (AutoCAD has no variable for them). Only what is given changes: a time on its own keeps the sun's date. The answer reads everything back from AutoCAD, with the sun's azimuth and altitude as AutoCAD works them out. One undo step. It does not render: press Render in AutoCAD.
+The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time live on the current model viewport's sun, which Heron's plug-in sets (AutoCAD has no variable for them). Only what is given changes: a time on its own keeps the sun's date. The answer is read back from AutoCAD once the change is in, with the sun's azimuth and altitude as AutoCAD works them out; if they cannot be read again they are left out, never given from before. One undo step. It does not render: press Render in AutoCAD.
 
 **The problem it solves.**
 - "set the sun for Doha, 21 June at 10 in the morning" — date='2026-06-21', time='10:00', latitude=25.29, longitude=51.53, utc_offset=3.
@@ -5563,7 +5645,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"set": [str], "sun_made": bool, "sun": {"on", "date", "time", "daylight_saving", "latitude", "longitude", "timezone", "utc_offset", "azimuth", "altitude", "dxf"}, "not_set"?: [str], "warning"?: str}`
+- Technical shape of the answer: `JSON: {"set": [str], "sun_made": bool, "sun": {"on", "date", "time", "daylight_saving", "latitude", "longitude", "timezone", "utc_offset", "azimuth"?, "altitude"?, "angle_note"?, "dxf"}, "not_set"?: [str], "warning"?: str}`
 
 **Limits and versions.**
 - A date or time that does not exist, or a UTC offset that is not a time zone, is refused before anything changes.
@@ -5571,7 +5653,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - If the sun's date cannot be set after the place was, the error says the place was set and Ctrl+Z takes it back.
 - The plug-in does part of the work (`list_lights`, `set_sun`); it needs plug-in **1.10.0** or newer. An older plug-in refuses it and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE5, AE6, AE7, AE8, AQ12).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE5, AE6, AE7, AE8, AQ12, BW1).
 
 ### `autocad_shell_solid`
 
@@ -5714,7 +5796,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 - "night render: sun off, default lighting off, all the downlights on" — sun=false, default_lighting=false, all_lights='on'.
 - "turn off the pendant over the dining table" — turn_off=['DINING-PENDANT'].
 - "daylight render only" — all_lights='off', sun=true, default_lighting=false.
-- *Not for:* the light is too bright or the wrong colour — make it again with autocad_add_light; this only switches.
+- *Not for:* the light is too bright, the wrong colour or badly aimed — autocad_change_light changes it; this only switches.
 - *Not for:* you want the sun's date and time — autocad_set_sun.
 
 **Where to find it.** There is no ribbon button for it. Ask Claude in the chat, in plain words. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -6041,7 +6123,7 @@ Purging only removes definitions nothing references, so it cannot delete visible
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, S6).
+**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, S6, CD4).
 
 ### `autocad_share_checklist`
 
@@ -6650,7 +6732,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5).
+**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6).
 
 ### `autocad_saved_command`
 

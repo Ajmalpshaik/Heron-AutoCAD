@@ -290,10 +290,16 @@ caught first). If a command was running when the error came, it is still cancell
   in the same call (`default_lighting=false`) to avoid it.
 - A light is switched by handle or by name; a name inside a light block switches that light in
   every insert of the block. Lights in xrefs are not listed or switched.
+- `autocad_change_light` and the aim and shadows in the light list need the plug-in built from
+  [D-169](DECISIONS.md); an older one is told to update. A light **inside a block** can change its
+  brightness, colour and shadows, not its place or aim: those are the block's own.
+- **Render quality** is four variables kept with the drawing. Whether Render obeys them while a
+  standard preset is current is not proven (BW8), and picking another preset afterwards may bring its
+  own values back. The picture's size has no variable: it is picked in the Render Presets Manager.
 - **Exposure** is written to EXPVALUE and EXPWHITEBALANCE, documented for AutoCAD 2016-2023. If an
   AutoCAD does not answer for one, the tool changes nothing and names the Render Environment &
   Exposure palette (RENDEREXPOSURE) instead. Not proven in 2027 (AE14).
-- None of the render set-up is proven in AutoCAD yet ([NEEDS-CHECKING group AE](NEEDS-CHECKING.md)).
+- None of the render set-up is proven in AutoCAD yet ([NEEDS-CHECKING groups AE and BW](NEEDS-CHECKING.md)).
 
 ## 23. Sheets with a heavy 3D xref, and a paper space that will not answer
 
@@ -756,7 +762,18 @@ NOT RUN.
 - **Erasing by `text` is for text and mtext.** Attributes, multileader and table text go by handle.
 - **A rule is counted over COM**: thousands of objects take a while, twice (once to count, once to erase).
 
-## 39. A long job played from a file has its own limits
+## 39. Bringing objects back, disconnecting in a job, and the shared log have their own limits
+
+- **A drawing closed before you answer gets nothing back**, and one closed and opened again counts as another
+  drawing. The answer says so ([D-177](DECISIONS.md)). If the drawing was not saved after the erase, the file still
+  has the objects.
+- **A disconnect does not stop the chat.** Commands and AutoLISP it had already sent run on, and what it still sends
+  to AutoCAD after its job was ended (3 seconds in no command) is no longer counted, asked about or kept from saving.
+- **A chat Windows did not name** has its job ended by time only, after 20 minutes.
+- **An AutoCAD with a plug-in of 1.10.0 or older** can still lose its own log line when two write at once.
+- None of it is proven in AutoCAD yet ([NEEDS-CHECKING group CD](NEEDS-CHECKING.md)).
+
+## 40. A long job played from a file has its own limits
 
 `autocad_play_steps` ([D-176](DECISIONS.md)). Tested offline only ([NEEDS-CHECKING](NEEDS-CHECKING.md) group CC).
 

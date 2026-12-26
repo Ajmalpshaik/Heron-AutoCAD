@@ -5,7 +5,7 @@ C# solution [`Heron.AutoCAD.sln`](Heron.AutoCAD.sln). What it looks like to the 
 
 | Project | Job | References AutoCAD? |
 |---|---|---|
-| `Heron.AutoCAD.Bridge` | Pipe server, session token, address file, padlock rules, the padlocks in memory and the Windows policy that can hold one off (`HeronPadlocks.cs`, `HeronPolicy.cs`, [D-59, D-60](../docs/DECISIONS.md)), one-chat hold and the chat's process behind it (`HeronHold.cs`, `ChatProcess.cs`, [D-165](../docs/DECISIONS.md)), this AutoCAD's line in Windows' list (`RunningObject.cs`, [D-164](../docs/DECISIONS.md)), the protocol; the drawing events log (`DrawingEvents.cs`, [D-98](../docs/DECISIONS.md)); the list of the plug-in's own operations and their pure rules (edge and face words, the super hatch tile grid, the multileader and table style words in `StylePlans.cs`, [D-104](../docs/DECISIONS.md)) | **No** - tested offline |
+| `Heron.AutoCAD.Bridge` | Pipe server, session token, address file, padlock rules, the padlocks in memory and the Windows policy that can hold one off (`HeronPadlocks.cs`, `HeronPolicy.cs`, [D-59, D-60](../docs/DECISIONS.md)), one-chat hold and the chat's process behind it (`HeronHold.cs`, `ChatProcess.cs`, [D-165](../docs/DECISIONS.md)), this AutoCAD's line in Windows' list (`RunningObject.cs`, [D-164](../docs/DECISIONS.md)), the protocol; the drawing events log (`DrawingEvents.cs`, [D-98](../docs/DECISIONS.md)); which open drawing is which and what comes back where (`BringBack.cs`), and the log file every AutoCAD shares (`LogFile.cs`, [D-177](../docs/DECISIONS.md)); the list of the plug-in's own operations and their pure rules (edge and face words, the super hatch tile grid, the multileader and table style words in `StylePlans.cs`, [D-104](../docs/DECISIONS.md)) | **No** - tested offline |
 | `Heron.AutoCAD.Bridge.Tests` | xUnit tests, including the real Python client against the real server | No |
 | `Heron.AutoCAD.Addin` | Ribbon, commands, banner, Bridge Status, Keep or Discard, main-thread queue, the plug-in's own operations (3D edits, super hatch) | **Yes - the only one** |
 
@@ -14,7 +14,8 @@ Every project builds four ways: `net47` (AutoCAD 2020, [D-159](../docs/DECISIONS
 Autodesk's `AutoCAD.NET` NuGet packages (23.1.0 / 24.0.0 / 25.0.1 / 26.0.0) as reference only;
 AutoCAD supplies them at run time. The tests run on `net472` (the lowest the xUnit runner takes,
 given the bridge's `net47` build), `net48` and `net10.0-windows`. The two that use the real Python client need the
-repo's `.venv`, or a Python named in `HERON_TEST_PYTHON` (with `PYTHONPATH` at `src`); without one they pass without running.
+repo's `.venv`, or a Python named in `HERON_TEST_PYTHON` (with `PYTHONPATH` at `src`); without one they are
+reported skipped, and on CI, which sets it, they fail ([D-177](../docs/DECISIONS.md)).
 
 | File in the add-in | Owns |
 |---|---|
@@ -38,6 +39,7 @@ repo's `.venv`, or a Python named in `HERON_TEST_PYTHON` (with `PYTHONPATH` at `
 | `AssociativeArrays.cs` | ARRAY's associative path, grid and ring array, checked against `Bridge/ArrayPlan.cs` before it is kept (D-110) |
 | `GeoLocation.cs` | The drawing's geographic location (GeoLocationData), proved with AutoCAD's own transform; the checks are `Bridge/GeoPlace.cs` (D-111) |
 | `RenderSetup.cs` | Photometric lights and materials made from their settings ([D-42](../docs/DECISIONS.md)) |
+| `RenderView.cs` | The camera view, the sun's date and time, and the lights listed, switched and changed (D-86, D-87, D-169; what a light can take is `Bridge/RenderViewMath.cs`) |
 | `References.cs` | PDF / DWF / DGN underlays attached; an xref, block or underlay clipped; the files a drawing needs for eTransmit, found with AutoCAD's own search ([D-84](../docs/DECISIONS.md), [D-85](../docs/DECISIONS.md)) |
 | `Boundary.cs` | BOUNDARY without typing it: `Editor.TraceBoundary`, zoomed to a window, objects counted first ([D-84](../docs/DECISIONS.md)) |
 | `IdleQueue.cs` | Gets pipe-thread work onto AutoCAD's main thread through `Application.Idle` |

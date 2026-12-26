@@ -215,6 +215,7 @@ namespace Heron.AutoCAD.Addin
                 case "current_view": return RenderView.CurrentView(doc, tr);
                 case "list_lights": return RenderView.ListLights(doc, tr);
                 case "switch_lights": return RenderView.SwitchLights(db, tr, args);
+                case "change_light": return RenderView.ChangeLight(db, tr, args);
                 case "set_sun": return RenderView.SetSun(doc, tr, args);
                 case "add_camera_view": return RenderView.AddCameraView(doc, tr, args);
                 case "sync_attributes": return BlockAttributes.Sync(db, tr, args);

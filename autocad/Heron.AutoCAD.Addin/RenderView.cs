@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.Colors;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
@@ -174,6 +175,8 @@ namespace Heron.AutoCAD.Addin
             {
                 w.WriteBoolean("sun_made", made);
                 w.WritePropertyName("sun");
+                // Its azimuth and altitude were seen to be the ones from before the change
+                // here (#321): the server takes them from list_lights, asked after this.
                 WriteSun(w, sun);
             });
         }
@@ -195,7 +198,7 @@ namespace Heron.AutoCAD.Addin
             {
                 w.WriteNumber("count", found.Count);
                 w.WriteStartArray("lights");
-                foreach (var light in found) WriteLight(w, light, tr);
+                foreach (var light in found) WriteLight(w, light);
                 w.WriteEndArray();
                 if (sun != null)
                 {
@@ -255,9 +258,173 @@ namespace Heron.AutoCAD.Addin
                 w.WriteNumber("asked_off", off.Count);
                 w.WriteNumber("changed", changed.Count);
                 w.WriteStartArray("lights");
-                foreach (var light in changed) WriteLight(w, light, tr);
+                foreach (var light in changed) WriteLight(w, light);
                 w.WriteEndArray();
             });
+        }
+
+        /// <summary>
+        /// Change: lights already in the drawing get a new brightness, colour, aim,
+        /// place or shadow setting (#325, D-169). Only what is given, all of the
+        /// lights or none, and a light that already is that way is not touched.
+        /// Each one is answered as it was and as it is.
+        /// </summary>
+        public static RunResult ChangeLight(Database db, Transaction tr, RunArgs args)
+        {
+            var found = Lights(db, tr);
+            var tags = new List<LightTag>();
+            foreach (var light in found) tags.Add(new LightTag(light.Light.Handle.ToString(), light.Light.Name));
+            var why = LightPick.Resolve(tags, args.Texts("lights"), out var picked);
+            if (why != null) throw new RunRefusal(why);
+            if (picked.Count == 0) throw new RunRefusal("Say which light to change. " + LightPick.Available(tags));
+
+            var method = args.Has("intensity_method") ? RenderSetup.Method(args.Text("intensity_method")) : (PhysicalIntensityMethod?)null;
+            var kinds = new List<LightKind>();
+            foreach (var index in picked)
+            {
+                var light = found[index].Light;
+                kinds.Add(new LightKind(light.Name.Length > 0 ? light.Name : light.Handle.ToString(), Kind(light.LightType),
+                    Unit(light.PhysicalIntensityMethod), found[index].Block));
+            }
+            why = LightChange.Check(kinds, args.Has("position"), args.Has("target"), args.Has("direction"), method.HasValue ? Unit(method.Value) : "");
+            if (why != null) throw new RunRefusal(why);
+
+            var intensity = args.Number("intensity", 1.0);
+            if (!(intensity > 0) || double.IsInfinity(intensity)) throw new RunRefusal("The intensity must be above zero.");
+            var kelvin = args.Number("kelvin", 3000.0);
+            if (!(kelvin >= 1000 && kelvin <= 20000)) throw new RunRefusal("The colour temperature must be 1000-20000 K.");
+            var rgb = args.Numbers("rgb");
+            if (args.Has("rgb") && (rgb.Length != 3 || Array.Exists(rgb, v => !(v >= 0 && v <= 255))))
+                throw new RunRefusal("The light's rgb must be three numbers 0-255.");
+
+            var changed = new List<(string before, string after)>();
+            for (var i = 0; i < picked.Count; i++)
+            {
+                var one = found[picked[i]];
+                var light = one.Light;
+                var todo = new List<Action>();
+                if (args.Has("intensity") && ((method.HasValue && light.PhysicalIntensityMethod != method.Value) || Differ(light.PhysicalIntensity, intensity)))
+                    todo.Add(() =>
+                    {
+                        if (method.HasValue) light.PhysicalIntensityMethod = method.Value;
+                        light.PhysicalIntensity = intensity;
+                    });
+                if (args.Has("kelvin") && (light.LampColorType != LampColorType.Kelvin || Differ(light.LampColorTemp, kelvin)))
+                    todo.Add(() =>
+                    {
+                        light.LampColorType = LampColorType.Kelvin;
+                        light.LampColorTemp = kelvin;
+                    });
+                if (rgb.Length == 3)
+                {
+                    var now = Filter(light) ?? new[] { 255, 255, 255 };
+                    if (now[0] != (byte)rgb[0] || now[1] != (byte)rgb[1] || now[2] != (byte)rgb[2])
+                        todo.Add(() => light.LightColor = Color.FromRgb((byte)rgb[0], (byte)rgb[1], (byte)rgb[2]));
+                }
+                if (args.Has("shadows"))
+                {
+                    var shadow = light.Shadow;
+                    if (shadow == null) throw new RunRefusal("AutoCAD gives no shadow setting for '" + kinds[i].Label + "'.");
+                    var wanted = args.Flag("shadows", true);
+                    if (shadow.ShadowsOn != wanted)
+                        todo.Add(() =>
+                        {
+                            shadow.ShadowsOn = wanted;
+                            light.Shadow = shadow;
+                        });
+                }
+                PlaceAndAim(light, kinds[i], args, todo);
+                if (todo.Count == 0) continue;
+
+                var before = LightRow(one);
+                light.UpgradeOpen();
+                foreach (var act in todo) act();
+                changed.Add((before, LightRow(one)));
+            }
+
+            return RunResult.Done(w =>
+            {
+                w.WriteNumber("asked", picked.Count);
+                w.WriteNumber("changed", changed.Count);
+                w.WriteStartArray("lights");
+                foreach (var (before, after) in changed)
+                {
+                    w.WriteStartObject();
+                    WriteRow(w, "before", before);
+                    WriteRow(w, "after", after);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+            });
+        }
+
+        /// <summary>What a new place or aim means for one light, added to its list of things to do. LightChange has checked it.</summary>
+        private static void PlaceAndAim(DbLight light, LightKind kind, RunArgs args, List<Action> todo)
+        {
+            bool moved = args.Has("position"), targeted = args.Has("target"), directed = args.Has("direction");
+            if (!moved && !targeted && !directed) return;
+            var place = moved ? Point(args, "position") : light.Position;
+            var way = new Vector3d();
+            if (directed)
+            {
+                var point = Point(args, "direction");
+                way = new Vector3d(point.X, point.Y, point.Z);
+            }
+            if (targeted) way = Point(args, "target") - place;
+            if ((targeted || directed) && way.Length < 1e-9)
+                throw new RunRefusal("The light '" + kind.Label + "' would aim at itself, so it points nowhere.");
+
+            if (kind.Kind == "distant")
+            {
+                // Only its direction counts; the place asked for was the start of it.
+                way = way.GetNormal();
+                if ((light.Direction.GetNormal() - way).Length > 1e-9) todo.Add(() => light.Direction = way);
+                return;
+            }
+
+            if (!kind.Aimed)
+            {
+                if (place.DistanceTo(light.Position) > 1e-9) todo.Add(() => light.Position = place);
+                return;
+            }
+
+            // The target is always written after the place, so it is where Heron says and
+            // not where AutoCAD may have carried it. Moved alone, the light goes on aiming at
+            // the same point; one without a target grip (a free light) keeps its direction.
+            var was = light.TargetLocation;
+            var aim = targeted ? Point(args, "target")
+                : directed ? place + way.GetNormal() * Reach(light.Position.DistanceTo(was))
+                : light.HasTarget ? was : was + (place - light.Position);
+            if (aim.DistanceTo(place) < 1e-9)
+                throw new RunRefusal("The light '" + kind.Label + "' would sit on the point it aims at, so it points nowhere. Give a target or a direction too.");
+            var grip = (targeted || directed) && !light.HasTarget;
+            if (place.DistanceTo(light.Position) <= 1e-9 && aim.DistanceTo(was) <= 1e-9 && !grip) return;
+            todo.Add(() =>
+            {
+                light.Position = place;
+                light.TargetLocation = aim;
+                if (grip) light.HasTarget = true;
+            });
+        }
+
+        /// <summary>How far away a target is put when only a direction is given: as far as it was.</summary>
+        private static double Reach(double was) => was > 1e-9 ? was : 1.0;
+
+        private static bool Differ(double a, double b) => Math.Abs(a - b) > 1e-9 * Math.Max(1.0, Math.Abs(b));
+
+        private static string LightRow(FoundLight light)
+        {
+            using (var stream = new System.IO.MemoryStream())
+            {
+                using (var writer = new Utf8JsonWriter(stream)) WriteLight(writer, light);
+                return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+            }
+        }
+
+        private static void WriteRow(Utf8JsonWriter w, string name, string row)
+        {
+            w.WritePropertyName(name);
+            using (var parsed = JsonDocument.Parse(row)) parsed.RootElement.WriteTo(w);
         }
 
         private sealed class FoundLight
@@ -306,7 +473,7 @@ namespace Heron.AutoCAD.Addin
             }
         }
 
-        private static void WriteLight(Utf8JsonWriter w, FoundLight found, Transaction tr)
+        private static void WriteLight(Utf8JsonWriter w, FoundLight found)
         {
             var light = found.Light;
             w.WriteStartObject();
@@ -317,9 +484,15 @@ namespace Heron.AutoCAD.Addin
             w.WriteNumber("intensity", Math.Round(light.PhysicalIntensity, 6));
             w.WriteString("intensity_unit", Unit(light.PhysicalIntensityMethod));
             if (light.LampColorType == LampColorType.Kelvin) w.WriteNumber("kelvin", Math.Round(light.LampColorTemp, 3));
+            else if (light.LampColorType == LampColorType.Preset) w.WriteString("lamp_preset", light.LampColorPreset.ToString());
+            var filter = Filter(light);
+            if (filter != null && (filter[0] != 255 || filter[1] != 255 || filter[2] != 255)) RunDrawing.WriteNumbers(w, "filter_rgb", filter);
+            var shadows = Held(() => light.Shadow?.ShadowsOn);
+            if (shadows.HasValue) w.WriteBoolean("shadows", shadows.Value);
             w.WriteString("layer", light.Layer);
             if (light.LightType != Gi.DrawableType.DistantLight)
                 RunDrawing.WritePoint(w, "position", light.Position.X, light.Position.Y, light.Position.Z);
+            WriteAim(w, light);
             if (found.Block.Length > 0)
             {
                 w.WriteString("block", found.Block);
@@ -327,6 +500,63 @@ namespace Heron.AutoCAD.Addin
             }
             w.WriteEndObject();
         }
+
+        /// <summary>
+        /// Where a light aims, as AutoCAD holds it (#326): the target of a spot or web
+        /// light (and that it has no target grip, for a free one), the direction the
+        /// rays of a distant light travel. A point light has none.
+        /// </summary>
+        private static void WriteAim(Utf8JsonWriter w, DbLight light)
+        {
+            if (light.LightType == Gi.DrawableType.SpotLight || light.LightType == Gi.DrawableType.WebLight)
+            {
+                var target = Held<Point3d>(() => light.TargetLocation);
+                if (target.HasValue && Finite(target.Value.X, target.Value.Y, target.Value.Z))
+                    RunDrawing.WritePoint(w, "target", target.Value.X, target.Value.Y, target.Value.Z);
+                if (Held<bool>(() => light.HasTarget) == false) w.WriteBoolean("targeted", false);
+            }
+            else if (light.LightType == Gi.DrawableType.DistantLight)
+            {
+                var held = Held<Vector3d>(() => light.Direction);
+                if (!held.HasValue || !Finite(held.Value.X, held.Value.Y, held.Value.Z) || held.Value.Length < 1e-12) return;
+                var way = held.Value.GetNormal();
+                RunDrawing.WritePoint(w, "direction", way.X, way.Y, way.Z);
+            }
+        }
+
+        /// <summary>The light's filter colour, or null when it holds no colour of its own.</summary>
+        private static int[]? Filter(DbLight light)
+        {
+            try
+            {
+                var colour = light.LightColor;
+                if (colour == null || !(colour.IsByColor || colour.IsByAci)) return null;
+                var value = colour.ColorValue;
+                // Colour 7 is AutoCAD's black-or-white: on a light it is no filter.
+                if (colour.IsByAci && colour.ColorIndex == 7) return null;
+                return new int[] { value.R, value.G, value.B };
+            }
+            catch (AcException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>A value AutoCAD may not hold for this light: null then, so one light never stops the list.</summary>
+        private static T? Held<T>(Func<T?> read) where T : struct
+        {
+            try
+            {
+                return read();
+            }
+            catch (AcException)
+            {
+                return null;
+            }
+        }
+
+        private static bool Finite(double x, double y, double z) =>
+            !(double.IsNaN(x + y + z) || double.IsInfinity(x) || double.IsInfinity(y) || double.IsInfinity(z));
 
         private static void WriteSun(Utf8JsonWriter w, Sun sun)
         {

@@ -78,7 +78,8 @@ _G = {
         shell_solid slice_solid section_plane fillet_solid_edges chamfer_solid_edges edit_solid_faces
         press_pull_faces imprint_solid separate_solid thicken_surface transform_3d draw_3d_path
         list_solid_faces_and_edges solid_properties check_interference flatten_views set_3d_view
-        add_camera_view add_light list_lights switch_lights set_sun set_render_exposure create_material
+        add_camera_view add_light change_light list_lights switch_lights set_sun set_render_exposure
+        set_render_quality create_material
         list_materials apply_material geo_location get_geo_location""",
     "checks": """checklist checklist_report share_checklist check_standards check_folder drawing_report audit
         purge""",

@@ -189,6 +189,39 @@ public class LightPickTests
         Assert.Contains("autocad_list_lights", why);
     }
 
+    private static readonly LightKind Spot = new("SPOT", "spot", "cd", "");
+    private static readonly LightKind Distant = new("SW", "distant", "lux", "");
+
+    private static string? Change(LightKind light, bool position = false, bool target = false, bool direction = false, string unit = "") =>
+        LightChange.Check(new[] { light }, position, target, direction, unit);
+
+    [Fact]
+    public void A_light_takes_what_it_has()
+    {
+        // #325: brightness, colour and shadows (nothing asked here) go on any light, in a block too.
+        foreach (var kind in new[] { "point", "spot", "web", "distant" })
+            Assert.Null(Change(new LightKind("L", kind, kind == "distant" ? "lux" : "lm", "DOWNLIGHT")));
+        Assert.Null(Change(Spot, position: true, target: true, unit: "lm"));
+        Assert.Null(Change(Spot, direction: true));
+        Assert.Null(Change(new LightKind("P", "point", "cd", ""), position: true));
+        Assert.Null(Change(Distant, direction: true, unit: "lux"));
+        Assert.Null(Change(Distant, position: true, target: true));
+        Assert.Null(Change(new LightKind("P", "point", "lux", ""), unit: "lux")); // already in lux: it stays so
+    }
+
+    [Fact]
+    public void A_light_is_refused_what_it_has_not()
+    {
+        Assert.Contains("no aim", Change(new LightKind("P", "point", "cd", ""), target: true));
+        Assert.Contains("Give direction", Change(Distant, target: true));
+        Assert.Contains("no place", Change(Distant, position: true));
+        Assert.Contains("no place", Change(Distant, position: true, direction: true));
+        Assert.Contains("lux, not lm", Change(Distant, unit: "lm"));
+        Assert.Contains("not lux", Change(Spot, unit: "lux"));
+        Assert.Contains("block 'DOWNLIGHT'", Change(new LightKind("DL", "spot", "lm", "DOWNLIGHT"), direction: true));
+        Assert.Contains("one at a time", LightChange.Check(new[] { Spot, Spot }, true, false, false, ""));
+    }
+
     [Fact]
     public void A_drawing_without_lights_says_so()
     {
