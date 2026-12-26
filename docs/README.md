@@ -71,7 +71,7 @@ Counts typed on these pages go stale. Derive them: `.venv\Scripts\autocad-mcp.ex
 | [ROADMAP](ROADMAP.md) | Ideas and known gaps, not yet started |
 | [INSTALL](INSTALL.md) | For a modeller: download, check, install, connect Claude, first use, update, uninstall |
 | [guides/](guides/first-use.md) | For a modeller: seven short guides. The numbered set holds the detail; a guide links to it and does not repeat it |
-| [TOOL-CATALOGUE](TOOL-CATALOGUE.md) | Every tool in plain words, grouped by job: what to ask, which padlock, the result, its live-proof state. Made by `tools/make_tool_catalogue.py`; do not edit by hand |
+| [TOOL-CATALOGUE](TOOL-CATALOGUE.md) | Every tool in one line, and a page for each group in `docs/tools/`: what to ask, which padlock, the result, its live-proof state. Made by `tools/make_tool_catalogue.py`; do not edit by hand |
 | [SETUP](SETUP.md), [TROUBLESHOOTING](TROUBLESHOOTING.md) | Build from source, and every error with its fix |
 | [PROJECT-MAP](PROJECT-MAP.md) | Folders, entry points, which source wins |
 | [CONTRIBUTING](../CONTRIBUTING.md) | How to change the code, add a tool, and make a release |

@@ -89,8 +89,8 @@ tests that need Windows itself (named pipes, the COM message filter, Windows pat
 skipped with the reason ([D-72](docs/DECISIONS.md)). Windows CI still runs every test.
 
 After adding a tool, changing a tool's docstring or a row of [NEEDS-CHECKING](docs/NEEDS-CHECKING.md),
-run `python tools/make_tool_catalogue.py`: [docs/TOOL-CATALOGUE.md](docs/TOOL-CATALOGUE.md) is made
-from them and a test fails when it is stale.
+run `python tools/make_tool_catalogue.py`: [docs/TOOL-CATALOGUE.md](docs/TOOL-CATALOGUE.md) and
+`docs/tools/` are made from them and a test fails when they are stale.
 
 This repository is public: no personal paths, no client or project names, no secrets in any file.
 Raising a version or making a release has its own steps: [CONTRIBUTING, A release](CONTRIBUTING.md#a-release).
