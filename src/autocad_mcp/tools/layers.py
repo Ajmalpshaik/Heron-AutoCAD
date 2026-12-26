@@ -7,7 +7,9 @@ from typing import Annotated, Any
 
 from pydantic import Field, StrictInt
 
+from ..acad.answer_size import Room
 from ..acad.selection import (
+    block_name_matches,
     discard_selection_set,
     filter_pairs,
     iter_selection,
@@ -18,6 +20,7 @@ from ..acad.tables import describe_layer, ensure_layer, ensure_linetype, validat
 from ..core.connection import get_doc, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
+from ._block_insides import FOLLOWS, MOST_PARTS_READ, contents_of
 from ._shared import before_after, faster_read, same_value
 from .layer_states import layer_state_list
 from .materials import match_name, material_names
@@ -806,6 +809,17 @@ async def autocad_list_blocks(
             description="Include block definitions that are not placed anywhere.",
         ),
     ] = False,
+    contents: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            description=(
+                "Say what is inside the block of this name ('VALVE*' for several): its parts counted "
+                "by type, layer, colour and material, and the blocks nested in it. Only these blocks "
+                "are then listed, placed or not."
+            ),
+        ),
+    ] = None,
 ) -> str:
     """List the block definitions available in the drawing.
 
@@ -818,6 +832,7 @@ async def autocad_list_blocks(
     Args:
         include_counts (bool): Count placed instances of each block.
         include_unused (bool): Include definitions with no instances.
+        contents (Optional[str]): Name or wildcard of the blocks to look inside.
 
     Returns:
         str: JSON: {"count": int, "blocks": [{"name": str,
@@ -827,13 +842,19 @@ async def autocad_list_blocks(
              "dynamic": bool,               # a dynamic block
              "attribute_tags": [str],
              "path": str}]}                 # xrefs only
+             With contents, each block also has "contents": {"parts": int,
+             "by_type": {type: int}, "nested_blocks": {name: int}, "groups":
+             [{"type", "layer", "color", "material", "count"}]}, where color and
+             material are "ByLayer", "ByBlock" or the part's own.
 
     Examples:
         - Use when: "what blocks can I insert?"
         - Use when: "how many door blocks are in this drawing?"
+        - Use when: "what is this block made of?" or "will a layer colour or
+          material reach the parts inside?" -> contents='PUMP'.
     """
 
-    def work() -> dict[str, Any]:
+    def listing(include_unused: bool) -> dict[str, Any]:
         # Every placed block and every definition's items are looked at: the
         # plug-in reads them in one go; COM, a round trip each, only for an older one.
         listed = _plugin_blocks(include_counts, include_unused)
@@ -890,7 +911,40 @@ async def autocad_list_blocks(
 
         return listed_blocks(blocks)
 
+    def work() -> dict[str, Any]:
+        if contents is None:
+            return listing(include_unused)
+        found = [info for info in listing(True)["blocks"] if block_name_matches(contents, info["name"])]
+        if not found:
+            raise AutocadError(f"This drawing has no block called '{contents.strip()}'. autocad_list_blocks lists them.")
+        return _with_contents(get_doc(), found)
+
     return dumps(await run(work))
+
+
+_LEAST_ROOM = 1_500  # characters a block needs at least, to say what is in it
+
+
+def _with_contents(doc: Any, blocks: list[dict[str, Any]]) -> dict[str, Any]:
+    """The blocks with what is inside each, as many as one answer holds (#324)."""
+    room, left, shown = Room(), MOST_PARTS_READ, []
+    for info in blocks:
+        if left <= 0 or room.left < _LEAST_ROOM or not room.take(info, 3):
+            break
+        if info["is_xref"]:
+            info["contents"] = None
+            info["contents_note"] = "An xref: its parts are in another drawing. Open that one to look inside."
+        else:
+            info["contents"], read = contents_of(doc.Blocks.Item(info["name"]), room, left)
+            left -= read
+        shown.append(info)
+    answer: dict[str, Any] = {"count": len(blocks), "blocks": shown, "contents_note": FOLLOWS}
+    if len(shown) < len(blocks):
+        answer["size_note"] = (
+            f"{len(blocks) - len(shown)} more blocks match and are not shown, so the answer stays readable. "
+            "Name fewer at a time in 'contents'."
+        )
+    return answer
 
 
 @mcp.tool(
