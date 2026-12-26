@@ -457,20 +457,22 @@ Three limits worth knowing before you plan around them ([D-33](DECISIONS.md)):
 
 ## Setting a render up (Change; the light list is Read)
 
-These tools set the view, the sun, the lights and the exposure; **none of them renders**: the
+These tools set the view, the sun, the lights, the exposure and the render quality; **none of them renders**: the
 modeller presses Render ([D-86](DECISIONS.md), [D-87](DECISIONS.md)); Heron has no tool that
 renders ([#158](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/158)). The plug-in does the lights, the
 camera and the sun's date, which COM has no call for. Not proven in AutoCAD yet:
-[NEEDS-CHECKING groups K and AE](NEEDS-CHECKING.md).
+[NEEDS-CHECKING groups K, AE and BW](NEEDS-CHECKING.md).
 
 | Tool | Level | Purpose |
 |---|---|---|
 | `autocad_add_light` | Change | A photometric point, spot, web (IES) or distant light: lumens or candela, Kelvin, a spot's cones in degrees ([D-42](DECISIONS.md)) |
 | `autocad_create_material` | Change | A material from its settings: colour, texture with its real size, bump, gloss, transparency, glow ([D-42](DECISIONS.md), [D-46](DECISIONS.md)) |
 | `autocad_add_camera_view` | Change | A named perspective camera: eye, target and lens (24 mm inside a room), put on screen so Render can be pressed. A view record with perspective on, never DVIEW |
-| `autocad_set_sun` | Change | The sun's date and clock time (on the model viewport's sun) and the place (LATITUDE, LONGITUDE, TIMEZONE from a UTC offset), read back with the sun's azimuth and altitude |
-| `autocad_list_lights` | Read | Every light, in model space and in light blocks, with on / off, intensity and unit, Kelvin; plus the sun, DEFAULTLIGHTING, LIGHTINGUNITS and the exposure, and why a render may be dark |
+| `autocad_set_sun` | Change | The sun's date and clock time (on the model viewport's sun) and the place (LATITUDE, LONGITUDE, TIMEZONE from a UTC offset), read back with the sun's azimuth and altitude once the change is in ([D-169](DECISIONS.md)) |
+| `autocad_list_lights` | Read | Every light, in model space and in light blocks, with on / off, intensity and unit, Kelvin, shadows, and where it aims (`target` of a spot or web light, `direction` of a distant one); plus the sun, DEFAULTLIGHTING, LIGHTINGUNITS and the exposure, and why a render may be dark |
 | `autocad_switch_lights` | Change | Lights on or off by name or handle, or all; the sun (SUNSTATUS) and default lighting (DEFAULTLIGHTING) on or off. One unknown name switches nothing |
+| `autocad_change_light` | Change | A light already there, by name or handle: brightness, Kelvin, filter colour, aim, place, shadows. Only what you pass changes; before and after for each value; plug-in only ([D-169](DECISIONS.md)) |
+| `autocad_set_render_quality` | Change | `quality` draft, good or best, or a number of levels or minutes, and the light accuracy: RENDERTARGET, RENDERLEVEL, RENDERTIME and RENDERLIGHTCALC set together, all put back if one is refused ([D-169](DECISIONS.md)) |
 | `autocad_set_render_exposure` | Change | Exposure (EV, -6 to 21, lower is brighter) and White balance (K) as EXPVALUE / EXPWHITEBALANCE; an AutoCAD without them is told to use RENDEREXPOSURE |
 
 ## Associative arrays, tiled viewports, hyperlinks, geographic location
