@@ -205,6 +205,12 @@ def _none_worked(text: str) -> bool:
     return bool(done) and not any(done)
 
 
+def _all_only_looked(text: str) -> bool:
+    """A sequence whose failed steps are all ones that only looked."""
+    payload = _payload(text)
+    return isinstance(payload, dict) and bool(payload.get("only_looked")) and payload["only_looked"] == payload.get("failed")
+
+
 def _why_none_worked(text: str) -> str:
     """The failed parts' own reasons, for the log's reason word: from "failed", or from a sequence's steps."""
     payload = _payload(text)
@@ -388,6 +394,7 @@ def _script_stopped(text: str) -> bool:
 
 _ENDED_EARLY = ("lisp_error", "timed_out", "cancelled_command")
 _FAILED_PARTS = ("failed", "failures", "errors")
+ONLY_LOOKED = "It only looked and changed nothing: its answer says it is not confirmed."
 
 
 def shortly(value: Any) -> str:
@@ -413,6 +420,11 @@ def not_finished(answer: dict[str, Any], expected: Container[str] = ()) -> str |
     if isinstance(pieces, int) and isinstance(finished, int) and finished < pieces:
         return f"Only {finished} of the {pieces} pieces of its code finished."
     return None
+
+
+def only_looked(answer: dict[str, Any], expected: Container[str] = ()) -> str | None:
+    """Why this change did nothing at all: ``confirm`` was left out, so its tool only said what it would do (#421)."""
+    return ONLY_LOOKED if answer.get("confirmed") is False and "confirmed" not in expected else None
 
 
 def failed_parts(answer: dict[str, Any], expected: Container[str] = ()) -> tuple[str, int] | None:
@@ -518,6 +530,8 @@ def line(facts: Facts) -> str:
         )
     elif not total and (total == 0 or not facts.wrote) and _none_worked(facts.text):
         word, why = NOTHING_CHANGED, "every part of the job failed, see 'failed' below."
+        if _all_only_looked(facts.text):
+            why = "the job only looked at what it would do, see 'hint' below."
     elif total:
         word, why = DONE, counts(facts.counted) + "."
         if _script_stopped(facts.text):

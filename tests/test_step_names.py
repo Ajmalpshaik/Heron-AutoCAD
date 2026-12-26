@@ -186,6 +186,65 @@ class TestADryRunSaysWhatItDidNotCheck:
         assert sequence.NOT_CHECKED in out["note"] and acad.ran == []
 
 
+class TestAStepThatOnlyLooked:
+    """With 'confirm' left out some tools say what they would do and change nothing: that step did not do its work (#421)."""
+
+    LOOKED = {"confirmed": False, "would_delete": 9}
+    CIRCLE = test_play_steps.CIRCLE
+
+    @pytest.fixture(autouse=True)
+    def nothing_between_the_steps(self, monkeypatch):
+        async def closed():
+            return None
+
+        monkeypatch.setattr(sequence, "_close_undo_groups", closed)
+        monkeypatch.setattr(test_play_steps.FakeBridge, "stopped", lambda self: False, raising=False)
+
+    @staticmethod
+    def through_the_gate(**given):
+        call = mcp.call_tool("autocad_sequence", given)
+        line, body = answers.split(asyncio.run(call).content[0].text)
+        return line, json.loads(body)
+
+    @pytest.mark.parametrize("quiet", [False, True])
+    def test_the_sequence_stops_there_and_says_why(self, acad, quiet):
+        acad.answer = {2: self.LOOKED}
+        steps = [self.CIRCLE, {**self.CIRCLE, "label": "detach the survey"}, self.CIRCLE]
+        _, out = self.through_the_gate(steps=steps, quiet=quiet)
+        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (1, 1, 1, 1) and len(acad.ran) == 2
+        assert out["steps"][1]["ok"] is False and out["steps"][1]["why"] == answers.ONLY_LOOKED
+        assert out["steps"][1]["result"]["would_delete"] == 9
+        assert "Stopped at step 2" in out["hint"] and "step 2 (detach the survey) only looked" in out["hint"]
+        assert "part of its work may be in the drawing" not in out["hint"] and "drawn twice" not in out["hint"]
+
+    def test_with_stop_on_error_off_the_others_run_and_it_is_still_named(self, acad):
+        acad.answer = {1: self.LOOKED}
+        _, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE], stop_on_error=False)
+        assert (out["ran"], out["failed"], out["skipped"], out["only_looked"]) == (1, 1, 0, 1)
+        assert "step 1 (draw circle) only looked" in out["hint"] and "Stopped" not in out["hint"]
+
+    def test_alone_the_first_line_says_nothing_changed(self, acad):
+        test_play_steps.FakeBridge.counted = {"added": 0, "modified": 0, "erased": 0, "objects": []}
+        acad.answer = {1: self.LOOKED}
+        line, out = self.through_the_gate(steps=[self.CIRCLE])
+        assert line.startswith("NOTHING CHANGED") and "only looked" in line and out["only_looked"] == 1
+
+    def test_a_step_that_was_confirmed_is_as_before(self, acad):
+        acad.answer = {1: {"confirmed": True, "deleted": 9}}
+        _, out = self.through_the_gate(steps=[self.CIRCLE, self.CIRCLE])
+        assert (out["ran"], out["failed"]) == (2, 0) and "only_looked" not in out and "hint" not in out
+
+    def test_what_a_read_says_of_itself_is_its_finding(self, acad):
+        acad.answer = {1: {"confirmed": False}}
+        _, out = self.through_the_gate(steps=[test_play_steps.LAYERS, self.CIRCLE])
+        assert (out["ran"], out["failed"]) == (2, 0)
+
+    def test_the_player_says_it_in_the_same_words(self, acad):
+        acad.answer = {1: self.LOOKED}
+        _, out = test_play_steps.play(acad.job(self.CIRCLE, self.CIRCLE))
+        assert out["stopped_at"]["why"] == answers.ONLY_LOOKED and out["stopped_at"]["did_its_work"] is False
+
+
 class TestTheGatesSentencesThePlayerReads:
     """gate.py says these to a chat, and the player judges a step by them. Reword one there and this fails."""
 

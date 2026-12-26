@@ -474,8 +474,9 @@ def _says_it_went_wrong(said: Said, expected: dict[str, Any]) -> tuple[str, str]
     ended_early = answers.not_finished(answer, expected)
     if ended_early:
         return UNKNOWN, ended_early
-    if answer.get("confirmed") is False and "confirmed" not in expected:
-        return NOT_RUN, "It only looked and changed nothing: its answer says it is not confirmed."
+    looked = answers.only_looked(answer, expected)
+    if looked:
+        return NOT_RUN, looked
     failed = answers.failed_parts(answer, expected)
     if failed:
         what = f"its answer says {failed[0]}: {answers.shortly(answer[failed[0]])}."

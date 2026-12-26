@@ -338,7 +338,7 @@ async def autocad_sequence(
         Field(
             default=True,
             description=(
-                "Stop at the first step that fails or does not finish, leaving the rest unrun. "
+                "Stop at the first step that fails, does not finish or only looked, leaving the rest unrun. "
                 "On by default: in a sheet set-up, a viewport is no use once the layout "
                 "failed. Turn off for independent steps, such as tidying ten layers."
             ),
@@ -389,14 +389,15 @@ async def autocad_sequence(
         str: JSON: {
           "ran": int, "failed": int, "skipped": int, "dry_run": bool,
           "steps": [{"index", "tool", "label", "level", "ok",
-                     "why" (a step that did not finish),
+                     "why" (a step that did not finish, or only looked),
                      "result": {...} | str, "skipped": bool}]
         }
         Each step's "result" is that tool's own answer, so handles from one
         step can be read out and used in the next call. A step that ran to its
         end but says parts of it failed (three objects on a locked layer) still
         counts as ran, and the next one runs: "failed_in_part" counts those steps and
-        "hint" names them. A tool's parameter
+        "hint" names them. A step that only looked, because its tool wants
+        confirm=true, counts as failed: "only_looked" counts those. A tool's parameter
         written beside a step's 'args' is not used: "warning" and "not_used" name it.
 
     Examples:
@@ -488,7 +489,7 @@ async def autocad_sequence(
         result["hint"] = switched_in_job(switched[0], switched[1], done)
     elif failed and stop_on_error and result["skipped"]:
         last = next(row for row in rows if row.get("ok") is False)
-        if last.get("why"):
+        if last.get("why") and last["why"] != answers.ONLY_LOOKED:
             result["hint"] = (
                 f"Stopped at step {last['index']}, which did not finish: part of its work may be in the drawing. Look at "
                 "it before you run that step again, or it is drawn twice. The steps after it were not run."
@@ -506,19 +507,27 @@ async def autocad_sequence(
             named += f"; and {len(short) - MOST_NAMED} more"
         told = f"Not every step did all of its work: {named}. What did work is in the drawing; see each step's result."
         result["hint"] = f"{result['hint']} {told}" if "hint" in result else told
+    looked = [row for row in rows if row.get("why") == answers.ONLY_LOOKED]
+    if looked:
+        result["only_looked"] = len(looked)
+        named = ", ".join(f"step {row['index']} ({row['label']})" for row in looked[:MOST_NAMED])
+        if len(looked) > MOST_NAMED:
+            named += f" and {len(looked) - MOST_NAMED} more"
+        told = f"Not confirmed, so {named} only looked and changed nothing: its result says what it would do."
+        result["hint"] = f"{result['hint']} {told}" if "hint" in result else told
     return dumps(unused.say(result, not_used))
 
 
 def _short_of_done(step: dict[str, Any], answer: Any) -> tuple[str | None, int]:
     """(why this step did not run to its end, or None; how many parts of it failed), as the step itself says (D-180).
 
-    A step that did not finish counts as failed, and stop_on_error stops there: the steps after it build on
-    what it left out. One with parts that failed (three walls on a locked layer) goes on, as it always did:
+    A step that did not finish, or only looked (no ``confirm``), counts as failed, and stop_on_error stops there:
+    the steps after it build on what it left out. One with parts that failed (three walls on a locked layer) goes on, as it always did:
     saved commands that tidy a drawing are run knowing that. Only for a change: a read's failures are its findings.
     """
     if step["level"] != Risk.CHANGE.value or not isinstance(answer, dict):
         return None, 0
-    why = answers.not_finished(answer)
+    why = answers.not_finished(answer) or answers.only_looked(answer)
     failed = None if why else answers.failed_parts(answer)
     return why, failed[1] if failed else 0
 
