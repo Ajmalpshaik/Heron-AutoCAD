@@ -47,8 +47,9 @@ OPERATIONS = ("count_entities", "entity_extents")
 
 
 class Entity:
-    def __init__(self, name, layer, box=None, block=None, color=256):
+    def __init__(self, name, layer, box=None, block=None, color=256, space="Model"):
         self.ObjectName = name
+        self.space = space
         self.Layer = layer
         self.box = box
         self.Name = block
@@ -84,6 +85,8 @@ def matches(entity, pairs):
         if code == 2 and not (entity.Name and wildcard_match(str(value), entity.Name)):
             return False
         if code == 62 and entity.Color != value:
+            return False
+        if code == 410 and entity.space.casefold() != str(value).casefold():
             return False
     return True
 
@@ -158,9 +161,9 @@ def cad(monkeypatch):
     async def run(fn):
         return fn()
 
-    def select_filtered(doc_, entity_type=None, layer=None, block_name=None, color=None, **kw):
+    def select_filtered(doc_, entity_type=None, layer=None, block_name=None, color=None, space=None, **kw):
         doc_.com_selections = getattr(doc_, "com_selections", 0) + 1
-        sel = Selection(e for e in doc_.entities if matches(e, filter_pairs(entity_type, layer, block_name, color)))
+        sel = Selection(e for e in doc_.entities if matches(e, filter_pairs(entity_type, layer, block_name, color, space)))
         return NamedBlocks(sel, block_name) if block_name else sel
 
     monkeypatch.setattr(query, "run", run)
@@ -241,6 +244,29 @@ class TestSameAnswerEitherWay:
         by_com = asyncio.run(query.autocad_get_extents(layer=layer))
         assert by_plugin.startswith("Error") and by_plugin == by_com
 
+    def test_a_layer_also_used_on_a_sheet_is_measured_in_model_space_only(self, cad):
+        # A sheet's own millimetres and the model's coordinates in one box say nothing about either.
+        query.get_doc().entities += [
+            Entity("AcDbLine", "NOTES", ((5000.0, 5000.0, 0.0), (6000.0, 5500.0, 0.0))),
+            Entity("AcDbText", "NOTES", ((10.0, 10.0, 0.0), (60.0, 15.0, 0.0)), space="E-101"),
+        ]
+        by_plugin, by_com = both(cad, lambda: query.autocad_get_extents(layer="NOTES"))
+        out = json.loads(by_plugin)
+        assert by_plugin == by_com
+        assert out["min"] == [5000.0, 5000.0, 0.0] and out["entity_count"] == 1 and "note" not in out
+
+    def test_a_layer_only_on_sheets_is_still_measured_and_says_so(self, cad):
+        query.get_doc().entities.append(Entity("AcDbText", "TITLE", ((10.0, 10.0, 0.0), (60.0, 15.0, 0.0)), space="E-101"))
+        by_plugin, by_com = both(cad, lambda: query.autocad_get_extents(layer="TITLE"))
+        out = json.loads(by_plugin)
+        assert by_plugin == by_com
+        assert out["min"] == [10.0, 10.0, 0.0] and "nothing in model space" in out["note"]
+
+    def test_a_plugin_that_does_not_know_the_space_leaves_it_to_com(self, cad):
+        # 1.8.0 and 1.8.1 refuse code 410: the same answer over COM, never an error.
+        cad.fail = AutocadError("Heron in AutoCAD filters a read only by type, layer, block name and colour. Nothing was changed.")
+        assert json.loads(answer(query.autocad_get_extents(layer="E-LIGHT")))["entity_count"] == 2
+
     def test_only_rays_says_why_there_are_no_extents(self, cad):
         text = asyncio.run(query.autocad_get_extents(layer="CONSTRUCTION"))
         assert "none with extents" in text and "Infinity" not in text
@@ -262,9 +288,9 @@ class TestWhatGoesToThePlugin:
         answer(query.autocad_list_entities(summary_only=True))
         assert cad.calls[-1] == ("count_entities", {"filter": []})
 
-    def test_extents_send_only_the_layer(self, cad):
+    def test_extents_send_the_layer_in_model_space(self, cad):
         answer(query.autocad_get_extents(layer="E-*"))
-        assert cad.calls[-1] == ("entity_extents", {"filter": [[8, "E-*"]]})
+        assert cad.calls[-1] == ("entity_extents", {"filter": [[8, "E-*"], [410, "Model"]]})
 
     def test_the_plugin_read_does_no_com_selection(self, cad):
         answer(query.autocad_list_entities(summary_only=True))
