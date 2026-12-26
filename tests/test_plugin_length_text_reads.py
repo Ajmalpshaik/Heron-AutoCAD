@@ -30,7 +30,7 @@ from autocad_mcp.acad.selection import filter_pairs
 from autocad_mcp.core import bridge
 from autocad_mcp.core.bridge import OLD_PLUGIN, READS_1_9, READS_SINCE, BridgeRefused
 from autocad_mcp.core.errors import AutocadError
-from autocad_mcp.tools import _shared, query, takeoff, text_tools
+from autocad_mcp.tools import _shared, _text_places, query, takeoff, text_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 OPERATIONS = ("entity_lengths", "entity_texts")
@@ -225,6 +225,8 @@ class FakePlugin:
 
 
 class Doc:
+    Blocks = type("Blocks", (), {"Count": 0})  # no block definitions to look into
+
     def __init__(self):
         self.com_selections = 0
 
@@ -242,10 +244,14 @@ def cad(monkeypatch):
         return fn()
 
     def select_filtered(doc_, entity_type=None, layer=None, block_name=None, color=None, name=None):
-        doc_.com_selections += 1
+        # Labels, dimensions and tables have no plug-in read: find_text looks through them over COM always (#388).
+        doc_.com_selections += name not in {"MCP_FIND_mleader", "MCP_FIND_dimension", "MCP_FIND_table"}
         pairs = filter_pairs(entity_type, layer, block_name, color)
         return [s.com for s in plugin.drawing if matches(s, pairs)]
 
+    monkeypatch.setattr(_text_places, "select_filtered", select_filtered)
+    monkeypatch.setattr(_text_places, "iter_selection", lambda sel: iter(list(sel)))
+    monkeypatch.setattr(_text_places, "discard_selection_set", lambda d, name=None: None)
     for module in (takeoff, query, text_tools):
         monkeypatch.setattr(module, "run", run)
         monkeypatch.setattr(module, "get_doc", lambda: doc)

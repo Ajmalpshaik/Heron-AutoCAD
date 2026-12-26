@@ -124,6 +124,19 @@ def known_type(entity_type: str) -> bool:
     return _known_dxf(entity_type) is not None or entity_type.strip().isupper()
 
 
+_CLASS_NAME = re.compile(r"[A-Z][A-Za-z]{1,7}Db[A-Z0-9]\w*")
+
+
+def unmapped_class(entity_type: str | None) -> str | None:
+    """A class name an answer gives for which this server knows no DXF name ('AecDbDuct'), else None (#388).
+
+    No filter can hold it: select without the type, and keep that class
+    (OneClass). A tool that changes or erases does not take such a name.
+    """
+    name = (entity_type or "").strip()
+    return name if name and not known_type(name) and _CLASS_NAME.fullmatch(name) else None
+
+
 def class_asked_for(entity_type: str | None) -> str | None:
     """The one AutoCAD class this type means when AutoCAD's filter cannot tell it from others; None: it can."""
     return _ONE_CLASS.get(entity_type.strip().lower()) if entity_type else None

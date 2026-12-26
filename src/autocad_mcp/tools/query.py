@@ -29,6 +29,7 @@ from ..acad.entities import (
 )
 from ..acad.selection import (
     ENTITY_TYPE_ALIASES,
+    OneClass,
     class_asked_for,
     discard_selection_set,
     dxf_type_for,
@@ -36,6 +37,7 @@ from ..acad.selection import (
     iter_selection,
     known_type,
     select_filtered,
+    unmapped_class,
     wildcard_match,
 )
 from ..acad.text import unformat
@@ -46,6 +48,7 @@ from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta
 from ..core.variants import point_to_list
 from ._placed_blocks import plugin_placed_blocks
 from ._shared import faster_read
+from ._text_places import BLOCK_ROWS_ROOM, KINDS, OtherPlaces, inside_blocks
 from .takeoff import plugin_lengths
 from .text_tools import plugin_texts
 
@@ -197,7 +200,16 @@ def _of_one_class(counted: dict[str, Any], wanted: str | None) -> dict[str, Any]
         return counted
     total = int(counted.get("total", 0))
     of_it = sum(int(count) for name, count in counted.get("by_class", []) if name == wanted)
+    named = [str(name) for name, _ in counted.get("by_class", [])]
+    if not of_it and sum(int(n) for _, n in counted.get("by_class", [])) == total and not any(
+        not name or "Proxy" in name or "Zombie" in name for name in named
+    ):
+        return {"total": 0}  # every object said its class, and none is of this one
     return counted if of_it == total else None
+
+
+# short_type names of the curves autocad_total_length can measure.
+_MEASURED_CURVES = {"line", "polyline", "polyline2d", "polyline3d", "arc", "circle", "ellipse", "spline"}
 
 
 ONLY_ON_SHEETS = (
@@ -248,7 +260,10 @@ async def autocad_list_entities(
                 "block, dimension, hatch, ellipse, spline, point, leader, "
                 "mleader, viewport, table, image, region, 3dsolid (a 3D "
                 "solid; 'solid' is the flat 2D one). Any type name an answer "
-                "gives works here too. Omit for all types."
+                "gives works here too, a class such as 'AecDbDuct' (AutoCAD "
+                "MEP, Architecture) included: write it exactly so. Every object "
+                "is then asked for its class, which is slower. Omit for all "
+                "types."
             ),
         ),
     ] = None,
@@ -388,13 +403,23 @@ async def autocad_list_entities(
         - Don't use when: you already have a handle (use autocad_get_entity).
     """
     aci = to_aci(color)
-    if entity_type:
-        if not known_type(entity_type):
-            raise AutocadError(
-                f"'{entity_type}' is not a type this server recognises. Use one "
-                "of: " + ", ".join(sorted(ENTITY_TYPE_ALIASES)) + "."
-            )
+    odd_class = unmapped_class(entity_type)  # no filter knows it: every object is asked for its class (#388)
+    if entity_type and not odd_class and not known_type(entity_type):
+        raise AutocadError(
+            f"'{entity_type}' is not a type this server recognises. Use one "
+            "of: " + ", ".join(sorted(ENTITY_TYPE_ALIASES)) + ", or a class name exactly as an answer gives it ('AecDbDuct')."
+        )
     resolved_type = entity_type or ("block" if block_name else None)
+    filter_type = None if odd_class else resolved_type
+
+    def noted(answer: dict[str, Any]) -> dict[str, Any]:
+        """A class name that found nothing may be misspelt: said, never only counted as none."""
+        if odd_class and not answer["total_matching"]:
+            answer["type_note"] = (
+                f"No object found is of the class '{odd_class}'. A class name must be written exactly as an answer gives "
+                "it; summary_only=true without entity_type lists the ones in the drawing."
+            )
+        return answer
 
     def by_name() -> bool:
         """Block references asked for by name: only their real name tells (#301)."""
@@ -449,20 +474,24 @@ async def autocad_list_entities(
                     return cut_to_fit(entity_summary(len(placed), classes, [(b.layer, 1) for b in placed]))
                 doc = get_doc()
                 return page(len(placed), lambda i: resolve_handle(doc, placed[i].handle))
-        elif summary_only:
+        elif summary_only or odd_class:
             # Every object in the drawing is looked at: the plug-in counts them
             # in one go; COM, three round trips each, only for an older one.
-            counted = faster_read("count_entities", _filter_args(resolved_type, layer, block_name, aci))
+            counted = faster_read("count_entities", _filter_args(filter_type, layer, block_name, aci))
             if counted is not None:
-                counted = _of_one_class(counted, class_asked_for(resolved_type))
-            if counted is not None:
+                counted = _of_one_class(counted, odd_class or class_asked_for(resolved_type))
+            if odd_class and counted is not None and not counted["total"] and not summary_only:
+                return page(0, lambda i: None)
+            if counted is not None and summary_only:
                 return cut_to_fit(
                     entity_summary(counted.get("total", 0), counted.get("by_class", []), counted.get("by_layer", []))
                 )
 
         doc = get_doc()
-        sel = select_filtered(doc, resolved_type, layer, block_name, aci)
+        sel = select_filtered(doc, filter_type, layer, block_name, aci)
         try:
+            if odd_class:
+                sel = OneClass(sel, odd_class)
             total = int(sel.Count)
             if not summary_only:
                 return page(total, sel.Item)
@@ -484,7 +513,7 @@ async def autocad_list_entities(
         finally:
             discard_selection_set(doc)
 
-    return dumps(await run(work))
+    return dumps(noted(await run(work)))
 
 
 @mcp.tool(
@@ -654,7 +683,12 @@ def _text_test(query: str, match: str) -> Callable[[str], bool]:
             raise AutocadError(f"'{query}' is not a regular expression that can be read: {exc}.") from exc
         return lambda value: bool(pattern.search(unformat(value)))
     needle = query.strip().lower()
-    return lambda value: needle in value.lower()
+
+    def contains(value: str) -> bool:
+        """In the text as stored, or as it is read: codes and line breaks can split a word."""
+        return needle in value.lower() or needle in " ".join(unformat(value).split()).lower()
+
+    return contains
 
 
 def _match_row(info: dict[str, Any]) -> str:
@@ -662,6 +696,8 @@ def _match_row(info: dict[str, Any]) -> str:
     row = f"{info['handle']} | {info['type']} | {info['layer']} | {short_point(info['position'])} | {short_text(info['text'])}"
     if info["source"] == "attribute":
         row += f" ({info['attribute_tag']} of {info['block_name']})"
+    elif "cell" in info:
+        row += f" (cell {info['cell']})"
     return row
 
 
@@ -746,11 +782,28 @@ async def autocad_find_text(
         int,
         Field(description="Matches to skip, for paging.", ge=0),
     ] = 0,
+    in_blocks: Annotated[
+        bool,
+        Field(
+            description=(
+                "True: also the text drawn inside block definitions (a "
+                "legend made as a block), given apart in 'in_blocks'. "
+                "Slower: every block is read."
+            ),
+        ),
+    ] = False,
 ) -> str:
-    """Search all text, mtext and block attributes for a string.
+    """Search the drawing's texts for a string: text, mtext, attributes, labels, tables.
 
     This is the fastest way to locate something described by its label — a room
-    name, a level marker, a drawing note, an equipment tag.
+    name, a level marker, a drawing note, an equipment tag. Multileaders, table
+    cells and the typed words of a dimension are searched too; the measured
+    number of a dimension is not text.
+
+    Text drawn inside a block belongs to the block, not to the drawing. It is
+    searched with in_blocks=true; without it a quick look says whether blocks
+    hold a match. Never searched: xrefs, attribute definitions, the attributes
+    of a block nested in a block, and tolerances.
 
     An answer is never longer than the chat can read: when the matches asked
     for do not fit, it stops early and "next_offset" says where to go on.
@@ -762,19 +815,28 @@ async def autocad_find_text(
         limit (int): Maximum matches to return.
         layer (Optional[str]): Only this layer, wildcards allowed.
         match (str): "contains" (default), "wildcard" or "regex". The last two
-            read an mtext without its formatting codes.
+            read a text without its formatting codes.
         compact (bool): One short line per match, in "rows".
         offset (int): Matches to skip, for paging.
+        in_blocks (bool): Also text drawn inside block definitions.
 
     Returns:
         str: JSON: {"query": str, "count": int, "truncated": bool,
              "total_matching": int, "offset": int, "next_offset": int | null,
+             "searched": [str],            # the places looked in
+             "not_searched": [str],        # only when something was left out
+             "in_blocks": {"searched": false, "blocks_with_match": int | null, "names", "note"}
+                 or {"searched": true, "match_count": int, "blocks_with_match": int, "blocks": [{block, texts, copies}],
+                     "matches": [{block, part, source, layer, text}], "truncated", "note"},
              "matches": [{"handle": str, "type": str, "layer": str,
                           "text": str, "position": [x, y, z],
-                          "source": "text" | "mtext" | "attribute",
+                          "source": "text" | "mtext" | "attribute" |
+                                    "mleader" | "dimension" | "table",
                           "attribute_tag": str,     # attribute matches only
-                          "block_name": str}]}      # attribute matches only
-             A block counts once, by its first attribute that matches. With
+                          "block_name": str,        # attribute matches only
+                          "cell": "row,column"}]}   # table matches only, from 0
+             A block counts once, by its first attribute that matches; a table
+             once for each cell. A multileader's position is its arrow. With
              compact=true, "columns" and "rows" in place of "matches":
              "rows": ["1A4 | text | M-TEXT | 1200,350 | DN50", ...]
              Long text is cut there, and an attribute shows its tag and block.
@@ -784,6 +846,8 @@ async def autocad_find_text(
         - Use when: "find the block tagged D-101".
         - Use when: "find every pipe size text" -> query="DN*",
           match="wildcard", compact=true, limit=500.
+        - Use when: 0 found, and "in_blocks" names blocks with a match ->
+          in_blocks=true.
         - Don't use when: only how many of each value there are is wanted
           (use autocad_count_text).
     """
@@ -792,7 +856,7 @@ async def autocad_find_text(
     def work() -> dict[str, Any]:
         matches: list[Any] = []
         total = 0
-        room = Room()
+        room = Room(MOST_CHARS - ENVELOPE - (BLOCK_ROWS_ROOM if in_blocks else 0))
         full = False
         kinds = ["text", "mtext"] + (["block"] if include_attributes else [])
         # Every text and every attribute is looked at: the plug-in reads them in
@@ -855,17 +919,18 @@ async def autocad_find_text(
                             }
                         )
 
+        doc = get_doc()
         if found is not None:
             for kind, entities in zip(kinds, found, strict=True):
                 scan(kind, entities)
         else:
-            doc = get_doc()
             for kind in kinds:
                 sel = select_filtered(doc, kind, layer, name=f"MCP_FIND_{kind}")
                 try:
                     scan(kind, iter_selection(sel))
                 finally:
                     discard_selection_set(doc, f"MCP_FIND_{kind}")
+        others = OtherPlaces(doc, layer, hits, keep)
 
         end = offset + len(matches)
         answer: dict[str, Any] = {
@@ -875,7 +940,11 @@ async def autocad_find_text(
             "total_matching": total,
             "offset": offset,
             "next_offset": end if end < total else None,
+            "searched": ["text", "mtext", *(["attribute"] if include_attributes else []), *KINDS],
         }
+        if left_out := others.said():
+            answer["not_searched"] = left_out
+        answer["in_blocks"] = inside_blocks(doc, layer, hits, in_blocks)
         if full and end < min(offset + limit, total):
             short = "a narrower query or layer" if compact else "compact=true"
             answer["size_note"] = _shown_in(len(matches), offset, total, short)
@@ -1028,7 +1097,8 @@ async def autocad_measure(
             default=None,
             description=(
                 "Total the length and area of every entity on this layer. "
-                "Useful for quantity take-offs."
+                "A circle, an ellipse or a spline adds no length here: for a "
+                "take-off of runs use autocad_total_length."
             ),
         ),
     ] = None,
@@ -1054,7 +1124,8 @@ async def autocad_measure(
         Totalling mode:
         {"mode": "totals", "entity_count": int, "total_length": float,
          "total_area": float, "units": str, "by_type": {"line": int, ...},
-         "counted_length": int, "counted_area": int}
+         "counted_length": int, "counted_area": int,
+         "length_not_counted": {"circle": int, ...}, "length_note": str}  # only when a curve's length is left out
 
     Examples:
         - Use when: "how far is it from 0,0 to 3000,4000?" -> point1/point2.
@@ -1125,9 +1196,11 @@ async def autocad_measure(
         counted_length = 0
         counted_area = 0
         by_type: Counter[str] = Counter()
+        no_length: Counter[str] = Counter()
 
         for entity in targets:
-            by_type[short_type(entity)] += 1
+            kind = short_type(entity)
+            by_type[kind] += 1
             # Curves expose Length; arcs use ArcLength instead. Take whichever
             # the entity has, and only once.
             for prop in ("Length", "ArcLength"):
@@ -1138,13 +1211,16 @@ async def autocad_measure(
                 except BaseException as exc:  # noqa: BLE001 - type has no length
                     raise_if_busy(exc)
                     continue
+            else:
+                if kind in _MEASURED_CURVES:
+                    no_length[kind] += 1
             try:
                 total_area += float(entity.Area)
                 counted_area += 1
             except BaseException as exc:  # noqa: BLE001 - type has no area
                 raise_if_busy(exc)
 
-        return {
+        answer = {
             "mode": "totals",
             "scope": f"layer '{layer}'" if mode == "layer" else "given handles",
             "entity_count": len(targets),
@@ -1156,10 +1232,18 @@ async def autocad_measure(
             "units": units,
             "note": (
                 "total_length sums entities that have a length (lines, arcs, "
-                "polylines); total_area sums those that enclose one (circles, "
-                "closed polylines, hatches). Entities without either are "
+                "polylines); total_area sums those that have an area (circles, "
+                "closed polylines, hatches, and an open polyline or an arc as "
+                "if a straight line closed it). Entities without either are "
                 "counted in entity_count but contribute nothing."
             ),
         }
+        if no_length:
+            answer["length_not_counted"] = dict(no_length.most_common())
+            answer["length_note"] = (
+                "The length of these is not in total_length. autocad_total_length measures them: a circle by its "
+                "circumference, an ellipse and a spline along the curve."
+            )
+        return answer
 
     return dumps(await run(work))

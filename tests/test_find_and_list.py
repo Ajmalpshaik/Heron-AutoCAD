@@ -67,9 +67,13 @@ def chosen(entities, pairs):
     return out
 
 
+# The kinds the plug-in has no text read for: always looked through over COM, so not a fall-back (#388).
+OVER_COM_ONLY = {"MCP_FIND_mleader", "MCP_FIND_dimension", "MCP_FIND_table"}
+
+
 class SelectionSet:
-    def __init__(self, doc):
-        self.doc, self.found = doc, []
+    def __init__(self, doc, name=""):
+        self.doc, self.found, self.name = doc, [], name
 
     @property
     def Count(self):  # noqa: N802 - COM's names from here on
@@ -82,7 +86,7 @@ class SelectionSet:
         self.found = []
 
     def Select(self, mode, p1=None, p2=None, codes=None, values=None):  # noqa: N802
-        self.doc.com_selections += 1
+        self.doc.com_selections += self.name not in OVER_COM_ONLY
         pairs = [] if codes is None else list(zip(codes.value, values.value, strict=True))
         self.found = chosen(self.doc.entities, pairs)
 
@@ -103,7 +107,7 @@ class Doc:
                 return doc.sets[name]
 
             def Add(self, name):  # noqa: N802
-                return doc.sets.setdefault(name, SelectionSet(doc))
+                return doc.sets.setdefault(name, SelectionSet(doc, name))
 
         return Sets()
 
