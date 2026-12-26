@@ -32,7 +32,28 @@ nothing was run in AutoCAD for this entry.**
 The refused type name `3dsolid` was already #312, and the preview's picture shape already #315 (#330 was closed for
 it). Of group AE in [NEEDS-CHECKING](NEEDS-CHECKING.md), this session used the sun, light, camera and exposure tools
 live, but the rows were not played one by one, so none is marked.
-**Next (on the owner's word):** #321 first (small, and a wrong answer), then #322 and #326.
+**Next (on the owner's word):** after #314 in the entry below, #321 (small, and a wrong answer), then #322 and #326.
+
+## Earlier - 2026-12-26 (six issues from long drawing runs; nothing was fixed)
+
+A session that played about 3,100 prepared steps on AutoCAD 2027 was closed on the owner's word. Its Heron
+faults were read from the session records and Heron's own log, checked for duplicates, and filed. **No code
+was changed and nothing was run in AutoCAD for this entry.**
+
+| Issue | What | Kind |
+|---|---|---|
+| #314 | An unknown parameter is ignored without a word; a misspelt `dry_run` would run for real | bug |
+| #315 | `autocad_preview` picks its picture size by width only; landscape sheets come out half blank | bug |
+| #316 | A killed chat keeps its hold for 3 minutes; the refusal does not say how to free it | bug |
+| #317 | `autocad_add_table`: alignment per column and cell margins (the AutoLISP way took up to 27 s) | feature |
+| #318 | No tool to show a sheet tab without the Admin padlock | feature |
+| #319 | `autocad_preview` of a 3D view takes about 9 s | slow, low priority |
+
+Evidence was also added to #306, #309, #310 and #313. Faults of the 2026-12-02 run that D-157 already fixed were
+not filed again; they are still not checked live (group BL in [NEEDS-CHECKING](NEEDS-CHECKING.md)), and the
+owner's PC still has plug-in 1.9.2 with server 1.11.1.
+**Next (on the owner's word):** fix #314 first, since it can turn a trial run into a real change; then #315 and
+#316. Install v1.10.0 or later before group BL.
 
 ## Earlier - 2026-12-18 (three defects from the fan-coil CAD blocks, D-160)
 
