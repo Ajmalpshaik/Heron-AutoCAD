@@ -101,7 +101,6 @@ COLOR_TOOLS = (
     "autocad_modify_entity",
     "autocad_list_entities",
     "autocad_add_viewport",
-    "autocad_change_viewport",
     "autocad_add_centre_marks",
     "autocad_add_multileader",
     "autocad_add_revision_cloud",
