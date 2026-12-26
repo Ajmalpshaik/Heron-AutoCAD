@@ -28,7 +28,7 @@
    stood under "nothing was changed". What will not go back is "Outcome unknown", by name.
 7. **One undo instruction, the gate's.** No tool text says Ctrl+Z beside it. A warning on finished work points to
    `autocad_undo_last`.
-8. **Two tests read every tool file**, for a name given to a filter unescaped and for undo advice. What is allowed is
+8. **Two tests read every tool file**, for a layer, block or sheet name given to a filter unescaped and for undo advice. What is allowed is
    listed there with its reason.
 9. **Not done:** `layer_pattern` in convert, geometry_tools, text_tools, query and takeoff.
 

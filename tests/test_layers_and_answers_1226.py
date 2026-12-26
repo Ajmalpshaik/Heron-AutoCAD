@@ -284,6 +284,15 @@ def test_a_locked_layer_is_refused_with_its_reason(use):
     assert "locked" in said and "autocad_set_layer_state" in said and doc.erased == [] and doc.groups == 0
 
 
+@pytest.mark.parametrize("name", ["M-DUCT", "0"])
+def test_the_current_layer_and_layer_0_keep_their_objects(use, name):
+    doc = use(Doc("M-DUCT"))
+    doc.place(name)
+    doc.ActiveLayer = doc.Layers.Item("M-DUCT")
+    refused(layers.autocad_delete_layer(name=name, delete_contents=True, confirm=True))
+    assert doc.erased == [] and doc.groups == 0 and name in names(doc)
+
+
 def test_an_xrefs_layer_is_refused(use):
     doc = use(Doc("SITE|WALL"))
     assert "xref" in refused(layers.autocad_delete_layer(name="SITE|WALL", delete_contents=True, confirm=True))
@@ -322,6 +331,10 @@ def test_an_object_that_would_not_go_is_counted_and_named(use):
     said = refused(layers.autocad_delete_layer(name="M-DUCT", delete_contents=True, confirm=True))
     assert f"1 of the 2 object(s) on it would not go: {stuck.Handle} (" in said and "On locked layer" in said
     assert "1 object(s) that were on it are erased" in said and "still there" in said
+    # The gate's first line over it is never "nothing was changed", counted or not.
+    for counted, can in (({"added": 0, "modified": 0, "erased": 1}, True), (None, False)):
+        first = line(Facts(said, ok=False, outcome="failed", counted=counted, can_count=can, wrote=True))
+        assert first.startswith("OUTCOME UNKNOWN") and "nothing was changed" not in first
 
 
 def test_an_empty_layer_autocad_keeps_changes_nothing_and_says_why(use):
@@ -525,13 +538,13 @@ def test_an_old_title_block_that_goes_is_replaced_as_before(drawing):  # noqa: F
 
 # ---- over all the tool files: the two mistakes cannot come back ---------------------
 
-# Where a selection takes a layer or a sheet by name: the position and the name of each argument.
+# Where a selection takes a layer, a block or a sheet by name: the position and the name of each argument.
 _FILTERS = {
-    "select_filtered": ((2, "layer"), (6, "space")),
-    "filter_pairs": ((1, "layer"), (4, "space")),
-    "build_filter": ((1, "layer"), (4, "space")),
+    "select_filtered": ((2, "layer"), (3, "block_name"), (6, "space")),
+    "filter_pairs": ((1, "layer"), (2, "block_name"), (4, "space")),
+    "build_filter": ((1, "layer"), (2, "block_name"), (4, "space")),
     "_pairs": ((1, "layer"),),
-    "plugin_placed_blocks": ((1, "layer"),),
+    "plugin_placed_blocks": ((0, "block_name"), (1, "layer")),
     "plugin_attribute_blocks": ((1, "layer"),),
 }
 _PLAIN = {"literal_pattern", "layer_pattern", "escape_wildcards", "_plain_name"}
@@ -554,6 +567,8 @@ def _is_plain(node, assigned):
     """The value is None, fixed text, or a name made plain by one of the escapers."""
     if node is None or isinstance(node, ast.Constant):
         return True
+    if isinstance(node, ast.JoinedStr):
+        return all(_is_plain(part.value, assigned) for part in node.values if isinstance(part, ast.FormattedValue))
     if isinstance(node, ast.IfExp):
         return _is_plain(node.body, assigned) and _is_plain(node.orelse, assigned)
     if isinstance(node, ast.Call):
@@ -571,7 +586,7 @@ def _raw_names(path, text):
     found = set()
     for node in ast.walk(tree):
         values = []
-        if isinstance(node, ast.Call) and (spots := _FILTERS.get(getattr(node.func, "id", ""))):
+        if isinstance(node, ast.Call) and (spots := _FILTERS.get(getattr(node.func, "id", getattr(node.func, "attr", "")))):
             for position, name in spots:
                 given = next((k.value for k in node.keywords if k.arg == name), None)
                 if given is None and any(isinstance(arg, ast.Starred) for arg in node.args):
@@ -597,6 +612,8 @@ def test_the_look_for_raw_names_sees_the_old_mistake():
     old = "def f(doc, target):\n    return select_filtered(doc, None, target, None, None, name='X')\n"
     new = "def f(doc, target):\n    on = literal_pattern(target)\n    return select_filtered(doc, layer=on)\n"
     assert _raw_names(path, old) and not _raw_names(path, new)
+    assert _raw_names(path, old.replace("select_filtered", "selection.select_filtered"))
+    assert _raw_names(path, "def f(name):\n    return select_filtered(doc, 'insert', block_name=name)\n")
     assert _raw_names(path, "x = [[8, layer]]") and not _raw_names(path, "x = [[8, literal_pattern(layer)], [410, 'Model']]")
 
 
