@@ -19,7 +19,8 @@ means, where to stop and how to go on.
   not what the job expects, and says which steps ran.
 - **It stays in the drawing it began in.** The gate is free between two steps,
   so another call of the same chat can make Heron check another drawing; the
-  next step is then not sent. A Save As is the same drawing (D-180).
+  next step is then not sent. A Save As is the same drawing (D-180). A step that
+  only reads is refused too when the modeller has another drawing in front (#421).
 - **It is played in parts.** A chat gives a call only so long, so a part ends
   after ``max_seconds`` and the answer says where to go on. What was played is
   written down as it goes (``acad/play_record.py``), so a cancelled call or a
@@ -535,7 +536,8 @@ async def _play(job: Job, steps: list[Checked], first: int, record: Record, seco
             break
         record.began(step.number, step.name)
         sent = time.monotonic()
-        said = await _send(checked, args, context)
+        with gate.held_to(place.checked, place.name):
+            said = await _send(checked, args, context)
         part.inside += time.monotonic() - sent
         if _checked_now() != place.checked:
             await place.follow()  # the gate followed a Save As in this step; another drawing stops the next one

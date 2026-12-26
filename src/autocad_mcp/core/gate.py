@@ -7,6 +7,8 @@ Order for one call:
    looked at (with autocad_status, or by switching) is refused. The plug-in's
    document events say what happened since (#48): the drawing closed and
    opened again, or AutoCAD restarted, is refused too; a Save As is followed.
+   A read goes to the drawing in front, but a read step of a played job is held
+   to the job's drawing in the same way (``held_to``).
 3. Ask the plug-in to ``begin``: it checks connection, the chat's turn and
    the padlock this tool's level needs, raises the banner, and says whether
    it will ask Keep or Discard afterwards.
@@ -40,7 +42,9 @@ import json
 import math
 import time
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
@@ -316,6 +320,24 @@ async def let_waiting_calls_through() -> str:
         turn.release()
         await asyncio.sleep(0)  # a waiter that was stopped leaves the queue only when it gets a turn on the loop
     return ""
+
+
+# The names of the drawing a played job is in, while one of its steps is at the gate; () for every other call.
+_job_drawing: ContextVar[tuple[str, ...]] = ContextVar("heron_job_drawing", default=())
+
+
+@contextmanager
+def held_to(*names: str) -> Iterator[None]:
+    """A call made inside this is held to the drawing of these names when it only reads or looks, too (#421).
+
+    A change always is. A read answers from the drawing in front, which a chat may want; a step of a job may not:
+    its handles go to a later step, and the same handles are other objects in the job's own drawing.
+    """
+    token = _job_drawing.set(tuple(name.casefold() for name in names))
+    try:
+        yield
+    finally:
+        _job_drawing.reset(token)
 
 
 def checked_mark() -> Mark | None:
@@ -959,7 +981,8 @@ async def _in_turn(
         raise
     call.hold()  # to the end, but for the tool's own work (D-184)
 
-    if refusal is None and probed and risk not in (Risk.READ, Risk.VIEW):
+    held = _job_drawing.get()
+    if refusal is None and probed and (risk not in (Risk.READ, Risk.VIEW) or (held and drawing.casefold() not in held)):
         seen = Verdict()
         if _last_drawing is not None:
             seen = await _since_checked(pid, drawing)
