@@ -136,7 +136,7 @@ Then turn Ask to Keep on, run the same line without `--write`, and write down yo
 
 | Groups | What `live_check.py` does |
 |---|---|
-| A, G, H, I, J, K, L, S, **BM, BO, BP, BS, BU, BX, BY, CA, CB, CC, CD, CE, CF, CG, CH** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
+| A, G, H, I, J, K, L, S, **BM, BO, BP, BS, BU, BX, BY, CA, CB, CC, CD, CE, CF, CG, CH, CM** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
 | **BQ, BR, BT, BV, BW, CI, CJ, CK, CL** (the work made after 1.10.0) | It measures 35 rows of them. The rest are left to you: [the list below](#left-by-hand-after-the-open-issues-run) |
 | N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
 | The other groups | It measures what it can; `--list` names the rows it leaves to you |
@@ -155,7 +155,7 @@ What the script cannot do, in the order to do it. Write what you saw in the row.
 7. **You draw it or pick it first:** BV2 and CL5; CJ4 and CJ7; CI9 and CI13; CL1, then CL2.
 8. **You press Render:** BW8. The script never renders.
 9. **PDF files:** BU1 to BU6.
-10. **Settings window:** BX1 to BX9.
+10. **Settings window and the palette:** BX1 to BX9, then CM1 to CM10.
 11. **Three AutoCADs open:** BS1 to BS10, then CD8.
 12. **Only with AutoCAD MEP or Architecture:** CL7 and CL8.
 

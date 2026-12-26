@@ -96,7 +96,8 @@ namespace Heron.AutoCAD.Bridge
             get { lock (_gate) return _stop != null; }
         }
 
-        public void Start()
+        /// <param name="stopped">Start with the emergency stop on: it was on when AutoCAD's close was cancelled.</param>
+        public void Start(bool stopped = false)
         {
             lock (_gate)
             {
@@ -106,6 +107,7 @@ namespace Heron.AutoCAD.Bridge
                 Protocol = new BridgeProtocol(_host, _config, Token, new HeronHold(), Clock);
                 Protocol.Info["acadVersion"] = _acadVersion;
                 Protocol.Info["addinVersion"] = _addinVersion;
+                if (stopped) Protocol.Stop();
                 Protocol.BlockedBy = () => LeftAtWork() ?? BlockedBy?.Invoke();
                 Protocol.CurrentCommand = CurrentCommand;
                 Protocol.Counted = Counted;

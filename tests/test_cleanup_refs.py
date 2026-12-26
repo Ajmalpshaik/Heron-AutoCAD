@@ -7,6 +7,7 @@ import json
 import math
 import os
 import shutil
+import stat
 import zipfile
 from pathlib import Path
 
@@ -910,6 +911,19 @@ class TestETransmitPaths:
     def test_the_copies_made_to_rewrite_are_cleared_away(self, monkeypatch, tmp_path):
         plugin = self.setup(monkeypatch, tmp_path)
         call(cleanup.autocad_etransmit())
+        staging = {os.path.dirname(a["file"]) for op, a in plugin.calls if op == "retarget_pack_paths"}
+        assert staging and not any(os.path.exists(folder) for folder in staging)
+
+    def test_a_read_only_drawing_is_rewritten_and_leaves_no_copy_behind(self, monkeypatch, tmp_path):
+        plugin = self.setup(monkeypatch, tmp_path)
+        original = tmp_path / "M-101.dwg"
+        original.chmod(stat.S_IREAD)
+        try:
+            out = call(cleanup.autocad_etransmit(name="Issue 1"))
+            assert not os.access(original, os.W_OK)  # the modeller's own file keeps its mark
+        finally:
+            original.chmod(stat.S_IREAD | stat.S_IWRITE)
+        assert self.zipped(out)["M-101.dwg"] == b"AC1032 host retargeted"
         staging = {os.path.dirname(a["file"]) for op, a in plugin.calls if op == "retarget_pack_paths"}
         assert staging and not any(os.path.exists(folder) for folder in staging)
 

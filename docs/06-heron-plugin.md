@@ -109,6 +109,7 @@ An example to copy, and how to undo it: [Buttons and padlocks](guides/buttons-an
 | State | Lamp and headline | Says | Buttons |
 |---|---|---|---|
 | Connected | orange, **Connected** | A chat can reach this AutoCAD session. Nothing in your drawings changes unless Changes is on. | Disconnect, **Close** (default) |
+| Stopped, by Stop Heron now (**next release**) | amber, **Stopped** | You stopped Heron, so no chat can work in this AutoCAD. Pick Stop Heron now again to let it go on. | Disconnect, **Close** (default) |
 | Not connected | grey, **Not connected** | This AutoCAD is private. No chat can read your drawings or change them until you connect. | Close, **Connect this session** (default) |
 | Did not start | red, **Heron did not start** | the error | Open log folder, **Close** (default) |
 

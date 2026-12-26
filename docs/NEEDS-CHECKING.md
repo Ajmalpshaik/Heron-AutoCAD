@@ -30,12 +30,12 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-26 there are **985** rows:
+On 2026-12-26 there are **995** rows:
 
 | Result | Rows |
 |---|---|
 | **PASS**, all in AutoCAD 2027 | **49** |
-| **NOT RUN** | **927** |
+| **NOT RUN** | **937** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
@@ -59,7 +59,7 @@ eye: M3, M4 and X25 are NOT RUN, and A8e is "likely".
 
 1. **Before a newer plug-in is installed: CK23 and CK18**, then BQ9, BT9, BW9, BU7, BO9, BS11 and the second half of CH2. They check
    the new server with the older plug-in (1.10.0 or before), and cannot be done afterwards without going back.
-2. **The groups in bold in the tables below, BO to CL:** the work made after v1.10.0. They decide whether the next release is safe.
+2. **The groups in bold in the tables below, BO to CM:** the work made after v1.10.0. They decide whether the next release is safe.
    Which rows of them first, one by one: [HANDOVER](HANDOVER.md#the-live-rows-to-run-first).
 3. **BL and BM:** the fixes that came with v1.10.0.
 4. **BG and BC** (the box "Undo the whole change"), then **T7** (does an empty undo step stay).
@@ -128,6 +128,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | - |
 | **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | - |
 | **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | - |
+| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-autocad-2027-this-pc)** | What the plug-in's windows say and do | 10 | - |
 | [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
 
 ### Drawing and editing in 2D
@@ -2147,3 +2148,21 @@ as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
 | CL8 | CL7 with a letter wrong in the class name | 0, and `type_note` says the name must be written exactly | NOT RUN |
 | CL9 | A layer with two lines, a circle and a spline: `autocad_measure` layer=..., then `autocad_total_length` | measure gives the length of the two lines and names 1 circle and 1 spline; the other tool includes them | NOT RUN |
 | CL10 | Layers `M.DUCT` and `M-DUCT`, two lines on the first and three on the other: `autocad_list_entities` layer=M.DUCT, `autocad_measure` and `autocad_total_length` on it, then `autocad_delete_entities` layer=M.DUCT without confirm | 2 every time, and only on M.DUCT | NOT RUN |
+
+## Group CM - What the plug-in's windows say and do (D-187) (AutoCAD 2027, this PC)
+
+Added on 2026-12-26 ([D-187](DECISIONS.md)). Tested offline only. **Nothing here has run in AutoCAD.** CM8 needs the
+new server only; the other rows need the new plug-in. Use a scratch drawing.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CM1 | Heron connected, a drawing with an unsaved change. Click AutoCAD's own X, then **Cancel** on "Save changes?" | AutoCAD stays open, the Heron button still shows connected, and `autocad_status` in the chat answers | NOT RUN |
+| CM2 | CM1 with **Stop Heron now** on | Heron is connected and still stopped: the chat is refused until you pick Stop Heron now again | NOT RUN |
+| CM3 | Pick **Stop Heron now**, open Bridge Status; pick it again and open Bridge Status | First "Stopped", in amber. Then "Connected" | NOT RUN |
+| CM4 | Heron draws a circle. Start LINE, click one point, then press **Undo** on the Heron palette | It says to press Esc first. Nothing was typed into LINE | NOT RUN |
+| CM5 | Pick a saved command on the palette and type a value. In the chat, save the command again with another default | The form is new, with the new default, and a line under it says so | NOT RUN |
+| CM6 | CM5, but save it again with another step only | What you typed is still there | NOT RUN |
+| CM7 | A viewport on a locked layer, Model on screen: `autocad_change_viewport` on it | Refused, naming the layer. Model is still on screen | NOT RUN |
+| CM8 | Give a saved drawing the read-only mark in Windows, open it, `autocad_etransmit` | The pack holds it with its paths rewritten. No `heron-etransmit-` folder is left in `%TEMP%`. Your own file is still read-only | NOT RUN |
+| CM9 | AutoCAD on a second screen with another Windows scaling, if you have one. Heron draws something | The banner is at the top in the middle of that AutoCAD | NOT RUN |
+| CM10 | Ask to Keep on, the erase question on. A long job that also erases, such as `autocad_sequence` with many steps; turn Ask to Keep **off** in Settings while it runs | The Keep question still comes for that job. The next job is not asked | NOT RUN |

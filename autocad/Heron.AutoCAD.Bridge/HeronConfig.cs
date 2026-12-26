@@ -7,8 +7,8 @@ namespace Heron.AutoCAD.Bridge
 {
     /// <summary>
     /// The switches the bridge obeys for one call. The padlocks, Ask to Keep and
-    /// the erase question come from this AutoCAD's memory (HeronPadlocks, D-59); only connect at
-    /// start and the banner come from %APPDATA%\Heron\autocad\heron-autocad.config.
+    /// the erase question come from this AutoCAD's memory (HeronPadlocks, D-59); only
+    /// the banner comes from %APPDATA%\Heron\autocad\heron-autocad.config.
     /// </summary>
     public sealed class HeronConfig
     {
