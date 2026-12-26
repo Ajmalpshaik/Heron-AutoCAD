@@ -26,7 +26,7 @@ from .risk import RISK, Risk
 
 # What a host may put among the arguments itself; never the chat's own words.
 FROM_THE_HOST = frozenset({"_meta"})
-# Some hosts cannot call a tool with no parameters, and send this one (Cursor does).
+# Some hosts cannot call a tool with no parameters, and send this made-up one.
 FILLER = "random_string"
 LONGEST_NAME = 60  # characters of an unknown name repeated back
 MOST_NAMES = 8
@@ -49,7 +49,8 @@ def closest(name: Any, allowed: Iterable[str]) -> str | None:
     return by_plain[found[0]] if found else None
 
 
-def _quoted(name: Any) -> str:
+def quoted(name: Any) -> str:
+    """An unknown name said back: in quotes, on one line, never long."""
     said = " ".join(str(name).split())
     return f"'{said if len(said) <= LONGEST_NAME else said[: LONGEST_NAME - 3] + '...'}'"
 
@@ -67,14 +68,14 @@ def unknown(tool: Any, arguments: dict[str, Any], *, from_host: bool = False) ->
         stray = [name for name in stray if name not in extra]
     if not stray:
         return None
-    named = ", ".join(_quoted(name) for name in stray[:MOST_NAMES])
+    named = ", ".join(quoted(name) for name in stray[:MOST_NAMES])
     if len(stray) > MOST_NAMES:
         named += f" and {len(stray) - MOST_NAMES} more"
     said = f"{tool.name} has no parameter{'s' if len(stray) > 1 else ''} {named}."
     for name in stray[:MOST_NAMES]:
         meant = closest(name, allowed)
         if meant:
-            said += f" Did you mean '{meant}'" + (f" for {_quoted(name)}?" if len(stray) > 1 else "?")
+            said += f" Did you mean '{meant}'" + (f" for {quoted(name)}?" if len(stray) > 1 else "?")
         elif plain(name) == "dryrun" and RISK.get(tool.name) in (Risk.READ, Risk.VIEW):
             said += " It is not a change tool, so it has no dry run."
     return said + (f" It takes: {', '.join(allowed)}." if allowed else " It takes no parameters.")

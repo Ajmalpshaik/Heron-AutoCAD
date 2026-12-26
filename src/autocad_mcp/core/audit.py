@@ -69,7 +69,7 @@ _REASON_SIGNS: tuple[tuple[str, tuple[str, ...]], ...] = (
                       "middle of a command")),
     ("no_autocad", ("No running AutoCAD", "Could not start AutoCAD", "Lost the COM connection",
                     "could not reach the AutoCAD", "has no drawing open", "no AutoCAD")),
-    ("bad_input", ("Invalid input",)),
+    ("bad_input", ("Invalid input", "has no parameter")),
     ("autocad_rejected", ("AutoCAD rejected the operation",)),
     ("no_dry_run", ("A dry run is not possible",)),
 )

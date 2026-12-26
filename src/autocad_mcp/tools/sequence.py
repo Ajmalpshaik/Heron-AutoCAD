@@ -167,7 +167,7 @@ def plan_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
         beside = _beside_args(step, tool)
         if beside:
             raise AutocadError(
-                f"{where} ('{name}') has '{beside}' beside its 'args', where it would be lost. A step "
+                f"{where} ('{name}') has {inputs.quoted(beside)} beside its 'args', where it would be lost. A step "
                 "takes 'tool', 'args' and 'label'; every parameter of the tool goes inside 'args'. "
                 "Nothing was run."
             )

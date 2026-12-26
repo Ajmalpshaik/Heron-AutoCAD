@@ -114,7 +114,7 @@ def test_the_audit_line_is_a_refusal_without_the_made_up_name(reached, lines):
 
 def test_what_a_host_adds_itself_is_not_refused(reached):
     assert over_mcp("autocad_list_layers", {"_meta": {"progressToken": 7}}).content[0].text == "through"
-    # A tool with no parameters: Cursor sends this one, since it cannot send none.
+    # A tool with no parameters: some hosts send this one, since they cannot send none.
     assert over_mcp("autocad_list_views", {"random_string": "x"}).content[0].text == "through"
     assert over_mcp("autocad_list_views", None).content[0].text == "through"
     assert over_mcp("autocad_delete_entities", {**DELETE, "dry_run": True}).content[0].text == "through"
@@ -238,3 +238,9 @@ def test_installing_twice_checks_once():
     once = server.call_tool
     inputs.install(server)
     assert server.call_tool is once
+
+
+def test_a_steps_refusal_is_audited_with_the_same_reason():
+    with pytest.raises(AutocadError) as exc:
+        plan_steps([{"tool": "autocad_list_layers", "args": {"pattern": "E-*"}}])
+    assert audit.reason_of(f"Error: {exc.value}") == "bad_input"
