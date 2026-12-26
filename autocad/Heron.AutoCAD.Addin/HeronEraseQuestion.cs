@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -93,39 +94,89 @@ namespace Heron.AutoCAD.Addin
             return answer;
         }
 
-        /// <summary>Un-erase these handles in one transaction. How many came back.</summary>
-        public static int Restore(Document doc, string[] handles)
+        /// <summary>
+        /// Bring the job's erased objects back, each in the drawing it was erased from, in front or
+        /// not (#358, D-177). Main thread only. Says on the command line only what did not come back.
+        /// </summary>
+        public static BringBack Restore(ErasedObject[] erased)
         {
-            var restored = 0;
+            var open = new Dictionary<string, Document>();
+            foreach (Document doc in AcApp.DocumentManager) open[ChangeWatch.IdOf(doc)] = doc;
+            var done = BringBack.Run(erased, (drawing, handles) => open.TryGetValue(drawing, out var doc) ? RestoreIn(doc, handles) : null,
+                drawing => open.TryGetValue(drawing, out var doc) ? doc.Name : ChangeWatch.Drawings.ClosedName(drawing), HeronLog.Error);
+            HeronLog.Write("brought back " + done.Back + " of " + done.Asked + " erased object(s) in " + done.Drawings.Count + " drawing(s)");
+            if (done.Message.Length == 0) return done;
+            HeronLog.Write(done.Message);
+            HeronActions.Say("Heron: " + done.Message);
+            return done;
+        }
+
+        /// <summary>One drawing, one lock, one transaction, one undo step in that drawing.</summary>
+        private static DrawingBack RestoreIn(Document doc, string[] handles)
+        {
+            var result = new DrawingBack { Name = doc.Name };
+            var db = doc.Database;
+            var found = new List<ObjectId>();
+            var refused = new Dictionary<ObjectId, string>();
+            var working = HostApplicationServices.WorkingDatabase;
             using (doc.LockDocument())
-            using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
-                foreach (var text in handles)
+                try
                 {
-                    long value;
-                    try
+                    // AutoCAD's own code looks here for "the drawing" while an object of another one is written.
+                    HostApplicationServices.WorkingDatabase = db;
+                    using (var tr = db.TransactionManager.StartTransaction())
                     {
-                        value = Convert.ToInt64(text, 16);
-                    }
-                    catch (System.Exception ex) when (ex is FormatException || ex is OverflowException || ex is ArgumentException)
-                    {
-                        continue;
-                    }
-                    if (!doc.Database.TryGetObjectId(new Handle(value), out var id) || id.IsNull || !id.IsErased) continue;
-                    try
-                    {
-                        var obj = tr.GetObject(id, OpenMode.ForWrite, true);
-                        obj.Erase(false);
-                        restored++;
-                    }
-                    catch (Autodesk.AutoCAD.Runtime.Exception ex)
-                    {
-                        HeronLog.Error("Bring back " + text, ex);
+                        foreach (var text in handles)
+                        {
+                            if (!ShowPick.TryParseHandle(text, out var value) || !db.TryGetObjectId(new Handle(value), out var id) || id.IsNull)
+                                result.Leave(BringBack.Gone);
+                            else
+                                found.Add(id);
+                        }
+                        // What holds it first: an object inside a block definition, or an attribute, is
+                        // no use back while its block is erased. So go round again until nothing moves.
+                        for (var moved = true; moved;)
+                        {
+                            moved = false;
+                            foreach (var id in found)
+                            {
+                                // Back already: with its block reference, as an attribute comes back with it.
+                                if (!id.IsErased || (refused.TryGetValue(id, out var why) && why != BringBack.OwnerErased)) continue;
+                                try
+                                {
+                                    var owner = tr.GetObject(id, OpenMode.ForRead, true).OwnerId;
+                                    if (!owner.IsNull && owner.IsErased)
+                                    {
+                                        refused[id] = BringBack.OwnerErased;
+                                        continue;
+                                    }
+                                    // On a locked layer too: it was there before the job.
+                                    tr.GetObject(id, OpenMode.ForWrite, true, true).Erase(false);
+                                    moved = true;
+                                }
+                                catch (Autodesk.AutoCAD.Runtime.Exception ex)
+                                {
+                                    refused[id] = BringBack.Refused(ex.ErrorStatus.ToString());
+                                    HeronLog.Error("Bring back " + id.Handle, ex);
+                                }
+                            }
+                        }
+                        // Counted from what is there now, not from what was tried.
+                        foreach (var id in found)
+                        {
+                            if (!id.IsErased) result.Back++;
+                            else result.Leave(refused.TryGetValue(id, out var why) ? why : BringBack.Refused("still erased"));
+                        }
+                        tr.Commit();
                     }
                 }
-                tr.Commit();
+                finally
+                {
+                    HostApplicationServices.WorkingDatabase = working;
+                }
             }
-            return restored;
+            return result;
         }
 
         private static Button Choice(string text, string note)

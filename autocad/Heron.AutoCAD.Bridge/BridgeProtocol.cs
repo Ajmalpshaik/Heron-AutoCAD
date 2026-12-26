@@ -700,7 +700,10 @@ namespace Heron.AutoCAD.Bridge
             var pinned = _hold.TryPin(conversation, _clock(), from); // as in AskKeep
             try
             {
-                answer = _host.AskErase(new EraseRequest { Job = Str(root, "job"), Summary = Str(root, "summary"), Handles = report.AllErasedHandles, Whole = whole });
+                answer = _host.AskErase(new EraseRequest
+                {
+                    Job = Str(root, "job"), Summary = Str(root, "summary"), Handles = report.AllErasedHandles, Erased = report.AllErased, Whole = whole,
+                });
             }
             catch (Exception ex)
             {

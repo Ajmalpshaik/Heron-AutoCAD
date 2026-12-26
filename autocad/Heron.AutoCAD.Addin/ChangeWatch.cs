@@ -22,6 +22,9 @@ namespace Heron.AutoCAD.Addin
         private static readonly ConditionalWeakTable<Database, object> Hooked = new ConditionalWeakTable<Database, object>();
         private static bool _hooked;
 
+        /// <summary>Which open drawing is which, for the count and for bringing objects back (#358, D-177).</summary>
+        public static OpenDrawings Drawings { get; } = new OpenDrawings();
+
         // AutoCAD's own work while it puts another tab on screen (D-125): the sheets'
         // viewports turned off and on, the paper-space viewport erased and made again.
         // Only viewports are left out then: any other object is still counted, so a lost
@@ -34,6 +37,7 @@ namespace Heron.AutoCAD.Addin
             var manager = AcApp.DocumentManager;
             foreach (Document doc in manager) Attach(doc.Database);
             manager.DocumentCreated += OnCreated;
+            manager.DocumentToBeDestroyed += OnToBeDestroyed;
             AcApp.SystemVariableChanging += OnVariableWillChange;
             AcApp.SystemVariableChanged += OnVariableChanged;
             _hooked = true;
@@ -44,6 +48,7 @@ namespace Heron.AutoCAD.Addin
             if (!_hooked) return;
             var manager = AcApp.DocumentManager;
             manager.DocumentCreated -= OnCreated;
+            manager.DocumentToBeDestroyed -= OnToBeDestroyed;
             AcApp.SystemVariableChanging -= OnVariableWillChange;
             AcApp.SystemVariableChanged -= OnVariableChanged;
             foreach (Document doc in manager) Detach(doc.Database);
@@ -52,8 +57,28 @@ namespace Heron.AutoCAD.Addin
 
         private static void OnCreated(object? sender, DocumentCollectionEventArgs e)
         {
-            if (e.Document != null) Attach(e.Document.Database);
+            if (e.Document == null) return;
+            // First: the address may be that of a drawing closed before.
+            Drawings.Opened(Address(e.Document.Database));
+            Attach(e.Document.Database);
         }
+
+        private static void OnToBeDestroyed(object? sender, DocumentCollectionEventArgs e)
+        {
+            try
+            {
+                if (e.Document != null) Drawings.Closed(Address(e.Document.Database), e.Document.Name);
+            }
+            catch (System.Exception ex)
+            {
+                HeronLog.Error("Drawing closed", ex);
+            }
+        }
+
+        private static long Address(Database db) => db.UnmanagedObject.ToInt64();
+
+        /// <summary>This drawing's number, the one its erased objects were counted under.</summary>
+        public static string IdOf(Document doc) => Drawings.At(Address(doc.Database));
 
         private static void OnVariableWillChange(object? sender, Autodesk.AutoCAD.ApplicationServices.SystemVariableChangingEventArgs e)
         {
@@ -116,11 +141,11 @@ namespace Heron.AutoCAD.Addin
             try
             {
                 var db = sender as Database ?? obj.Database;
-                return db == null ? "" : db.UnmanagedObject.ToInt64().ToString("X");
+                return db == null ? "" : Drawings.At(Address(db));
             }
             catch (System.Exception)
             {
-                return ""; // counted all the same
+                return ""; // counted all the same, but never brought back into a guessed drawing
             }
         }
 

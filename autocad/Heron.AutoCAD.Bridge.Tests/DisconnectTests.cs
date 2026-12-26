@@ -17,17 +17,13 @@ public class DisconnectTests : IDisposable
     private readonly FakeHost _host = new();
     private readonly PublishGuard _guard = new(() => DateTime.UtcNow);
     private readonly BridgeServer _server;
-    private volatile string? _command;
 
     public DisconnectTests()
     {
         _host.OnBegin = job => _guard.Begin(job.Job, job.Risk);
         _host.OnEnd = end => _guard.End(end.Job);
         _server = new BridgeServer(_host, () => new HeronConfig { WriteEnabled = true }, "26.0", "1.0.0", _dir,
-            "heron.autocad.test." + Guid.NewGuid().ToString("N"))
-        {
-            CurrentCommand = () => _command,
-        };
+            "heron.autocad.test." + Guid.NewGuid().ToString("N"));
     }
 
     public void Dispose()
