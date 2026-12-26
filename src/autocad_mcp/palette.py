@@ -5,6 +5,7 @@ command's inputs and press Run with no chat. The server lives with the chat,
 so the palette starts a copy of it for that one run:
 
     python -m autocad_mcp --run-saved request.json --acad-pid 4242
+    autocad-mcp.exe --run-saved request.json --acad-pid 4242      (an installed Heron)
 
 That copy is a chat of its own to the plug-in: it runs autocad_status (the
 units come first, D-19) and then the saved command through the very same
@@ -14,7 +15,8 @@ and frees the AutoCAD when it is done, so the modeller's chat is not kept
 waiting for three minutes.
 
 Every server also writes where it runs from to server.json when it starts:
-that is how the palette finds a Python with Heron installed.
+that is how the palette finds a Python with Heron installed, or the installed
+autocad-mcp.exe, which is the server itself and no Python (D-181).
 """
 
 from __future__ import annotations

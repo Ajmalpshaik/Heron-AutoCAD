@@ -149,6 +149,15 @@ Check ([bool](Get-ChildItem $app -Filter 'unins*.exe')) 'setup: its uninstaller 
 Check (-not (Test-Path "$bundle.heron-old")) 'setup: the old plug-in it moved aside is gone'
 $listed = & $server --list-tools 2>&1 | Out-String
 Check (($LASTEXITCODE -eq 0) -and ($listed -match 'autocad_status')) 'setup: the installed server starts and lists its tools'
+$files = & $server --check-files 2>&1 | Out-String
+Check (($LASTEXITCODE -eq 0) -and ($files -match 'files: OK')) 'setup: every file the installed server reads came with it (#375)'
+# The palette's Run, as this plug-in and as one of 1.10 or before starts it (#373): it must reach
+# the server's own answer about a request that is not there, not an error about its options.
+$noRequest = Join-Path $work 'no-request.json'
+$said = & $server --run-saved $noRequest --acad-pid 1 2>&1 | Out-String
+Check ($said -match 'could not read the palette') 'setup: the installed server takes the palette''s Run'
+$said = & $server -m autocad_mcp --run-saved $noRequest --acad-pid 1 2>&1 | Out-String
+Check ($said -match 'could not read the palette') 'setup: ...and the Run of an older plug-in'
 $entry = Get-ItemProperty $appKey -ErrorAction SilentlyContinue
 Check ($entry -and $entry.DisplayVersion -eq $version -and $entry.Publisher -eq 'Ajmal PS') "setup: Windows Apps lists Heron $version by Ajmal PS"
 Check ((Test-Path (Join-Path $menu 'Check for a newer Heron.lnk')) -and (Test-Path (Join-Path $menu 'Remove Heron AI for AutoCAD.lnk'))) 'setup: the two Start menu entries are there'
