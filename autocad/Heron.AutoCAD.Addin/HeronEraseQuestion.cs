@@ -11,8 +11,8 @@ using S = Heron.AutoCAD.Addin.HeronWindowStyle;
 namespace Heron.AutoCAD.Addin
 {
     /// <summary>
-    /// "Heron erased N objects: keep them erased, or bring them back?" Asked
-    /// after every job that erased something, whether Ask to Keep is on or off
+    /// "N objects were erased while this job ran: keep them erased, or bring them
+    /// back?" Asked after every job that erased something, whether Ask to Keep is on or off
     /// (D-50), because a chat could otherwise approve its own delete. Enter,
     /// Esc, closing the box or no answer in time all bring them back: only a
     /// clear "keep them erased" erases. For a job that replaced objects (join,
@@ -26,13 +26,13 @@ namespace Heron.AutoCAD.Addin
     /// </summary>
     internal static class HeronEraseQuestion
     {
-        public const string Title = "Heron erased objects";
+        public const string Title = "Objects were erased";
         private const double CardWidth = 460;
 
         /// <summary>keep_erased | restore (a whole-change question: keep_erased | undo_whole)</summary>
-        public static string Ask(string summary, int count, bool whole = false)
+        public static string Ask(string summary, int count, bool whole = false, string kinds = "")
         {
-            var words = EraseWords.For(count, whole, HeronActions.EraseQuestionName);
+            var words = EraseWords.For(count, whole, HeronActions.EraseQuestionName, kinds);
             var fallback = whole ? EraseWords.UndoWhole : "restore";
             var answer = fallback;
             S.Shell? shell = null;

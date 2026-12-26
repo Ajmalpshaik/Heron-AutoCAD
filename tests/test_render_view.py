@@ -647,6 +647,11 @@ class TestChangeLight:
         sw.change_light = lambda args: real(dict(args, intensity=30000.0))
         assert "Outcome unknown" in error(lighting.autocad_change_light(lights=["SW"], intensity=45000))
 
+    def test_a_kelvin_with_more_decimals_than_the_plug_in_gives_is_done(self, sw):
+        real = sw.change_light
+        sw.change_light = lambda args: real(dict(args, kelvin=round(args["kelvin"], 3)))
+        assert call(lighting.autocad_change_light(lights=["SW"], kelvin=4000.1234))["changed"] == 1
+
     def test_a_read_back_that_fails_is_said_and_the_change_stands(self, sw):
         sw.unread = True
         out = call(lighting.autocad_change_light(lights=["SW"], intensity=45000))

@@ -697,6 +697,8 @@ LIGHT_FACTS = (
     "position", "target", "targeted", "direction", "shadows",
 )  # fmt: skip
 WHITE = [255, 255, 255]
+# The plug-in gives Kelvin to 3 decimals and the rest to 6 or 9: no closer than it is told.
+FACT_WITHIN = {"kelvin": 1e-3}
 
 
 def _light_fact(row: dict[str, Any], fact: str) -> Any:
@@ -755,7 +757,7 @@ def lights_not_taken(changed: list[dict[str, Any]], now: dict[str, dict[str, Any
             continue
         for fact in LIGHT_FACTS:
             want, got = _light_fact(wrote, fact), _light_fact(found, fact)
-            if not _alike(want, got):
+            if not _alike(want, got, FACT_WITHIN.get(fact, 1e-6)):
                 wrong.append(f"{wrote.get('name') or handle}: {fact} was set to {want} and reads {got}")
     return wrong
 
@@ -1050,7 +1052,7 @@ async def autocad_set_sun(
                         words = str(exc).replace("Nothing was changed.", "").strip()
                         raise AutocadError(
                             f"{words} The sun's date and time were not changed, but the place was "
-                            f"already set ({', '.join(done)}); one Ctrl+Z takes it back."
+                            f"already set ({', '.join(done)}); Ctrl+Z takes it back."
                         ) from exc
                     raise
                 done.append("sun date and time" if (dated or timed) else "daylight saving")

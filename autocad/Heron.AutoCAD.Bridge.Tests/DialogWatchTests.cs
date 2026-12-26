@@ -57,6 +57,21 @@ public class DialogWatchTests
     }
 
     [Fact]
+    public void Refused_names_the_boxes_closed_without_a_yes_in_the_job_running_now()
+    {
+        // #334: a publish asks it before the new PDF takes the old one's place.
+        Assert.Empty(_watch.Refused());
+        _watch.Begin("j1", new long[0]);
+        Assert.NotNull(StandsFor(Box(10, "File Exists Alert", B(6, "&Yes"), B(7, "&No")), T0));
+        Assert.Equal(new[] { "File Exists Alert" }, _watch.Refused());
+        Assert.True(_watch.Expect("j1", "Purge", "Yes"));
+        Assert.Equal(DialogPress.Named, StandsFor(Box(11, "Purge", B(6, "&Yes"), B(7, "&No")), T0.AddSeconds(5))!.Press);
+        Assert.Equal(new[] { "File Exists Alert" }, _watch.Refused()); // a named yes is not a refusal
+        _watch.End("j1");
+        Assert.Empty(_watch.Refused());
+    }
+
+    [Fact]
     public void A_window_open_before_the_job_is_never_touched()
     {
         var mine = Box(10, "Options", B(1, "OK"), B(2, "Cancel"));
@@ -69,6 +84,7 @@ public class DialogWatchTests
     [Theory]
     [InlineData("Heron - Keep this change?")]
     [InlineData("Heron - Heron erased objects")]
+    [InlineData("Heron - Objects were erased")]
     [InlineData("Heron AI")]
     public void Heron_own_windows_are_never_touched(string title)
     {

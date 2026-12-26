@@ -22,6 +22,11 @@ object, so a job that wrote and counted nothing is DONE, said with care,
 unless the tool itself lists every value it changed (``before_after``). A
 tool that makes or removes a table entry (a layer, a layer state) lists it as
 a row too, so the line can name it: "DONE - layer M-DUCT created; ..." (D-158).
+
+The count is of everything that changed while the job ran, whoever did it:
+AutoCAD's own updates and the modeller's work in that time are in it. So the
+line names the changed and erased objects by type when the plug-in says them,
+and says so when the count is above the tool's own number (D-162).
 """
 
 from __future__ import annotations
@@ -37,9 +42,24 @@ OUTCOME_UNKNOWN = "OUTCOME UNKNOWN"
 WORDS = (OUTCOME_UNKNOWN, NOTHING_CHANGED, REFUSED, DONE)  # longest first, for split()
 
 MARK_HELD = "Heron put an UNDO mark down before this job: UNDO > Back returns the drawing to before it."
-NO_MARK = (
-    "Heron put no UNDO mark down before this job (it does with Ask to Keep on, or a dry run): "
-    "look at the drawing; Ctrl+Z undoes the last step."
+# The one undo instruction for a job with no UNDO mark (#337). No number of steps is promised: the
+# settings a tool puts back after its undo group may be steps of their own.
+BY_HAND = (
+    "Look at the drawing; to take back what this job did, press Ctrl+Z one step at a time until it "
+    "is gone, and stop there."
+)
+NO_MARK = "Heron put no UNDO mark down before this job (it does with Ask to Keep on, or a dry run). " + BY_HAND
+# Admin and Publish jobs never get a mark, Ask to Keep on or off.
+NO_MARK_RAW = "Heron puts no UNDO mark down before a command, AutoLISP or a save. " + BY_HAND
+COUNT_IS_ALL = (
+    "the count is everything that changed while the job ran, AutoCAD's own updates and "
+    "the modeller's work in that time included"
+)
+# A command or AutoLISP gives no number of its own to hold the count against (#302).
+COUNTED_WHILE = "Counted while the job ran, the modeller's own work in that time included."
+ASKS_NO_EDIT = (
+    "This job writes a file and asks for no edit: the count is what changed while it ran, by AutoCAD "
+    "itself or by the modeller."
 )
 NOT_COUNTED_NOTE = "layers, styles and settings are not counted, so read the answer below"
 
@@ -60,6 +80,7 @@ class Facts:
     word: str | None = None  # the gate already knows the word (a dry run, a failed discard)
     busy: bool = False  # the job ended on a busy AutoCAD (#47)
     where: str = ""  # where that busy AutoCAD is, from busy_where(); "" when not known
+    writes_files: bool = False  # Publish level: a job that writes a file and edits no drawing object
 
 
 LISP = "AUTOLISP"  # the name the plug-in's command tracker gives a LISP evaluation
@@ -144,6 +165,80 @@ def counts(counted: dict[str, Any]) -> str:
     )
 
 
+_NAMED_MOST = 5  # types the line names; the rest are counted
+
+
+def _plural(count: int, word: str) -> str:
+    """'1 viewport', '3 hatches', '2 bodies'."""
+    if count == 1:
+        return f"1 {word}"
+    if word.endswith(("s", "x", "ch", "sh")):
+        return f"{count} {word}es"
+    if word.endswith("y") and word[-2:-1] not in "aeiou":
+        return f"{count} {word[:-1]}ies"
+    return f"{count} {word}s"
+
+
+def named(counted: dict[str, Any] | None, what: str) -> str:
+    """The counted objects by type, "3 viewports, 1 table"; "" when the plug-in did not name them all.
+
+    ``what`` is "modified" or "erased". An older plug-in names none; after a
+    restore the names no longer match the count, and none is better than wrong.
+    """
+    rows = [row for row in (counted or {}).get("objects") or [] if row["what"] == what]
+    if not rows or sum(row["count"] for row in rows) != int(counted.get(what, 0)):
+        return ""
+    totals: dict[str, int] = {}
+    for row in rows:
+        totals[row["type"]] = totals.get(row["type"], 0) + row["count"]
+    by_size = sorted(totals.items(), key=lambda item: (-item[1], item[0].lower()))
+    said = ", ".join(_plural(count, kind) for kind, count in by_size[:_NAMED_MOST])
+    more = sum(count for _, count in by_size[_NAMED_MOST:])
+    return said + (f" and {more} more" if more else "")
+
+
+def during(counted: dict[str, Any] | None, what: str) -> str:
+    """The command(s) AutoCAD was in when these were counted, "ERASE"; "" when in none, or not said."""
+    rows = [row for row in (counted or {}).get("objects") or [] if row["what"] == what]
+    return ", ".join(dict.fromkeys(row["during"] for row in rows if row["during"]))
+
+
+# The number a tool gives for its own work, by what the plug-in would count it as.
+_OWN_NUMBERS = {
+    "modified": ("moved", "rotated", "scaled", "modified", "changed"),
+    "erased": ("deleted",),
+}
+
+
+def _own_number(text: str, counted: dict[str, Any], what: str) -> str:
+    """"The tool's own number is 1 (moved): ..." when the plug-in counted more than that; else ""."""
+    payload = _payload(text)
+    if not isinstance(payload, dict):
+        return ""
+    for key in _OWN_NUMBERS[what]:
+        own = payload.get(key)
+        if type(own) is int:  # not a bool, a list or a name: some tools use the same key for those
+            if own < int(counted.get(what, 0)):
+                return f" The tool's own number is {own} ({key}); {COUNT_IS_ALL}."
+            return ""
+    return ""
+
+
+def _counted_names(facts: Facts) -> str:
+    """After the counts: what was changed and erased, by type, and whose it may be (D-162)."""
+    said = "".join(
+        f" {word}: {names}."
+        for what, word in (("modified", "Changed"), ("erased", "Erased"))
+        if (names := named(facts.counted, what))
+    )
+    if facts.writes_files:
+        return f"{said} {ASKS_NO_EDIT}"
+    if not facts.can_count:
+        return f"{said} {COUNTED_WHILE}" if facts.counted["modified"] or facts.counted["erased"] else said
+    own = _own_number(facts.text, facts.counted, "modified") or _own_number(facts.text, facts.counted, "erased")
+    return said + own
+
+
 def _payload(text: str) -> Any:
     try:
         return json.loads(text)
@@ -213,6 +308,12 @@ def _part_failed(text: str) -> bool:
     return bool(failed) and not isinstance(failed, bool)
 
 
+def _published_with_warning(text: str) -> bool:
+    """A file was published, but not cleanly: the tool says why in its ``warning`` (#334)."""
+    payload = _payload(text)
+    return isinstance(payload, dict) and payload.get("published") is True and bool(payload.get("warning"))
+
+
 def line(facts: Facts) -> str:
     """The first line of the answer: one of WORDS, a dash, one plain sentence."""
     total = _total(facts.counted)
@@ -273,6 +374,7 @@ def line(facts: Facts) -> str:
         word, why = DONE, counts(facts.counted) + "."
         if _part_failed(facts.text):
             why = counts(facts.counted) + "; some parts failed, see 'failed' below."
+        why += _counted_names(facts)
     elif facts.can_count and (not facts.wrote or (total == 0 and _lists_nothing(facts.text))):
         word = NOTHING_CHANGED
         if _previewed(facts.text):
@@ -292,10 +394,13 @@ def line(facts: Facts) -> str:
         if listed:
             why = f"{listed}; {why}"
 
+    if word == DONE and _published_with_warning(facts.text):
+        why = f"the file is written, but check it before it is used, see 'warning' below; {why}"
     if facts.note and not facts.word:
         why = f"{why} {facts.note}"
     if word == OUTCOME_UNKNOWN and not facts.word:
-        why = f"{why} {MARK_HELD if facts.marked else NO_MARK}"
+        no_mark = NO_MARK if facts.can_count else NO_MARK_RAW
+        why = f"{why} {MARK_HELD if facts.marked else no_mark}"
     return f"{word} - {why}".strip()
 
 

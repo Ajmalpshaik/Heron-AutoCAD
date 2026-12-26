@@ -84,13 +84,13 @@ class OutcomeUnknown(AutocadError):
     Retrying would risk drawing the same thing twice, so the work is not
     re-run: the agent is told to look before it tries again. A write that is
     not a drawing (an UNDO sent as a command) gives its own words, which still
-    start "Outcome unknown".
+    start "Outcome unknown". None says how to undo: the gate's first line does,
+    once, and knows whether Heron holds its UNDO mark (#337, D-162).
     """
 
     DEFAULT = (
         "Outcome unknown: AutoCAD went busy part-way through, so part of this "
-        "may already be drawn (one Ctrl+Z reverses it). Read the drawing back "
-        "before retrying."
+        "may already be drawn. Read the drawing back before retrying."
     )
 
     def __init__(self, message: str | None = None) -> None:
