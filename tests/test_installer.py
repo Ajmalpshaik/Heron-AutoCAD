@@ -136,10 +136,23 @@ def test_an_update_replaces_the_whole_bundle_as_install_bat_does():
 
 def test_uninstall_keeps_the_modellers_own_files():
     # Saved commands, check lists, logs and the audit live in %LOCALAPPDATA%\Heron\autocad too.
-    assert _entries("UninstallDelete") == [
-        {"Type": "filesandordirs", "Name": "{app}\\previous"},
-        {"Type": "filesandordirs", "Name": "{userappdata}\\Autodesk\\ApplicationPlugins\\HeronAutoCAD.bundle.heron-old"},
+    bundle = "{userappdata}\\Autodesk\\ApplicationPlugins\\HeronAutoCAD.bundle"
+    assert [(e["Type"], e["Name"]) for e in _entries("UninstallDelete")] == [
+        ("filesandordirs", "{app}\\previous"),
+        ("filesandordirs", "{app}\\previous.heron-new"),
+        ("files", "{app}\\autocad-mcp.exe.heron-*"),
+        ("filesandordirs", bundle + ".heron-old"),
+        ("filesandordirs", bundle + ".heron-new"),
+        # What a newer zip put over the setup (#376), by name; the folders only when nothing else is in them.
+        ("filesandordirs", bundle + "\\Contents\\R??"),
+        ("files", bundle + "\\PackageContents.xml"),
+        ("dirifempty", bundle + "\\Contents"),
+        ("dirifempty", bundle),
     ]
+
+
+def test_every_build_folder_of_the_bundle_is_one_the_uninstaller_removes(mi):
+    assert all(re.fullmatch(r"R..", contents) for _, contents, *_ in mi.build_plugin.SERIES)
 
 
 def test_a_cut_off_update_puts_the_old_plug_in_back():
@@ -253,7 +266,7 @@ def _functions(ps1: str) -> dict[str, str]:
 def test_setting_claude_up_writes_nothing_on_a_dry_run_and_backs_up_first():
     for name, body in _functions(_install_ps1()).items():
         writes = [body.index(w) for w in ("Copy-Item", "Save-Settings $", "Invoke-Claude $") if w in body]
-        if not writes or name in ("Invoke-Claude", "Save-Settings"):
+        if not writes or name in ("Invoke-Claude", "Save-Settings", "Set-HeronFiles"):  # Heron's own files, not Claude's
             continue
         assert "if ($DryRun)" in body and body.index("if ($DryRun)") < min(writes), f"{name} must stop on a dry run"
         if "Save-Settings $" in body:
@@ -294,7 +307,7 @@ def test_install_bat_uninstall_sends_a_setup_install_to_windows_apps():
     ps1 = _install_ps1()
     uninstall = ps1[ps1.index("if ($Uninstall)"):ps1.index("$bundle = Join-Path")]
     assert uninstall.index("unins*.exe") < uninstall.index("Read-Host")
-    assert "Remove-Item $previous" in uninstall, "the kept earlier version goes too"
+    assert '"$server$aside", $previous)' in uninstall, "the kept earlier version goes too"
 
 
 def test_the_installer_files_are_plain_ascii_with_windows_line_endings():

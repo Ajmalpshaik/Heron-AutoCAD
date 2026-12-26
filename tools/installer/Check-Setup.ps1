@@ -8,7 +8,8 @@
 #   4. a stand-in Heron server in another folder (a developer's .venv) must not stop the setup;
 #      one in the install folder must. Then the setup and its uninstaller while a stand-in
 #      "acad.exe" runs: both must refuse
-#   5. the uninstaller: Heron's files and Claude entries go, the modeller's own files stay
+#   5. the uninstaller: Heron's files (also those of a newer zip put over it) and Claude entries
+#      go, the modeller's own files stay
 # Claude Code is a stand-in claude.cmd that writes down how it was called and writes the entry
 # into .claude.json the way "claude mcp add/remove" does; Claude Desktop is a config file with
 # one other entry, which must survive, and from step 2 also the Microsoft Store app's data
@@ -113,12 +114,15 @@ function Start-StandIn([string]$dir, [string]$name) {
 
 Write-Output "Trying HeronAutoCAD $version setup on $([Environment]::OSVersion.VersionString), as $env:USERNAME"
 
-# 1. the zip, as Install.bat runs it
+# 1. the zip, as Install.bat runs it, marked as Windows marks a downloaded one
+Get-ChildItem $zip.FullName -Recurse -File | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value '[ZoneTransfer]', 'ZoneId=3' }
 $out = & $winps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $zip.FullName 'Install.ps1') 2>&1 | Out-String
 Set-Content (Join-Path $logs 'zip-install.txt') $out
 Check ($LASTEXITCODE -eq 0) "zip Install.ps1 finished (exit $LASTEXITCODE)"
 Check (Test-Path (Join-Path $bundle 'PackageContents.xml')) 'zip: the plug-in is in ApplicationPlugins'
 Check (Test-Path $server) 'zip: the server is in %LOCALAPPDATA%\Heron\autocad'
+$marked = @(Get-ChildItem $bundle -Recurse -File) + (Get-Item $server) | Where-Object { Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue }
+Check (-not $marked) 'zip: no installed file is marked as from the internet (#376)'
 Check (-not (Get-ChildItem $zip.FullName -Recurse -Filter '*.pdb' -File)) 'zip: no .pdb debug file in the release folder (#232)'
 Check (-not (Get-ChildItem $bundle -Recurse -Filter '*.pdb' -File)) 'zip: no .pdb debug file in the installed plug-in (#232)'
 $sums = Join-Path $Dist 'checksums.txt'
@@ -193,6 +197,8 @@ Move-Item $server $real -Force
 $running = Start-StandIn $app 'autocad-mcp.exe'
 $code = Run-Setup 'setup-while-server'
 Check ($code -eq 1) "setup refused at the start while the installed server runs (exit $code, want 1)"
+$out = & $winps -NoProfile -ExecutionPolicy Bypass -File (Join-Path $zip.FullName 'Install.ps1') 2>&1 | Out-String
+Check (($LASTEXITCODE -eq 1) -and ($out -match "Claude is using Heron's server") -and -not $running.HasExited) 'zip Install.ps1 refused while the installed server runs, and did not stop it'
 Stop-Process -Id $running.Id -Force
 Start-Sleep -Seconds 1
 Move-Item $real $server -Force
@@ -218,6 +224,10 @@ $previous = Join-Path $app 'previous'
 New-Item -ItemType Directory -Force $previous | Out-Null
 Set-Content (Join-Path $previous 'kept-by-install-bat.txt') 'old' -Encoding ascii
 $removes = @(Get-Content $calls -ErrorAction SilentlyContinue | Where-Object { $_ -match 'mcp remove --scope user autocad' }).Count
+# A newer zip put over this setup may bring files the setup does not know (#376).
+New-Item -ItemType Directory -Force (Join-Path $bundle 'Contents\R29') | Out-Null
+Set-Content (Join-Path $bundle 'Contents\R29\Heron.New.dll') 'new' -Encoding ascii
+Set-Content (Join-Path $bundle 'Contents\R26\Heron.New.dll') 'new' -Encoding ascii
 $code = Run-Uninstall 'uninstall'
 Check ($code -eq 0) "uninstall finished (exit $code)"
 Check (-not (Test-Path $bundle)) 'uninstall: the plug-in is gone'

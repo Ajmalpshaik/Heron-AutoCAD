@@ -12,9 +12,10 @@ You do NOT need Python, the .NET SDK or an administrator password.
 Install
   (Prefer one file? HeronAutoCAD-<version>-setup.exe on the same release page does the same
   and is removed from Windows Settings > Apps. Use one or the other.)
-  1. Close AutoCAD.
+  1. Close AutoCAD. Quit Claude Desktop (right-click its icon by the clock, Quit) and close
+     Claude Code. While AutoCAD is open or Claude is using Heron it says so and changes nothing.
   2. Double-click Install.bat.
-  3. Restart Claude Desktop if you use it.
+  3. Start Claude again.
   4. Start AutoCAD. On the Heron tab press Heron to connect.
      Everything starts locked: press Settings and turn Changes on before Claude may draw.
 
@@ -28,9 +29,10 @@ What it changes (your Windows user only)
   No registry, no services, no firewall rules, no network ports.
 
 Update, go back, look for a newer one
-  - A newer zip: close AutoCAD, run its Install.bat. The version it replaces is kept.
-  - Trouble with the new one? Close AutoCAD and double-click Rollback.bat: it puts the
-    earlier version back, after asking.
+  - A newer zip: close AutoCAD and Claude, run its Install.bat. The version it replaces is
+    kept. If the update fails half-way, everything is put back as it was.
+  - Trouble with the new one? Close AutoCAD and Claude and double-click Rollback.bat: it
+    puts the earlier version back, after asking.
   - CheckForUpdate.bat says whether a newer version is out. It never installs anything.
 
 capabilities.json
@@ -38,7 +40,7 @@ capabilities.json
   live check, for other programs such as Heron AI for Revit. Nothing reads it today.
 
 Remove it
-  Close AutoCAD, then double-click Uninstall.bat. It shows what it removes and asks
+  Close AutoCAD and Claude, then double-click Uninstall.bat. It shows what it removes and asks
   before removing anything. Keep this folder so Uninstall.bat is at hand.
 
 Heron is not code-signed (Ajmal's decision). Windows SmartScreen or company antivirus may

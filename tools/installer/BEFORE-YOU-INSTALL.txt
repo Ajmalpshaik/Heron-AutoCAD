@@ -11,7 +11,8 @@ You do NOT need Python, the .NET SDK or an administrator password.
 
 Before you press Next
   Close AutoCAD. Quit Claude Desktop (right-click its icon by the clock, Quit) and close
-  Claude Code. This setup stops by itself, and changes nothing, while AutoCAD is open.
+  Claude Code. This setup stops by itself, and changes nothing, while AutoCAD is open or
+  Claude is using Heron.
 
 What it changes (your Windows user only)
   - %APPDATA%\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle   (the plug-in)
