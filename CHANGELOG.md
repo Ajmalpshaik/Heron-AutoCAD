@@ -212,7 +212,7 @@ job it cannot do says so.
 
 **Undo, erasing and saving**
 - A played job no longer reads from another drawing that you brought to the front while it runs. It stops there, so
-  what it read there is not used on the wrong objects (#421).
+  what it read there is not used on the wrong objects, and says which drawing to bring back (#421).
 - "Bring them back" puts each object back in the drawing it was erased from, and says what could not come back
   (#358) **[plug-in]**.
 - With two drawings open, "Undo the whole change", Discard and a dry run go back only in the drawing Heron changed.

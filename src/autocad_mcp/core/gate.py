@@ -576,7 +576,12 @@ async def _probe() -> tuple[int, str]:
         ) from exc
 
 
-def _which(doc: Any) -> tuple[int, str] | None:
+def drawing_checked() -> bool:
+    """Whether Heron has checked a drawing in this chat, so a change may go to it."""
+    return _last_drawing is not None
+
+
+def which_drawing(doc: Any) -> tuple[int, str] | None:
     """An open drawing by its window's number (0: not given) and its full path or name; None when it says neither."""
 
     def read(name: str) -> Any:
@@ -604,9 +609,9 @@ def _marked_drawing(app: Any) -> tuple[Any, bool]:
         _open_drawings = None
         return front, True
     window, name = _marked_in
-    here = _which(front)
+    here = which_drawing(front)
     try:
-        seen = [(doc, _which(doc) or (0, "")) for doc in (app.Documents.Item(i) for i in range(int(app.Documents.Count)))]
+        seen = [(doc, which_drawing(doc) or (0, "")) for doc in (app.Documents.Item(i) for i in range(int(app.Documents.Count)))]
         _open_drawings = len(seen)
     except Exception as exc:  # noqa: BLE001 - AutoCAD will not list them: the one in front can still be the one
         raise_if_busy(exc)
@@ -657,7 +662,7 @@ async def _mark() -> bool:
         if not control & 1 or control & 2:
             _no_mark = NO_MARK_UNDO_OFF
             return False
-        _marked_in = _which(doc)
+        _marked_in = which_drawing(doc)
         doc.SendCommand("_.UNDO _Mark ")
         return True
 
@@ -691,7 +696,7 @@ async def _discard() -> None:
             )
         if not in_front:
             # UNDO Back in another drawing goes back to a mark of its own: the modeller's work there.
-            front = _which(get_app().ActiveDocument)
+            front = which_drawing(get_app().ActiveDocument)
             raise AutocadError(
                 f"{short(front[1]) if front else 'Another drawing'} is in front, so Heron sent no UNDO: it would have gone "
                 f"into the wrong drawing. To take the change away, bring {_where_marked()} to the front, then UNDO > Back."
@@ -998,6 +1003,11 @@ async def _in_turn(
             )
         elif seen.refusal:
             refusal = seen.refusal
+        elif drawing != _last_drawing and risk in (Risk.READ, Risk.VIEW):
+            refusal = (
+                f"This job is played in {_last_drawing}, and {drawing} is in front now. A step of a job reads only in the "
+                f"job's own drawing, because later steps use what it finds. Bring {_last_drawing} to the front again. {NOTHING_SENT}"
+            )
         elif drawing != _last_drawing:
             refusal = (
                 f"The active drawing changed from {_last_drawing} to {drawing} since "

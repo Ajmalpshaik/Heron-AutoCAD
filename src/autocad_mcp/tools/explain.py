@@ -89,7 +89,7 @@ async def autocad_why(
         report=report,
         bridge_on=bridge_enabled(),
         chosen_pid=sessions.chosen(),
-        drawing_checked=gate._last_drawing is not None,
+        drawing_checked=gate.drawing_checked(),
         no_autocad=gate.NO_AUTOCAD_TOOLS,
     )
     return dumps(answer)
