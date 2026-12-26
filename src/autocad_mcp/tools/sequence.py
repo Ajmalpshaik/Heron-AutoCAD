@@ -487,11 +487,17 @@ async def autocad_sequence(
         done = sum(1 for row in rows if row.get("ok") is not None)
         result["hint"] = switched_in_job(switched[0], switched[1], done)
     elif failed and stop_on_error and result["skipped"]:
-        stopped_at = next(row["index"] for row in rows if row.get("ok") is False)
-        result["hint"] = (
-            f"Stopped at step {stopped_at}. The steps before it are in the drawing; the ones "
-            "after were not run. Fix that step and run the rest."
-        )
+        last = next(row for row in rows if row.get("ok") is False)
+        if last.get("why"):
+            result["hint"] = (
+                f"Stopped at step {last['index']}, which did not finish: part of its work may be in the drawing. Look at "
+                "it before you run that step again, or it is drawn twice. The steps after it were not run."
+            )
+        else:
+            result["hint"] = (
+                f"Stopped at step {last['index']}. The steps before it are in the drawing; the ones "
+                "after were not run. Fix that step and run the rest."
+            )
     short = [row for row in rows if row.get("failed_in_part")]
     if short:
         result["failed_in_part"] = len(short)

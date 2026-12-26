@@ -128,6 +128,7 @@ class TestASavedCommand:
         assert out["saved"] == "Run" and out["not_used"]["inputs"] == {"colour": {}}
         out = saved(action="run", name="Run", inputs={"length": 500, "colour": "E-LTG"})
         assert out["not_used"]["inputs"] == {"colour": {}} and out["ran"] == 1
+        assert "'colour'" in out["warning"] and all(f"'{name}'" in out["warning"] for name in out["not_used"].get("steps", {}))
         assert "E-LTG" not in out["warning"]
 
     def test_an_input_in_a_label_is_used_and_a_default_nobody_gave_is_not_told(self, offline):

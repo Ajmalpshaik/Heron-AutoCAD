@@ -102,7 +102,10 @@ class TestAStepThatDidNotFinish:
         assert (out["ran"], out["failed"], out["skipped"]) == (1, 1, 1) and len(acad.ran) == 2
         row = out["steps"][1]
         assert row["ok"] is False and why in row["why"] and row["result"]["created"] == 5
-        assert out["hint"].startswith("Stopped at step 2.") and "some parts failed, see 'failed' below" in line
+        assert "some parts failed, see 'failed' below" in line
+        # Five of its eight objects are there: run as it is, the step would draw them a second time.
+        assert out["hint"].startswith("Stopped at step 2, which did not finish: part of its work may be in the drawing.")
+        assert "before you run that step again" in out["hint"] and "were not run" in out["hint"]
 
     def test_the_rest_runs_when_it_was_asked_for(self, acad):  # noqa: F811
         acad.answer = {1: {**BATCH, "missing": 3}}
