@@ -126,6 +126,7 @@ class Place:
     checked: str
     name: str
     mark: drawing_events.Mark | None = None  # where the plug-in's drawing log stood when ``checked`` was last right
+    waits: str = ""  # why the next step cannot be sent for now: a call the chat stopped is still being finished
 
     async def still_here(self) -> bool:
         """Whether the drawing Heron last checked is this one. Asked just before a step is sent (D-180).
@@ -134,7 +135,9 @@ class Place:
         the same chat can check another one. Nothing is awaited after a yes, so the step is the next at the gate.
         """
         while True:
-            await _let_waiting_calls_through()
+            self.waits = await _let_waiting_calls_through()
+            if self.waits:
+                return False
             if _checked_now() == self.checked:
                 self.mark = gate._checked_mark
                 return True
@@ -504,16 +507,20 @@ def _to_pass_on(said: Said) -> dict[str, Any]:
     return trouble_in(said.data) | {key: said.data[key] for key in ("heron_dialogs", "heron_note") if said.data.get(key)}
 
 
-async def _let_waiting_calls_through() -> None:
+async def _let_waiting_calls_through() -> str:
     """Return when no other call of this chat holds the gate or waits for it.
 
     The gate takes calls in the order they came, so one that was waiting would run between the player's look at
-    the drawing and its step, and could check another drawing there.
+    the drawing and its step, and could check another drawing there. Not "" when one the chat stopped is still
+    being finished, perhaps with a question open in AutoCAD: the gate's own sentence, after its own ten seconds.
     """
     turn = gate._lock
     while turn.locked() or getattr(turn, "_waiters", None):
-        async with turn:
-            pass
+        earlier = await gate._turn()
+        if earlier is not None:
+            return gate._still_closing(earlier)
+        turn.release()
+    return ""
 
 
 async def _play(job: Job, steps: list[Checked], first: int, record: Record, seconds: int, full: bool) -> Part:
@@ -561,12 +568,14 @@ async def _note(context: _StepContext) -> None:
 
 
 def _stop_before(part: Part, checked: Checked) -> None:
-    """Another call of this chat made Heron check another drawing: this step is not sent."""
+    """Another call of this chat made Heron check another drawing, or is still being finished: this step is not sent."""
     step, began, now = checked.step, ntpath.basename(part.place.name), ntpath.basename(_checked_now()) or "no drawing"
     part.refused = True
     part.message = (
         f"The job is played in {began}, and another call of this chat has checked {now} since. Step {step.number} was "
         f"not sent, so nothing of the job is in {now}. Make {began} active again and call autocad_status on it."
+        if not part.place.waits
+        else f"Step {step.number} was not sent. {part.place.waits}"
     )
     part.stopped = {"step": step.number, "name": step.name, "label": step.label, "tool": checked.tool,
                     "why": part.message, "did_its_work": False, "answer": None}  # fmt: skip

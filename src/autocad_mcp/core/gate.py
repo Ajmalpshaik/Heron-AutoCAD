@@ -58,9 +58,11 @@ from . import (
     project_notes,
     releases,
     sessions,
+    undo_trace,
 )
 from . import bridge as bridge_module
 from .bridge import (
+    NO_ANSWER,
     NOT_CONNECTED,
     NOTHING_SENT,
     Bridge,
@@ -101,6 +103,8 @@ BRIDGE_OFF = (
     "developer use): no padlocks, banner or Keep or Discard apply."
 )
 DIAGNOSE_HINT = "Read the resource autocad://diagnose: it checks the install, the connection and the versions."
+# The plug-in refused a job, and Heron is connected there: what autocad_status says of it, by the plug-in's word.
+CONNECTED_ALL_THE_SAME = {"InUse": "in_use_by_another_chat", "Busy": "busy_with_an_earlier_job"}
 ERASE_QUESTION_NAME = "Ask before keeping erased objects"
 ERASE_WAITING = "Waiting for the answer in AutoCAD: {count} object(s) were erased while the job ran, keep them erased? ({seconds} s so far)."
 # Jobs whose real effect the plug-in counts (D-50).
@@ -203,6 +207,7 @@ class Job:
     ask_to_keep: bool
     started: float
     call: Any = None  # the _Call it belongs to
+    sees_all: bool = False  # this plug-in also sees layers, styles, settings and commands that are not Heron's
 
 
 class _Call:
@@ -243,12 +248,11 @@ class _Call:
 
     async def watch(self) -> None:
         """Beside the call: see a stop while a question is open, and open the shield when the chat's program has gone."""
-        global _closing
         since: float | None = None
         while True:
             await asyncio.sleep(LOOK_EVERY)
             if self._scope.shield and progress.stopped_by_chat():
-                _closing = self
+                _finishing(self)
             if not progress.client_gone():
                 continue
             since = since if since is not None else time.monotonic()
@@ -260,6 +264,38 @@ class _Call:
 
 # The call its chat stopped and Heron is still finishing. The next call says so instead of waiting for minutes.
 _closing: _Call | None = None
+_waiting: set[anyio.CancelScope] = set()  # the calls that wait for their turn
+
+
+def _finishing(call: _Call | None) -> None:
+    """That call was stopped and is still being finished; None: it is over. The calls behind it wait so long and no longer."""
+    global _closing
+    if call is _closing:
+        return
+    _closing = call
+    until = math.inf if call is None else anyio.current_time() + CLOSING_WAIT
+    for scope in _waiting:
+        scope.deadline = until
+
+
+async def _turn() -> _Call | None:
+    """Wait for this call's turn at the gate, in the order the calls came. None: ``_lock`` is held.
+
+    Otherwise the stopped call that Heron was still finishing CLOSING_WAIT after it was stopped, or after this
+    call came: a question may be open for minutes (D-184). It may be stopped while this one already waits (#419).
+    """
+    while True:
+        with anyio.CancelScope() as scope:
+            if _closing is not None:
+                scope.deadline = anyio.current_time() + CLOSING_WAIT
+            _waiting.add(scope)
+            try:
+                await _lock.acquire()
+                return None
+            finally:
+                _waiting.discard(scope)
+        if _closing is not None:
+            return _closing
 
 
 def quiet_sender() -> Callable[[list[str]], bool] | None:
@@ -608,6 +644,7 @@ async def _discard() -> None:
                 f"{short(front[1]) if front else 'Another drawing'} is in front, so Heron sent no UNDO: it would have gone "
                 f"into the wrong drawing. To take the change away, bring {_where_marked()} to the front, then UNDO > Back."
             )
+        connection.require_idle(doc)  # in a command, "_.UNDO _Back " would be typed into its prompt (#418)
         # A second Back would go past Heron's mark into the modeller's own work, so a
         # busy AutoCAD after this is Outcome unknown, never a second send (D-76).
         connection.mark_writing(BACK_UNKNOWN)
@@ -776,19 +813,13 @@ async def guarded(
     call that replaces objects: a block made in place, or a sequence with a
     join among its steps (D-140).
     """
-    global _closing
     risk = risk_of(tool)
-    earlier = _closing
+    if _closing is not None and tool in NO_AUTOCAD_TOOLS:
+        return await _apart(tool, risk, work, time.monotonic())
+    earlier = await _turn()
     if earlier is not None:
-        # The chat stopped a call that Heron is still finishing; a question may be open for minutes (D-184).
-        if tool in NO_AUTOCAD_TOOLS:
-            return await _apart(tool, risk, work, time.monotonic())
-        with anyio.move_on_after(CLOSING_WAIT):
-            async with _lock:
-                earlier = None
-        if earlier is not None:
-            return _refused_while_closing(tool, risk, earlier)
-    async with _lock:
+        return await _while_closing(tool, risk, earlier, work)
+    try:
         with anyio.CancelScope() as scope:
             call = _Call(scope, _title(tool))
             watching = asyncio.create_task(call.watch()) if progress.current() is not None else None
@@ -798,13 +829,21 @@ async def guarded(
                 if watching is not None:
                     watching.cancel()
                 if _closing is call:
-                    _closing = None
+                    _finishing(None)
+    finally:
+        _lock.release()
 
 
-def _refused_while_closing(tool: str, risk: Risk, earlier: _Call) -> str:
-    """The answer to a call that came while a stopped one is still being finished."""
+def _still_closing(earlier: _Call) -> str:
     how = "answer the question Heron shows there" if earlier.asking else "let what it had begun come to its end"
-    message = STILL_CLOSING.format(what=earlier.title, how=how)
+    return STILL_CLOSING.format(what=earlier.title, how=how)
+
+
+async def _while_closing(tool: str, risk: Risk, earlier: _Call, work: Callable[[], Awaitable[Any]]) -> Any:
+    """The answer to a call whose turn does not come while a stopped one is still being finished."""
+    if tool in NO_AUTOCAD_TOOLS:
+        return await _apart(tool, risk, work, time.monotonic())
+    message = _still_closing(earlier)
     refused = f"Error: {message}"
     _record(tool, risk, "", False, "refused", time.monotonic(), refused)
     if tool == STATUS_TOOL:
@@ -848,7 +887,7 @@ async def _in_turn(
     tool: str, risk: Risk, work: Callable[[], Awaitable[Any]], dry_run: bool, args: dict[str, Any] | None, call: _Call
 ) -> Any:
     """``guarded``, once it is this call's turn."""
-    global _last_drawing, _checked_mark, _current, _closing
+    global _last_drawing, _checked_mark, _current
     started = time.monotonic()
     drawing = ""
     refusal: str | None = None
@@ -911,7 +950,8 @@ async def _in_turn(
         refusal = NOT_CONNECTED
 
     job: Job | None = None
-    held: Bridge | None = None  # connected, and working for another chat
+    held: Bridge | None = None  # connected, and working for another chat, or still busy with an earlier job
+    busy_with = ""
     if refusal is None and probed and bridge_enabled():
         bridge = Bridge(pid)
         title = ("Dry run: " if dry_run else "") + _title(tool)
@@ -920,15 +960,19 @@ async def _in_turn(
             job = Job(tool, risk, title, drawing, bridge, job_id, ask, started, call)
         except BridgeRefused as exc:
             refusal = str(exc)
-            if exc.refused_by == "InUse":
+            if exc.refused_by in CONNECTED_ALL_THE_SAME:
                 held = bridge
+                busy_with = CONNECTED_ALL_THE_SAME[exc.refused_by]
+            elif exc.refused_by == NO_ANSWER and risk in WATCHED and _last_change is not None:
+                # A plug-in of 1.10.0 or older may have begun it all the same, and forgotten what it had seen (D-184).
+                _last_change.setdefault("changed_since", "not known")
 
     if refusal is not None:
         _record(tool, risk, drawing, False, "refused", started, refusal)
         if tool == STATUS_TOOL and held is not None:
             # Connected: "not connected" sent the modeller to press Heron, which changes nothing (#316).
-            # Still nothing about the drawing: it is the other chat's now, and its units were not read.
-            state = {"connected": True, "in_use_by_another_chat": True, "message": refusal}
+            # Still nothing about the drawing: its units were not read.
+            state = {"connected": True, busy_with: True, "message": refusal}
             return _status_heron(_versions(state, None, held))
         if tool == STATUS_TOOL:
             # Status still answers, but says nothing about a drawing in
@@ -946,6 +990,7 @@ async def _in_turn(
     counted: dict[str, Any] | None = None
     wrote = marked = brought_back = asked_keep = keep_zoomed = False
     logged: tuple[str, str] | None = None
+    trace: dict[str, Any] | None = None
     stop: BaseException | None = None  # what stopped the tool's work, raised again at the end
     going_on = connection.Work()
     alive: asyncio.Task | None = None
@@ -1010,7 +1055,7 @@ async def _in_turn(
                 if stop is not None:
                     # The tool is over, what it gave AutoCAD's thread may not be: that writes nothing any more, or
                     # has begun to, and then it is finished and counted like any other (D-184).
-                    _closing = call
+                    _finishing(call)
                     result = f"Error: {call.title} was stopped by the chat."
                     going_on.call_off()
                     await going_on.settled()
@@ -1059,7 +1104,10 @@ async def _in_turn(
             if stop is not None:
                 outcome = "cancelled" if outcome == "dry_run" else "cancelled_dry_run_not_undone"
         elif tool in UNDOES:
-            pass  # the modeller asked for exactly this undo: no question about it
+            # The modeller asked for exactly this undo: no question about it. Refused before an UNDO was typed,
+            # what was counted meanwhile is his: not "failed part-way".
+            if not ok and not wrote and counted and any(counted[key] for key in ("added", "modified", "erased")):
+                said = (answers.REFUSED, "no undo was sent; what changed meanwhile is not Heron's work.")
         elif asked_keep:
             result, outcome, said = await _keep_or_discard(
                 job, result if isinstance(result, str) else text, marked
@@ -1078,6 +1126,9 @@ async def _in_turn(
             # unless the modeller turned the erase question off in Settings:
             # the plug-in decides that and says so, never the server.
             result, counted, said, brought_back = await _ask_erase(job, result, counted, risk)
+
+        if risk is Risk.CHANGE and wrote and ok and outcome == "done" and stop is None and job and not job.sees_all:
+            trace = await _traced()
 
         if risk in WATCHED and stop is None:
             facts = answers.Facts(
@@ -1129,7 +1180,7 @@ async def _in_turn(
             (going_on.going_on or call.asking) and await own_thread(_ends_lost_jobs, job.bridge)
         ):
             # Whether Heron's UNDO mark is really there: the palette's Undo goes back to it only then (#206).
-            await asyncio.to_thread(job.bridge.end, job.id, ok, outcome, job.title, _ms(started), marked)
+            await asyncio.to_thread(job.bridge.end, job.id, ok, outcome, job.title, _ms(started), marked, wrote)
         # The audit keeps the tool's own words, without the plain line (D-62).
         message = "" if ok or not isinstance(result, str) else answers.body(result)
         if logged:
@@ -1137,7 +1188,7 @@ async def _in_turn(
         _record(tool, risk, drawing, ok, outcome, started, message, told, counted)
         _remember(
             tool, risk, drawing, ok, outcome, started, job, result, counted, wrote, marked, dry_run,
-            brought_back=brought_back, zoomed=asked_keep and keep_zoomed, told=told,
+            brought_back=brought_back, zoomed=asked_keep and keep_zoomed, told=told, trace=trace,
         )
         if companion.enabled():
             companion.write(companion_state())  # the Companion page, once the chat asked for it (D-71)
@@ -1173,20 +1224,39 @@ async def _ask(job: Job, ask: Callable[..., Any], *args: Any) -> Any:
     return answer
 
 
+async def _traced() -> dict[str, Any] | None:
+    """What the drawing shows of itself as Heron's change ends, for a plug-in that would not see his next one."""
+
+    def look() -> dict[str, Any] | None:
+        try:
+            return undo_trace.read(get_app().ActiveDocument)
+        except Exception:  # noqa: BLE001 - the change is done; without it the plug-in alone is asked, as before
+            return None
+
+    return await run(look)
+
+
 async def _look_back(job: Job, pid: int | None) -> None:
     """Did the drawing change since Heron's last change? Asked as each job begins, and kept (D-184).
 
     A plug-in of 1.10.0 or older forgets it at the next job that may write:
     after one refused undo, a dry run, a save or a job that did nothing, the
-    modeller's own work was the newest step and Heron's undo took it.
+    modeller's own work was the newest step and Heron's undo took it. It keeps
+    one answer for every open drawing; a newer one speaks of the drawing in front.
     """
-    last = _last_change
     ask = getattr(job.bridge, "since_last", None)
-    if last is None or ask is None or last.get("changed_since") or last.get("pid") not in (None, pid):
+    if ask is None:
         return
     changed = await asyncio.to_thread(ask, job.id)
+    looked = getattr(job.bridge, "looked_since", None)
+    job.sees_all = looked is not None
+    last = _last_change
+    if last is None or last.get("pid") not in (None, pid) or (job.sees_all and last["drawing"] != job.drawing):
+        return
     if changed is not False:
-        last["changed_since"] = "yes" if changed else "not known"
+        last.setdefault("changed_since", "yes" if changed else "not known")
+    if looked:
+        last["looked_since"] = True
 
 
 def _command_of(bridge: Bridge) -> tuple[bool, str | None]:
@@ -1635,7 +1705,7 @@ async def _only_drawing(job: Job) -> bool:
 def _remember(
     tool: str, risk: Risk, drawing: str, ok: bool, outcome: str, started: float, job: Job | None,
     result: Any, counted: dict[str, Any] | None, wrote: bool, marked: bool, dry_run: bool = False,
-    brought_back: bool = False, zoomed: bool = False, told: str = "",
+    brought_back: bool = False, zoomed: bool = False, told: str = "", trace: dict[str, Any] | None = None,
 ) -> None:
     """The activity list, and what "undo Heron's last change" may undo (D-54).
 
@@ -1644,6 +1714,7 @@ def _remember(
     zoomed: the Keep or Discard question zoomed to the job, an undo step of its
     own: with no mark, one step back would be that zoom (D-130).
     told: how far it had come when the chat stopped it, "" when it did not (D-184).
+    trace: what the drawing showed as it ended (undo_trace.py), with an older plug-in only.
     """
     global _last_change
     text = answers.body(result) if isinstance(result, str) else ""  # the plain line before it hid every handle (#397)
@@ -1690,18 +1761,23 @@ def _remember(
         # This job wrote nothing, so what the plug-in counted in its time is somebody else's work (D-184).
         _last_change["changed_since"] = "yes"
     if risk is Risk.VIEW and _last_change is not None:
-        _last_change["views_since"] += 1
+        view_moved()
     elif risk is Risk.CHANGE and wrote:
         if ok and outcome == "done" and tool in STEPS_OF and not marked and not _one_step(text):
             _nothing_to_undo(
                 f"its last change, {this}, ran several steps, each an undo step of its own, and Heron put no UNDO mark "
                 "before them (Ask to Keep was off): Ctrl+Z takes them back one at a time"
             )
+        elif ok and outcome == "done" and _said_nothing_changed(result):
+            # What the modeller was told. One step back would be somebody else's, or an empty one (#418).
+            _overtaken(f"a job after it, {this}, changed nothing, and Heron cannot tell what it left in AutoCAD's undo list")
         elif ok and outcome == "done":
             _last_change = {**entry, "created": created, "marked": marked, "views_since": 1 if zoomed else 0}
             if job and job.bridge:
                 # Two AutoCADs can both show Drawing1.dwg: the name alone does not say which (D-164).
                 _last_change["pid"] = getattr(job.bridge, "pid", None)
+                _last_change["since_event"] = getattr(job.bridge, "drawing_seq_at_begin", None)
+            _last_change["trace"] = trace
         elif outcome == "discarded":
             # Discard, or Undo the whole change (D-136): either way Heron went back to its mark.
             _nothing_to_undo(f"its last change, {this}, was taken back at the question in AutoCAD, so it is already gone")
@@ -1718,6 +1794,11 @@ def _remember(
         # counted as 0 objects: a layer, a style or a setting is not counted, and its own undo
         # group and settings may be the newest steps (#327).
         _overtaken(_came_after(tool, risk, entry))
+
+
+def _said_nothing_changed(result: Any) -> bool:
+    line = answers.split(result)[0] if isinstance(result, str) else None
+    return line is not None and line.startswith(answers.NOTHING_CHANGED)
 
 
 def _one_step(text: str) -> bool:
@@ -1766,7 +1847,7 @@ def companion_state() -> dict[str, Any]:
         "conversation": bridge_module.CONVERSATION,
         "drawing": _last_drawing,
         "activity": activity(companion.MOST_ROWS),
-        "last_change": None if (_last_change or {}).get("changed_since") else last_change(),
+        "last_change": None if _last_change is None or why_not_safe(_last_change) else last_change(),
     }
 
 
@@ -1787,6 +1868,68 @@ def view_moved() -> None:
     """
     if _last_change is not None:
         _last_change["views_since"] += 1
+        undo_trace.forget_the_view(_last_change["trace"])  # it is Heron's now, not a zoom of his
+
+
+HIS_WORK = (
+    "Heron's last change is not the newest one: the drawing changed after it (your own work, or another program), so "
+    "undoing it could take your work with it."
+)
+NOT_KNOWN = (
+    "Heron cannot tell whether the drawing changed since its last change (the plug-in in AutoCAD did not say, or is "
+    "older than 1.5.0)."
+)
+NO_MARK_AND_A_VIEW = (
+    "Heron zoomed or showed objects since its last change (the Keep or Discard question zooms too), and Heron put no "
+    "UNDO mark down before it, so one step back would undo the zoom instead."
+)
+NO_MARK_AND_HIS_LOOK = (
+    "You zoomed, saved or looked at something else after Heron's last change, and Heron put no UNDO mark down before "
+    "it (Ask to Keep was off), so one step back may undo the zoom instead."
+)
+
+
+def why_not_safe(last: dict[str, Any]) -> str | None:
+    """Why undoing this last change could take something else, from what the gate has seen. None: nothing speaks against it."""
+    if last.get("changed_since"):
+        return HIS_WORK if last["changed_since"] == "yes" else NOT_KNOWN
+    if last["marked"]:
+        return None
+    if last["views_since"]:
+        return NO_MARK_AND_A_VIEW
+    return NO_MARK_AND_HIS_LOOK if last.get("looked_since") else None
+
+
+def closed_since_last_change() -> bool:
+    """Inside a job: was the drawing of Heron's last change closed since? Its undo list went with it (#418)."""
+    last, job = _last_change, _current
+    ask = getattr(job.bridge, "drawing_events", None) if job else None
+    if last is None or ask is None or last.get("since_event") is None:
+        return False
+    history = ask(last["since_event"]) or {}
+    return any(
+        event.get("kind") in ("opened", "closed") and str(event.get("drawing") or "").casefold() == last["drawing"].casefold()
+        for event in history.get("events") or []
+    )
+
+
+def check_before_undo(doc: Any) -> None:
+    """On AutoCAD's thread, just before an UNDO is typed: the last look for work that is not Heron's (#418).
+
+    What an older plug-in did not see but the drawing shows, and what was counted since this job began, in
+    which Heron has done nothing yet. It is kept: the next "undo that" refuses too.
+    """
+    last, job = _last_change, _current
+    if last is None:
+        return
+    found = undo_trace.difference(last["trace"], undo_trace.read(doc)) if last.get("trace") else None
+    counted = job.bridge.changes(job.id) if job and job.bridge and job.id else None
+    if found == "changed" or (counted and any(int(counted.get(key, 0)) for key in ("added", "modified", "erased"))):
+        last["changed_since"] = "yes"
+    elif found == "another":
+        last["changed_since"] = "not known"
+    elif found == "looked":
+        last["looked_since"] = True
 
 
 def changed_by_modeller_since() -> bool | None:

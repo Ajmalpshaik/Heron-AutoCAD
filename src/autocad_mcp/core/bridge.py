@@ -153,6 +153,10 @@ def _int(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
+# ``refused_by`` when a request went out and no answer came: the plug-in may have done it.
+NO_ANSWER = "NoAnswer"
+
+
 class BridgeRefused(AutocadError):
     """The plug-in said no, or could not be asked. Nothing reached AutoCAD.
 
@@ -266,6 +270,8 @@ class Bridge:
     def __init__(self, pid: int) -> None:
         self.pid = pid
         self.drawing_seq_at_begin: int | None = None
+        # Whether he zoomed or saved since Heron's last change, as the last since_last heard it. None: not told (1.10.0).
+        self.looked_since: bool | None = None
         # Did the last Keep or Discard question zoom (D-136)? True until the plug-in says not.
         self.keep_zoomed = True
 
@@ -316,12 +322,14 @@ class Bridge:
         except TimeoutError:
             raise BridgeRefused(
                 f"Heron in AutoCAD did not answer within {timeout:.0f} s. AutoCAD may "
-                "be busy: press Esc in AutoCAD and try again. " + NOTHING_SENT
+                "be busy: press Esc in AutoCAD and try again. " + NOTHING_SENT,
+                NO_ANSWER,
             ) from None
         except (pywintypes.error, OSError, ValueError) as exc:
             raise BridgeRefused(
                 "Could not reach Heron in AutoCAD. Press the Heron button to "
-                f"connect again. (details: {exc}) " + NOTHING_SENT
+                f"connect again. (details: {exc}) " + NOTHING_SENT,
+                "" if isinstance(exc, PipeUnavailable) else NO_ANSWER,
             ) from exc
 
     def begin(
@@ -345,14 +353,19 @@ class Bridge:
         self.drawing_seq_at_begin = seq if isinstance(seq, int) and not isinstance(seq, bool) else None
         return job, reply.get("askToKeep") is True
 
-    def end(self, job: str, ok: bool, outcome: str, summary: str, ms: int, marked: bool = False) -> None:
+    def end(
+        self, job: str, ok: bool, outcome: str, summary: str, ms: int, marked: bool = False, wrote: bool | None = None
+    ) -> None:
         """Tell the plug-in the job finished. Never raises: the work is already done.
 
         ``marked``: Heron really put an UNDO mark down before the job. The
         palette's Undo goes back to it only then; it never guesses (#206).
+        ``wrote``: the job wrote something, so what the plug-in counted may be
+        its own; one that wrote nothing leaves the modeller's work his (D-184).
         """
+        said = {} if wrote is None else {"wrote": wrote}
         try:
-            self.call("end", job=job, ok=ok, outcome=outcome, summary=summary, ms=ms, marked=marked)
+            self.call("end", job=job, ok=ok, outcome=outcome, summary=summary, ms=ms, marked=marked, **said)
         except AutocadError:
             pass
 
@@ -484,13 +497,17 @@ class Bridge:
         """Did anything change in the drawing between Heron's previous change job and this one (D-54)?
 
         None when the plug-in cannot tell (older plug-in, not reachable).
+        ``looked_since`` then says whether he only looked, with one that tells it.
         """
+        self.looked_since = None
         try:
             reply = self.call("since_last", job=job)
         except AutocadError:
             return None
         if reply.get("ok") is not True or reply.get("known") is not True:
             return None
+        looked = reply.get("lookedSince")
+        self.looked_since = looked if isinstance(looked, bool) else None
         return reply.get("changedSince") is True
 
     def padlocks(self) -> dict[str, Any] | None:
