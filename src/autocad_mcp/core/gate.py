@@ -644,7 +644,13 @@ async def _discard() -> None:
                 f"{short(front[1]) if front else 'Another drawing'} is in front, so Heron sent no UNDO: it would have gone "
                 f"into the wrong drawing. To take the change away, bring {_where_marked()} to the front, then UNDO > Back."
             )
-        connection.require_idle(doc)  # in a command, "_.UNDO _Back " would be typed into its prompt (#418)
+        try:
+            connection.require_idle(doc)  # in a command, "_.UNDO _Back " would be typed into its prompt (#418)
+        except AutocadError as exc:
+            raise AutocadError(
+                "AutoCAD is in the middle of a command, so Heron sent no UNDO: it would have gone into that command. To "
+                "take the change away, press Esc in AutoCAD, then UNDO > Back."
+            ) from exc
         # A second Back would go past Heron's mark into the modeller's own work, so a
         # busy AutoCAD after this is Outcome unknown, never a second send (D-76).
         connection.mark_writing(BACK_UNKNOWN)

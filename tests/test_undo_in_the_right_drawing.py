@@ -88,7 +88,7 @@ def test_in_a_command_no_undo_is_typed_into_its_prompt(acad):
     plan = acad.open[0]
     go(gate._mark())
     plan.in_command = 1
-    with pytest.raises(AutocadError, match="Esc"):
+    with pytest.raises(AutocadError, match="press Esc in AutoCAD, then UNDO > Back"):
         go(gate._discard())
     assert plan.sent == ["_.UNDO _Mark "]
     plan.in_command = 0
