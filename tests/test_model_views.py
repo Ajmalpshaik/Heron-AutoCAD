@@ -144,7 +144,7 @@ class TestFlattenViews:
     def test_an_older_plugin_that_ignored_hidden_lines_is_said(self, plugin):
         # The reply of a plug-in from before hidden lines: no hidden_layer.
         out = call(sections.autocad_flatten_views(handles=["2A"], insert_at=[0, 0], hidden_lines=True))
-        assert "without hidden lines" in out["warning"] and "Ctrl+Z" in out["warning"]
+        assert "without hidden lines" in out["warning"] and "autocad_undo_last" in out["warning"]
 
 
 # ---------------------------------------------------------------------------
@@ -265,7 +265,7 @@ class TestLargeCutFaces:
         # A plug-in from before D-160 does not say large_cut_patterned.
         out = call(sections.autocad_section_plane(points=[[0, 0], [1000, 0]], insert_at=[0, 0], large_cut_area=300000,
                                                   large_cut_scale=10))
-        assert "older" in out["warning"] and "Ctrl+Z" in out["warning"]
+        assert "older" in out["warning"] and "autocad_undo_last" in out["warning"]
 
 
 # ---------------------------------------------------------------------------

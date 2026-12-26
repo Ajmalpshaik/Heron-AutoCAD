@@ -8,21 +8,23 @@ from typing import Annotated, Any
 from pydantic import Field, StrictInt
 
 from ..acad.answer_size import Room
+from ..acad.props import LINEWEIGHTS
 from ..acad.selection import (
     block_name_matches,
     discard_selection_set,
     filter_pairs,
     iter_selection,
+    literal_pattern,
     select_filtered,
     wildcard_match,
 )
 from ..acad.tables import describe_layer, ensure_layer, ensure_linetype, validate_name
 from ..core.connection import get_doc, run
-from ..core.errors import AutocadError, com_message, raise_if_busy
+from ..core.errors import AutocadError, OutcomeUnknown, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ._block_insides import FOLLOWS, MOST_PARTS_READ, contents_of
 from ._shared import before_after, faster_read, same_value
-from .layer_states import layer_state_list
+from .layer_states import _merge_items, layer_state_list, plugin_merge_items
 from .materials import match_name, material_names
 
 
@@ -130,9 +132,8 @@ async def autocad_list_layers(
             info = describe_layer(layer)
             info["material"] = _layer_material(layer)
             if include_entity_counts and info["name"]:
-                sel = select_filtered(
-                    doc, None, info["name"], None, None, name="MCP_LAYER_COUNT"
-                )
+                # The name as plain text: '.', '#' and '@' in it are wildcards to the filter (#379).
+                sel = select_filtered(doc, layer=literal_pattern(info["name"]), name="MCP_LAYER_COUNT")
                 try:
                     info["entity_count"] = int(sel.Count)
                 finally:
@@ -233,7 +234,8 @@ async def autocad_create_layer(
              "color": int, "linetype": str, "lineweight": int, ...,
              "material": str,      # only when a material was asked for
              "before_after": [{layer, property, from, to}]}
-             "created" is false when the layer already existed and was updated.
+             "created" is false when the layer already existed and was updated;
+             "current" is whether it is the drawing's current layer now.
              A new layer is one row: property "layer", from "not there" to
              "created". When the layer's values could not be read first,
              "before_after" is left out: what changed is not known.
@@ -246,9 +248,21 @@ async def autocad_create_layer(
           contents=<block> shows which); autocad_apply_material sets objects.
         - Don't use when: you are sorting out a whole import - the layers come
           out of autocad_remap_layers already.
+
+    Error Handling:
+        - A linetype, lineweight or material AutoCAD does not have is refused
+          before the layer is made. A later refusal takes back what was
+          written, or says what it could not take back.
     """
     validate_name(name, "layer")
     aci = to_aci(color)
+    linetype = validate_name(linetype, "linetype") if linetype else None
+    if lineweight is not None and lineweight not in (*LINEWEIGHTS, -1, -2, -3):
+        raise AutocadError(
+            f"'{lineweight}' is not a lineweight AutoCAD accepts. Use one of "
+            + ", ".join(str(w) for w in LINEWEIGHTS)
+            + ", or -1 for the default. Nothing was changed."
+        )
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -269,7 +283,7 @@ async def autocad_create_layer(
         if existing is not None and now is not None:
             # First look: what the layer has now. Asked for what it already has,
             # nothing is written and no empty undo step is left (D-62).
-            wanted = {"color": aci, "linetype": linetype.strip() if linetype else None, "lineweight": lineweight}
+            wanted = {"color": aci, "linetype": linetype, "lineweight": lineweight}
             rows = [{"layer": now["name"], "property": key, "from": now[key], "to": value}
                     for key, value in wanted.items() if value is not None and not same_value(now[key], value)]  # fmt: skip
             if surface is not None and not same_value(had, surface):
@@ -282,39 +296,33 @@ async def autocad_create_layer(
                     info["material"] = had
                 return info
         with undo_mark(doc):
-            layer, created = ensure_layer(doc, name)
-            if make_current:
-                previous = str(doc.ActiveLayer.Name)
-            if aci is not None:
-                layer.Color = aci
             if linetype:
-                ensure_linetype(doc, linetype)
-                layer.Linetype = linetype.strip()
-            if lineweight is not None:
-                try:
+                ensure_linetype(doc, linetype)  # first: a wrong name must not leave a new layer behind (#380)
+            layer, created = ensure_layer(doc, name)
+            previous = str(doc.ActiveLayer.Name)
+            step = ""
+            try:
+                if aci is not None:
+                    step = f"the colour {aci}"
+                    layer.Color = aci
+                if linetype:
+                    step = f"the linetype '{linetype}'"
+                    layer.Linetype = linetype
+                if lineweight is not None:
+                    step = f"the lineweight {lineweight}"
                     layer.Lineweight = int(lineweight)
-                except BaseException as exc:  # noqa: BLE001
-                    raise_if_busy(exc)
-                    raise AutocadError(
-                        f"'{lineweight}' is not a lineweight AutoCAD accepts. "
-                        "Use one of 0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, "
-                        "53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211, "
-                        "or -1 for the default. (details: "
-                        f"{com_message(exc)})"
-                    ) from exc
-            if surface is not None:
-                try:
+                if surface is not None:
+                    step = f"the material '{surface}'"
                     layer.Material = surface
-                except BaseException as exc:  # noqa: BLE001
-                    raise_if_busy(exc)
-                    raise AutocadError(
-                        f"AutoCAD would not give the layer '{layer.Name}' the material '{surface}'. "
-                        f"(details: {com_message(exc)})"
-                    ) from exc
-            if make_current:
-                doc.ActiveLayer = layer
-                if not same_value(previous, str(layer.Name)):
-                    rows.append({"variable": "CLAYER", "property": "current layer", "from": previous, "to": str(layer.Name)})
+                if make_current:
+                    step = "the place of the current layer"
+                    doc.ActiveLayer = layer
+            except BaseException as exc:  # noqa: BLE001 - taken back, then said
+                raise_if_busy(exc)
+                more = {"Material": had} if had else {}
+                raise _layer_refused(layer, name.strip(), step, created, now, more, exc) from exc
+            if make_current and not same_value(previous, str(layer.Name)):
+                rows.append({"variable": "CLAYER", "property": "current layer", "from": previous, "to": str(layer.Name)})
 
         if created:
             # A layer is a table entry, not a drawing object: the plug-in does not count it,
@@ -322,7 +330,7 @@ async def autocad_create_layer(
             rows.insert(0, {"layer": str(layer.Name), "property": "layer", "from": "not there", "to": "created"})
         info = describe_layer(layer)
         info["created"] = created
-        info["current"] = make_current
+        info["current"] = same_value(str(doc.ActiveLayer.Name), str(layer.Name))
         if surface is not None:
             info["material"] = _layer_material(layer)
         if created or now is not None:
@@ -332,6 +340,31 @@ async def autocad_create_layer(
         return info
 
     return dumps(await run(work))
+
+
+def _layer_refused(
+    layer: Any, name: str, step: str, created: bool, was: dict[str, Any] | None, more: dict[str, Any], exc: BaseException
+) -> AutocadError:
+    """What to say when AutoCAD refused part of a layer: taken back, so nothing changed, or what stayed (#380).
+
+    ``was`` is how an existing layer read before, None when it could not be read.
+    """
+    why = str(exc) if isinstance(exc, AutocadError) else com_message(exc)
+    said = f"AutoCAD would not give the layer '{name}' {step}: {why.rstrip('.')}."
+    try:
+        if created:
+            layer.Delete()
+        elif was is None:
+            raise AutocadError("how it was could not be read")
+        else:
+            old = {"Color": was["color"], "Linetype": was["linetype"], "Lineweight": was["lineweight"], **more}
+            for prop, value in old.items():
+                if not same_value(getattr(layer, prop), value):
+                    setattr(layer, prop, value)
+    except BaseException as back:  # noqa: BLE001 - said below, whatever it was
+        what = "The new layer is in the drawing" if created else "Part of the change may be on the layer"
+        return OutcomeUnknown(f"Outcome unknown: {said} {what}, and it could not be taken back ({com_message(back)}).")
+    return AutocadError(f"{said} Nothing was changed.")
 
 
 @mcp.tool(
@@ -573,9 +606,11 @@ async def autocad_delete_layer(
 ) -> str:
     """Delete a layer, optionally deleting the geometry on it.
 
-    AutoCAD will not delete layer 0, the current layer, or a layer that still
-    holds entities. Set delete_contents=true to clear it first — that destroys
-    the geometry.
+    AutoCAD will not delete layer 0, the current layer, an xref's layer, or a
+    layer that still holds entities. Set delete_contents=true to clear it
+    first — that destroys the geometry. Only what is on this one layer goes:
+    the name is never read as a wildcard. When the layer could not go anyway
+    (it is locked, or used inside a block), nothing is erased.
 
     Args:
         name (str): Layer to delete.
@@ -584,13 +619,20 @@ async def autocad_delete_layer(
 
     Returns:
         str: JSON: {"deleted": bool, "layer": str, "entities_deleted": int}
-             With confirm=false: a preview of what the call would remove.
+             With confirm=false: a preview of what the call would remove, with
+             "cannot_delete": str when AutoCAD would refuse, and why.
 
     Examples:
         - Use when: an import left empty layers behind and you are tidying up.
         - Don't use when: you only want it out of the way - freeze or turn it
           off with autocad_set_layer_state. Deleting takes the geometry too if
           you ask it to.
+        - Don't use when: the objects should stay - autocad_merge_layers moves
+          them to another layer, inside blocks too, and removes the empty one.
+
+    Error Handling:
+        - If AutoCAD refuses after the contents were erased, the error says how
+          many are erased, which would not go, and that the layer is still there.
     """
 
     def work() -> dict[str, Any]:
@@ -617,11 +659,33 @@ async def autocad_delete_layer(
                 "autocad_set_current_layer."
             )
 
-        sel = select_filtered(doc, None, target, None, None, name="MCP_LAYER_DELETE")
+        if "|" in target:
+            raise AutocadError(
+                f"'{target}' belongs to an xref, and AutoCAD will not delete an xref's layer. Nothing was changed."
+            )
+
+        # The name as plain text: '.', '#' and '@' in it are wildcards to the filter (#379).
+        sel = select_filtered(doc, layer=literal_pattern(target), name="MCP_LAYER_DELETE")
         try:
             entity_count = int(sel.Count)
+            if confirm and entity_count and not delete_contents:
+                raise AutocadError(
+                    f"Layer '{target}' still holds {entity_count} entities, "
+                    "so AutoCAD will not delete it. Pass "
+                    "delete_contents=true to remove them first, or move "
+                    "them with autocad_modify_entity."
+                )
+            # What would stop AutoCAD is looked for before anything is erased (#379).
+            stops = ""
+            if entity_count and bool(layer.Lock):
+                stops = (
+                    f"Layer '{target}' is locked, so the {entity_count} object(s) on it cannot be erased. Unlock it "
+                    "with autocad_set_layer_state first."
+                )
+            elif entity_count or not confirm:
+                stops = _used_in_blocks(doc, target)
             if not confirm:
-                return {
+                preview = {
                     "deleted": False,
                     "layer": target,
                     "would_delete_entities": entity_count,
@@ -637,30 +701,46 @@ async def autocad_delete_layer(
                         )
                     ),
                 }
+                if stops:
+                    preview["cannot_delete"] = stops
+                    preview["next_step"] = f"{stops} Nothing was changed."
+                return preview
+            if stops:
+                raise AutocadError(f"{stops} Nothing was changed.")
 
-            deleted_entities = 0
+            stayed: list[str] = []
             with undo_mark(doc):
-                if entity_count and delete_contents:
-                    for i in range(entity_count - 1, -1, -1):
-                        try:
-                            sel.Item(i).Delete()
-                            deleted_entities += 1
-                        except BaseException as exc:  # noqa: BLE001 - locked entity
-                            raise_if_busy(exc)
-                elif entity_count:
+                for i in range(entity_count - 1, -1, -1):
+                    entity = sel.Item(i)
+                    handle = str(entity.Handle)
+                    try:
+                        entity.Delete()
+                    except BaseException as exc:  # noqa: BLE001 - counted and said below
+                        raise_if_busy(exc)
+                        stayed.append(f"{handle} ({com_message(exc)})")
+                gone = entity_count - len(stayed)
+                erased = f"{gone} object(s) that were on it are erased." if gone else "Nothing was changed."
+                if stayed:
                     raise AutocadError(
-                        f"Layer '{target}' still holds {entity_count} entities, "
-                        "so AutoCAD will not delete it. Pass "
-                        "delete_contents=true to remove them first, or move "
-                        "them with autocad_modify_entity."
+                        f"The layer '{target}' is still there: {len(stayed)} of the {entity_count} object(s) on it "
+                        f"would not go: {', '.join(stayed[:10])}{' and more' if len(stayed) > 10 else ''}. {erased}"
                     )
-                layer.Delete()
+                try:
+                    layer.Delete()
+                except BaseException as exc:  # noqa: BLE001 - said, with what is gone already
+                    raise_if_busy(exc)
+                    used = "" if entity_count else _used_in_blocks(doc, target)  # looked at above when it held objects
+                    raise AutocadError(
+                        f"AutoCAD would not delete the layer '{target}' ({com_message(exc)}), so it is still there. "
+                        + (f"{used} " if used else "Something still uses it, a viewport or a layer filter perhaps. ")
+                        + erased
+                    ) from exc
 
             row = {"layer": target, "property": "layer", "from": f"there, {entity_count} object(s) on it", "to": "deleted"}
             return {
                 "deleted": True,
                 "layer": target,
-                "entities_deleted": deleted_entities,
+                "entities_deleted": entity_count,
                 "confirmed": True,
                 **before_after([row]),
             }
@@ -668,6 +748,53 @@ async def autocad_delete_layer(
             discard_selection_set(doc, "MCP_LAYER_DELETE")
 
     return dumps(await run(work))
+
+
+MOST_USES_READ = 200  # objects inside blocks asked for their block's name, once one that counts is found
+MOST_BLOCKS_NAMED = 5
+
+
+def _used_in_blocks(doc: Any, layer: str) -> str:
+    """Why AutoCAD would keep the layer though everything placed on it went: what blocks have on it. "" for nothing.
+
+    Left out: an attribute of a block that is itself on the layer, which goes
+    with its block, and AutoCAD's own * definitions (the drawn lines of a
+    dimension, an array's), which may go with their object. One whose block
+    cannot be told is left out too: AutoCAD itself then decides, and what it
+    says is passed on.
+    """
+    items = plugin_merge_items([layer])
+    if items is None:
+        items = [item for item, _ in _merge_items(doc, [layer])]
+    blocks: dict[str, None] = {}
+    attributes = looked = 0
+    for item in items:
+        if item["where"] == "drawing":
+            continue
+        looked += 1
+        if looked > MOST_USES_READ and (blocks or attributes):
+            break
+        try:
+            owner = doc.ObjectIdToObject(doc.HandleToObject(item["handle"]).OwnerID)
+            if item["where"] == "attributes":
+                attributes += not same_value(str(owner.Layer), layer)
+            elif not str(owner.Name).startswith("*"):
+                blocks[str(owner.Name)] = None
+        except BaseException as exc:  # noqa: BLE001 - see above
+            raise_if_busy(exc)
+    if not blocks and not attributes:
+        return ""
+    where = []
+    if blocks:
+        names = list(blocks)
+        where.append(f"inside the block(s) {', '.join(names[:MOST_BLOCKS_NAMED])}"
+                     + (" and more" if len(names) > MOST_BLOCKS_NAMED else ""))  # fmt: skip
+    if attributes:
+        where.append("by attributes of blocks placed on other layers")
+    return (
+        f"Layer '{layer}' is also used {' and '.join(where)}, so AutoCAD will not delete it. autocad_merge_layers "
+        "moves everything on it, inside blocks too, to another layer and then removes it."
+    )
 
 
 def _existing_layer(doc: Any, name: str) -> Any:

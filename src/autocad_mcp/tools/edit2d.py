@@ -1876,8 +1876,8 @@ async def autocad_group(
         out = {"ungrouped": names, "objects_kept": len(kept_handles) - len(missing)}
         if missing:
             out["warning"] = (
-                f"{len(missing)} of the group's objects cannot be found after the ungroup: press Ctrl+Z in "
-                "AutoCAD to bring them back, and say so."
+                f"{len(missing)} of the group's objects cannot be found after the ungroup. Say so; "
+                "autocad_undo_last brings the group back when nothing else was changed since."
             )
             out["missing"] = missing
         return out

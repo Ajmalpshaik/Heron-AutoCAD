@@ -40,11 +40,11 @@ MOST_SOLIDS = 1000
 MOST_CORNERS = 50
 OLD_FOR_HIDDEN = (
     "Heron in AutoCAD drew the views without hidden lines: the plug-in running is older than this "
-    "option and ignored it. Press Ctrl+Z once to take the views back, update Heron, and flatten again."
+    "option and ignored it. Take the views back with autocad_undo_last, update Heron, and flatten again."
 )
 OLD_FOR_LARGE_CUTS = (
     "This Heron plug-in is older than large_cut_area and ignored it: the section was made, but every cut "
-    "face kept the fill AutoCAD gave it. Press Ctrl+Z once to take the section back, update Heron in "
+    "face kept the fill AutoCAD gave it. Take the section back with autocad_undo_last, update Heron in "
     "AutoCAD, and cut it again."
 )
 DEFAULT_LARGE_CUT_PATTERN = "ANSI31"
