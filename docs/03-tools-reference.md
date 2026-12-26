@@ -250,6 +250,7 @@ layer, colour and material, and the blocks nested in it ([D-173](DECISIONS.md)).
 
 `autocad_delete_layer` takes that one layer, whatever characters are in its name. A layer that is locked or used
 inside a block is refused **before** anything is erased; the preview says so too ([D-183](DECISIONS.md)).
+`autocad_set_layer_state` gives the reason per layer and state for what AutoCAD refused.
 
 | Tool | Level | Purpose |
 |---|---|---|

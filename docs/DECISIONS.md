@@ -32,6 +32,20 @@
    for undo advice. What is allowed is listed there with its reason.
 9. **Not done:** `layer_pattern` in convert, geometry_tools, text_tools, query and takeoff.
 
+**Follow-up, 2026-12-26 (#402).** Tested offline only (rows CJ10 to CJ15).
+
+- **No half-made object.** A creation tool calls `ready_properties` (`acad/tables.py`) before its first `Add...`: a layer
+  name or linetype AutoCAD cannot take is refused with nothing drawn. What AutoCAD refuses after that is said with the
+  object's handle and what it lacks (`PropertiesRefused`); it is not erased, since the object itself is right. A test
+  holds every creation tool to it. Owed in blocks, geometry_tools and text_tools, where only the second half works.
+- **Not one value taken is an error, not DONE**: render exposure, and the sun and light switches when nothing else was
+  asked. Exposure lists its changes in `before_after`.
+- **A layer state has its own reason**, per layer and state. The current layer is blamed only when it is the one refused.
+- **A sheet named twice gets one title block**, and `named_twice` says it.
+- **A linetype loaded for a refused layer goes out again.** If it will not, "nothing was changed" is not said.
+- **The look for uses inside blocks stops at 5,000 objects**, and one whose block cannot be told counts as not known.
+  Unless a real use was found, the layer is then refused with nothing erased, and the answer gives two ways on.
+
 ---
 
 ## D-179 - Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
