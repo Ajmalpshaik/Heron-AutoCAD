@@ -97,6 +97,12 @@ def kept_by_hand(markdown: str, outcomes: list[Outcome]) -> list[str]:
     })
 
 
+def no_own_folder(text: str) -> str:
+    """The text without this PC's folders: the list is public, and a path holds the user's name."""
+    text = re.sub(r"(?i)[A-Z]:[\\/]+Users[\\/]+[^\\/|]+[\\/]+AppData[\\/]+Local[\\/]+Temp\b", "%TEMP%", text)
+    return re.sub(r"(?i)[A-Z]:[\\/]+Users[\\/]+(?!Public\b)[^\\/|]+(?=[\\/])", "%USERPROFILE%", text)
+
+
 def apply_results(
     markdown: str, outcomes: list[Outcome], when: str, version: str
 ) -> tuple[str, list[str], list[str]]:
@@ -122,7 +128,7 @@ def apply_results(
             continue
         if found and found in by_row:
             try:
-                out.append(set_result(line, format_result(by_row[found], when, version)))
+                out.append(set_result(line, no_own_folder(format_result(by_row[found], when, version))))
                 written.append(found)
                 continue
             except ValueError:

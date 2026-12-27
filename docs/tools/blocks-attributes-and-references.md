@@ -661,7 +661,7 @@ After a block's definition changed (an attribute added, removed, moved or resize
 - A new tag that the block already has is refused before anything changes.
 - The plug-in does part of the work (`sync_attributes`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AC6, AC17 passed in AutoCAD 2027; the rest are NOT RUN (rows AC3, AC6, AC17, AV1).
+**Live proof.** **PARTLY**: rows AC3, AC6, AC17 passed in AutoCAD 2027; the rest are NOT RUN (rows AC3, AC6, AC17, AV1).
 
 ### `autocad_xref_tree`
 

@@ -176,7 +176,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows N11, BC7, BP2, BQ3, BQ8, CA7 passed in AutoCAD 2027; the rest are NOT RUN (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
+**Live proof.** **PARTLY**: rows N11, BC7, BP2, BQ3, BQ8, CA7, CL10 passed in AutoCAD 2027; the rest are NOT RUN (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
 
 ### `autocad_draw_order`
 
@@ -574,7 +574,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A31, AF24, AS1, AS3, AN13, BL1, BL2, BL5, BT8, BV1, BV2, CF4 passed in AutoCAD 2027; the rest are NOT RUN (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7, CL10).
+**Live proof.** **PARTLY**: rows A31, AF24, AS1, AS3, AN13, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL10 passed in AutoCAD 2027; the rest are NOT RUN (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7, CL10).
 
 ### `autocad_list_groups`
 
@@ -697,7 +697,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows AA7, BB4, BB5, AO9, BH3, BT5, CL9 passed in AutoCAD 2027; the rest are NOT RUN (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
 
 ### `autocad_mirror_entities`
 
@@ -1079,7 +1079,7 @@ Lengths are in drawing units (check autocad_status). Splines and ellipses are me
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26, BB1, BB2, BB3, CF5, CL9 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5, CL9, CL10).
+**Live proof.** **PARTLY**: rows A26, BB1, BB2, BB3, CF5, CL9, CL10 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5, CL9, CL10).
 
 ### `autocad_trim_extend`
 

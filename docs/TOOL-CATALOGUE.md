@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **118** tools PASS, **62** PARTLY, **4** NOT RUN, **3** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **120** tools PASS, **61** PARTLY, **3** NOT RUN, **3** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -104,7 +104,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | [`autocad_list_groups`](tools/editing-and-reading-objects.md#autocad_list_groups) | List the drawing's groups with their members. | none | PASS |
 | [`autocad_list_hyperlinks`](tools/editing-and-reading-objects.md#autocad_list_hyperlinks) | List the hyperlinks on objects: on the ones given, or on every linked object in the drawing. | none | PASS |
 | [`autocad_match_properties`](tools/editing-and-reading-objects.md#autocad_match_properties) | Copy layer, colour, linetype, lineweight, transparency (and text or dimension style) from one object to others. | Changes | PASS |
-| [`autocad_measure`](tools/editing-and-reading-objects.md#autocad_measure) | Measure a distance between points, or total lengths and areas. | none | PARTLY |
+| [`autocad_measure`](tools/editing-and-reading-objects.md#autocad_measure) | Measure a distance between points, or total lengths and areas. | none | PASS |
 | [`autocad_mirror_entities`](tools/editing-and-reading-objects.md#autocad_mirror_entities) | Mirror entities across a line defined by two points. | Changes | PASS |
 | [`autocad_modify_entity`](tools/editing-and-reading-objects.md#autocad_modify_entity) | Change properties of existing entities: layer, colour, linetype, lineweight, transparency, text. | Changes | PARTLY |
 | [`autocad_move_entities`](tools/editing-and-reading-objects.md#autocad_move_entities) | Move entities by a displacement, or from one point to another. | Changes | PASS |
@@ -155,7 +155,7 @@ Dimensions, dimension runs, centre marks.
 |---|---|---|---|
 | [`autocad_add_centre_marks`](tools/dimensions.md#autocad_add_centre_marks) | Put a centre mark on every circle and arc: the cross a drawing office expects. | Changes | PASS |
 | [`autocad_add_dimension`](tools/dimensions.md#autocad_add_dimension) | Add a dimension annotating a distance, radius, diameter or angle. | Changes | PASS |
-| [`autocad_break_dimensions`](tools/dimensions.md#autocad_break_dimensions) | Break dimensions where other objects cross them: AutoCAD's DIMBREAK, automatic. | Changes | NOT RUN |
+| [`autocad_break_dimensions`](tools/dimensions.md#autocad_break_dimensions) | Break dimensions where other objects cross them: AutoCAD's DIMBREAK, automatic. | Changes | PASS |
 | [`autocad_dimension_run`](tools/dimensions.md#autocad_dimension_run) | Dimension a whole run of features in one call: a chain, a baseline set, or ordinates. | Changes | PASS |
 | [`autocad_space_dimensions`](tools/dimensions.md#autocad_space_dimensions) | Space a stack of parallel dimensions evenly off a base dimension: AutoCAD's DIMSPACE. | Changes | PASS |
 
