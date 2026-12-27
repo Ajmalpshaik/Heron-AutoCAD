@@ -7,7 +7,7 @@ and a change to the guidance lands in every tool at once.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from pydantic import Field
@@ -325,6 +325,24 @@ def in_plugin(
     if timeout is None:
         return runner(operation, sent)
     return runner(operation, sent, timeout)
+
+
+def free_command_line(sender: Callable[[list[str]], bool] | None) -> None:
+    """Type one harmless line after AutoCAD's own trace or publish, so it goes on answering (D-205, D-207).
+
+    Those two leave AutoCAD's command line as if something were still being asked.
+    Nothing shows it, but AutoCAD is then "not idle" for every other program, for as
+    long as nobody types: measured in AutoCAD 2027, 2026-12-27 (#457, row AF15). The
+    line leaves no undo step. The work itself is done, so a line that could not be
+    typed is not an error. ``sender`` is the gate's quiet_sender(); None types nothing.
+    Never call it when the work may still run: the line would wait behind it.
+    """
+    if sender is None:
+        return
+    try:
+        sender(["(princ)"])
+    except AutocadError:
+        pass
 
 
 def plugin_read(operation: str, args: dict[str, Any] | None = None) -> tuple[dict[str, Any] | None, str | None]:

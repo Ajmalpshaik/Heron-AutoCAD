@@ -65,7 +65,12 @@ class TestLinText:
         text = p.lin_text("CHWS", description, elements)
         name_line, pattern = text.splitlines()
         assert name_line.startswith("*CHWS,") and "CHWS" in name_line[6:]
-        assert pattern == 'A,12,-1.5,["CHWS",STANDARD,S=2.5,R=0,X=0,Y=-1.25],-10.5'
+        assert pattern == 'A,12,-1.5,["CHWS",STANDARD,S=2.5,R=0,X=0,Y=-1.25],-12.166899'
+
+    def test_the_room_is_the_letters_own_width(self):
+        """AutoCAD 2027 drew CHWS 2.5 high in Arial 10.67 wide (row G11): 0.9 a letter gave it 9."""
+        assert p.text_room("CHWS", 2.5) == pytest.approx(10.667, abs=0.001)
+        assert p.text_room("FIL", 2.5) == pytest.approx(3 * 0.9 * 2.5)  # narrow letters: never under the .shx fonts' need
 
     def test_the_gap_can_be_set_when_the_estimate_is_off(self):
         elements, _ = p.text_linetype("HW", "HW", dash=10, pad=1, height=2, text_width=5)

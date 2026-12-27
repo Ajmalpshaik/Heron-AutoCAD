@@ -283,6 +283,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
 - [D-206](#d-206---a-message-with-only-an-ok-button-is-closed-with-it-once-esc-has-failed): A message with only an OK button is closed with it, once Esc has failed
 - [D-205](#d-205---four-things-autocad-does-by-itself-measured-in-autocad-2027): Four things AutoCAD does by itself, measured in AutoCAD 2027
 - [D-204](#d-204---bind-a-double-line-and-the-wipeout-frame-as-autocad-2027-measured-them): Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
@@ -378,6 +379,21 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-207 - What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
+
+**Decided:** 2026-12-27, from live rows E21 (#461), G11 (#462), AF15 (#463), K1 and K13. **Status:** in force. What was wrong was measured in AutoCAD 2027.
+Which fixes were seen working there is in the rows.
+
+- **Every revision cloud was drawn inside out.** A positive bulge puts the arc on the right of the way the line runs, so an anticlockwise boundary needs
+  a positive one. Heron had it the other way round, for both directions. The old test pinned the sign, not the shape. It now measures where the arcs are, and
+  row E20 measures the area too.
+- **The gap for a linetype's text is the letters' own width in Arial**, and never less than 0.9 x the height for each letter. Four letters such as CHWS
+  need 1.07 each. The widths are Arial's, the font of AutoCAD's metric template. Another wide font still needs `text_width`.
+- **A publish can leave AutoCAD waiting for input**, as a trace does (D-205). It does not happen each time. So `autocad_publish_pdf` types the same
+  harmless line, `(princ)`, when AutoCAD's publish has ended or refused. It types nothing when the publish may still run.
+- **Two things for whoever writes a check.** A light handed out over COM leaves two undo steps of AutoCAD's own, so read it after the Ctrl+Z. A view's
+  name may hold spaces, so end it with Enter: after a space `-VIEW` keeps waiting.
 
 ## D-206 - A message with only an OK button is closed with it, once Esc has failed
 

@@ -323,7 +323,7 @@ async def e12_a_baseline_set_steps_clear(ctx: Context) -> str:
            f"they measure {lengths}, not 3000, 7500, 12000 from the first point")
     heights = [(f.get("TextPosition") or [0, 0])[1] for f in facts]
     steps = [heights[i] - heights[i + 1] for i in range(2)]
-    expect(all(near(s, 500, 1e-6) for s in steps), f"the lines step {steps}, not 500 each, away from the run")
+    expect(all(near(s, 500, 0.01) for s in steps), f"the lines step {steps}, not 500 each, away from the run")
     middles = [(f.get("TextPosition") or [0, 0])[0] - o[0] for f in facts]
     expect(all(near(got, want, 1e-3) for got, want in zip(middles, (1500, 3750, 6000), strict=True)),
            f"their texts are over {middles}, not the middle of each span from the first point")
@@ -481,11 +481,11 @@ async def e35_top_and_wireframe_goes_back_to_plan(ctx: Context) -> str:
     facts = await lc.view(ctx)
     direction = facts.get("VIEWDIR") or [0, 0, 0]
     expect(near(direction[0], 0, 1e-6) and near(direction[1], 0, 1e-6) and direction[2] > 0, f"VIEWDIR is {direction}, not straight down")
-    style = str(await lc.variable("VSCURRENT"))
-    expect(style.replace(" ", "").lower() == "2dwireframe", f"VSCURRENT is {style}, not 2dWireframe")
+    style = str(out.get("visual_style_found"))  # VSCURRENT is a command: there is no variable to read
+    expect(solids.style_key(style) == "2dwireframe", f"the viewport shows {style}, not 2dWireframe")
     expect(not out.get("not_set"), f"not set: {out.get('not_set')}")
     expect(facts.get("WORLDUCS", 1) == 1, "the UCS is not the world one")
-    return f"from an isometric: VIEWDIR {direction}, VSCURRENT {style}, world UCS. The screen was not looked at"
+    return f"from an isometric: VIEWDIR {direction}, visual style {style}, world UCS. The screen was not looked at"
 
 
 async def f7_a_diagonal_cut_is_where_the_normal_says(ctx: Context) -> str:

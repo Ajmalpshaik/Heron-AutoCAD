@@ -205,9 +205,8 @@ def test_e33_path(monkeypatch, last, ok):
 @pytest.mark.parametrize(("style", "ok"), [("2dWireframe", True), ("Hidden", False)])
 def test_e35_back_to_plan(monkeypatch, style, ok):
     verdict = judge(monkeypatch, "E35", {
-        "autocad_set_3d_view": {"not_set": []},
-        "lc.view": seq({"VIEWDIR": [-1.0, -1.0, 1.0]}, {"VIEWDIR": [0.0, 0.0, 1.0], "WORLDUCS": 1}),
-        "autocad_get_variable": {"value": style}})
+        "autocad_set_3d_view": {"not_set": [], "visual_style_found": style},
+        "lc.view": seq({"VIEWDIR": [-1.0, -1.0, 1.0]}, {"VIEWDIR": [0.0, 0.0, 1.0], "WORLDUCS": 1})})
     (passes if ok else fails)(verdict)
 
 

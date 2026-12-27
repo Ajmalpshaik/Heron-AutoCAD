@@ -13,6 +13,7 @@ import json
 import pytest
 
 from autocad_mcp.core import answers, connection
+from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.core.risk import Risk, risk_of
 from autocad_mcp.tools import _shared, drawing_report, publish, xrefs
 
@@ -261,6 +262,25 @@ class TestPublishPdf:
         assert "overwrite" in error(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")))
         call(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf"), overwrite=True))
         assert plugin.calls[0][1]["overwrite"] is True
+
+    def test_after_the_publish_one_harmless_line_is_typed(self, plugin, tmp_path, monkeypatch):
+        # Row AF15: without it AutoCAD answered nothing over COM after some publishes.
+        typed = []
+        monkeypatch.setattr(publish, "quiet_sender", lambda: lambda lines: typed.append((len(plugin.calls), lines)) or True)
+        call(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")))
+        assert typed == [(1, ["(princ)"])]
+
+    @pytest.mark.parametrize(("said", "lines"), [("AutoCAD could not publish. Nothing was published.", 1), ("Outcome unknown: no answer", 0)])
+    def test_a_refused_publish_types_it_too_but_never_behind_one_that_may_still_run(self, plugin, tmp_path, monkeypatch, said, lines):
+        typed = []
+        monkeypatch.setattr(publish, "quiet_sender", lambda: lambda given: typed.append(given) or True)
+
+        def fails(operation, args, timeout=None):
+            raise AutocadError(said)
+
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: fails)
+        assert said in error(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf")))
+        assert len(typed) == lines
 
     def test_no_file_afterwards_is_not_a_success(self, plugin, tmp_path):
         plugin.target = None

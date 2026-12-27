@@ -744,7 +744,10 @@ async def e20_a_revision_cloud_is_one_object_of_even_arcs(ctx: Context) -> str:
     lengths = [a["length"] for a in arcs]
     # Evenly spaced along the rectangle; an arc that cuts a corner is shorter, but never under 0.7 of the others.
     expect(min(lengths) > 0.7 * max(lengths), f"the arcs run from {min(lengths):.1f} to {max(lengths):.1f}: that is a stub arc")
-    return f"one polyline of {len(arcs)} arcs, {min(lengths):.1f} to {max(lengths):.1f} long (shorter only across a corner) - no stub"
+    boundary = 2200 * 1200  # the rectangle with the margin round it
+    expect(float(info.get("area") or 0) > boundary, f"the cloud encloses {info.get('area')}, not more than {boundary}: the arcs bulge inward")
+    return (f"one polyline of {len(arcs)} arcs, {min(lengths):.1f} to {max(lengths):.1f} long (shorter only across a corner) - no stub; "
+            f"it encloses {float(info['area']):.0f}, more than the {boundary} inside the margin, so the arcs bulge outward")
 
 
 async def e22_a_solid_sits_on_its_base(ctx: Context) -> str:

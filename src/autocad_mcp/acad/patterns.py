@@ -34,10 +34,27 @@ MAX_LIN_SPECS = 12
 MAX_LIN_LINE = 280
 MAX_LIN_DESCRIPTION = 47
 
-# A rough width per character of the STANDARD style's font, as a share of the
-# text height, for sizing the gap a linetype's text sits in. text_width
-# overrides it when the text comes out tight or loose.
+# The width of a linetype's text, as a share of its height, for sizing the gap
+# it sits in: each letter's own width in Arial, and never less than CHAR_WIDTH a
+# letter, which the plain .shx fonts need. 0.9 a letter alone was too little for
+# CHWS (row G11, 2026-12-27). text_width overrides it.
 CHAR_WIDTH = 0.9
+_ARIAL_CAPITAL = 716  # a capital's height, in the same thousandths of an em as the widths below
+_ARIAL_WIDTHS = {
+    " ": 278, "!": 278, "#": 556, "$": 556, "%": 889, "&": 667, "'": 191, "(": 333, ")": 333, "*": 389, "+": 584, ",": 278,
+    "-": 333, ".": 278, "/": 278, ":": 278, ";": 278, "<": 584, "=": 584, ">": 584, "?": 556, "@": 1015, "_": 556,
+    "A": 667, "B": 667, "C": 722, "D": 722, "E": 667, "F": 611, "G": 778, "H": 722, "I": 278, "J": 500, "K": 667, "L": 556,
+    "M": 833, "N": 722, "O": 778, "P": 667, "Q": 778, "R": 722, "S": 667, "T": 611, "U": 722, "V": 667, "W": 944, "X": 667,
+    "Y": 667, "Z": 611, "a": 556, "b": 556, "c": 500, "d": 556, "e": 556, "f": 278, "g": 556, "h": 556, "i": 222, "j": 222,
+    "k": 500, "l": 222, "m": 833, "n": 556, "o": 556, "p": 556, "q": 556, "r": 333, "s": 500, "t": 278, "u": 556, "v": 500,
+    "w": 722, "x": 500, "y": 500, "z": 500,
+}  # fmt: skip
+
+
+def text_room(label: str, height: float) -> float:
+    """The room a linetype's text needs at this height."""
+    arial = sum(_ARIAL_WIDTHS.get(c, 667 if not c.isdigit() else 556) for c in label) / _ARIAL_CAPITAL
+    return max(arial, len(label) * CHAR_WIDTH) * float(height)
 
 PRESETS = ("lines", "cross", "custom")
 
@@ -201,7 +218,7 @@ def text_linetype(
     for value, what in ((dash, "dash"), (pad, "pad"), (height, "height")):
         if float(value) <= 0:
             raise ValueError(f"{what} must be above zero")
-    width = float(text_width) if text_width else len(label) * float(height) * CHAR_WIDTH
+    width = float(text_width) if text_width else text_room(label, height)
     elements: list[Any] = [
         float(dash),
         -float(pad),

@@ -197,7 +197,7 @@ async def autocad_create_linetype(
     gap: Annotated[float, Field(default=1.5, gt=0, description="With text: the clear space either side of the text.")] = 1.5,
     height: Annotated[float, Field(default=2.5, gt=0, description="With text: the text height as it plots.")] = 2.5,
     text_style: Annotated[str, Field(default="STANDARD", description="With text: a text style already in the drawing.")] = "STANDARD",
-    text_width: Annotated[float | None, Field(default=None, gt=0, description="With text: the room the text needs, when the estimate (0.9 x height per letter) is tight or loose.")] = None,
+    text_width: Annotated[float | None, Field(default=None, gt=0, description="With text: the room the text needs, when the estimate (from the letters' widths in Arial) is tight or loose.")] = None,
     description: Annotated[str | None, Field(default=None, description="Shown in AutoCAD's linetype list, up to 47 characters. Omit for a sketch of the line.")] = None,
     folder: Annotated[str | None, Field(default=None, description="Folder to write NAME.lin into. Omit for Heron's own support folder.")] = None,
     load: Annotated[bool, Field(default=True, description="Load it into this drawing so it can be used straight away.")] = True,

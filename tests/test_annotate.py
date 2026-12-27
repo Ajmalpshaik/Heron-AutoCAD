@@ -10,6 +10,7 @@ import math
 
 import pytest
 
+from autocad_mcp.acad import geometry
 from autocad_mcp.core.risk import Risk, risk_of
 from autocad_mcp.tools.annotate import (
     CLOUD_BULGE,
@@ -91,8 +92,21 @@ class TestRevisionCloud:
     def test_the_arcs_bulge_outward_whichever_way_the_boundary_runs(self):
         anticlockwise = revision_cloud(BOX, 200)[0]
         clockwise = revision_cloud(list(reversed(BOX)), 200)[0]
-        assert anticlockwise["bulges"][0] == pytest.approx(-CLOUD_BULGE)
-        assert clockwise["bulges"][0] == pytest.approx(CLOUD_BULGE)
+        assert anticlockwise["bulges"][0] == pytest.approx(CLOUD_BULGE)
+        assert clockwise["bulges"][0] == pytest.approx(-CLOUD_BULGE)
+
+    @pytest.mark.parametrize("path", [BOX, list(reversed(BOX))], ids=["anticlockwise", "clockwise"])
+    def test_every_arc_reaches_away_from_the_middle_of_the_boundary(self, path):
+        """The shape itself, not the sign: every cloud was drawn inside out until 2026-12-27 (row E21)."""
+        op = revision_cloud(path, 200)[0]
+        centre = [sum(p[i] for p in BOX) / len(BOX) for i in (0, 1)]
+        ends = list(zip(op["points"], op["points"][1:] + op["points"][:1], strict=True))
+        arcs = geometry.segments(op["points"], op["bulges"], True)
+        assert len(arcs) == len(ends)
+        for arc, (a, b) in zip(arcs, ends, strict=True):
+            top = geometry.point_at([arc], arc.length / 2.0)
+            chord = [(a[i] + b[i]) / 2.0 for i in (0, 1)]
+            assert sum((top[i] - chord[i]) * (chord[i] - centre[i]) for i in (0, 1)) > 0, (a, b)
 
     def test_the_arc_rises_a_quarter_of_its_chord_like_revcloud(self):
         op = revision_cloud(BOX, 200)[0]

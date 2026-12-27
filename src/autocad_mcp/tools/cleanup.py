@@ -45,6 +45,7 @@ from ._shared import (
     COORDS_OPT,
     LAYER_OPT,
     SPACE_OPT,
+    free_command_line,
     in_plugin,
     point,
     ucs_for,
@@ -417,24 +418,6 @@ def boundary_request(
     return args
 
 
-def _free_after_trace() -> None:
-    """Type one harmless line after a trace, so AutoCAD goes on answering (D-205, #457).
-
-    AutoCAD's own trace leaves its command line as if something were still being
-    asked. Nothing shows it, but the next job of the plug-in then leaves AutoCAD
-    "not idle" for every other program, for as long as nobody types: measured in
-    AutoCAD 2027, 2026-12-27. The line leaves no undo step. The trace itself is
-    done, so a line that could not be typed is not an error.
-    """
-    sender = quiet_sender()
-    if sender is None:
-        return
-    try:
-        sender(["(princ)"])
-    except AutocadError:
-        pass
-
-
 @mcp.tool(name="autocad_trace_boundary", **tool_meta("Boundary: Closed Outline Round A Point"))
 @tool_errors
 async def autocad_trace_boundary(
@@ -521,9 +504,9 @@ async def autocad_trace_boundary(
                     "look at the drawing before trying again. Next time "
                     "give a smaller window, or freeze the layers that do not bound the room."
                 ) from exc
-            _free_after_trace()
+            free_command_line(quiet_sender())
             raise
-        _free_after_trace()
+        free_command_line(quiet_sender())
         handle = str(report.get("handle", ""))
         if not handle:
             raise AutocadError("Outcome unknown: Heron in AutoCAD gave no handle back. Look at the drawing before trying again.")

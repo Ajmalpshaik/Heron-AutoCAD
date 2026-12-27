@@ -195,6 +195,12 @@ job it cannot do says so.
 - **Placing a drawing on the map no longer leaves the sun somewhere else.** AutoCAD moved it by itself, and the answer said so. Seen
   working there.
 
+- **A revision cloud bulges outward** (`autocad_add_revision_cloud`, #461). Up to 1.10.0 every cloud had its arcs curving inward. A cloud
+  drawn before stays as it is: draw it again.
+- **The text in a service linetype no longer touches the dash** (`autocad_create_linetype`, #462). Wide letters such as CHWS had too small a gap.
+  A linetype made before keeps its gap: make it again with `replace=true`.
+- **AutoCAD goes on answering after a publish to PDF** (#463). Sometimes it answered no program until somebody typed or clicked.
+
 **Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-199, D-201, D-205, D-206)
 - **A message with only an OK button no longer holds a job up** **[plug-in]** (#459, D-206). Heron could not close it, nor press Cancel or No on
   the newer Windows boxes.

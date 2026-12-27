@@ -242,7 +242,7 @@ Splines, multilines, wipeouts, pattern and linetype files, and drawing in a batc
 | `autocad_draw_multiline` | With `closed=true` the plug-in closes it as MLINE does, with a mitred last corner. Without the plug-in the first point is repeated and that corner overlaps: the answer says `"mitred": false` and why ([D-97](DECISIONS.md)) |
 | `autocad_draw_spline`, `autocad_edit_spline` | `method="control_points"` and every edit need the plug-in. A spline drawn by control points has no fit points, so `autocad_edit_spline` refuses it |
 | `autocad_batch_draw` | A `hatch` is a SOLID fill of its own outline, tied to no object. Patterns: `autocad_add_hatch`. A `dimension` is linear only; radial, diameter and angular: `autocad_add_dimension` ([D-96](DECISIONS.md)) |
-| `autocad_create_linetype` | The gap for the text is an estimate, 0.9 x the height for each letter. A wide font can crowd the dashes: give `text_width`. With a text style of fixed height the text is scaled from that height when the linetype is loaded; with `load=false` a style of height 0 is assumed |
+| `autocad_create_linetype` | The gap for the text is an estimate from the letters' widths in Arial. A wider font can crowd the dashes: give `text_width`. Up to v1.10.0 it was 0.9 x the height for each letter, too little for CHWS (#462). With a text style of fixed height the text is scaled from that height when the linetype is loaded; with `load=false` a style of height 0 is assumed |
 | `autocad_create_hatch_pattern` | Puts its folder on AutoCAD's support path, and it stays there, in your profile ([D-39](DECISIONS.md)) |
 
 **On a turned or flipped UCS:**
