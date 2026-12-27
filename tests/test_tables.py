@@ -207,6 +207,12 @@ class FakeTable:
     def GetCellState(self, r, c):
         return self.states.get((r, c), 0)
 
+    def UnmergeCells(self, min_row, max_row, min_column, max_column):
+        self.calls.append(("UnmergeCells", min_row, max_row, min_column, max_column))
+        for r in range(min_row, max_row + 1):
+            for c in range(min_column, max_column + 1):
+                self.merged.pop((r, c), None)
+
     def IsMergedCell(self, r, c):
         return self.merged.get((r, c), (False, 0, 0, 0, 0))
 
@@ -251,7 +257,9 @@ class FakeSpace:
         self.added = []
 
     def AddTable(self, at, rows, columns, row_height, column_width):
-        table = FakeTable(rows, columns)
+        # As AutoCAD makes it: the top row is one cell merged across, and stays so whatever
+        # TitleSuppressed says (row AC13, 2026-12-26).
+        table = FakeTable(rows, columns, merged={(0, c): (True, 0, 0, 0, columns - 1) for c in range(columns)} if columns > 1 else None)
         self.added.append((rows, columns, row_height, column_width))
         self.table = table
         return table
@@ -358,12 +366,31 @@ class TestTableFromExcel:
         assert table.texts[(0, 0)] == "PUMPS" and table.texts[(1, 0)] == "TAG" and table.texts[(3, 1)] == "8"
         assert ("SetAlignment", 2, 5) in table.calls and ("SetTextHeight", 7, 25.0) in table.calls
         assert table.TitleSuppressed is False
+        assert table.IsMergedCell(0, 0)[0] is True and not [c for c in table.calls if c[0] == "UnmergeCells"]
 
     def test_no_title_suppresses_the_title_row(self, env, workbook, monkeypatch):
         doc = env()
         result = answer(tables.autocad_table_from_excel(path=str(workbook), position=[0, 0], link=False))
         assert result["not_linked_because"] == "link=false was asked for"
         assert doc.ModelSpace.table.TitleSuppressed is True and doc.ModelSpace.table.texts[(0, 0)] == "TAG"
+
+    def test_no_title_splits_the_top_row_into_single_cells(self, env, workbook):
+        """Row AC13: TitleSuppressed alone leaves the top row merged, so TAG covered FLOW."""
+        doc = env()
+        result = answer(tables.autocad_table_from_excel(path=str(workbook), position=[0, 0], link=False))
+        table = doc.ModelSpace.table
+        assert [table.IsMergedCell(0, c)[0] for c in range(2)] == [False, False]
+        assert not result.get("not_set")
+
+    def test_a_top_row_that_stays_merged_is_said(self, env, workbook, monkeypatch):
+        env()
+
+        def refuse(self, *args):
+            raise RuntimeError("no")
+
+        monkeypatch.setattr(FakeTable, "UnmergeCells", refuse)
+        result = answer(tables.autocad_table_from_excel(path=str(workbook), position=[0, 0], link=False))
+        assert any("still merged" in item for item in result["not_set"])
 
     def test_columns_fit_the_text_at_the_table_styles_own_height(self, env, workbook):
         doc = env()
@@ -553,6 +580,8 @@ class TestAddTableKeepsTheRule:
         assert space.table.TitleSuppressed is True and space.table.HeaderSuppressed is False
         assert result["suppressed"] == ["TitleSuppressed"]
         assert space.table.texts[(0, 0)] == "TAG" and space.table.texts[(0, 1)] == "FLOW"
+        assert [space.table.IsMergedCell(0, c)[0] for c in range(2)] == [False, False]  # row AC13
+        assert not result.get("not_set")
 
 
 def test_levels():

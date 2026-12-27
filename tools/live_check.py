@@ -213,19 +213,20 @@ async def d8_a_sheet_is_made_with_its_paper(ctx: Context) -> str:
     made = parse(await sheets.autocad_create_layout(name="LC-A1", paper_size="A1", orientation="landscape"))
     ctx.store["layout"] = made["layout"]
     paper = made["paper"]["paper"]
+    ctx.store["a1_paper"] = paper  # before it is judged: D9 compares the copy with it either way
     expect(paper[0] > paper[1], f"an A1 landscape sheet came back as {paper}")
     expect(near(paper[0], 841.0, 1.0) or near(paper[0], 594.0, 1.0),
            f"the sheet is {paper}, which is not an A1")
     sheet = made["sheet"]
     expect("frame" in sheet and "drawing_space" in sheet, f"no sheet arithmetic came back: {sheet}")
-    ctx.store["a1_paper"] = paper
     return f"{made['layout']}: paper {paper}, frame {sheet.get('frame')}"
 
 
 async def d9_a_copied_sheet_carries_its_setup(ctx: Context) -> str:
     source = ctx.store.get("layout")
     expect(source, "D8 did not leave a sheet to copy")
-    want = ctx.store["a1_paper"]
+    want = ctx.store.get("a1_paper")
+    expect(want, "D8 did not read back the sheet's paper, so there is nothing to compare the copy with")
     made = parse(await sheets.autocad_create_layout(name="LC-A1-COPY", copy_from=source))
     expect(made["created"], f"the copy was not made: {made}")
     got = made["paper"]["paper"]
@@ -235,7 +236,8 @@ async def d9_a_copied_sheet_carries_its_setup(ctx: Context) -> str:
 
 
 async def d10_page_setup_reaches_every_sheet(ctx: Context) -> str:
-    out = parse(await sheets.autocad_page_setup(all_layouts=True, paper_size="A3", plot_area="layout", scale="1:1"))
+    out = parse(await sheets.autocad_page_setup(all_layouts=True, plotter="DWG To PDF.pc3", paper_size="A3",
+                                                  plot_area="layout", scale="1:1"))
     expect(out["count"] >= 2, f"only {out['count']} sheet(s) were set up")
     for row in out["layouts"]:
         expect("A3" in str(row["written"].get("paper_size", "")),
@@ -448,7 +450,7 @@ async def d28_a_bad_step_changes_nothing(ctx: Context) -> str:
 
 async def d29_a_step_that_fails_at_run_time_stops_the_rest(ctx: Context) -> str:
     """Steps 1-2 stay, the bad one reports, the rest are skipped."""
-    parse(await batch.autocad_batch_draw(operations=[
+    drawn = parse(await batch.autocad_batch_draw(operations=[
         {"type": "line", "start": [0, 28000], "end": [10, 28000], "layer": "LC-LOCKED"},
     ]))
     parse(await layers.autocad_set_layer_state(name="LC-LOCKED", locked=True))
@@ -456,8 +458,9 @@ async def d29_a_step_that_fails_at_run_time_stops_the_rest(ctx: Context) -> str:
     out = parse(await sequence.autocad_sequence(steps=[
         {"tool": "autocad_draw_line", "args": {"start": [0, 28100], "end": [1000, 28100]}},
         {"tool": "autocad_draw_line", "args": {"start": [0, 28200], "end": [1000, 28200]}},
-        {"tool": "autocad_draw_line",
-         "args": {"start": [0, 28300], "end": [1000, 28300], "layer": "LC-LOCKED"}},
+        # A change to an object on the locked layer: AutoCAD draws a new one there without a word.
+        {"tool": "autocad_edit_vertex",
+         "args": {"handle": drawn["handles"][0], "operation": "move", "vertex": 1, "to_point": [500, 28000]}},
         {"tool": "autocad_draw_circle", "args": {"center": [500, 28400], "radius": 100}},
     ], stop_on_error=True))
     expect(out["ran"] == 2, f"it ran {out['ran']} steps; the first two should have gone in")

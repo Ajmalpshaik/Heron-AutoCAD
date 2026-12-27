@@ -149,6 +149,31 @@ namespace Heron.AutoCAD.Bridge
     }
 
     /// <summary>
+    /// The point a distant light is aimed at. A drawing file keeps a light's place
+    /// and its target (DXF groups 10 and 11), and no direction, so a distant light
+    /// that is given a direction alone is saved with its old aim. Pure, so it is
+    /// tested offline.
+    /// </summary>
+    public static class LightAim
+    {
+        /// <summary>The target straight ahead of a light at <paramref name="place"/>, as far away as its target was.</summary>
+        /// <param name="way">The way the light travels; any length but nothing.</param>
+        /// <param name="was">How far the target was; 1 when it sat on the light.</param>
+        public static double[] Target(double[] place, double[] way, double was)
+        {
+            var length = Math.Sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+            if (!(length > 0) || double.IsInfinity(length)) throw new ArgumentException("The light points nowhere.", nameof(way));
+            var reach = was > 1e-9 && !double.IsInfinity(was) ? was : 1.0;
+            return new[]
+            {
+                place[0] + way[0] / length * reach,
+                place[1] + way[1] / length * reach,
+                place[2] + way[2] / length * reach,
+            };
+        }
+    }
+
+    /// <summary>
     /// Which lights the chat means (D-87): a word is the light with that handle,
     /// else every light of that name (a light inside a block definition repeats
     /// in each block, so a name can mean several). Pure, so it is tested offline.

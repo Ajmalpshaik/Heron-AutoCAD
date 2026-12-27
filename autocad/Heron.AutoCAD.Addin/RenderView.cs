@@ -120,7 +120,9 @@ namespace Heron.AutoCAD.Addin
             if (args.Flag("look_through", true))
             {
                 // A copy that is not in the drawing: the record itself is still open in the transaction.
-                using (var look = new ViewTableRecord())
+                // From the view on screen, as Autodesk's guide does it, so the visual style, the UCS and
+                // whatever else a camera does not say stay the modeller's own; a blank record says none.
+                using (var look = doc.Editor.GetCurrentView())
                 {
                     Aim(look, eye, target, lens, width, height);
                     doc.Editor.SetCurrentView(look);
@@ -376,9 +378,20 @@ namespace Heron.AutoCAD.Addin
 
             if (kind.Kind == "distant")
             {
-                // Only its direction counts; the place asked for was the start of it.
+                // Only its direction counts; the place asked for was the start of it. But AutoCAD's
+                // undo did not bring Direction back (row BW3), and DXF has a place and a target only,
+                // so all three are written and say the same. The direction last.
                 way = way.GetNormal();
-                if ((light.Direction.GetNormal() - way).Length > 1e-9) todo.Add(() => light.Direction = way);
+                if ((light.Direction.GetNormal() - way).Length <= 1e-9) return;
+                var ahead = LightAim.Target(new[] { place.X, place.Y, place.Z }, new[] { way.X, way.Y, way.Z },
+                    light.Position.DistanceTo(light.TargetLocation));
+                var goal = targeted ? Point(args, "target") : new Point3d(ahead[0], ahead[1], ahead[2]);
+                todo.Add(() =>
+                {
+                    light.Position = place;
+                    light.TargetLocation = goal;
+                    light.Direction = way;
+                });
                 return;
             }
 

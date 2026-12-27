@@ -90,7 +90,13 @@ namespace Heron.AutoCAD.Addin
                 light.TargetLocation = target;
                 light.HasTarget = true;
             }
-            if (type == Gi.DrawableType.DistantLight) light.Direction = aim;
+            if (type == Gi.DrawableType.DistantLight)
+            {
+                // DXF has a light's place and target, and no direction: with Direction alone the target
+                // stayed 0,0,0 (seen live 2026-12-27). All say the same; the direction last, as it was asked.
+                light.TargetLocation = target;
+                light.Direction = aim;
+            }
             if (type == Gi.DrawableType.SpotLight) light.SetHotspotAndFalloff(hotspot, falloff);
             if (type == Gi.DrawableType.WebLight) light.WebFile = web;
 

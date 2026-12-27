@@ -85,6 +85,24 @@ def media_dimensions(media: str) -> tuple[float, float] | None:
     return (width, height)
 
 
+def media_size_in(media: str, paper_units: str) -> tuple[float, float] | None:
+    """The sheet size a canonical media name carries, in the layout's own paper units.
+
+    The name gives it in the medium's units ("..._MM", "..._Inches"), which need
+    not be the layout's: an inch layout on an ISO sheet has a name in millimetres.
+    With no paper units known the size is as the name says it.
+    """
+    size = media_dimensions(media)
+    match = _MEDIA_SIZE.search(str(media or ""))
+    if size is None or match is None or paper_units not in ("mm", "inches"):
+        return size
+    named = "inches" if match.group(3).lower().startswith("in") else "mm"
+    if named == paper_units:
+        return size
+    per = 1.0 / MM_PER_INCH if paper_units == "inches" else MM_PER_INCH
+    return (size[0] * per, size[1] * per)
+
+
 def plot_turned(media: str, orientation: str | None) -> bool:
     """Whether a sheet on this medium must plot turned 90 degrees to come out the way asked.
 
@@ -401,13 +419,15 @@ def paper_info(
     media: str = "",
     plotter: str = "",
     rotation_degrees: int = 0,
+    paper_units: str = "",
 ) -> dict[str, Any]:
     """The facts about a layout's sheet, in the one shape every sheet tool reads.
 
     ``size`` is the sheet (width, height); ``margins`` the unprintable strip on
     each side as (left, bottom, right, top). Paper-space (0, 0) is the lower
     left of the printable area, so the printable rectangle starts there and is
-    the sheet less both margins.
+    the sheet less both margins. All in ``paper_units`` ("mm" or "inches"), which
+    the answer names when it is known.
     """
     width, height = float(size[0]), float(size[1])
     if width <= 0.0 or height <= 0.0:
@@ -422,6 +442,7 @@ def paper_info(
         "plot_rotation_degrees": int(rotation_degrees)
         if int(rotation_degrees) in PLOT_ROTATIONS_DEGREES
         else 0,
+        **({"paper_units": str(paper_units)} if paper_units else {}),
     }
 
 
@@ -436,8 +457,15 @@ def area_box(info: dict[str, Any], anchor: str = "printable") -> Box:
     return tuple(info["printable"])  # type: ignore[return-value]
 
 
-def frame_in(area: Box, margins: Sequence[float] | None = None) -> Box:
-    """The drawing frame inside an area, in the area's own coordinates."""
+def frame_in(area: Box, margins: Sequence[float] | None = None, paper_units: str | None = None) -> Box:
+    """The drawing frame inside an area, in the area's own coordinates.
+
+    Margins given are in the sheet's own paper units. The default ones are
+    millimetres, so on a sheet in inches they are turned into inches first:
+    20 / 10 / 10 / 10 taken off an A1 of 33.1 x 23.4 left a 3 x 3 inch frame.
+    """
+    if margins is None and paper_units == "inches":
+        margins = tuple(v / MM_PER_INCH for v in ISO_MARGINS_MM)
     outline = frame(*size_of(area), margins)
     return (outline[0] + area[0], outline[1] + area[1], outline[2] + area[0], outline[3] + area[1])
 

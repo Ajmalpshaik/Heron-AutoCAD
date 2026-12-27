@@ -95,7 +95,7 @@ AC6 = {
     "autocad_list_blocks": {"count": 1, "blocks": [{"name": "LC-AC6-PUMP", "attribute_tags": ["TAG", "MAKE", "FLOW"]}]},
 }
 
-LINKED = {"created": True, "linked": True, "handle": "T", "type": "table", "link": "Heron pumps Sheet1 A1:D6",
+LINKED = {"created": True, "linked": True, "handle": "T", "type": "table", "link": "Heron pumps Sheet1 A1-D6",
           "connection": "C:\\Temp\\heron-live-check-1\\project\\pumps.xlsx!Sheet1!A1:D6", "table_rows": 6,
           "table_columns": 4, "rows": 6, "columns": 4, "range": "A1:D6", "sheet": "Sheet1"}
 NOT_LINKED = {"created": True, "linked": False, "handle": "T", "type": "table",
@@ -107,7 +107,7 @@ AC7 = {
     "my._write_file": None,
     "autocad_table_from_excel": LINKED,
     "my._table": table(PUMPS),
-    "my._data_links": ["Heron pumps Sheet1 A1:D6"],
+    "my._data_links": ["Heron pumps Sheet1 A1-D6"],
 }
 
 AC8_NEW = [list(r) for r in PUMPS]
