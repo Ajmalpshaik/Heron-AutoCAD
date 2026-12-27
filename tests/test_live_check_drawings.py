@@ -95,7 +95,7 @@ OPENED = {"checked": True, "units": "Millimeters"}
 REFUSED = "Error: This drawing was not checked yet. Call autocad_status first. Nothing was sent to AutoCAD."
 BY_TOOL = [{"tool": "autocad_run_lisp", "calls": 3, "failed": 1}]
 LISP_NO = ("NOTHING CHANGED - AutoCAD reported a LISP error, and no drawing object was added, changed or erased.\n\n"
-           '{"error": "bad argument type: consp 5"}')
+           '{"result": null, "lisp_error": "bad argument type: consp 5"}')
 CURVES = {"flat": [{"handle": "F1", "ObjectName": "AcDb2dPolyline"}], "mesh": [{"handle": "M1", "ObjectName": "AcDbPolygonMesh"}],
           "three_d": [{"handle": "P1", "ObjectName": "AcDb3dPolyline"}, {"handle": "P2", "ObjectName": "AcDb3dPolyline"}]}
 
