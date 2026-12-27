@@ -22,6 +22,8 @@ namespace Heron.AutoCAD.Addin
         /// never by the .NET wrapper object. Main thread only.
         /// </summary>
         private static readonly Dictionary<IntPtr, string> Names = new Dictionary<IntPtr, string>();
+        /// <summary>Saved, and not yet said: the work after the save command waits in IdleQueue. Main thread only.</summary>
+        private static readonly HashSet<IntPtr> JustSaved = new HashSet<IntPtr>();
         private static bool _hooked;
 
         private static DrawingEvents Log => AcadJobHost.Drawings;
@@ -47,7 +49,19 @@ namespace Heron.AutoCAD.Addin
             manager.DocumentToBeDestroyed -= OnToBeDestroyed;
             foreach (Document doc in manager) Detach(doc);
             Names.Clear();
+            JustSaved.Clear();
             _hooked = false;
+        }
+
+        /// <summary>
+        /// Is this drawing still open? Ask it before touching a drawing kept from earlier: AutoCAD frees a closed one,
+        /// and reading it then ends AutoCAD itself, which no catch stops (D-191). Main thread only.
+        /// </summary>
+        internal static bool IsOpen(Document doc)
+        {
+            foreach (Document open in AcApp.DocumentManager)
+                if (open == doc) return true;
+            return false;
         }
 
         private static IntPtr Key(Document doc) => doc.Database.UnmanagedObject;
@@ -63,6 +77,7 @@ namespace Heron.AutoCAD.Addin
             try
             {
                 Names.Remove(Key(doc));
+                JustSaved.Remove(Key(doc));
                 doc.Database.SaveComplete -= OnSaved;
             }
             catch (System.Exception ex)
@@ -123,19 +138,30 @@ namespace Heron.AutoCAD.Addin
                 // The automatic save (.sv$) and backups are AutoCAD's own, not the modeller saving.
                 if (DrawingEvents.IsBackupFile(e.FileName) || !(sender is Database db)) return;
                 var key = db.UnmanagedObject;
+                JustSaved.Add(key);
                 // After the save command ends, when a Save As has given the drawing its new name.
-                IdleQueue.Post(() =>
-                {
-                    var doc = AcApp.DocumentManager.GetDocument(db);
-                    // Closed meanwhile: the close already said what it needed.
-                    if (doc == null || !Names.TryGetValue(key, out var was)) return;
-                    Names[key] = doc.Name;
-                    Log.DrawingSaved(doc.Name, was);
-                });
+                IdleQueue.Post(() => SaySaved(key));
             }
             catch (System.Exception ex)
             {
                 HeronLog.Error("Drawing saved", ex);
+            }
+        }
+
+        /// <summary>
+        /// Looks only among the open drawings and never at the saved database itself: closed right after its save
+        /// it is freed by now, and asking AutoCAD about it ended AutoCAD (seen live 2026-12-09 and 2026-12-27, D-191).
+        /// </summary>
+        private static void SaySaved(IntPtr key)
+        {
+            // Closed meanwhile: the close already said what it needed.
+            if (!JustSaved.Remove(key) || !Names.TryGetValue(key, out var was)) return;
+            foreach (Document doc in AcApp.DocumentManager)
+            {
+                if (Key(doc) != key) continue;
+                Names[key] = doc.Name;
+                Log.DrawingSaved(doc.Name, was);
+                return;
             }
         }
     }

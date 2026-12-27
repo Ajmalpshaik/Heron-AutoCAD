@@ -18,9 +18,10 @@ What each version of Heron brings, newest first, in plain words. The long techni
 [how to update](docs/INSTALL.md#8-update).
 
 > [!IMPORTANT]
-> **Two things do not work in 1.8.0 to 1.10.0.** **Check for a newer Heron** says that no release is out: look at the
+> **Three things do not work in 1.8.0 to 1.10.0.** **AutoCAD can close by itself** when a drawing is saved and closed at once: wait a few
+> seconds between the two (#439). **Check for a newer Heron** says that no release is out: look at the
 > [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself, once. **Run** in the Heron palette fails: ask Claude to run the
-> saved command. Both are fixed for the next release (#374, #373).
+> saved command. All three are fixed for the next release (#439, #374, #373).
 
 - **A release has two numbers.** The plug-in inside AutoCAD and the server for the chat are counted separately. A release is named after its plug-in.
 - **Not run in AutoCAD** means that only offline tests passed. What has been checked since, and in which AutoCAD, is in
@@ -145,6 +146,13 @@ job it cannot do says so.
 - **The tool pages say which release first had the plug-in part of a tool.** They said 1.10.0 for every one.
 
 ### Fixed
+
+**From the second live run (AutoCAD 2027, 2026-12-27)**
+- **AutoCAD no longer ends by itself when a drawing is saved and closed at once** (#439) **[plug-in]**. Seen working there: ten
+  drawings in a row.
+- "Undo that" after setting the sun says that it is undone. It said OUTCOME UNKNOWN, though the sun was back **[plug-in]**. Seen working there.
+- A scale that cannot be set because a sheet is in front says so. Not run in AutoCAD.
+- The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Not seen in AutoCAD yet.
 
 **Install, update and the palette**
 - **Run** in the Heron palette works in an installed Heron. Up to 1.10.0 it worked only from the source folder (#373).

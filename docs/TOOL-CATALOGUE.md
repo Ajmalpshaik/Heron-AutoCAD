@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **15** tools PASS, **64** PARTLY, **91** NOT RUN, **17** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **17** tools PASS, **70** PARTLY, **91** NOT RUN, **9** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -70,7 +70,7 @@ Lines, circles, polylines, hatches, standard shapes, and the coordinate system t
 | [`autocad_draw_polyline`](tools/drawing-and-coordinates.md#autocad_draw_polyline) | Draw a connected multi-segment polyline, optionally closed. | Changes | NOT RUN |
 | [`autocad_draw_rectangle`](tools/drawing-and-coordinates.md#autocad_draw_rectangle) | Draw an axis-aligned rectangle as a single closed polyline. | Changes | NOT RUN |
 | [`autocad_draw_spline`](tools/drawing-and-coordinates.md#autocad_draw_spline) | Draw a smooth spline through the points given, or pulled by them as control points. | Changes | NOT RUN |
-| [`autocad_drawing_setup`](tools/drawing-and-coordinates.md#autocad_drawing_setup) | Set the drawing up the way a draftsman does before starting: units, scale, snaps, precision. | Changes | FAIL |
+| [`autocad_drawing_setup`](tools/drawing-and-coordinates.md#autocad_drawing_setup) | Set the drawing up the way a draftsman does before starting: units, scale, snaps, precision. | Changes | PARTLY |
 | [`autocad_get_ucs`](tools/drawing-and-coordinates.md#autocad_get_ucs) | Report the drawing's current UCS: is it moved, turned or tilted? | none | PASS |
 | [`autocad_import_pdf`](tools/drawing-and-coordinates.md#autocad_import_pdf) | Turn one page of a PDF into real lines, text and hatches in the drawing (PDF Import, -PDFIMPORT). | Changes | NOT RUN |
 | [`autocad_make_shape`](tools/drawing-and-coordinates.md#autocad_make_shape) | Draw a shape from its name and its dimensions: flange, slot, stair, flat pattern, a 3D duct run or pipe spool. | Changes | PARTLY |
@@ -130,16 +130,16 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 | [`autocad_add_mtext`](tools/text-labels-and-tables.md#autocad_add_mtext) | Place a wrapping block of multiline text. | Changes | NO ROW |
 | [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | FAIL |
 | [`autocad_add_table`](tools/text-labels-and-tables.md#autocad_add_table) | Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text. | Changes | FAIL |
-| [`autocad_add_text`](tools/text-labels-and-tables.md#autocad_add_text) | Place a single line of text. | Changes | FAIL |
+| [`autocad_add_text`](tools/text-labels-and-tables.md#autocad_add_text) | Place a single line of text. | Changes | PARTLY |
 | [`autocad_align_text`](tools/text-labels-and-tables.md#autocad_align_text) | Line up labels and notes, or space them evenly (by their extents). One undo step. | Changes | PASS |
-| [`autocad_annotation_scales`](tools/text-labels-and-tables.md#autocad_annotation_scales) | Make objects annotative, add or remove their annotation scales: AutoCAD's OBJECTSCALE. | Changes | FAIL |
+| [`autocad_annotation_scales`](tools/text-labels-and-tables.md#autocad_annotation_scales) | Make objects annotative, add or remove their annotation scales: AutoCAD's OBJECTSCALE. | Changes | PASS |
 | [`autocad_batch_labels`](tools/text-labels-and-tables.md#autocad_batch_labels) | Place many labels in one go: one trip to AutoCAD and one undo step. | Changes | PARTLY |
 | [`autocad_count_text`](tools/text-labels-and-tables.md#autocad_count_text) | Count text and tag values: how many DN50, how many of each camera type. | none | NOT RUN |
 | [`autocad_create_styles`](tools/text-labels-and-tables.md#autocad_create_styles) | Create the text, dimension, multileader and table styles a drawing needs, with real values. | Changes | PARTLY |
 | [`autocad_find_replace_text`](tools/text-labels-and-tables.md#autocad_find_replace_text) | Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables. | Changes | PARTLY |
 | [`autocad_find_text`](tools/text-labels-and-tables.md#autocad_find_text) | Search all text for a string: text, mtext, attributes, multileaders and tables. | none | PARTLY |
 | [`autocad_label_segment_lengths`](tools/text-labels-and-tables.md#autocad_label_segment_lengths) | Write each segment's length at its middle, above the line and readable. | Changes | NOT RUN |
-| [`autocad_list_annotation_scales`](tools/text-labels-and-tables.md#autocad_list_annotation_scales) | The drawing's annotation scales, the current one (CANNOSCALE), and which scales objects carry. | none | FAIL |
+| [`autocad_list_annotation_scales`](tools/text-labels-and-tables.md#autocad_list_annotation_scales) | The drawing's annotation scales, the current one (CANNOSCALE), and which scales objects carry. | none | PASS |
 | [`autocad_list_styles`](tools/text-labels-and-tables.md#autocad_list_styles) | List the drawing's text styles, dimension styles and loaded linetypes. | none | NO ROW |
 | [`autocad_number_tags`](tools/text-labels-and-tables.md#autocad_number_tags) | Number tags in order: CAM-001, CAM-002 ... on blocks, texts, or as new text. | Changes | NO ROW |
 | [`autocad_set_table_cells`](tools/text-labels-and-tables.md#autocad_set_table_cells) | Change cells of a table already in the drawing, by row and column, old -> new. | Changes | PARTLY |
@@ -213,14 +213,14 @@ Layouts, viewports, title blocks, drawing lists, page set-up, PDF.
 |---|---|---|---|
 | [`autocad_add_viewport`](tools/sheets-and-printing.md#autocad_add_viewport) | Cut a viewport in a sheet at a real scale, looking where you tell it. | Changes | PARTLY |
 | [`autocad_change_viewport`](tools/sheets-and-printing.md#autocad_change_viewport) | Resize, move, rescale, re-aim, turn or lock a viewport that is already on a sheet. | Changes | PARTLY |
-| [`autocad_create_layout`](tools/sheets-and-printing.md#autocad_create_layout) | Make a new sheet: the layout, its paper and plotter, and the space left to draw in. | Changes | FAIL |
+| [`autocad_create_layout`](tools/sheets-and-printing.md#autocad_create_layout) | Make a new sheet: the layout, its paper and plotter, and the space left to draw in. | Changes | PARTLY |
 | [`autocad_list_layouts`](tools/sheets-and-printing.md#autocad_list_layouts) | The drawing's layouts (sheets) in tab order, with paper size, plotter and object count. | none | NO ROW |
-| [`autocad_list_views`](tools/sheets-and-printing.md#autocad_list_views) | The drawing's saved views, each with its middle, size and two corners. | none | FAIL |
+| [`autocad_list_views`](tools/sheets-and-printing.md#autocad_list_views) | The drawing's saved views, each with its middle, size and two corners. | none | PARTLY |
 | [`autocad_manage_layouts`](tools/sheets-and-printing.md#autocad_manage_layouts) | Sheet housekeeping: rename layouts, put tabs in order, renumber them, or copy objects onto every sheet. | Changes | NO ROW |
 | [`autocad_page_setup`](tools/sheets-and-printing.md#autocad_page_setup) | Set a sheet's plotter, paper size, plot area, scale and plot style table. | Changes | FAIL |
 | [`autocad_place_title_block`](tools/sheets-and-printing.md#autocad_place_title_block) | Drop a title block in the corner of one sheet, or of every sheet, and fill it in. | Changes | PARTLY |
 | [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish sheets to ONE multi-page PDF, in tab order (AutoCAD's PUBLISH): of the open drawing, or of a folder or a list of drawings. | Changes + Publish | PARTLY |
-| [`autocad_save_view`](tools/sheets-and-printing.md#autocad_save_view) | Name an area of the drawing so the same location can be plotted, viewported and found again. | Changes | FAIL |
+| [`autocad_save_view`](tools/sheets-and-printing.md#autocad_save_view) | Name an area of the drawing so the same location can be plotted, viewported and found again. | Changes | PARTLY |
 | [`autocad_sheet_set`](tools/sheets-and-printing.md#autocad_sheet_set) | Make a whole drawing list into sheets in one call: layouts, filled title blocks and viewports at scale. | Changes | NOT RUN |
 
 ## 3D, lights and rendering set-up
@@ -259,7 +259,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_set_3d_view`](tools/3d-lights-and-rendering-set-up.md#autocad_set_3d_view) | Look at the model from a named direction, in a chosen visual style. | none | PARTLY |
 | [`autocad_set_render_exposure`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_exposure) | Set the render's Exposure and White balance, as in the Render Environment & Exposure palette. | Changes | NOT RUN |
 | [`autocad_set_render_quality`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_quality) | Set the render quality: draft, good or best, or a number of levels or minutes, and the light accuracy. | Changes | PASS |
-| [`autocad_set_sun`](tools/3d-lights-and-rendering-set-up.md#autocad_set_sun) | Set the sun for a daylight render: the date, the clock time and the place, then read them back. | Changes | FAIL |
+| [`autocad_set_sun`](tools/3d-lights-and-rendering-set-up.md#autocad_set_sun) | Set the sun for a daylight render: the date, the clock time and the place, then read them back. | Changes | PARTLY |
 | [`autocad_shell_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_shell_solid) | Hollow a 3D solid to a wall thickness, leaving chosen faces open (SOLIDEDIT Shell). | Changes | NOT RUN |
 | [`autocad_slice_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_slice_solid) | Cut a solid with a plane — a real section through a model. | Changes | PARTLY |
 | [`autocad_solid_boolean`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_boolean) | Join, cut or intersect 3D solids — the real modelling step. | Changes | PARTLY |

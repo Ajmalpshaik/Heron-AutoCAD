@@ -45,7 +45,7 @@ from collections import deque
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import anyio
@@ -200,6 +200,19 @@ _marked_in: tuple[int, str] | None = None
 _open_drawings: int | None = None  # how many drawings were open at the last look
 
 
+# Looks that left no undo step in AutoCAD 2027 with a plug-in since D-189, each measured (2026-12-27, D-191), unless
+# the job selected over COM. autocad_preview leaves two; a tool that is not named here is taken to leave some.
+LOOKS_WITHOUT_STEP = frozenset(
+    "autocad_" + name
+    for name in (
+        "status list_entities find_text get_entity list_layers list_lights list_blocks count_blocks get_extents "
+        "list_layouts list_styles list_materials list_views list_groups total_length drawing_report "
+        "get_variable get_ucs measure list_drawings list_annotation_scales count_text get_geo_location xref_tree "
+        "get_selection extract_attributes"
+    ).split()
+)
+
+
 @dataclass
 class Job:
     tool: str
@@ -212,6 +225,7 @@ class Job:
     started: float
     call: Any = None  # the _Call it belongs to
     sees_all: bool = False  # this plug-in also sees layers, styles, settings and commands that are not Heron's
+    selections: int = field(default_factory=connection.selections)  # made over COM before this job
 
 
 class _Call:
@@ -1837,6 +1851,8 @@ def _remember(
         _last_change["changed_since"] = "yes"
     if risk is Risk.READ and _last_change is not None:
         _last_change["looks_since"] = _last_change.get("looks_since", 0) + 1  # each can leave empty undo steps
+        if tool not in LOOKS_WITHOUT_STEP or job is None or connection.selections() != job.selections:
+            _last_change["steps_since"] = _last_change.get("steps_since", 0) + 1  # also with a plug-in since D-189
     if risk is Risk.VIEW and _last_change is not None:
         view_moved()
     elif risk is Risk.CHANGE and wrote:
@@ -2035,6 +2051,15 @@ def changed_by_modeller_since() -> bool | None:
 def sees_his_commands() -> bool:
     """Inside a job, after changed_by_modeller_since: does this plug-in also tell when he only looked or typed a command?"""
     return isinstance(getattr(_current.bridge if _current else None, "looked_since", None), bool)
+
+
+def looks_with_a_step(last: dict[str, Any]) -> int:
+    """How many of Heron's looks since that change can have left an empty undo step.
+
+    Inside a job, after changed_by_modeller_since: a plug-in since D-189 says that its own looks leave none (D-191).
+    """
+    clean = getattr(_current.bridge if _current else None, "looks_leave_no_step", False) is True
+    return last.get("steps_since" if clean else "looks_since", 0)
 
 
 def _is_there(doc: Any, handle: str) -> bool:

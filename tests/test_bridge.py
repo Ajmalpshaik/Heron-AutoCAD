@@ -202,6 +202,15 @@ def test_since_last_hears_of_work_and_of_a_look(home, reply, changed, looked):
         write_address(home, os.getpid(), plugin.name)
         bridge = Bridge(os.getpid())
         assert bridge.since_last("job1") is changed and bridge.looked_since is looked
+        assert bridge.looks_leave_no_step is False  # an older plug-in does not say it
+
+
+@needs_pipes
+def test_a_newer_plugin_says_that_its_looks_leave_no_step(home):
+    with FakePlugin({"ok": True, "known": True, "changedSince": False, "looksLeaveNoStep": True}) as plugin:
+        write_address(home, os.getpid(), plugin.name)
+        bridge = Bridge(os.getpid())
+        assert bridge.since_last("job1") is False and bridge.looks_leave_no_step is True
 
 
 @needs_pipes
