@@ -214,6 +214,7 @@ tool does for the modeller is in the [tool catalogue](../../docs/TOOL-CATALOGUE.
 | `table_cells.py`, `xlsx.py` | Tables from Excel ranges (D-83); plain `.xlsx` files read and written (D-69) |
 | `drawing_copy.py`, `clip.py`, `pdf_import.py` | What comes with objects copied between drawings (D-83); clip outlines; PDF Import (D-106) |
 | `sheets.py`, `tiles.py`, `publish_files.py` | Paper, scales, frames and viewports; tiled viewports; which drawings go into one PDF (D-91) |
+| `pictures.py`, `plotter_files.py` | A preview's close-ups cut from one PNG; a plotter of Heron's own with one bigger size, not in use yet (#344) |
 | `transmittal.py` | eTransmit: the files a drawing needs, packed (D-85) |
 | `dxf_file.py`, `standard_compare.py`, `layer_standard.py` | A file read with AutoCAD closed; a drawing against a reference drawing (D-92); a layer standard as a rule file (D-120) |
 | `checklist.py`, `checklist_report.py`, `folder_check.py` | Check lists (D-52), their saved report (D-65), and a folder of drawings (D-70) |

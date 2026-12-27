@@ -701,8 +701,11 @@ with a wipeout, flat views of a box, and one straight section (AH14, AH22, AH23)
 NOT RUN (groups AM and BO).
 
 - **A preview is a plot, not a render.** The sun and the lights do not change it (#329). `lighting_note` says so.
-- **Each close-up is a plot of its own.** `detail=2` took 16 to 17 seconds where one picture took 3.7 (#344), and a
-  detailed 3D view about 9 (#319). `plot_seconds` gives the time.
+- **Each close-up is a plot of its own,** unless the PNG plotter has a size big enough to cut them all from one plot.
+  Five plots took 16 to 17 seconds where one picture took 3.7 (#344), and a detailed 3D view about 9 (#319).
+  `plot_seconds` gives the time of each plot. For a landscape sheet add the size 3300 x 2480 pixels, for an upright
+  one 2480 x 3300, to `PublishToWeb PNG.pc3` (Plotter Manager, Custom Paper Sizes): `detail=2` at the usual width then
+  plots twice. Not tested in AutoCAD.
 - **Close-ups need a plan view** in the world UCS, or a window you give. In a 3D view they are skipped with the
   reason.
 - **A long thin area leaves blank bands,** although the size nearest its shape is taken (in no release yet,

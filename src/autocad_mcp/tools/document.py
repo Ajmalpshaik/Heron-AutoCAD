@@ -18,6 +18,7 @@ import win32com.client
 from mcp.server.mcpserver import Image
 from pydantic import Field
 
+from ..acad import pictures, plotter_files
 from ..acad import sheets as sheet_plan
 from ..acad.coords import advice as ucs_advice
 from ..acad.units import unit_name
@@ -748,6 +749,143 @@ def _detail_path(target: str, picture: int) -> str:
     return f"{stem}-{picture}{extension}"
 
 
+# A plotter's size in pixels as its name says it: AutoCAD's own have "_Pixels)", added ones "Pixels)".
+_ANY_PIXEL_MEDIA = re.compile(r"\(([\d.]+)[_ ]x[_ ]([\d.]+)[_ ]?Pixels\)")
+# The biggest one picture the close-ups are cut from: detail=3 on 1600 x 1600 needs 4510 x 4510 (81 MB unpacked).
+MOST_CUT_PIXELS = 24_000_000
+# A size a modeller added may be this much sharper than the close-ups need; past that the pictures get too big.
+MOST_SHARPER = 1.25
+# May a preview make the big size itself, as a plotter of Heron's own that is there only while the
+# picture is plotted (acad/plotter_files.py)? Off until it was seen to work in AutoCAD (NEEDS_REVIEW, #344).
+OWN_PLOTTER = False
+# The big pictures AutoCAD did not make here: not asked for again until the server starts again.
+_no_big_picture: set[str] = set()
+
+
+def _big_size(names: Sequence[str], whole: Box, part: Box, pixels: tuple[float, float]) -> str | None:
+    """The plotter's smallest size from which every close-up can be cut as sharp as on a picture of its own, or None."""
+    needed = pictures.density(part, pixels)
+    fits = []
+    for name in names:
+        found = _ANY_PIXEL_MEDIA.search(name)
+        if not found or name in _no_big_picture:
+            continue
+        size = (float(found.group(1)), float(found.group(2)))
+        sharper = pictures.density(whole, size) / needed
+        if 1 - 1e-9 <= sharper <= MOST_SHARPER and size[0] * size[1] <= MOST_CUT_PIXELS:
+            fits.append((size[0] * size[1], name))
+    return min(fits)[1] if fits else None
+
+
+def _own_plotter(doc: Any, size: tuple[int, int]) -> plotter_files.OwnPlotter:
+    """AutoCAD's PNG plotter with this size, as files beside the modeller's own, for this picture alone."""
+    files = doc.Application.Preferences.Files
+    return plotter_files.OwnPlotter(
+        str(files.PrinterConfigPath).split(";")[0], str(files.PrinterDescPath).split(";")[0], PNG_PLOTTER, *size
+    )
+
+
+class _CloseUps:
+    """The close-ups of one preview, cut from one big window plot instead of plotted one by one (#344).
+
+    ``cut`` says whether it did it. When it did not (no size big enough, a plot that failed or came back in
+    another size, a picture that cannot be read), the layout is ready again for one plot each, as before.
+    ``put_away`` takes Heron's own plotter files away, once no layout uses them.
+    """
+
+    def __init__(self, doc: Any, layout: Any, parts: list, pixels: tuple[float, float], target: str) -> None:
+        self.doc, self.layout, self.pixels, self.target = doc, layout, pixels, target
+        self.boxes: list[Box] = [(low, high) for _, low, high in parts]
+        self.whole = pictures.round_all(self.boxes)
+        self.own: plotter_files.OwnPlotter | None = None
+        self.sharp = pixels  # the pixels each close-up's own area got
+
+    def cut(self, plotted_to: Any) -> bool:
+        plotter, small = str(self.layout.ConfigName), str(self.layout.CanonicalMediaName)
+        media = ""
+        try:
+            offered = tuple(self.layout.GetCanonicalMediaNames())
+            media = _big_size(offered, self.whole, self.boxes[0], self.pixels) or self._own_size()
+            if media and self._cut_from(media, plotted_to):
+                return True
+        except CalledOff:
+            raise
+        except Exception as exc:  # noqa: BLE001 - one plot each then, as before
+            raise_if_busy(exc)
+        if media or self.own or OWN_PLOTTER:
+            # Tried, and no use: the next preview does not spend a plot on it again.
+            _no_big_picture.add(PNG_PLOTTER if self.own or not media else media)
+        if media or self.own:
+            self._as_before(plotter, small)
+        return False
+
+    def _own_size(self) -> str:
+        """The name of a big size on a plotter of Heron's own, chosen on the layout; empty when there is none."""
+        size = pictures.least_size(self.whole, self.boxes[0], self.pixels)
+        if not OWN_PLOTTER or PNG_PLOTTER in _no_big_picture or size[0] * size[1] > MOST_CUT_PIXELS:
+            return ""
+        self.own = _own_plotter(self.doc, size)
+        # AutoCAD reads its list of plotters again here; a file made since then is not in it.
+        self.layout.RefreshPlotDeviceInfo()
+        self.layout.ConfigName = self.own.name
+        self.layout.RefreshPlotDeviceInfo()
+        return _big_size(tuple(self.layout.GetCanonicalMediaNames()), self.whole, self.boxes[0], self.pixels) or ""
+
+    def _cut_from(self, media: str, plotted_to: Any) -> bool:
+        found = _ANY_PIXEL_MEDIA.search(media)
+        size = (int(float(found.group(1))), int(float(found.group(2))))
+        self.layout.CanonicalMediaName = media
+        self._window()
+        big = f"{os.path.splitext(self.target)[0]}-all.png"
+        plotted_to(big)
+        data = _read_png(big)
+        pixels = pictures.read(data) if pictures.size_of(data) == size else None
+        if pixels is None:
+            return False
+        pieces = [pictures.place(self.whole, box, size) for box in self.boxes]
+        # Exactly the size of a close-up's own plot; bigger only where a size the modeller added is sharper.
+        # A pixel over is rounding, not sharpness.
+        sheet = tuple(
+            int(self.pixels[i]) if max(p[2 + i] for p in pieces) <= self.pixels[i] + 1 else max(p[2 + i] for p in pieces)
+            for i in (0, 1)
+        )
+        for picture, piece in enumerate(pieces, start=2):
+            with open(_detail_path(self.target, picture), "wb") as fh:
+                fh.write(pictures.write(pictures.cut(pixels, *piece, sheet)))
+        self.sharp = sheet
+        return True
+
+    def _window(self) -> None:
+        low, high = self.whole
+        self.layout.SetWindowToPlot(_point2d(low, "corner1"), _point2d(high, "corner2"))
+        self.layout.PlotType = AC_WINDOW
+        _fitted(self.layout)
+
+    def _as_before(self, plotter: str, media: str) -> None:
+        """The PNG plotter and size of the first picture again, for the close-ups plotted one by one."""
+        if str(self.layout.ConfigName) != plotter:
+            self.layout.ConfigName = plotter
+            self.layout.RefreshPlotDeviceInfo()
+        self.layout.CanonicalMediaName = media
+        _fitted(self.layout)
+
+    def put_away(self) -> list[str]:
+        """What of Heron's own plotter files would not go, in words. Never raises."""
+        left = self.own.remove() if self.own else []
+        return [f"Heron's own plotter file {os.path.basename(path)} (delete it in AutoCAD's Plotter Manager)" for path in left]
+
+
+def _fitted(layout: Any) -> None:
+    """Upright, scaled to fit and in the middle of the paper: another plotter or size may bring its own."""
+    try:
+        layout.PlotRotation = AC_0_DEGREES
+    except BaseException as exc:  # noqa: BLE001 - as for the first picture
+        raise_if_busy(exc)
+    layout.UseStandardScale = True
+    layout.StandardScale = AC_SCALE_TO_FIT
+    layout.CenterPlot = True
+
+
 def _round_point(point: Sequence[float]) -> list[float]:
     return [round(float(v), 3) for v in point]
 
@@ -946,7 +1084,9 @@ def _plot_png(
     With detail 2 or 3 the same area is then plotted again as overlapping
     windows (D-102), each beside target as <name>-<picture>.png. With detail
     None (the tool's default) a whole sheet whose text cannot read in one
-    picture gets the four close-ups by itself (#41, D-141).
+    picture gets the four close-ups by itself (#41, D-141). When the plotter
+    can give one picture big enough, the close-ups are cut from that one plot
+    (#344), each the size and as sharp as a plot of its own.
     """
     auto = detail is None
     detail = 1 if detail is None else detail
@@ -962,6 +1102,7 @@ def _plot_png(
     quiet = plot.QuietErrorMode
     snapshot = _snapshot_page_setup(doc, layout)
     size = None
+    close_ups: _CloseUps | None = None
     result: dict[str, Any] = {"area": area}
     if resynced:
         result["layout_note"] = resynced
@@ -1053,8 +1194,9 @@ def _plot_png(
         layout.CenterPlot = True
         doc.SetVariable("BACKGROUNDPLOT", 0)
         plot.QuietErrorMode = True
-        # AutoCAD's plotter's own time for each picture, in the order given: most of
-        # a preview's wait, and what a close-up costs (#319, #344).
+        # AutoCAD's plotter's own time for each plot, in order: most of a preview's wait
+        # (#319, #344). The first is the first picture; one more made all the close-ups when
+        # there are two, else each close-up had its own.
         seconds = result["plot_seconds"] = []
 
         def plotted_to(path: str) -> None:
@@ -1066,19 +1208,26 @@ def _plot_png(
 
         # The close-ups are window plots: on 2026-10-28 windows over an A1
         # sheet's parts showed what its extents picture did not.
+        cut = False
+        if parts:
+            close_ups = _CloseUps(doc, layout, parts, pixels, target)
+            cut = close_ups.cut(plotted_to)
         detail_info = []
         for picture, (part, low, high) in enumerate(parts, start=2):
-            layout.SetWindowToPlot(_point2d(low, "corner1"), _point2d(high, "corner2"))
-            layout.PlotType = AC_WINDOW
-            plotted_to(_detail_path(target, picture))
+            if not cut:
+                layout.SetWindowToPlot(_point2d(low, "corner1"), _point2d(high, "corner2"))
+                layout.PlotType = AC_WINDOW
+                plotted_to(_detail_path(target, picture))
             detail_info.append(
                 {"picture": picture, "part": part, "corner1": _round_point(low), "corner2": _round_point(high)}
             )
         if detail_info:
             result["detail"] = detail_info
-            result["detail_smallest_clear_text"] = _clear_text((parts[0][1], parts[0][2]), pixels)
+            result["detail_smallest_clear_text"] = _clear_text((parts[0][1], parts[0][2]), close_ups.sharp)
     finally:
         unrestored = _restore_plot_state(doc, layout, snapshot, background, quiet)
+        if close_ups is not None:
+            unrestored += close_ups.put_away()
         if saved_view is not None and not saved_view.get("put_back"):
             unrestored += _put_view_back(doc, saved_view)
     result["layout"] = str(layout.Name)
@@ -2366,8 +2515,9 @@ async def autocad_preview(
                 "a full sheet, whose small text and thin lines cannot show in "
                 "one picture. Omit: one picture, or four close-ups as well when "
                 "the extents are a whole sheet whose text cannot read in one. "
-                "Each close-up is a plot of its own and takes as long as the first "
-                "picture: for one part only, use area='window' with detail=1."
+                "Close-ups take much longer: each is a plot of its own, unless the PNG "
+                "plotter has a size big enough to cut them all from one plot. For one "
+                "part only, use area='window' with detail=1."
             ),
         ),
     ] = None,
@@ -2424,7 +2574,8 @@ async def autocad_preview(
         picture covers the space as Heron in AutoCAD measured it, because
         AutoCAD's own extents still reached an erased object, or held none.
         `blank_note`: the whole picture is one colour. `plot_seconds`:
-        AutoCAD's plotting time for each picture, in order.
+        AutoCAD's time for each plot, in order: one for the first picture,
+        then one for each close-up, or a single one they were all cut from.
 
     Examples:
         - Use when: you have drawn something and want to see it before saying
