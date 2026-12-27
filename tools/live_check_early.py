@@ -600,7 +600,7 @@ async def h10_a_super_hatch_is_one_clipped_block_and_one_undo_takes_it(ctx: Cont
         '(function (lambda (p) (= 10 (car p)))) (dictsearch fl "SPATIAL")))))'))
     points = [_numbers(pair)[:2] for pair in re.findall(r"\(([^()]+)\)", clip)]
     area = abs(sum(x * points[i - 1][1] - points[i - 1][0] * y for i, (x, y) in enumerate(points))) / 2
-    expect(len(points) > len(L_SHAPE) and near(area, L_AREA, L_AREA * 0.005),
+    expect(len(points) > len(L_SHAPE) and near(area, L_AREA, L_AREA * 0.002),
            f"the clip has {len(points)} points round {area:,.0f}, not the outline with its arc ({L_AREA:,.0f})")
     return (f"one reference SUPERHATCH-1 of {len(tiles)} tiles on the 600 x 300 grid; one Ctrl+Z took it and its "
             f"block; its clip has {len(points)} points following the arc (area {area:,.0f}). Not looked at on screen; "
@@ -715,6 +715,15 @@ def _pdf_sheets(path: Path) -> tuple[int, list[tuple[int, int]]]:
     return len(pages), [(round(float(w)), round(float(h))) for w, h in sizes]
 
 
+async def _publish(ctx: Context, **asked: Any) -> dict[str, Any]:
+    """Publish, where Publish is on. A refusal is a FAIL: lc.parse reads any that says "publish" as a padlock's."""
+    raw = await do(ctx, publish.autocad_publish_pdf(**asked))
+    said = str(body(raw))
+    if said.startswith("Error:") and "publish is off" not in said.lower():
+        raise Failed(said[7:].strip())
+    return lc.parse(raw)
+
+
 async def _three_sheets(ctx: Context, prefix: str, papers: tuple[str, str, str]) -> list[str]:
     """A model rectangle and three sheets: the first two show it, the third holds only a text and is never opened."""
     await drawn(ctx, {"type": "rectangle", "corner1": [0, 0], "corner2": [3000, 2000]})
@@ -736,7 +745,7 @@ async def i3_three_sheets_make_one_pdf_of_three_pages(ctx: Context) -> str:
     expect(order == names, f"the tabs are in the order {order}")
     before = await _variable(ctx, "BACKGROUNDPLOT")
     pdf = _folder(ctx) / "lc-i3.pdf"
-    out = await data(ctx, publish.autocad_publish_pdf(path=str(pdf), layouts=names))
+    out = await _publish(ctx, path=str(pdf), layouts=names)
     expect(out.get("published") is True and out.get("count") == 3 and out.get("sheets") == names,
            f"the answer: count {out.get('count')}, sheets {out.get('sheets')}")
     pages, sizes = _pdf_sheets(pdf)
@@ -1024,8 +1033,8 @@ async def bm1_a_new_layer_says_done(ctx: Context) -> str:
     await _line_of(ctx, layers.autocad_create_layer(name="BM-NEW", color="cyan"), "NOTHING CHANGED")
     await _line_of(ctx, layers.autocad_create_layer(name="BM-NEW", color="red"), "DONE - layer BM-NEW color 4 -> 1")
     await data(ctx, layers.autocad_set_layer_state(name="BM-NEW", on=False))
-    await _line_of(ctx, layer_states.autocad_isolate_layers(layers=["0"]), "DONE", "HERON-ISOLATE")
-    await _line_of(ctx, layer_states.autocad_isolate_layers(action="unisolate"), "DONE", "deleted")
+    await _line_of(ctx, layer_states.autocad_isolate_layers(layers=["0"]), "DONE", "HERON-ISOLATE saved")
+    await _line_of(ctx, layer_states.autocad_isolate_layers(action="unisolate"), "DONE", "HERON-ISOLATE deleted")
     listed = await data(ctx, layers.autocad_list_layers(name="BM-NEW"))
     colours = [layer.get("color") for layer in listed.get("layers") or []]
     expect(colours == [1], f"BM-NEW's colour is listed as {colours}, not red (1)")
@@ -1042,12 +1051,12 @@ async def bu1_publishing_again_replaces_the_pdf(ctx: Context) -> str:
     await lc.fresh(ctx, "lc-bu1.dwg")
     names = await _three_sheets(ctx, "LC-BU1", ("A3", "A3", "A3"))
     pdf = _folder(ctx) / "lc-bu1.pdf"
-    await data(ctx, publish.autocad_publish_pdf(path=str(pdf), layouts=names))
+    await _publish(ctx, path=str(pdf), layouts=names)
     first = lc.file_stamp(pdf)
     expect(first is not None, "the first publish left no PDF")
     await lc.by_hand_text(ctx, "LC-BU1 changed", [60, 80], sheet=names[1])
     await lc.save_active(ctx)
-    out = await data(ctx, publish.autocad_publish_pdf(path=str(pdf), layouts=names, overwrite=True))
+    out = await _publish(ctx, path=str(pdf), layouts=names, overwrite=True)
     second = lc.file_stamp(pdf)
     expect(out.get("replaced") is True and not out.get("heron_dialogs") and not out.get("warning"),
            f"replaced {out.get('replaced')}, dialogs {out.get('heron_dialogs')}, warning {out.get('warning')}")
@@ -1064,7 +1073,7 @@ async def bu4_a_read_only_pdf_is_left_alone(ctx: Context) -> str:
     await lc.fresh(ctx, "lc-bu4.dwg")
     names = await _three_sheets(ctx, "LC-BU4", ("A3", "A3", "A3"))
     pdf = _folder(ctx) / "lc-bu4.pdf"
-    await data(ctx, publish.autocad_publish_pdf(path=str(pdf), layouts=names))
+    await _publish(ctx, path=str(pdf), layouts=names)
     first = lc.file_stamp(pdf)
     expect(first is not None, "the first publish left no PDF")
     if pdf.exists():
@@ -1084,19 +1093,19 @@ async def bu4_a_read_only_pdf_is_left_alone(ctx: Context) -> str:
 async def cm7_a_viewport_on_a_locked_layer_is_refused_and_model_stays(ctx: Context) -> str:
     await lc.fresh(ctx)
     await drawn(ctx, {"type": "rectangle", "corner1": [0, 0], "corner2": [3000, 2000]})
-    await data(ctx, layers.autocad_create_layer(name="LC-CM7"))
+    await data(ctx, layers.autocad_create_layer(name="LC-CM7-VP"))
     await sheet(ctx, "LC-CM7-SHEET", "A3", activate=False)
-    port = await viewport(ctx, "LC-CM7-SHEET", [1500.0, 1000.0], [200.0, 150.0], (150.0, 100.0), layer="LC-CM7")
+    port = await viewport(ctx, "LC-CM7-SHEET", [1500.0, 1000.0], [200.0, 150.0], (150.0, 100.0), layer="LC-CM7-VP")
     await lc.by_hand_variable(ctx, "CTAB", "Model")
-    await lc.by_hand_lock(ctx, "LC-CM7")
+    await lc.by_hand_lock(ctx, "LC-CM7-VP")
     try:
         raw = await do(ctx, sheets.autocad_change_viewport(handle=port, scale="1:20"))
         said = refused(raw, "locked layer", "a viewport on a locked layer")
-        expect("LC-CM7" in said, f"the refusal does not name the layer: {said[:200]}")
+        expect("LC-CM7-VP" in said, f"the refusal does not name the layer: {said[:200]}")
         tab = await _variable(ctx, "CTAB")
         expect(tab == "Model", f"the tab in front is now {tab}, not Model")
     finally:
-        await lc.by_hand_lock(ctx, "LC-CM7", False)
+        await lc.by_hand_lock(ctx, "LC-CM7-VP", False)
     return f"refused naming the layer ('{said[:100]}'), Model still in front"
 
 
