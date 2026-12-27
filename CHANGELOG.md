@@ -170,7 +170,7 @@ job it cannot do says so.
 - **A camera view has the lens you ask for, as AutoCAD measures it** **[plug-in]**. 24 mm came out as 21.5 to 26 mm, depending on the shape of
   the window. A view you saved before keeps its size: make it again with `replace=true`.
 - **The sun can be set for India, Nepal, Iran and every other place on a half hour.** AutoCAD refused the time zone Heron gave, and nothing changed.
-- **Walls can be made** (`autocad_add_polysolid`) **[plug-in]**. AutoCAD refused every one that was not a straight line down the middle. An arc
+- **Walls can be made** (`autocad_add_polysolid`) **[plug-in]**. AutoCAD refused every path but a single LINE. An arc
   too tight for the wall is refused with the radius it needs.
 - **The drawing can be placed on the map** (`autocad_geo_location`) **[plug-in]**. Every placement was refused. Without a coordinate system it now
   takes the UTM zone of the place, where a metre drawn is a metre on the ground.
