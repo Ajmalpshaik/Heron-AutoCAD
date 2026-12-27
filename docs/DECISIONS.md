@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 189 decisions, D-01 to D-202, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 191 decisions, D-01 to D-204, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -125,6 +125,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### A busy AutoCAD, and the boxes it opens
 
+- [D-203](#d-203---a-box-is-looked-for-among-the-windows-when-windows-does-not-name-it): A box is looked for among the windows when Windows does not name it
 - [D-153](#d-153---a-get-of-a-member-the-object-lacks-is-asked-about-once-only-after-it-failed-and-answered-at-once-a-busy-one-is-still-asked-again): A get of a member the object lacks is asked about once, only after it failed, and answered at once; a busy one is still asked again
 - [D-149](#d-149---a-property-autocad-will-not-set-is-asked-about-once-and-answered-at-once-a-busy-one-is-still-asked-again): A property AutoCAD will not set is asked about once and answered at once; a busy one is still asked again
 - [D-142](#d-142---the-dialog-watchs-live-rows-open-their-box-with-autolisps-alert-not-with-open-close-or-purge): The dialog watch's live rows open their box with AutoLISP's alert, not with OPEN, CLOSE or PURGE
@@ -282,6 +283,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-204](#d-204---bind-a-double-line-and-the-wipeout-frame-as-autocad-2027-measured-them): Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
 - [D-202](#d-202---one-autolisp-form-never-goes-to-autocad-as-a-line-over-2000-characters): One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 - [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
 - [D-198](#d-198---a-camera-view-is-sized-as-autocad-sizes-its-own-and-half-hour-time-zones-get-autocads-codes): A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
@@ -372,6 +374,31 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-204 - Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
+
+**Decided:** 2026-12-27, from live rows G3, G4, G6 and G9 (#456). **Status:** in force. The behaviour was measured in AutoCAD 2027. The fixes are
+tested offline only.
+
+- **`Bind(True)` merges, `Bind(False)` keeps apart.** The argument is called bPrefixName and works the other way round. So `bind` sends False
+  (`NAME$0$LAYER`) and `insert` sends True. Up to 1.10.0 the two were swapped.
+- **A multiline keeps the shape it was made with,** 1 wide on its centre line. Setting `MLineScale` shows only after `Update`, and
+  `Justification` only after its points are set again. CMLSCALE and CMLJUST do not count for one made over COM. So Heron sets both, sets
+  the points again and updates it.
+- **WIPEOUTFRAME takes only a 16-bit number.** It is set with `set_variable`, which asks again that way.
+
+## D-203 - A box is looked for among the windows when Windows does not name it
+
+**Decided:** 2026-12-27, from live rows V6 and V7 (#454). **Status:** in force; adds to D-66. The cause was recorded in AutoCAD 2027. The fix is
+tested offline only.
+
+- **What was wrong:** the dialog watch asked Windows for AutoCAD's last active box (`GetLastActivePopup`) and nothing else. Twice in ten boxes
+  Windows named AutoCAD's own main window instead, 0.16 seconds after the box opened, with the box still open. Heron saw no box, and the job
+  waited until a person pressed OK.
+- **Now:** when that names no box Heron may close, and AutoCAD's main window is blocked, the watch goes through AutoCAD's own windows, the
+  front one first. Every rule of D-66 still holds for what it finds.
+- **A box found this way must be a standard Windows box or have a title bar,** so that a tooltip or an open list is never closed.
+- Why Windows names the main window is not known. The fix does not depend on it.
 
 ## D-202 - One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 

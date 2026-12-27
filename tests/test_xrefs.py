@@ -137,8 +137,8 @@ class TestManage:
 
     @pytest.mark.parametrize(("action", "expected"), [
         ("detach", "Detach"),
-        ("bind", ("Bind", True)),     # names kept apart with ARCH$0$ prefixes
-        ("insert", ("Bind", False)),  # names merged into the drawing's own
+        ("bind", ("Bind", False)),    # names kept apart with ARCH$0$ prefixes (measured 2026-12-27, D-204)
+        ("insert", ("Bind", True)),   # names merged into the drawing's own
     ])
     def test_detach_and_bind_need_confirm(self, monkeypatch, action, expected):
         block = Block("ARCH")

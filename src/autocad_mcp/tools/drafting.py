@@ -22,7 +22,7 @@ from ..core import unused
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
-from ..core.variants import apoint, double_array, group_coordinates
+from ..core.variants import apoint, double_array, group_coordinates, set_variable
 from . import _shared
 from ._shared import (
     COLOR_OPT,
@@ -587,6 +587,14 @@ async def autocad_draw_multiline(
                     except BaseException as exc:  # noqa: BLE001 - drawn, and said
                         raise_if_busy(exc)
                         not_set.append(f"{prop} ({com_message(exc)})")
+                # AutoCAD keeps the shape it was made with, 1 wide on the centre line, until its
+                # points are set again and it is updated (measured in AutoCAD 2027, D-204).
+                try:
+                    entity.Coordinates = double_array(flat)
+                    entity.Update()
+                except BaseException as exc:  # noqa: BLE001 - drawn, and said
+                    raise_if_busy(exc)
+                    not_set.append(f"shape ({com_message(exc)}): REGEN may show it at its width")
                 notes = apply_properties(doc, entity, layer, aci, None)
             finally:
                 # Inside the undo step, so one Ctrl+Z takes the multiline and the style back.
@@ -813,7 +821,7 @@ async def autocad_add_wipeout(
             payload = plugin_created(doc, report)
             if frame_key is not None:
                 try:
-                    doc.SetVariable("WIPEOUTFRAME", WIPEOUT_FRAMES[frame_key])
+                    set_variable(doc, "WIPEOUTFRAME", WIPEOUT_FRAMES[frame_key])
                 except BaseException as exc:  # noqa: BLE001 - this release may lack it
                     raise_if_busy(exc)
                     not_set.append(f"frames ({com_message(exc)})")

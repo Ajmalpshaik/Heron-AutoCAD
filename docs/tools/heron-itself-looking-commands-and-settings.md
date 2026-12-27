@@ -317,7 +317,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9). Do not rely on it.
+**Live proof.** **PARTLY**: rows D30, F23, J1, V1, V7, Z2, Z8, AW1, AW3, AW4, AW14, BQ6, BQ7, CB5 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9).
 
 ### `autocad_saved_command`
 
@@ -387,7 +387,7 @@ This is the escape hatch for anything the typed tools do not cover — BOUNDARY,
 - expect_box without press (or the reverse), or a plug-in older than 1.7.0, is refused before anything is sent.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows N4, V1, V4, V7, Z1, RV1, BA4).
+**Live proof.** **PARTLY**: rows V1, V4, V7 passed in AutoCAD 2027; the rest are NOT RUN (rows N4, V1, V4, V7, Z1, RV1, BA4).
 
 ### `autocad_sequence`
 
@@ -423,7 +423,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A step that fails while running is reported with its own error text; the steps after it are marked skipped unless stop_on_error=false.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D27, D28, D29, D30, F23, BP3, CC8, CG1 passed in AutoCAD 2027; the rest are NOT RUN (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1, CK13, CM10).
+**Live proof.** **PARTLY**: rows D27, D28, D29, D30, F23, Z5, RV3, BP3, CC8, CG1 passed in AutoCAD 2027; the rest are NOT RUN (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1, CK13, CM10).
 
 ### `autocad_set_variable`
 
@@ -455,7 +455,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A point variable (LIMMAX, UCSORG) takes "x,y" or "x,y,z"; the wrong count of numbers is refused before anything is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BO2 passed in AutoCAD 2027; the rest are NOT RUN (rows T6, S5, BL3, BO2, CK8).
+**Live proof.** **PARTLY**: rows T6, BO2 passed in AutoCAD 2027; the rest are NOT RUN (rows T6, S5, BL3, BO2, CK8).
 
 ### `autocad_show`
 
@@ -492,7 +492,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**: Select and Z
 - Handles need Heron's plug-in in AutoCAD (it does the selecting).
 - The plug-in does part of the work (`show`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AZ6 passed in AutoCAD 2027; the rest are NOT RUN (rows M1, O3, AZ6, AD1, BR6).
+**Live proof.** **PARTLY**: rows O3, AZ6 passed in AutoCAD 2027; the rest are NOT RUN (rows M1, O3, AZ6, AD1, BR6).
 
 ### `autocad_status`
 
@@ -523,7 +523,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D1, J2, AC14, CB1, CB2, CB4, CG5, CG8 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8, CK3, CK15, CK21, CM1).
+**Live proof.** **PARTLY**: rows D1, J2, O1, O2, AC14, AJ3, AJ4, AJ5b, CB1, CB2, CB4, CG5, CG8 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8, CK3, CK15, CK21, CM1).
 
 ### `autocad_tiled_viewports`
 
@@ -591,7 +591,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing or the AutoCAD is another one, when anything changed since or ...
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BO16, BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).
+**Live proof.** **PARTLY**: rows O5, O6, BO16, BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).
 
 ### `autocad_use_autocad`
 
@@ -654,7 +654,7 @@ Works with AutoCAD closed. Finds the tool for the job, then checks what is in th
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows R9, W1, W2, W3, W4, AG15).
+**Live proof.** **PARTLY**: rows W3, W4 passed in AutoCAD 2027; the rest are NOT RUN (rows R9, W1, W2, W3, W4, AG15).
 
 ### `autocad_zoom`
 

@@ -347,7 +347,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AA6 passed in AutoCAD 2027; the rest are NOT RUN (rows AA6, BH5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA6, BH5).
 
 ### `autocad_get_entity`
 
@@ -375,7 +375,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AI12, BV3, BV4 passed in AutoCAD 2027; the rest are NOT RUN (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4, CI9).
+**Live proof.** **PARTLY**: rows AW11, AI12, BV3, BV4 passed in AutoCAD 2027; the rest are NOT RUN (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4, CI9).
 
 ### `autocad_get_extents`
 
@@ -543,7 +543,7 @@ The end runs on along its own line (a straight end) or round its own circle (an 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BH1, BH2, BH3, BH4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows BH1, BH2, BH3, BH4).
 
 ### `autocad_list_entities`
 
@@ -697,7 +697,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows AA7, BT5 passed in AutoCAD 2027; the rest are NOT RUN (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
+**Live proof.** **PARTLY**: rows AA7, BH3, BT5 passed in AutoCAD 2027; the rest are NOT RUN (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
 
 ### `autocad_mirror_entities`
 
@@ -762,7 +762,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 - Reports a locked layer explicitly, and can work around it when layer_lock_override is true.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AA16 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, T6, AA16, AL6, AL9, CJ6).
+**Live proof.** **PARTLY**: rows T4, T6, AA16 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, T6, AA16, AL6, AL9, CJ6).
 
 ### `autocad_move_entities`
 
@@ -891,7 +891,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AA8 passed in AutoCAD 2027; the rest are NOT RUN (rows W7, AA8, BH4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows W7, AA8, BH4).
 
 ### `autocad_rotate_entities`
 
@@ -1051,7 +1051,7 @@ The second half of turning an export into a shop drawing. An IFC or Revit drawin
 - Nothing is deleted unless delete_empty is passed, and never on a dry run.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D26 passed in AutoCAD 2027; the rest are NOT RUN (rows D26, CI1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D26, CI1).
 
 ### `autocad_total_length`
 

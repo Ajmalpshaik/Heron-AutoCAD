@@ -30,6 +30,9 @@ class Entity:
     def HandleToObject(self, handle):
         return self
 
+    def Update(self):
+        pass
+
     def __setattr__(self, name, value):
         if name[0].isupper() and name not in ("ObjectName", "Handle", "Layer", "Document"):
             self.__dict__.setdefault("written", {})[name] = value
@@ -217,6 +220,33 @@ def test_justification_is_autocads_code(mdoc, monkeypatch, justification, code):
     assert made[0].written["MLineScale"] == 100.0
 
 
+def test_the_shape_follows_the_width_and_the_side(mdoc, monkeypatch):
+    """AutoCAD keeps the shape of a 1 wide multiline until its points are set again and it is updated (D-204)."""
+    made = []
+    original = mdoc.ModelSpace.AddMLine
+
+    def add(points):
+        made.append(original(points))
+        object.__setattr__(made[0], "Update", lambda: made[0].written.__setitem__("Update", True))
+        return made[0]
+
+    monkeypatch.setattr(mdoc.ModelSpace, "AddMLine", add)
+    out = call(drafting.autocad_draw_multiline(points=[[0, 0], [1000, 0]], justification="top", scale=200))
+    steps = [name for name in made[0].written if name in ("Justification", "MLineScale", "Coordinates", "Update")]
+    assert steps == ["Justification", "MLineScale", "Coordinates", "Update"]
+    assert tuple(made[0].written["Coordinates"].value) == (0.0, 0.0, 0.0, 1000.0, 0.0, 0.0)
+    assert "not_set" not in out
+
+
+def test_a_shape_that_could_not_be_updated_is_said(mdoc, monkeypatch):
+    def refuse(self):
+        raise RuntimeError("not now")
+
+    monkeypatch.setattr(Entity, "Update", refuse)
+    out = call(drafting.autocad_draw_multiline(points=[[0, 0], [1000, 0]], scale=200))
+    assert any(line.startswith("shape (") for line in out["not_set"])
+
+
 def test_a_style_is_used_and_the_drawings_own_is_put_back(mdoc):
     call(drafting.autocad_draw_multiline(points=[[0, 0], [1000, 0]], style="WALL-200"))
     assert ("CMLSTYLE", "WALL-200") in mdoc.set_calls
@@ -363,6 +393,21 @@ def test_frames_set_wipeoutframe(monkeypatch):
     fake = _wipe(monkeypatch, WipeoutDoc())
     call(drafting.autocad_add_wipeout(points=[[0, 0], [10, 0], [10, 10]], frames="hide"))
     assert ("WIPEOUTFRAME", 0) in fake.set_calls
+
+
+def test_a_frame_setting_autocad_takes_only_as_a_small_number_is_set(monkeypatch):
+    """AutoCAD 2027 refuses a 32-bit whole number for WIPEOUTFRAME (live, 2026-12-27)."""
+    fake = _wipe(monkeypatch, WipeoutDoc())
+    plain = fake.SetVariable
+
+    def picky(name, value):
+        if name == "WIPEOUTFRAME" and type(value) is int:
+            raise RuntimeError("Error setting system variable")
+        plain(name, getattr(value, "value", value))
+
+    monkeypatch.setattr(fake, "SetVariable", picky)
+    out = call(drafting.autocad_add_wipeout(points=[[0, 0], [10, 0], [10, 10]], frames="show_no_plot"))
+    assert ("WIPEOUTFRAME", 2) in fake.set_calls and "not_set" not in out
 
 
 def test_a_wipeout_the_plug_in_refuses_is_reported_and_nothing_else_is_done(monkeypatch):

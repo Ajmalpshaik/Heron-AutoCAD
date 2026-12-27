@@ -137,13 +137,12 @@ P1 = {
 
 # --- T -----------------------------------------------------------------------------------------
 
-NOT_COUNTED = ("DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, "
-               "so read the answer below).")
+NEW_LAYER = "DONE - layer LC-T2-LAYER created; no drawing object was added, changed or erased."
 DRY = "NOTHING CHANGED - a dry run: it would have made 1 added, 0 changed, 0 erased; Heron went back to its UNDO mark."
 T2 = {
     "autocad_draw_line": answer("DONE - 1 added, 0 changed, 0 erased.", {"created": True, "handle": "L"}),
     "autocad_find_replace_text": answer("NOTHING CHANGED - the job ran and changed nothing in the drawing.", {"replaced": 0}),
-    "autocad_create_layer": answer(NOT_COUNTED, {"name": "LC-T2-LAYER", "created": True}),
+    "autocad_create_layer": answer(NEW_LAYER, {"name": "LC-T2-LAYER", "created": True}),
 }
 T4 = {
     "autocad_status": STATUS,
@@ -268,9 +267,9 @@ WRONG_FIND = json.dumps({"question": True, "matches": [{"tool": "autocad_draw_li
 
 Z2 = {"autocad_run_lisp": seq({"result": "nil"}, {"chunks": 6, "chunks_finished": 6, "timed_out": False, "result": "171"},
                               {"result": "(USUBR USUBR USUBR USUBR USUBR USUBR)"})}
-Z3_NOTE = "AutoCAD never wrote a result within the wait. It was piece 3 of 6: pieces 1 to 2 ran, and 3 more were not sent."
-Z3 = {"autocad_run_lisp": seq({"result": "nil"}, {"timed_out": True, "result": None, "note": Z3_NOTE, "chunks": 6, "chunks_finished": 2},
-                              {"result": "(USUBR USUBR nil nil nil nil)"})}
+Z3_NOTE = "AutoCAD reported a LISP error: no function definition: LCZ-NO-SUCH-FUNCTION. It was piece 3 of 6: pieces 1 to 2 ran, and 3 more were not sent."
+Z3 = {"autocad_run_lisp": seq({"result": "nil"}, {"timed_out": False, "lisp_error": "no function definition: LCZ-NO-SUCH-FUNCTION", "result": None, "note": Z3_NOTE, "chunks": 6, "chunks_finished": 2},
+                              {"result": "(SUBR SUBR nil nil nil nil)"})}
 Z4 = {
     "autocad_status": STATUS,
     "autocad_run_lisp": {"chunks": 2, "chunks_finished": 1, "timed_out": False, "result": "nil", "cancelled_command": "LINE"},
@@ -316,6 +315,7 @@ V1 = {"autocad_status": STATUS_SAME, "autocad_run_lisp": alerted(BOX_ESC), "auto
 V4 = {"autocad_batch_draw": drawn("4A"), "autocad_status": STATUS_SAME, "autocad_run_lisp": alerted(BOX_ESC), "lc.exists": True}
 V6 = {"autocad_run_lisp": alerted(BOX_ESC), "lc.addin_log_lines": seq(LOG_OLD, LOG_OLD, [*LOG_OLD, LOG_WATCH])}
 V7 = {"autocad_run_lisp": seq(alerted(BOX_ESC), alerted(BOX_ASKED), alerted(BOX_ESC))}
+V9 = {"autocad_run_lisp": alerted(BOX_ESC)}
 
 # --- AG, AJ, RV ---------------------------------------------------------------------------------
 
@@ -426,6 +426,7 @@ SAMPLES: dict[str, tuple[dict, dict]] = {
     "V4": (V4, {"lc.exists": False}),
     "V6": (V6, {"lc.addin_log_lines": seq(LOG_OLD, LOG_OLD, LOG_OLD)}),
     "V7": (V7, {"autocad_run_lisp": seq(alerted(BOX_ESC), alerted(BOX_ESC), alerted(BOX_ESC))}),
+    "V9": (V9, {"autocad_run_lisp": seq(*[alerted(BOX_ESC)] * 6, alerted(), *[alerted(BOX_ESC)] * 3)}),
     "W2": (W2, {"autocad_gaps": {"failures": []}}),
     "W3": (W3, {"autocad_why": {**W3["autocad_why"], "tool": {"tool": "autocad_draw_circle"}}}),
     "W4": (W4, {"autocad_why": {"can_run": True, "verdict": "x", "reasons": [{"reason": "x", "says": "Heron can do it.", "what_to_do": ""}]}}),
