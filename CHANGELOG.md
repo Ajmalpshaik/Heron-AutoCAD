@@ -154,6 +154,16 @@ job it cannot do says so.
 - A scale that cannot be set because a sheet is in front says so. Not run in AutoCAD.
 - The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Not seen in AutoCAD yet.
 
+**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192)
+- **A sheet measured in inches gets its frame, title block and viewport in the right size.** Heron took the paper's millimetres for inches.
+- **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. One you made
+  before with `annotative=true` stays small: draw it again.
+- **A table can be linked to a cell range in Excel** **[plug-in]**. AutoCAD refused the link's name for its colon. The link is now called
+  "Heron pumps Sheet1 A1-D6".
+- A table without a title no longer has its first row merged into one cell.
+- A distant light keeps its place, target and direction the same, so that undo can take the whole change back **[plug-in]**.
+- A paper size that is refused names the printer the sheet really has, and how to change it.
+
 **Install, update and the palette**
 - **Run** in the Heron palette works in an installed Heron. Up to 1.10.0 it worked only from the source folder (#373).
 - **Check for a newer Heron** finds the newest release. 1.8.0 to 1.10.0 always say there is none: until you have updated
