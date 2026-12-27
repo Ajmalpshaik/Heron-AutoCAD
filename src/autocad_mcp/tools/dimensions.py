@@ -44,7 +44,7 @@ from ._shared import (
     world_angle,
     world_coords,
 )
-from .annotation_scales import make_new_annotative, require_plugin
+from .annotation_scales import make_new_dimensions_annotative, require_plugin
 from .batch import draw_operations
 
 Point = tuple[float, float]
@@ -677,7 +677,7 @@ async def autocad_dimension_run(
                     }
                 )
                 made[str(dim.Handle)] = dim
-            scaled = make_new_annotative([r["handle"] for r in rows]) if annotative and rows else {}
+            scaled = make_new_dimensions_annotative(list(made.values())) if annotative and rows else {}
             plain = {h.upper() for h in scaled.get("not_annotative", [])}
             if plain and drawing_scale > 0 and not style_name:
                 # Not annotative after all: sized by DIMSCALE as any other, never left tiny.

@@ -1,5 +1,5 @@
 """Rows D9, D10 and D29 of the live checks, which failed on 2026-12-26 for the check's own reasons,
-and the plug-in's side of rows AB10, AC7, AE2 and BW3: what cannot be tested without AutoCAD is at
+and the plug-in's side of rows AC7, AE2 and BW3: what cannot be tested without AutoCAD is at
 least there, in the right order.
 """
 
@@ -84,18 +84,10 @@ class TestThePlugInsSide:
         """AC7: AutoCAD refused the ':' of A1:D6 at DataLink.Name."""
         assert re.search(r"Name = FreeName\(links, LinkName\.For\(", source("ExcelTables.cs"))
 
-    def test_a_dimension_is_drawn_again_once_it_has_its_scale(self):
-        """AB10: after every scale is on it, and only when something was written."""
-        body = between(source("AnnotationScales.cs"), "public static RunResult Set(", "private static List<AnnotationScale> Scales(")
-        redraw = body.index("dimension.RecomputeDimensionBlock(true)")
-        assert body.rindex("obj.RemoveContext(scale)") < redraw < body.rindex("objects.Add(")
-        assert "obj.IsWriteEnabled && obj is Dimension dimension" in body
-
-    def test_a_camera_starts_from_the_view_on_screen(self):
-        """AE2: a blank view record says nothing of the visual style."""
+    def test_a_camera_goes_on_screen_from_a_blank_view(self):
+        """AE2: that is how 2D Wireframe turns into a style that shows perspective (measured 2026-12-27)."""
         body = between(source("RenderView.cs"), "public static RunResult AddCameraView(", "public static RunResult SetSun(")
-        assert "using (var look = doc.Editor.GetCurrentView())" in body
-        assert "using (var look = new ViewTableRecord())" not in body
+        assert "using (var look = new ViewTableRecord())" in body
 
     def test_a_distant_lights_target_says_the_same_as_its_direction(self):
         """BW3: Direction alone does not come back with undo, and the target stayed 0,0,0."""

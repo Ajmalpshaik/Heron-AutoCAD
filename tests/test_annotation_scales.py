@@ -139,6 +139,37 @@ class Made:
         return 1
 
 
+STYLE_SIZES = {"TextHeight": 2.5, "ArrowheadSize": 2.0, "TextGap": 0.625}
+
+
+def divides_by_fifty(cad, stuck: bool = False) -> None:
+    """The fake as AutoCAD 2027 did it on 2026-12-27: a dimension's sizes are divided by the scale (1:50)."""
+
+    class Dimension(Made):
+        def __init__(self, handle):
+            super().__init__(handle)
+            for name, size in STYLE_SIZES.items():
+                object.__setattr__(self, name, size)
+
+        def __setattr__(self, name, value):
+            if not (stuck and name in STYLE_SIZES):
+                super().__setattr__(name, value)
+
+    def make(*args):
+        cad.doc.ModelSpace.made.append(Dimension(f"2A{len(cad.doc.ModelSpace.made)}"))
+        return cad.doc.ModelSpace.made[-1]
+
+    def plugin(operation, args):
+        answer = cad(operation, args)
+        for row in answer["objects"]:
+            for name, size in STYLE_SIZES.items():
+                object.__setattr__(cad.doc.HandleToObject(row["handle"]), name, size / 50.0)
+        return answer
+
+    cad.doc.ModelSpace.AddDimRotated = cad.doc.ModelSpace.AddDimAligned = make
+    cad.runner = plugin
+
+
 class Space:
     def __init__(self):
         self.made: list[Made] = []
@@ -187,8 +218,8 @@ def cad(monkeypatch):
     monkeypatch.setattr(draw, "apply_properties", lambda *a, **k: {})
     monkeypatch.setattr(annotate, "apply_properties", lambda *a, **k: {})
     monkeypatch.setattr(draw, "created_payload", lambda entity, notes, **extra: {"handle": entity.Handle, **extra})
-    monkeypatch.setattr(_shared, "plugin_runner", lambda: fake)
-    fake.doc = doc
+    monkeypatch.setattr(_shared, "plugin_runner", lambda: fake.runner)
+    fake.doc, fake.runner = doc, fake
     return fake
 
 
@@ -278,6 +309,33 @@ class TestAnnotativeOption:
         cad.skip = {"2A1"}
         out = call(dimensions.autocad_dimension_run(points=[[0, 0], [3000, 0], [7500, 0]], offset=500, annotative=True))
         assert out["annotative"] is False and "2A1" in out["warning"] and "cannot be annotative" in out["warning"]
+
+    def test_a_dimension_keeps_its_styles_sizes_on_paper(self, cad):
+        """Row AB10: AutoCAD made the 2.5 mm text 0.05 (2.5 / 50), so it was drawn 2.5 units high, not 125."""
+        divides_by_fifty(cad)
+        out = call(draw.autocad_add_dimension(dimension_type="horizontal", point1=[0, 0], point2=[3000, 0],
+                                              text_override="<> TYP", annotative=True))
+        made = cad.doc.ModelSpace.made[0]
+        assert {n: getattr(made, n) for n in STYLE_SIZES} == STYLE_SIZES
+        assert made.TextOverride == "<> TYP" and "ScaleFactor" not in made.written
+        assert out["annotative"] is True and "warning" not in out
+
+    def test_every_dimension_of_a_run_keeps_them(self, cad):
+        divides_by_fifty(cad)
+        call(dimensions.autocad_dimension_run(points=[[0, 0], [3000, 0], [7500, 0]], offset=500, annotative=True))
+        assert [getattr(d, n) for d in cad.doc.ModelSpace.made for n in STYLE_SIZES] == [*STYLE_SIZES.values()] * 2
+
+    def test_a_dimension_that_stayed_plain_is_not_touched(self, cad):
+        divides_by_fifty(cad)
+        cad.skip = {"2A1"}
+        call(dimensions.autocad_dimension_run(points=[[0, 0], [3000, 0], [7500, 0]], offset=500, annotative=True))
+        plain = cad.doc.ModelSpace.made[1]
+        assert plain.written["ScaleFactor"] == 50.0 and not set(STYLE_SIZES) & set(plain.written)
+
+    def test_sizes_autocad_does_not_take_back_are_said(self, cad):
+        divides_by_fifty(cad, stuck=True)
+        out = call(draw.autocad_add_dimension(dimension_type="horizontal", point1=[0, 0], point2=[3000, 0], annotative=True))
+        assert out["annotative"] is True and "2A0" in out["warning"] and "too small" in out["warning"]
 
     def test_a_multileader_can_be_annotative(self, cad):
         out = call(annotate.autocad_add_multileader(landing=[100, 100], arrows=[[0, 0]], text="N", annotative=True))

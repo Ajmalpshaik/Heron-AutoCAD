@@ -176,6 +176,57 @@ def make_new_annotative(handles: Sequence[str]) -> dict[str, Any]:
     return out
 
 
+# What a dimension is drawn with, by its COM names. A kind that has no such size does not answer for it.
+DIMENSION_SIZES = ("TextHeight", "ArrowheadSize", "TextGap", "ExtensionLineExtend", "ExtensionLineOffset",
+                   "ExtLineFixedLen", "DimensionLineExtend", "CenterMarkSize")
+
+
+def _dimension_sizes(dimension: Any) -> dict[str, float]:
+    found: dict[str, float] = {}
+    for name in DIMENSION_SIZES:
+        try:
+            found[name] = float(getattr(dimension, name))
+        except Exception:  # noqa: BLE001 - this kind of dimension does not have it
+            continue
+    return found
+
+
+def _off(dimension: Any, sizes: dict[str, float]) -> dict[str, float]:
+    """The sizes that do not read as they should; one that cannot be read counts."""
+    now = _dimension_sizes(dimension)
+    return {name: size for name, size in sizes.items()
+            if name not in now or abs(now[name] - size) > 1e-6 * max(1.0, abs(size))}
+
+
+def make_new_dimensions_annotative(dimensions: Sequence[Any]) -> dict[str, Any]:
+    """``make_new_annotative`` for dimensions just drawn, each with its style's sizes as its sizes on paper.
+
+    AutoCAD divides a dimension's sizes by the scale when it becomes annotative:
+    at 1:50 the style's 2.5 mm text read 0.05, so it was drawn 2.5 units high in
+    the model instead of 125 (row AB10, measured 2026-12-27). The sizes it had
+    are put back on it. Never raises, like ``make_new_annotative``.
+    """
+    before = {str(d.Handle): (d, _dimension_sizes(d)) for d in dimensions}
+    out = make_new_annotative(list(before))
+    plain = {str(h).upper() for h in out.get("not_annotative", [])}
+    small = []
+    for handle, (dimension, sizes) in before.items():
+        if handle.upper() in plain:
+            continue
+        for name, size in _off(dimension, sizes).items():
+            try:
+                setattr(dimension, name, size)
+            except Exception:  # noqa: BLE001 - read again below, and said there
+                continue
+        if _off(dimension, sizes):
+            small.append(handle)
+    if small:
+        said = (f"{', '.join(small)}: annotative, but AutoCAD did not take the style's sizes back, so the text and "
+                "arrows may be far too small. Look at it with autocad_preview.")
+        out["warning"] = f"{out['warning']} {said}" if out.get("warning") else said
+    return out
+
+
 def _cannoscale(doc: Any) -> str | None:
     try:
         return str(doc.GetVariable("CANNOSCALE"))

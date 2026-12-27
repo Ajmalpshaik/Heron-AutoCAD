@@ -892,13 +892,6 @@ class TestCameraView:
         assert out["created"] is True and out["perspective"] is True and out["in_drawing"] is True
         assert "does not render" in out["note"] and "warning" not in out
 
-    def test_a_style_that_could_not_be_read_is_said_not_dropped(self, plugin, monkeypatch):
-        """Row AE2: a failed read looked the same as a style that shows perspective."""
-        plugin.doc.Views = ViewList(["CAM"])
-        monkeypatch.setattr(views, "plugin_read", lambda operation: (None, "AutoCAD is busy"))
-        out = call(views.autocad_add_camera_view(name="CAM", eye=[0, 0, 1600], target=[5000, 0, 1600]))
-        assert "could not be read back (AutoCAD is busy)" in out["warning"] and "2D Wireframe" in out["warning"]
-
     def test_a_ucs_eye_is_turned_into_world(self, plugin):
         plugin.doc.vars.update(UCSORG=(100.0, 0.0, 0.0), UCSXDIR=(0.0, 1.0, 0.0), UCSYDIR=(-1.0, 0.0, 0.0))
         plugin.doc.Views = ViewList(["CAM"])

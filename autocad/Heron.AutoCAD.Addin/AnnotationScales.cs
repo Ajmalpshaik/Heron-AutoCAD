@@ -165,9 +165,6 @@ namespace Heron.AutoCAD.Addin
                         skipped.Add((handle, "it is not annotative, so it has no scales to remove"));
                     }
                 }
-                // A dimension is drawn from its own block. One made annotative at 1:50 was still 3 units
-                // high, its size on paper (row AB10), so the block is made again once it has its scale.
-                if (obj.IsWriteEnabled && obj is Dimension dimension) dimension.RecomputeDimensionBlock(true);
                 var h = handle;
                 var kind = RunDrawing.Kind(obj);
                 var state = State(obj);

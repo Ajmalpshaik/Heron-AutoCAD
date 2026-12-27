@@ -42,7 +42,7 @@ from ._shared import (
     world_angle,
     world_coords,
 )
-from .annotation_scales import ANNOTATIVE_OPT, make_new_annotative, require_plugin
+from .annotation_scales import ANNOTATIVE_OPT, make_new_annotative, make_new_dimensions_annotative, require_plugin
 
 # ---------------------------------------------------------------------------
 # The UCS, for the vertex lists and angles (D-96)
@@ -1026,7 +1026,7 @@ async def autocad_add_dimension(
             if not annotative:
                 give_dimscale()
             notes = apply_properties(doc, entity, layer, None, None)
-            extra = make_new_annotative([str(entity.Handle)]) if annotative else {}
+            extra = make_new_dimensions_annotative([entity]) if annotative else {}
             if extra.get("not_annotative") and give_dimscale():
                 # Not annotative after all: sized by DIMSCALE as any other, never left tiny.
                 extra["warning"] += " It was given the drawing's DIMSCALE instead."

@@ -583,14 +583,9 @@ async def autocad_add_camera_view(
         warnings = [payload["warning"]] if payload.get("warning") else []
         if look_through:
             # AutoCAD draws perspective only in a 3D visual style, not in 2D Wireframe.
-            seen, why = plugin_read("current_view")
-            style = str((seen or {}).get("visual_style") or "").strip()
-            if seen is None:
-                warnings.append(
-                    f"The viewport's visual style could not be read back ({why}). 2D Wireframe does not show "
-                    "perspective; autocad_preview shows what the screen has."
-                )
-            elif style.lower() == "2dwireframe":
+            seen, _why = plugin_read("current_view")
+            style = str((seen or {}).get("visual_style") or "")
+            if style.strip().lower() == "2dwireframe":
                 warnings.append(
                     "The viewport is in the 2D Wireframe style, which does not show perspective. "
                     "Switch to a 3D style: autocad_set_3d_view(visual_style='realistic')."

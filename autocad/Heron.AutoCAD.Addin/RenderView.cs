@@ -120,9 +120,9 @@ namespace Heron.AutoCAD.Addin
             if (args.Flag("look_through", true))
             {
                 // A copy that is not in the drawing: the record itself is still open in the transaction.
-                // From the view on screen, as Autodesk's guide does it, so the visual style, the UCS and
-                // whatever else a camera does not say stay the modeller's own; a blank record says none.
-                using (var look = doc.Editor.GetCurrentView())
+                // Blank on purpose: from 2D Wireframe AutoCAD then goes to its 3D Wireframe, which shows the
+                // perspective (measured 2026-12-27). A copy of the view on screen would carry 2D Wireframe along.
+                using (var look = new ViewTableRecord())
                 {
                     Aim(look, eye, target, lens, width, height);
                     doc.Editor.SetCurrentView(look);
