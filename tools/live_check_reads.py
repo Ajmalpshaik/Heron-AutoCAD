@@ -1,9 +1,8 @@
 """Live checks for the reads the plug-in does in one go (group AS) and PDF Import (group AO).
 
 Run by ``live_check.py``; see ``live_common.py`` for the rules every check keeps.
-Most AS rows compare the plug-in's answer with the same call to a second server
-started with --no-bridge, and read the plug-in's log: the runner starts no
-second server and never switches the gate off, so those are left to a person.
+The AS rows that compare the plug-in's answer with the same call over COM are in
+``live_check_compare.py``; the ones left below need more than that.
 The AO rows need the PDFs they name and AutoCAD's prompts typed by hand.
 """
 
@@ -38,15 +37,9 @@ _OVER_COM = ("compares the plug-in's answer with a second server started with --
 _PDF = "needs the PDFs the row names (printed from AutoCAD, two pages, TrueType text; a scan), not made by the runner"
 
 BY_EYE: dict[str, str] = {
-    "AS1": "needs a real project drawing with sheets, and " + _OVER_COM,
-    "AS2": "needs a real project drawing, and " + _OVER_COM,
-    "AS3": "needs a drawing of 20,000 objects and both times written down, and " + _OVER_COM,
-    "AS4": _OVER_COM,
-    "AS6": "needs a line drawn by hand and Ctrl+Z pressed by hand",
     "AS7": "needs plug-in 1.7.0 or older installed",
     "AS8": "needs objects selected by hand and SELECT P typed",
     "AS9": "needs LINE started by hand and left waiting",
-    "AS10": _OVER_COM,
     "AS11": "needs a drawing of more than 50,000 objects and both times written down, and " + _OVER_COM,
     "AO1": "needs -PDFIMPORT typed by hand and its prompts written down",
     "AO2": _PDF,
