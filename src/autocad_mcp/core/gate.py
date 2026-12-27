@@ -1505,6 +1505,8 @@ def dialog_sentence(box: dict[str, Any]) -> str:
         )
     if box.get("asked"):
         return f"AutoCAD showed '{title}'; Heron pressed {pressed} on it, as this call asked (#101)."
+    if pressed in ("OK", "Close"):  # a message with that one button and no question (D-206)
+        return f"AutoCAD showed the message '{title}'; Heron closed it with {pressed}, its only button. Read the drawing back."
     return f"AutoCAD showed '{title}'; Heron closed it with {pressed}, nothing was kept from that step."
 
 

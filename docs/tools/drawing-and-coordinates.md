@@ -206,7 +206,7 @@ A WIPEOUT, in the space that is current (model or the active layout). Typical: c
 - If the plug-in refuses the outline, nothing is made.
 - The plug-in does part of the work (`add_wipeout`, `show`), in the plug-in since **1.9.2**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows G5, G6). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows G5, G6).
 
 ### `autocad_batch_draw`
 
@@ -504,7 +504,7 @@ One object for a run of wall, a double-line duct or a road in plan, with its sty
 - The drawing's current multiline style is put back afterwards.
 - The plug-in does part of the work (`close_multiline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows G3, AI8). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows G3, AI8).
 
 ### `autocad_draw_point`
 

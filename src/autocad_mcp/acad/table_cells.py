@@ -233,7 +233,11 @@ def locked_reason(state: Any) -> str | None:
     if value & STATE_LINKED:
         return "it is linked to Excel: change it in the sheet, then autocad_update_table_links"
     if value & STATE_CONTENT_LOCKED:
-        return "its content is locked in AutoCAD (Table Cell > Locking)"
+        # AutoCAD marks the cells of a table linked to Excel as locked, not as linked (row AC12, D-205).
+        return (
+            "its content is locked in AutoCAD. In a table linked to Excel, change it in the sheet, then "
+            "autocad_update_table_links; else unlock it with Table Cell > Locking"
+        )
     return None
 
 

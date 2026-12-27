@@ -283,6 +283,8 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-206](#d-206---a-message-with-only-an-ok-button-is-closed-with-it-once-esc-has-failed): A message with only an OK button is closed with it, once Esc has failed
+- [D-205](#d-205---four-things-autocad-does-by-itself-measured-in-autocad-2027): Four things AutoCAD does by itself, measured in AutoCAD 2027
 - [D-204](#d-204---bind-a-double-line-and-the-wipeout-frame-as-autocad-2027-measured-them): Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
 - [D-202](#d-202---one-autolisp-form-never-goes-to-autocad-as-a-line-over-2000-characters): One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 - [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
@@ -377,10 +379,37 @@ An entry can stand under more than one subject. Newest first.
 
 ---
 
+## D-206 - A message with only an OK button is closed with it, once Esc has failed
+
+**Decided:** 2026-12-27, from live row K4. **Status:** in force; changes one point of D-66 ("never OK"). The box was seen in AutoCAD 2027, and the
+presses were measured on Windows' own test boxes. The fix is tested offline only.
+
+- **What was wrong:** the newer Windows boxes (task dialogs) give their buttons no number: each reads 0. Heron pressed Cancel and No by their
+  number, so on such a box the press reached nothing. The box stayed open and the job waited for a person.
+- **Now** a button without a number is pressed by its own window.
+- **A message with only OK** ("Lighting - Non-photometric lights") takes neither Esc nor its cross. Heron still tries Esc first. When the box
+  is open 2 seconds later, and its one and only button is OK or Close, Heron presses that button, once, and says so.
+- **Never for a question.** With a second button of any kind, even a tick box Heron can see, or with another word such as Yes or Save, the box is left open as before.
+- **Why this is allowed:** such a box asks nothing. OK is its only way out, for a person too.
+
+## D-205 - Four things AutoCAD does by itself, measured in AutoCAD 2027
+
+**Decided:** 2026-12-27, from live rows AD8 (#457), AQ12, BW3 and AC12. **Status:** in force. The first two fixes were seen working in AutoCAD
+2027. The third needs a new plug-in and is tested offline only.
+
+- **A trace leaves AutoCAD waiting for input.** After AutoCAD's own `TraceBoundary`, the next job of the plug-in left AutoCAD "not idle" for every other
+  program until somebody typed. So `autocad_trace_boundary` types one harmless line, `(princ)`, after each trace. It leaves no undo step. The server does it, so
+  it helps with an older plug-in too.
+- **Placing a drawing on the map can move the sun.** AutoCAD put it at 40.8, 75 for a drawing in Kochi. The sun's place is now read again after the
+  drawing is placed, and set right. `moved` tells whether it ended somewhere other than where it began.
+- **A distant light keeps its place and its target, not its direction.** The direction is neither saved in the drawing nor undone by Ctrl+Z.
+  Heron now reads the way from the place to the target.
+- **A cell of a table linked to Excel reads as locked,** not as linked. So the refusal names both ways out.
+
 ## D-204 - Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
 
-**Decided:** 2026-12-27, from live rows G3, G4, G6 and G9 (#456). **Status:** in force. The behaviour was measured in AutoCAD 2027. The fixes are
-tested offline only.
+**Decided:** 2026-12-27, from live rows G3, G4, G6 and G9 (#456). **Status:** in force. The behaviour was measured in AutoCAD 2027, and the
+fixes were seen working there.
 
 - **`Bind(True)` merges, `Bind(False)` keeps apart.** The argument is called bPrefixName and works the other way round. So `bind` sends False
   (`NAME$0$LAYER`) and `insert` sends True. Up to 1.10.0 the two were swapped.
@@ -391,8 +420,8 @@ tested offline only.
 
 ## D-203 - A box is looked for among the windows when Windows does not name it
 
-**Decided:** 2026-12-27, from live rows V6 and V7 (#454). **Status:** in force; adds to D-66. The cause was recorded in AutoCAD 2027. The fix is
-tested offline only.
+**Decided:** 2026-12-27, from live rows V6 and V7 (#454). **Status:** in force; adds to D-66. The cause was recorded in AutoCAD 2027. The fix
+was seen working there: ten boxes in a row (row V9).
 
 - **What was wrong:** the dialog watch asked Windows for AutoCAD's last active box (`GetLastActivePopup`) and nothing else. Twice in ten boxes
   Windows named AutoCAD's own main window instead, 0.16 seconds after the box opened, with the box still open. Heron saw no box, and the job
@@ -405,7 +434,7 @@ tested offline only.
 ## D-202 - One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 
 **Decided:** 2026-12-27, from live row AW9 (#452). **Status:** in force; replaces the limit of 1,750 in D-129. Measured in AutoCAD 2027 and its
-console. The refusal is tested offline only.
+console. The refusal was seen working there (row AW9).
 
 - **What was wrong:** AutoCAD 2027 runs one form on a line of 2,046 characters, and from 2,047 it works at full speed for ever. Heron puts about
   500 characters round each piece, so its limit of 1,750 let such a line through. It froze two AutoCADs.

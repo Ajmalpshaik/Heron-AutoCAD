@@ -838,6 +838,13 @@ def test_a_box_the_plug_in_closed_is_named_in_the_result(env):
     assert FakeBridge.dialogs_asked == ["job1"]
 
 
+def test_a_message_closed_with_its_only_button_is_not_called_a_cancelled_step(env):
+    box = {"title": "Lighting - Non-photometric lights", "pressed": "OK", "closed": True}
+    said = gate.dialog_sentence(box)
+    assert "closed it with OK, its only button" in said and "nothing was kept" not in said
+    assert "still open" in gate.dialog_sentence({**box, "closed": False})
+
+
 def test_every_job_asks_even_a_read(env):
     read, _ = make_tool("autocad_list_layers", "[]", writes=False)
     assert call(read) == "[]"  # no box: the result is untouched

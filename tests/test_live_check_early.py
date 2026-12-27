@@ -283,7 +283,8 @@ def tree(lost="not found"):
                       {"name": "lc-i1-lost", "status": lost}]}
 
 
-I1 = {**REF, "autocad_attach_xref": {"handle": "A"}, "autocad_xref_tree": tree()}
+I1 = {**REF, "lc.open_drawing": "lc-i1-host.dwg", "autocad_status": {}, "autocad_attach_xref": {"handle": "A"},
+      "autocad_xref_tree": tree()}
 
 I2_LAYERS = ["0", "LC-I2-BLK", "LC-I2-FRZ", "LC-I2-LCK", "LC-I2-OFF"]
 
@@ -384,7 +385,8 @@ K3 = {**LIT, "autocad_add_light": {"handle": "L"},
       "autocad_list_lights": lights(**SUN_LIKE, direction=unit(5000, 0, -10000))}
 WARNED = ("LIGHTINGUNITS is 0 (generic lighting: the cd, lm and Kelvin values are ignored). Lights here are set in "
           "international photometric units, so set LIGHTINGUNITS to 2.")
-K4 = {**LIT, "autocad_add_light": {"handle": "L", "warning": WARNED}, "lc.read_props": {"ObjectName": "AcDbLight"}}
+K4 = {**LIT, "autocad_set_variable": {"value": 0}, "autocad_add_light": {"handle": "L", "warning": WARNED},
+      "lc.read_props": {"ObjectName": "AcDbLight"}}
 K6 = {**LIT, "autocad_add_light": {"handle": "L"},
       "autocad_list_lights": lights(kelvin=6500.0, filter_rgb=[0, 120, 255])}
 CUBE = {"autocad_add_solid": {"handle": "BX"}, "autocad_apply_material": {"applied": 1}}

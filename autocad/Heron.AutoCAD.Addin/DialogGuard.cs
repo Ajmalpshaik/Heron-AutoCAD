@@ -126,6 +126,11 @@ namespace Heron.AutoCAD.Addin
                 // Not a standard box (WPF, WinForms, MFC): its ✕, which they all treat as Cancel.
                 posted = PostMessage(box, WmClose, IntPtr.Zero, IntPtr.Zero);
             }
+            else if (plan.ButtonId == 0 && plan.ButtonHandle != 0)
+            {
+                // A Windows task dialog gives its buttons no control id, so the press goes to the button itself (D-206).
+                posted = PostMessage(new IntPtr(plan.ButtonHandle), BmClick, IntPtr.Zero, IntPtr.Zero);
+            }
             else
             {
                 // Cancel / No by its control id; Esc on a standard box is its Cancel command,
@@ -157,7 +162,7 @@ namespace Heron.AutoCAD.Addin
             EnumChildWindows(box, (child, _) =>
             {
                 if (buttons.Count < 40 && ClassOf(child) == "Button" && IsWindowVisible(child))
-                    buttons.Add(new DialogButton { Id = GetDlgCtrlID(child), Text = Text(child), Enabled = IsWindowEnabled(child) });
+                    buttons.Add(new DialogButton { Id = GetDlgCtrlID(child), Handle = child.ToInt64(), Text = Text(child), Enabled = IsWindowEnabled(child) });
                 return true;
             }, IntPtr.Zero);
             return buttons.ToArray();
@@ -188,6 +193,7 @@ namespace Heron.AutoCAD.Addin
         private const int GwlExStyle = -20;
         private const int WsExNoActivate = 0x8000000;
         private const uint WmClose = 0x0010;
+        private const uint BmClick = 0x00F5;
         private const uint WmCommand = 0x0111;
 
         private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);

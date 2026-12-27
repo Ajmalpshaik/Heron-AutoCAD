@@ -173,7 +173,11 @@ class TestLockedCells:
         assert "autocad_update_table_links" in locked_reason(16)
 
     def test_a_locked_cell_says_so(self):
-        assert "locked" in locked_reason(1)
+        assert "locked" in locked_reason(1) and "Table Cell > Locking" in locked_reason(1)
+
+    def test_a_locked_cell_may_be_a_linked_one_so_the_sheet_is_named_too(self):
+        # Row AC12, AutoCAD 2027: a cell of a table linked to Excel read 1 (locked), never 16 (linked).
+        assert "linked to Excel" in locked_reason(1) and "autocad_update_table_links" in locked_reason(1)
 
     @pytest.mark.parametrize("state", [0, 4, None])
     def test_other_states_can_be_written(self, state):

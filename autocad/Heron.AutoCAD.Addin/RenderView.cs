@@ -370,11 +370,12 @@ namespace Heron.AutoCAD.Addin
 
             if (kind.Kind == "distant")
             {
-                // Only its direction counts; the place asked for was the start of it. But AutoCAD's
-                // undo did not bring Direction back (row BW3), and DXF has a place and a target only,
-                // so all three are written and say the same. The direction last.
+                // Only its direction counts; the place asked for was the start of it. AutoCAD keeps, and
+                // undoes, the place and the target, not Direction (row BW3, D-205), so all three are
+                // written and say the same. The direction last.
                 way = way.GetNormal();
-                if ((light.Direction.GetNormal() - way).Length <= 1e-9) return;
+                var now = Way(light);
+                if (now.HasValue && (now.Value - way).Length <= 1e-9) return;
                 var ahead = LightAim.Target(new[] { place.X, place.Y, place.Z }, new[] { way.X, way.Y, way.Z },
                     light.Position.DistanceTo(light.TargetLocation));
                 var goal = targeted ? Point(args, "target") : new Point3d(ahead[0], ahead[1], ahead[2]);
@@ -522,11 +523,20 @@ namespace Heron.AutoCAD.Addin
             }
             else if (light.LightType == Gi.DrawableType.DistantLight)
             {
-                var held = Held<Vector3d>(() => light.Direction);
-                if (!held.HasValue || !Finite(held.Value.X, held.Value.Y, held.Value.Z) || held.Value.Length < 1e-12) return;
-                var way = held.Value.GetNormal();
-                RunDrawing.WritePoint(w, "direction", way.X, way.Y, way.Z);
+                var way = Way(light);
+                if (way.HasValue) RunDrawing.WritePoint(w, "direction", way.Value.X, way.Value.Y, way.Value.Z);
             }
+        }
+
+        /// <summary>The way a distant light's rays travel (LightAim.Way), or null when nothing says it.</summary>
+        private static Vector3d? Way(DbLight light)
+        {
+            var place = light.Position;
+            var target = Held<Point3d>(() => light.TargetLocation) ?? place;
+            var held = Held<Vector3d>(() => light.Direction);
+            var way = LightAim.Way(new[] { place.X, place.Y, place.Z }, new[] { target.X, target.Y, target.Z },
+                held.HasValue ? new[] { held.Value.X, held.Value.Y, held.Value.Z } : null);
+            return way == null ? (Vector3d?)null : new Vector3d(way[0], way[1], way[2]);
         }
 
         /// <summary>The light's filter colour, or null when it holds no colour of its own.</summary>

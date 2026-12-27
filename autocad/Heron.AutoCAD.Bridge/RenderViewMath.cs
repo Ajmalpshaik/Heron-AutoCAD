@@ -176,6 +176,22 @@ namespace Heron.AutoCAD.Bridge
                 place[2] + way[2] / length * reach,
             };
         }
+
+        /// <summary>
+        /// The way a distant light's rays travel, one long: from its place to its target, or null when nothing says it (D-205).
+        /// Those two are what a drawing keeps and what AutoCAD's undo brings back. The Direction property is neither:
+        /// after one Ctrl+Z it still read the undone way, and a copy of the light read AutoCAD's default.
+        /// </summary>
+        /// <param name="held">What Direction reads: only for a light whose target sits on it.</param>
+        public static double[]? Way(double[] place, double[] target, double[]? held) =>
+            Unit(new[] { target[0] - place[0], target[1] - place[1], target[2] - place[2] }) ?? (held == null ? null : Unit(held));
+
+        private static double[]? Unit(double[] way)
+        {
+            var length = Math.Sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+            if (!(length > 1e-9) || double.IsInfinity(length)) return null;
+            return new[] { way[0] / length, way[1] / length, way[2] / length };
+        }
     }
 
     /// <summary>

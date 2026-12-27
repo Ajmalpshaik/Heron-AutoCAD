@@ -411,7 +411,8 @@ async def ac12_a_cell_of_a_linked_table_is_refused(ctx: Context) -> str:
     out, _ = await _linked_pumps(ctx, "AC12", "LC-AC12-pumps.xlsx")
     done = parse(await tables.autocad_set_table_cells(handle=out["handle"], cells=[{"cell": "B3", "value": "CHANGED"}]))
     why = {r.get("cell"): r.get("why", "") for r in done.get("refused") or []}
-    expect("linked to Excel: change it in the sheet" in why.get("B3", ""), f"B3 was not refused as linked: {done}")
+    said = why.get("B3", "")
+    expect("linked to Excel" in said and "autocad_update_table_links" in said, f"B3 was not refused as linked: {done}")
     expect(not done.get("changed"), f"changed {done.get('changed')} cells of a linked table")
     table = await _table(out["handle"])
     expect(table["texts"][2][1] == PUMPS[2][1], f"B3 now reads {table['texts'][2][1]!r}")

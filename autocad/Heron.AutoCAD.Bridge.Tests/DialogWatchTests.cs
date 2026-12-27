@@ -239,6 +239,75 @@ public class DialogWatchTests
         Assert.False(Assert.Single(_watch.Notes("j1")).Closed);
     }
 
+    private static DialogButton Unnumbered(long handle, string text) => new() { Handle = handle, Text = text };
+
+    [Fact]
+    public void A_button_without_a_number_is_pressed_by_its_own_window()
+    {
+        // Every button of a Windows task dialog reads id 0, so a press by number reached nothing (D-206).
+        var no = DialogWatch.Choose(Box(10, "AutoCAD", Unnumbered(501, "&Yes"), Unnumbered(502, "&No")));
+        Assert.Equal((DialogPress.No, 0, 502L), (no.Press, no.ButtonId, no.ButtonHandle));
+        var cancel = DialogWatch.Choose(Box(10, "AutoCAD", Unnumbered(501, "OK"), Unnumbered(503, "Cancel")));
+        Assert.Equal((DialogPress.Cancel, 503L), (cancel.Press, cancel.ButtonHandle));
+    }
+
+    [Fact]
+    public void The_named_button_without_a_number_too()
+    {
+        _watch.Begin("j1", new long[0]);
+        _watch.Expect("j1", "Purge - Confirm Purge", "Yes");
+        Assert.Equal(501, StandsFor(Box(10, "Purge - Confirm Purge", Unnumbered(501, "&Yes"), Unnumbered(502, "&No")), T0)!.ButtonHandle);
+    }
+
+    [Theory]
+    [InlineData("OK")]
+    [InlineData("&Close")]
+    public void A_message_that_Esc_leaves_open_gets_its_only_button(string text)
+    {
+        // "Lighting - Non-photometric lights", AutoCAD 2027, 2026-12-27: one OK button, and neither Esc nor its cross closes it.
+        _watch.Begin("j1", new long[0]);
+        var box = Box(10, "Lighting", Unnumbered(501, text));
+        Assert.Equal(DialogPress.Escape, StandsFor(box, T0)!.Press);
+        Assert.Null(_watch.Look(box, IsOpen, T0.AddSeconds(1))); // Esc still has its time
+        var late = T0 + DialogWatch.Settle + DialogWatch.GiveUp;
+        var plan = _watch.Look(box, IsOpen, late);
+        Assert.Equal((DialogPress.Only, 501L), (plan!.Press, plan.ButtonHandle));
+        var note = Assert.Single(_watch.Notes("j1"));
+        Assert.Equal((text.Replace("&", ""), (bool?)null, false), (note.Pressed, note.Closed, note.Asked));
+        _open.Remove(10);
+        _watch.Look(null, IsOpen, late.AddSeconds(1));
+        Assert.True(Assert.Single(_watch.Notes("j1")).Closed);
+    }
+
+    [Fact]
+    public void The_only_button_is_pressed_once_and_then_said_to_be_still_open()
+    {
+        _watch.Begin("j1", new long[0]);
+        var box = Box(10, "Lighting", Unnumbered(501, "OK"));
+        StandsFor(box, T0);
+        var late = T0 + DialogWatch.Settle + DialogWatch.GiveUp;
+        Assert.NotNull(_watch.Look(box, IsOpen, late));
+        Assert.Null(_watch.Look(box, IsOpen, late + DialogWatch.GiveUp));
+        Assert.Null(_watch.Look(box, IsOpen, late + DialogWatch.GiveUp + DialogWatch.GiveUp));
+        Assert.False(Assert.Single(_watch.Notes("j1")).Closed);
+    }
+
+    [Theory]
+    [InlineData("Yes", null)]
+    [InlineData("Save", null)]
+    [InlineData("OK", "Yes")]
+    [InlineData("OK", "Delete the layer")]
+    [InlineData("OK", "Do not show this again")]
+    public void A_box_that_asks_anything_never_gets_its_OK(string first, string? second)
+    {
+        _watch.Begin("j1", new long[0]);
+        var buttons = second == null ? new[] { Unnumbered(501, first) } : new[] { Unnumbered(501, first), Unnumbered(502, second) };
+        var box = Box(10, "AutoCAD", buttons);
+        Assert.Equal(DialogPress.Escape, StandsFor(box, T0)!.Press);
+        Assert.Null(_watch.Look(box, IsOpen, T0 + DialogWatch.Settle + DialogWatch.GiveUp));
+        Assert.False(Assert.Single(_watch.Notes("j1")).Closed);
+    }
+
     [Fact]
     public void After_too_many_boxes_Heron_stops_answering_and_says_so()
     {
