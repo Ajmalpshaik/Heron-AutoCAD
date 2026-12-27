@@ -101,4 +101,6 @@ def test_nothing_here_imports_or_removes_the_office_standard(monkeypatch, tmp_pa
 
 def test_every_at_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(standards.BY_EYE)
-    assert set(CHECKS) | set(standards.BY_EYE) == {f"AT{n}" for n in range(1, 9)}
+    moved = {c.row for c in load("live_check_older_am").CHECKS if c.group == "AT"}
+    assert not moved & (set(CHECKS) | set(standards.BY_EYE))
+    assert set(CHECKS) | set(standards.BY_EYE) | moved == {f"AT{n}" for n in range(1, 9)}

@@ -5,10 +5,9 @@ Measured: a LISP error answered at once with AutoCAD's own words, a long call cu
 in pieces, complete ``(command ...)`` calls, a form at and over the size limit, a
 real line break inside a LISP string, text with Esc / tab / newline / quotes /
 Malayalam / Arabic drawn as sent, a NUL and a U+0085 refused, and names with a
-control character refused. Left to a person: any row that leaves a command open on
-purpose (AW5, AW6), changes the AutoLISP ``*error*`` handler of the modeller's
-session (AW8), could hang AutoCAD on a half-read form (AW7), needs a busy AutoCAD
-(BA3), a stopped job (BA4) or a PDF (AW10). Rows that save a view from the screen need
+control character refused. AW5 to AW8 and AW10 are in
+live_check_older_am.py. Left to a person: any row that needs a busy AutoCAD (BA3) or a
+stopped job (BA4). Rows that save a view from the screen need
 the Model tab in front: the runner never switches tab itself, so with a sheet in front they are said as not run this time.
 """
 
@@ -225,11 +224,6 @@ CHECKS: tuple[Check, ...] = (
 )
 
 BY_EYE: dict[str, str] = {
-    "AW5": "(command \"_.CAMERA\" ...) leaves a command open on purpose, and a miss would leave AutoCAD stuck for every later row",
-    "AW6": "leaves a LINE command open on purpose before the error, and a miss would leave AutoCAD stuck for every later row",
-    "AW7": "a form AutoLISP cannot read although its brackets balance may leave AutoCAD waiting, and what comes back is for you to record",
-    "AW8": "sets AutoLISP's *error* handler in the modeller's session, where it would stay after the run",
-    "AW10": "needs the PDF of row AO2 (two pages, TrueType text), which the runner does not make",
     "BA3": "needs AutoCAD kept busy by hand (orbiting a heavy 3D drawing or a long REGEN) while the calls run",
     "BA4": "needs HERONSTOP typed in AutoCAD by hand, in the middle of a call and again after it",
 }

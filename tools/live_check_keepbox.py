@@ -51,7 +51,7 @@ async def av6_a_model_view_is_replaced_by_name_and_from_the_screen(ctx: Context)
     from_screen = parse(await views.autocad_save_view(name=name, from_screen=True, replace=True))
     expect(from_screen.get("replaced") is True, f"replacing from the screen answered {str(from_screen)[:160]}")
     return ("a Model tab view was replaced twice, by corners and from the screen, both 'replaced': true (neither was refused as "
-            "a layout's view or for not saying which tab). AV5's layout view needs VIEW in paper space by hand")
+            "a layout's view or for not saying which tab). A sheet's own view is row AV5")
 
 
 async def az6_show_names_what_it_cannot_select_and_isolation_ends(ctx: Context) -> str:
@@ -116,7 +116,6 @@ BY_EYE: dict[str, str] = {
     "AV2": "needs a .csv, a table and " + _OPTIONS,
     "AV3": _OPTIONS + ", then the render exposure and the lights read",
     "AV4": "needs two drawings open and " + _OPTIONS,
-    "AV5": "needs a view saved in a layout tab with VIEW in paper space by hand, then the Model tab",
     "AV7": _OPTIONS + ", and the view then read to see it was not left deleted",
     "AX1": _PALETTE,
     "AX2": _PALETTE + "; a LINE is left at its prompt on purpose",
@@ -124,7 +123,6 @@ BY_EYE: dict[str, str] = {
     "AX4": "erases four objects with Heron and answers 'bring them back' to the erase question, which a person answers",
     "AX5": "erases and adds objects, answers 'bring them back' to the erase question and reads the palette card",
     "AX6": _PALETTE,
-    "AX7": "needs a job that ended OUTCOME UNKNOWN first (AX3), then autocad_gaps read",
     "AX8": _PALETTE + "; a LINE is left at its prompt on purpose",
     "AZ1": "needs the Heron palette open and its Select and Zoom buttons pressed on a card, and the line under the list read",
     "AZ2": "needs the Heron palette open and its Select and Zoom buttons pressed on a card",

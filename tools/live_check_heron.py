@@ -1079,7 +1079,6 @@ BY_EYE: dict[str, str] = {
     "AJ1": "what the Heron palette's Activity tab shows is read on screen",
     "AJ2": "needs two minutes untouched with SAVETIME 1, and the palette is read on screen",
     "AJ5": _RESTART,
-    "AJ8": "needs Ctrl+Tab pressed by hand while the sequence runs",
     "AJ9": _PALETTE,
     "AJ10": "needs a plug-in built before this change, or the server started with --no-bridge",
     "RV1": "needs the chat closed mid-command and a box opened by hand with no job running",

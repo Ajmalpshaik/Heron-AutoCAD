@@ -137,5 +137,7 @@ def test_aw13_names_each_character(monkeypatch):
 
 def test_every_row_of_the_three_groups_is_measured_or_excused_once():
     assert not set(CHECKS) & set(text.BY_EYE)
-    rows = set(CHECKS) | set(text.BY_EYE)
+    moved = {c.row for c in load("live_check_older_am").CHECKS if c.group == "AW"}
+    assert not moved & (set(CHECKS) | set(text.BY_EYE))
+    rows = set(CHECKS) | set(text.BY_EYE) | moved
     assert rows == {f"AW{n}" for n in range(1, 15)} | {f"BA{n}" for n in range(1, 5)} | {"BF1", "BF2"}
