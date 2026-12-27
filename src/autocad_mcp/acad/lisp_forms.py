@@ -25,11 +25,9 @@ from .lisp import UnsendableText, escape_control, is_control
 # A piece is kept under this, like a chunk written by hand ("keep chunks under
 # about 700 characters", AGENTS.md). The wrapper adds about 500 more.
 CHUNK_CHARS = 700
-# One form may stand alone up to this. It was 2,000 until the wrapper grew to about 460
-# characters (#157): a form this long plus the wrapper stays no longer than the 2,244
-# characters that went before, since a ~2,400-character call answered only after the wait
-# (known limit 3).
-FORM_MAX_CHARS = 1750
+# One form may stand alone up to this. Heron's wrapper adds about 500 characters, and the
+# two together must stay under LINE_MAX_CHARS (D-202). It was 1,750 (2,000 before #157).
+FORM_MAX_CHARS = 1450
 # The longest run of one form typed on one line. Measured in AutoCAD 2027 (D-202): 2,046
 # characters run, and from 2,047 AutoCAD works for ever and never answers again. Whole
 # short forms and command words one after another are fine at any length.
@@ -42,19 +40,13 @@ class LispTextError(ValueError):
     """The text is not whole AutoLISP forms; the message says what to fix."""
 
 
-def break_long_lines(text: str, limit: int = LINE_MAX_CHARS) -> str:
-    """``text`` with a line break inside every form that runs over ``limit`` characters on one line.
+def refuse_long_line(text: str, limit: int = LINE_MAX_CHARS) -> str:
+    """``text`` as it is, or LispTextError when one form in it runs over ``limit`` characters on one line.
 
-    The break takes the place of a space inside a form, outside strings and comments, so the
-    code reads the same: AutoLISP goes on reading until the form closes. Between forms nothing
-    is put: a line break there is an Enter, which a command left open would take as its answer.
-    A text without a too long form comes back as it was. Raises LispTextError when a form has
-    no space to break at (one very long string).
+    AutoCAD freezes on such a line (LINE_MAX_CHARS). Counted from the last line break or space
+    outside every form, as AutoCAD reads: whole short forms one after another are fine.
     """
-    out: list[str] = []
-    start = 0  # where the line now being built starts in text
-    space = -1  # the last space on it that may become a line break
-    depth = i = 0
+    start = depth = i = 0
     size = len(text)
     while i < size:
         char = text[i]
@@ -62,28 +54,22 @@ def break_long_lines(text: str, limit: int = LINE_MAX_CHARS) -> str:
         if char == '"' and depth:
             end = _string_end(text, i) + 1
         elif char == ";" and depth:
-            close = text.find("|;", i + 2) if text.startswith(";|", i) else text.find("\n", i)
-            end = size if close < 0 else close + (2 if text[close] == "|" else 0)
-        if depth and end - start > limit and space >= 0:
-            out.append(text[start:space] + "\n")
-            start, space = space + 1, -1
-        if depth and end - start > limit:
+            block = text.startswith(";|", i)
+            close = text.find("|;", i + 2) if block else text.find("\n", i)
+            end = size if close < 0 else close + (2 if block else 0)
+        if depth and end - max(start, text.rfind("\n", start, end) + 1) > limit:
             raise LispTextError(
-                f"One line of a form is over {limit} characters and has no space to break it at (a very long "
-                "string). AutoCAD stops answering on such a line. Make the string in parts with strcat."
+                f"One AutoLISP form runs over {limit:,} characters on one line, and AutoCAD freezes on such a line. "
+                "Split it: define helpers with defun as separate forms, then use them."
             )
         if char == "(":
             depth += 1
         elif char == ")":
             depth = max(depth - 1, 0)
         elif char in "\r\n" or (char.isspace() and not depth):
-            out.append(text[start:end])
-            start, space = end, -1
-        elif char == " ":
-            space = i
+            start = end
         i = end
-    out.append(text[start:])
-    return "".join(out)
+    return text
 
 
 def split_forms(text: str) -> list[str]:
@@ -250,8 +236,8 @@ def chunk_forms(forms: list[str], limit: int = CHUNK_CHARS, most: int = FORM_MAX
         if len(form) > most:
             raise LispTextError(
                 f"Form {number} of {len(forms)} is {len(form)} characters on its own (it starts "
-                f"'{form[:40]}'), and AutoCAD drops command-line text much past {most} without a "
-                "word. Split it: define helpers with defun as separate top-level forms, then use them."
+                f"'{form[:40]}'), and AutoCAD freezes on a line not much longer than {most}. "
+                "Split it: define helpers with defun as separate top-level forms, then use them."
             )
 
     chunks: list[str] = []

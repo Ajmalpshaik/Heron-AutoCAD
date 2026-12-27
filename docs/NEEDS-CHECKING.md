@@ -41,7 +41,7 @@ On 2026-12-27 there are **1002** rows:
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
 The FAIL rows were run on 2026-12-27. One is caused by AutoCAD itself (CM12). One is not understood: AutoCAD stopped answering for a while (AD8).
-One froze AutoCAD: a line of AutoLISP that is too long (AW9). AW1 failed on wording in the check. The others are fixed in the code since
+One froze AutoCAD: a line of AutoLISP that is too long (AW9, refused since, [D-202](DECISIONS.md)). AW1 failed on wording in the check. The others are fixed in the code since
 ([D-198 and D-201](DECISIONS.md)) and wait for a newer plug-in. Three of the NOT RUN rows failed before and were not run again since their
 fix: D20, X25 and AK13.
 
@@ -1302,7 +1302,7 @@ Use a scratch drawing. **Every row below is NOT RUN.**
 | AW6 | An error with a command left open: `autocad_run_lisp('(progn (command "_.LINE" "0,0") (car 5))')` | `lisp_error` and `cancelled_command: "LINE"` both in the answer, the note says both; AutoCAD free (no prompt left); the next call works | NOT RUN |
 | AW7 | An expression AutoLISP may not read although the brackets balance, such as `(setq a '(1 . 2 3))`; run `(+ 1 2)` first so the call before it has a result | Record what comes back: a `lisp_error`, or a timeout. It must **never** be `3` (the call before it) | NOT RUN |
 | AW8 | `autocad_run_lisp('(setq *error* (lambda (m) (setq heron-h m)))')`, then `autocad_run_lisp('(car 5)')`, then `autocad_run_lisp('heron-h')` | Record whether the handler ran. Expected: it did not (the catch answers first), and `lisp_error` is given. If a routine of the office depends on its handler, note which | NOT RUN |
-| AW9 | A single form of 1,700 characters (`(setq a (list 1 1 1 ...))`), then one of 1,800 | The first runs and answers at once; the second is refused with "split it" before anything is sent | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): the 1,700 characters froze two AutoCADs. With Heron's wrapper round them it is one line of 2,204; from 2,047 AutoCAD 2027 works for ever (found in its console) |
+| AW9 | A single form of 1,400 characters (`(setq a (list 1 1 1 ...))`), then one of 1,500 | The first runs and answers at once; the second is refused with "split it" before anything is sent | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): the 1,700 characters froze two AutoCADs. With Heron's wrapper round them it is one line of 2,204; from 2,047 AutoCAD 2027 works for ever (found in its console) |
 | AW10 | `autocad_import_pdf` of a page, as AO2 | Imports as before; the wrapper change did not alter it | NOT RUN |
 | AW11 | `autocad_batch_draw` with one text op whose text holds a real ESC, a tab, a newline and `5" pipe`, a backslash and a quote (send it as JSON `"A\u001bB\tC\nD 5\" E\\F"`) | One TEXT object is made holding that text literally, and **nothing else ran** (no program started, no other object made, `Command:` free); look at it with `autocad_get_entity` | NOT RUN |
 | AW12 | The same with Malayalam, Arabic and accented text in a text op | The text is drawn as sent (a style with a font that has the letters); record anything that looks changed | NOT RUN |

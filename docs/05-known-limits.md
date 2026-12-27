@@ -98,14 +98,15 @@ connect the MCP server again, after any change in `src/`.
 
 - **What you see:** `autocad_run_lisp` refuses a long expression. Before the limits below, AutoCAD did nothing and
   gave no error.
-- **Why:** AutoCAD drops typed text near 3,600 characters without a word. In AutoCAD 2027 a block of about 3,000
+- **Why:** AutoCAD 2027 never comes back from one form of more than 2,046 characters on one line, and
+  `autocad_send_command` refuses such a line too. Longer text was dropped near 3,600 characters without a word. In AutoCAD 2027 a block of about 3,000
   characters arrived as nothing, while pieces under 2,000 went through.
 - **What to do:** write helpers with `defun` as separate top-level forms. The server cuts long code between those
   forms into pieces under 700 characters and runs them in order as one undo step ([D-76](DECISIONS.md)).
 
 | Limit | What happens |
 |---|---|
-| One form over 1,750 characters | Refused, never cut (2,000 in 1.8.x; the wrapper that catches errors takes the rest, [D-129](DECISIONS.md)) |
+| One form over 1,450 characters | Refused, never cut. It was 1,750 up to v1.10.0, and AutoCAD 2027 **freezes** on a form of more than about 1,540 there ([D-202](DECISIONS.md)) |
 | Over 12,000 characters, or 20 pieces, in one call | Refused |
 | A piece fails | The pieces after it are not sent; those before it have run. AutoCAD's own message and the piece number come at once in `lisp_error` |
 | A piece waits for input, or runs very long | The answer comes after 10 seconds and says so. Count what landed before you send it again |

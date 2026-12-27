@@ -79,7 +79,7 @@ _REASON_SIGNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("command_refused", ("which a raw command or AutoLISP does not ask for", "opens a modal dialog, which would block")),
     ("no_converter", ("ODA File Converter is not installed",)),
     ("bad_lisp", ("Unbalanced parentheses", "Unbalanced double quotes", "the brackets do not balance",
-                  "at least one '( ... )'", "outside any ( ... ) form", "AutoCAD drops command-line text",
+                  "at least one '( ... )'", "outside any ( ... ) form", "AutoCAD freezes on",
                   "one call takes at most", "one call sends at most", "outside a string. Take it out",
                   "AutoCAD refused the expression", "reported a LISP error")),
     ("view_not_plan", ("UCS is tilted out of", "UCS is flipped", "A window preview frames",
