@@ -31,7 +31,7 @@ What each version of Heron brings, newest first, in plain words. The long techni
 
 In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
 release is out and installed. **Tested offline only, unless a line says that it was seen working in
-AutoCAD.** Which check passed, and in which AutoCAD, is in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) (groups BO to CM).
+AutoCAD.** Which check passed, and in which AutoCAD, is in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) (groups BO to CN).
 
 **[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
 server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
@@ -200,6 +200,11 @@ job it cannot do says so.
 - **Placing a drawing on the map no longer leaves the sun somewhere else.** AutoCAD moved it by itself, and the answer said so. Seen
   working there.
 
+- **An offset goes to the side you ask for** (`autocad_offset_entities`, #481). A plus distance goes to the left of the way a line or polyline was drawn, and
+  makes a closed outline bigger. Up to 1.10.0 a polyline went to the right, and an outline drawn clockwise got smaller. **If you turned the sign round for that,
+  turn it back.** Seen working in AutoCAD 2027.
+- `autocad_regen` leaves one empty undo step, not two. The help of `autocad_draw_ellipse` and `autocad_add_field_label` names the right inputs.
+- A picture hatch that is all cut by its outline leaves no unused block behind **[plug-in]**. Seen in AutoCAD's console, not in AutoCAD itself.
 - **A revision cloud bulges outward** (`autocad_add_revision_cloud`, #461). Up to 1.10.0 every cloud had its arcs curving inward. A cloud
   drawn before stays as it is: draw it again.
 - **The text in a service linetype no longer touches the dash** (`autocad_create_linetype`, #462). Wide letters such as CHWS had too small a gap.

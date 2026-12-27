@@ -283,6 +283,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-212](#d-212---an-offset-goes-to-the-side-it-says-and-every-tool-has-a-row): An offset goes to the side it says, and every tool has a row
 - [D-211](#d-211---what-the-older-rows-showed-small-numbers-over-com-a-sheet-left-through-mspace-no-zoom-in-a-locked-viewport-a-pdf-page-as-one-step): What the older rows showed: small numbers over COM, a sheet left through MSpace, no zoom in a locked viewport, a PDF page as one step
 - [D-210](#d-210---heron-ends-a-command-that-was-left-waiting-and-types-no-command-for-a-view): Heron ends a command that was left waiting, and types no command for a view
 - [D-209](#d-209---a-refused-or-empty-change-job-leaves-one-empty-undo-step-it-is-autocads-own-and-there-is-no-lock-without-it): A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
@@ -383,6 +384,20 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-212 - An offset goes to the side it says, and every tool has a row
+
+**Decided:** 2026-12-27, from group CN: 17 tools had never been proven in AutoCAD by a row (#481). **Status:** in force. Measured in AutoCAD 2027.
+
+- **AutoCAD's COM `Offset` counts sides in two ways.** A positive distance goes to the left of a line, but to the right of a polyline and a spline. A circle, an
+  arc and an ellipse grow. So an outline drawn counter-clockwise grew and one drawn clockwise shrank, though the tool said "outwards".
+- **Heron keeps its own promise and turns the sign where AutoCAD needs it:** plus is left of the way it was drawn, and bigger when it is closed. The words
+  were clear and the result was wrong, so the result was changed, not the words. The changelog says it to whoever had turned the sign.
+- **An outline whose last point lies on its first counts as closed.** A polyline in a plane turned upside down is seen from above.
+- **A regen is wrapped in one undo mark.** A bare `Regen` over COM left two empty undo steps, inside a mark it leaves one, as AutoCAD's own REGEN does.
+- **The help is tested against the tools' real inputs** (`tests/test_help_names_real_inputs.py`): a chat copies a name out of an example.
+- **The offline test of these rows replays what AutoCAD answered** (`tests/recordings/everyday.json`), and changes each value the row reads, one at a time.
+  Four rows were too lenient that way, and were made stricter.
 
 ## D-211 - What the older rows showed: small numbers over COM, a sheet left through MSpace, no zoom in a locked viewport, a PDF page as one step
 

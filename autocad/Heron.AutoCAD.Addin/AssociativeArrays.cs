@@ -206,7 +206,8 @@ namespace Heron.AutoCAD.Addin
             var made = (Entity)tr.GetObject(array.EntityId, OpenMode.ForWrite);
             if (home != Point3d.Origin) made.TransformBy(Matrix3d.Displacement(home - Point3d.Origin));
             // The array holds its own copy: the originals go, as ARRAY takes them.
-            foreach (ObjectId id in sources) ((Entity)tr.GetObject(id, OpenMode.ForWrite)).Erase();
+            foreach (ObjectId id in sources)
+                if (!id.IsErased) ((Entity)tr.GetObject(id, OpenMode.ForWrite)).Erase();
             // Have AutoCAD place the items now, so the array has its real extents.
             AssocManager.EvaluateTopLevelNetwork(db, null, 0);
             var built = made.Bounds;

@@ -15,7 +15,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 
 **The problem it solves.**
 - "make a layer M-HVAC-DUCT, cyan, dashed".
-- "give everything on this layer the painted metal material, the equipment blocks too" -> name=<the layer>, material=<its name>. Parts with a material of their own keep it (autocad_list_blocks contents=<block> shows which); autocad_apply_material sets objects.
+- "give everything on this layer the painted metal material, the equipment blocks too" -> name=<the layer>, material=<its name>. Parts with a material of their own keep it: autocad_list_blocks(contents=<block>) shows which. autocad_apply_material sets objects.
 - *Not for:* you are sorting out a whole import - the layers come out of autocad_remap_layers already.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).

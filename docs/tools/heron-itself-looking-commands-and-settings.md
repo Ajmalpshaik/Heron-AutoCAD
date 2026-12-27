@@ -253,7 +253,7 @@ A project is the folder the drawing is saved in: every drawing in that folder sh
 - An unsaved drawing has no project yet: it says to save it first, and keeps nothing.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN16).
 
 ### `autocad_regen`
 
@@ -281,7 +281,7 @@ Worth calling after bulk edits, or when the screen no longer matches the data â€
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN17).
 
 ### `autocad_run_lisp`
 

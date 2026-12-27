@@ -94,6 +94,7 @@ namespace Heron.AutoCAD.Addin
             var holderId = blocks.Add(holder);
             tr.AddNewlyCreatedDBObject(holder, true);
             var laid = 0;
+            var whole = 0;
             foreach (var p in positions)
             {
                 if (!tile.Picture.IsNull)
@@ -111,6 +112,7 @@ namespace Heron.AutoCAD.Addin
                     }
                 }
                 laid++;
+                whole++;
                 var piece = new BlockReference(new Point3d(p[0], p[1], elevation), tileId)
                 {
                     ScaleFactors = new Scale3d(scale),
@@ -123,6 +125,12 @@ namespace Heron.AutoCAD.Addin
             }
 
             if (laid == 0) tile.Fail(db, "No tile shows inside the outline. Nothing was made.");
+            // Every picture crosses the outline and has its own clip: nothing uses the tile's block, so it does not stay behind.
+            if (tile.Made && whole == 0)
+            {
+                ((BlockTableRecord)tr.GetObject(tileId, OpenMode.ForWrite)).Erase();
+                tile.Made = false;
+            }
 
             var owner = (BlockTableRecord)tr.GetObject(boundary.OwnerId, OpenMode.ForWrite);
             var reference = new BlockReference(Point3d.Origin, holderId);
@@ -332,7 +340,6 @@ namespace Heron.AutoCAD.Addin
                 Picture = definitionId, Width = width, Height = height };
         }
 
-        /// <summary>A tile block holding a copy of a wipeout, its box's lower-left corner on the block's base point.</summary>
         /// <summary>One picture of the hatch that the outline crosses, straight in the holder with its own clip (#477).</summary>
         private static void ClippedPicture(
             Database db, Transaction tr, BlockTableRecord holder, Tile tile, Point3d at, double scale, double angle, List<double[]> inside)
@@ -359,6 +366,7 @@ namespace Heron.AutoCAD.Addin
             image.IsClipped = true;
         }
 
+        /// <summary>A tile block holding a copy of a wipeout, its box's lower-left corner on the block's base point.</summary>
         private static Tile FromWipeout(Database db, Transaction tr, BlockTable blocks, string handle, string tileName, double scale)
         {
             if (handle.Length == 0) throw new RunRefusal("Give the wipeout to repeat, by handle (autocad_add_wipeout makes one).");

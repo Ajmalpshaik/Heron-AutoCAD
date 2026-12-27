@@ -574,8 +574,8 @@ async def autocad_draw_ellipse(
           would otherwise reject the axis ratio with an opaque COM failure.
 
     Examples:
-        - Use when: "an oval access panel 600 by 400" -> major_axis=300,
-          minor_axis=200 (they are half-axes).
+        - Use when: "an oval access panel 600 by 400" -> major_radius=300,
+          minor_radius=200 (they are half-axes).
     """
     if minor_radius > major_radius:
         raise AutocadError(

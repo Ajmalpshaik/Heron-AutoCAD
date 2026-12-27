@@ -37,6 +37,29 @@ def path_segments(entity: Any) -> list[geometry.Segment]:
     return geometry.segments(path["vertices"], path["bulges"], path["closed"])
 
 
+# A positive COM Offset goes to the right of these as they were drawn, and to the left of a line (AutoCAD 2027, D-212).
+_OFFSET_RIGHT = ("AcDbPolyline", "AcDb2dPolyline", "AcDbSpline")
+OFFSET_CURVES = (*_OFFSET_RIGHT, "AcDbLine", "AcDbArc", "AcDbCircle", "AcDbEllipse")
+
+
+def offset_sign(entity: Any) -> int:
+    """1 or -1: what turns "positive is left of the way it was drawn, or outwards when closed" into AutoCAD's own sign."""
+    kind = str(entity.ObjectName)
+    if kind not in _OFFSET_RIGHT:
+        return 1
+    if kind == "AcDbSpline":
+        points = [(p[0], p[1]) for p in group_coordinates(entity.ControlPoints, 3)]
+        bulges: list[float] = []
+        closed = bool(entity.Closed)
+    else:
+        path = read_path(entity)
+        points, bulges, closed = path["vertices"], path["bulges"], path["closed"]
+    if closed or (len(points) > 2 and math.dist(points[0], points[-1]) < 1e-6):
+        return 1 if geometry.ring_area(points, bulges) >= 0 else -1
+    # Its points are in its own plane: seen from above, left and right change places when that plane is upside down.
+    return 1 if kind != "AcDbSpline" and float(entity.Normal[2]) < 0 else -1
+
+
 def curve_length(entity: Any) -> float | None:
     """Length of any curve; splines and ellipses are measured from their definition."""
     kind = str(entity.ObjectName)

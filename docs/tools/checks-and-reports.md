@@ -37,7 +37,7 @@ Run this when a drawing behaves oddly — entities that will not select, command
 - AUDIT writes its findings to AutoCAD's text window rather than returning them over COM, so the counts are not available here. Check the .adt log file beside the drawing for the detail.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN14).
 
 ### `autocad_check_folder`
 

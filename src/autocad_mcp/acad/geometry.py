@@ -52,6 +52,21 @@ def segments(vertices: Sequence[Sequence[float]], bulges: Sequence[float], close
     return out
 
 
+def ring_area(points: Sequence[Sequence[float]], bulges: Sequence[float] = ()) -> float:
+    """The area inside a closed ring, arcs included; below zero when it runs clockwise."""
+    if not points:
+        return 0.0
+    x0, y0 = points[0][0], points[0][1]  # from its own first point, so a drawing far from 0,0 loses no digits
+    total = 0.0
+    for i, (a, b) in enumerate(zip(points, [*points[1:], points[0]], strict=True)):
+        total += ((a[0] - x0) * (b[1] - y0) - (b[0] - x0) * (a[1] - y0)) / 2
+        bulge = bulges[i] if i < len(bulges) else 0.0
+        if bulge:
+            sweep, chord = 4 * math.atan(bulge), math.hypot(b[0] - a[0], b[1] - a[1])
+            total += (chord / (2 * math.sin(sweep / 2))) ** 2 * (sweep - math.sin(sweep)) / 2
+    return total
+
+
 def _on_segment(seg: Segment, d: float) -> tuple[float, float, float]:
     if seg.centre is None:
         t = d / seg.length if seg.length > EPS else 0.0

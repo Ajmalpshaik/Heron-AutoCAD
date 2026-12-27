@@ -14,7 +14,7 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 Edit the run and the label updates on the next regen. Several objects give their sum.
 
 **The problem it solves.**
-- "label that duct with its length, and keep it right if I stretch it" -> handles=[the duct], kind="length".
+- "label that duct with its length, and keep it right if I stretch it" -> handles=[the duct], prop="Length".
 - *Not for:* a fixed number is fine - autocad_label_segment_lengths does a whole run in one call.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -37,7 +37,7 @@ Edit the run and the label updates on the next regen. Several objects give their
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN6).
 
 ### `autocad_add_label`
 
@@ -104,7 +104,7 @@ Use this for general notes, specification blocks and any text longer than a few 
 **Limits and versions.**
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN7).
 
 ### `autocad_add_multileader`
 
@@ -528,7 +528,7 @@ Read this before adding annotation so new text and dimensions match what the dra
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN8).
 
 ### `autocad_number_tags`
 
@@ -558,7 +558,7 @@ Sorted by rows, columns or along a run, so the numbering follows the drawing. On
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN9).
 
 ### `autocad_set_table_cells`
 
@@ -657,7 +657,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN10).
 
 ### `autocad_update_table_links`
 

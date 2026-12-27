@@ -250,8 +250,9 @@ async def autocad_create_layer(
         - Use when: "make a layer M-HVAC-DUCT, cyan, dashed".
         - Use when: "give everything on this layer the painted metal material,
           the equipment blocks too" -> name=<the layer>, material=<its name>.
-          Parts with a material of their own keep it (autocad_list_blocks
-          contents=<block> shows which); autocad_apply_material sets objects.
+          Parts with a material of their own keep it:
+          autocad_list_blocks(contents=<block>) shows which.
+          autocad_apply_material sets objects.
         - Don't use when: you are sorting out a whole import - the layers come
           out of autocad_remap_layers already.
 

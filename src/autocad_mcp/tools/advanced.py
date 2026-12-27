@@ -941,7 +941,8 @@ async def autocad_regen(
     def work() -> dict[str, Any]:
         doc = get_doc()
         # acActiveViewport == 0, acAllViewports == 1
-        doc.Regen(0 if scope == "active" else 1)
+        with undo_mark(doc):  # one empty undo step, as REGEN leaves; a bare Regen left two
+            doc.Regen(0 if scope == "active" else 1)
         return {"regenerated": scope}
 
     return dumps(await run(work))

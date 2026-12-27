@@ -410,7 +410,7 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 **What it does.** Draw an ellipse from its centre and its two half-axis lengths.
 
 **The problem it solves.**
-- "an oval access panel 600 by 400" -> major_axis=300, minor_axis=200 (they are half-axes).
+- "an oval access panel 600 by 400" -> major_radius=300, minor_radius=200 (they are half-axes).
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
@@ -435,7 +435,7 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 - Returns an error if minor_radius exceeds major_radius, since AutoCAD would otherwise reject the axis ratio with an opaque COM failure.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN1).
 
 ### `autocad_draw_line`
 
@@ -535,7 +535,7 @@ Points render as a bare dot by default and can be effectively invisible. Set PDM
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN2).
 
 ### `autocad_draw_polyline`
 

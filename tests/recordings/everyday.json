@@ -1,0 +1,825 @@
+{
+ "CN1": {
+  "lc.fresh": [
+   "Drawing366.dwg"
+  ],
+  "autocad_draw_ellipse": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D7\",\n  \"type\": \"ellipse\",\n  \"layer\": \"LC-CN1\",\n  \"major_radius\": 300.0,\n  \"minor_radius\": 200.0,\n  \"area\": 188495.559215,\n  \"layer_created\": \"LC-CN1\",\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D9\",\n  \"type\": \"ellipse\",\n  \"layer\": \"0\",\n  \"major_radius\": 100.0,\n  \"minor_radius\": 100.0,\n  \"area\": 31415.926536,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "REFUSED - the tool turned the job down; nothing was changed.\n\nError: minor_radius (200) is larger than major_radius (100). Swap them, or add 90 to 'rotation' instead."
+  ],
+  "lc.read_props": [
+   {
+    "ObjectName": "AcDbEllipse",
+    "Center": [
+     1000.0,
+     500.0,
+     0.0
+    ],
+    "MajorRadius": 300.0,
+    "MinorRadius": 200.0,
+    "MajorAxis": [
+     259.8076211353316,
+     149.99999999999997,
+     0.0
+    ],
+    "Area": 188495.5592153876,
+    "Layer": "LC-CN1"
+   }
+  ],
+  "lc.exists": [
+   true
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN2": {
+  "lc.fresh": [
+   "Drawing367.dwg"
+  ],
+  "autocad_draw_point": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D7\",\n  \"type\": \"point\",\n  \"layer\": \"LC-CN2\",\n  \"position\": [\n    100.0,\n    200.0,\n    300.0\n  ],\n  \"layer_created\": \"LC-CN2\",\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2DA\",\n  \"type\": \"point\",\n  \"layer\": \"0\",\n  \"position\": [\n    10.0,\n    20.0,\n    0.0\n  ],\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2DB\",\n  \"type\": \"point\",\n  \"layer\": \"0\",\n  \"position\": [\n    5010.0,\n    1020.0,\n    0.0\n  ],\n  \"verified\": true,\n  \"converted_from_ucs\": {\n    \"name\": \"\",\n    \"is_world\": false,\n    \"origin\": [\n      5000.0,\n      1000.0,\n      0.0\n    ],\n    \"x_axis\": [\n      1.0,\n      0.0,\n      0.0\n    ],\n    \"y_axis\": [\n      0.0,\n      1.0,\n      0.0\n    ],\n    \"z_axis\": [\n      0.0,\n      0.0,\n      1.0\n    ],\n    \"rotation_degrees\": 0.0,\n    \"moved\": true,\n    \"rotated\": false,\n    \"tilted\": false,\n    \"flipped\": false\n  },\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "lc.read_props": [
+   {
+    "ObjectName": "AcDbPoint",
+    "Coordinates": [
+     100.0,
+     200.0,
+     300.0
+    ],
+    "Layer": "LC-CN2",
+    "Color": 1
+   },
+   {
+    "Coordinates": [
+     10.0,
+     20.0,
+     0.0
+    ]
+   },
+   {
+    "Coordinates": [
+     5010.0,
+     1020.0,
+     0.0
+    ]
+   }
+  ],
+  "by_hand:set a UCS": [
+   null
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN3": {
+  "lc.fresh": [
+   "Drawing368.dwg"
+  ],
+  "autocad_batch_draw": [
+   "DONE - 4 added, 0 changed, 0 erased.\n\n{\n  \"created\": 4,\n  \"failed\": 0,\n  \"requested\": 4,\n  \"handles\": [\n    \"2D7\",\n    \"2D8\",\n    \"2D9\",\n    \"2DA\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.093,\n  \"entities_per_second\": 43.0,\n  \"heron_changes\": {\n    \"added\": 4,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_draw_polyline": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2DB\",\n  \"type\": \"polyline\",\n  \"layer\": \"0\",\n  \"vertex_count\": 4,\n  \"closed\": true,\n  \"length\": 3000.0,\n  \"area\": 500000.0,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2DC\",\n  \"type\": \"polyline\",\n  \"layer\": \"0\",\n  \"vertex_count\": 4,\n  \"closed\": true,\n  \"length\": 3000.0,\n  \"area\": 500000.0,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_offset_entities": [
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 line.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2DD\"\n  ],\n  \"distance\": 100.0,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"line\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 line.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2DE\"\n  ],\n  \"distance\": -100.0,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"line\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 line.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2DF\"\n  ],\n  \"distance\": 100.0,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"line\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D8\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 circle.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2E0\"\n  ],\n  \"distance\": 100.0,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"circle\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D9\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 circle.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2E1\"\n  ],\n  \"distance\": -100.0,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"circle\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D9\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 polyline.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2E2\"\n  ],\n  \"distance\": 100.0,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"polyline\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DB\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 polyline.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2E3\"\n  ],\n  \"distance\": 100.0,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"polyline\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DC\"\n      ]\n    }\n  ]\n}",
+   "DONE - 2 added, 1 changed, 0 erased. Changed: 1 line.\n\n{\n  \"offset\": 2,\n  \"new_handles\": [\n    \"2E4\",\n    \"2E5\"\n  ],\n  \"distance\": 50.0,\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"line\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 1 changed, 0 erased; some parts failed, see 'failed' below. Changed: 1 line.\n\n{\n  \"offset\": 1,\n  \"new_handles\": [\n    \"2E6\"\n  ],\n  \"distance\": 10.0,\n  \"failed\": [\n    {\n      \"handle\": \"2DA\",\n      \"type\": \"text\",\n      \"reason\": \"MemberMissing: AutoCAD has no property or method 'Offset' on this object (HandleToObject), so it could not be read. AutoCAD was not busy, so it was not asked again. This is a gap in Heron: report it with this message.\"\n    }\n  ],\n  \"hint\": \"Only curves can be offset \\u2014 lines, polylines, arcs, circles, ellipses and splines. Text, blocks, hatches and dimensions cannot; copy those with autocad_copy_entities instead.\",\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"line\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    }\n  ]\n}"
+  ],
+  "lc.read_props": [
+   {
+    "StartPoint": [
+     0.0,
+     100.0,
+     0.0
+    ],
+    "EndPoint": [
+     1000.0,
+     100.0,
+     0.0
+    ]
+   },
+   {
+    "StartPoint": [
+     0.0,
+     -100.0,
+     0.0
+    ],
+    "EndPoint": [
+     1000.0,
+     -100.0,
+     0.0
+    ]
+   },
+   {
+    "StartPoint": [
+     1000.0,
+     1900.0,
+     0.0
+    ],
+    "EndPoint": [
+     0.0,
+     1900.0,
+     0.0
+    ]
+   },
+   {
+    "Radius": 600.0
+   },
+   {
+    "Radius": 400.0
+   },
+   {
+    "Area": 839999.9999999994
+   },
+   {
+    "Area": 839999.9999999998
+   },
+   {
+    "StartPoint": [
+     0.0,
+     50.0,
+     0.0
+    ],
+    "EndPoint": [
+     1000.0,
+     50.0,
+     0.0
+    ]
+   },
+   {
+    "StartPoint": [
+     0.0,
+     -50.0,
+     0.0
+    ],
+    "EndPoint": [
+     1000.0,
+     -50.0,
+     0.0
+    ]
+   }
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN4": {
+  "lc.fresh": [
+   "Drawing369.dwg"
+  ],
+  "autocad_batch_draw": [
+   "DONE - 3 added, 0 changed, 0 erased.\n\n{\n  \"created\": 3,\n  \"failed\": 0,\n  \"requested\": 3,\n  \"handles\": [\n    \"2D7\",\n    \"2D8\",\n    \"2D9\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.046,\n  \"entities_per_second\": 65.2,\n  \"heron_changes\": {\n    \"added\": 3,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_scale_entities": [
+   "DONE - 0 added, 3 changed, 0 erased. Changed: 1 circle, 1 line, 1 text.\n\n{\n  \"scaled\": 3,\n  \"handles\": [\n    \"2D7\",\n    \"2D8\",\n    \"2D9\"\n  ],\n  \"factor\": 2.5,\n  \"base_point\": [\n    100.0,\n    100.0\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 3,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"circle\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D8\"\n      ]\n    },\n    {\n      \"what\": \"modified\",\n      \"type\": \"line\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    },\n    {\n      \"what\": \"modified\",\n      \"type\": \"text\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D9\"\n      ]\n    }\n  ]\n}",
+   "REFUSED - the tool turned the job down; nothing was changed.\n\nError: factor must be greater than zero; got 0."
+  ],
+  "lc.read_props": [
+   {
+    "StartPoint": [
+     100.0,
+     100.0,
+     0.0
+    ],
+    "EndPoint": [
+     350.0,
+     100.0,
+     0.0
+    ]
+   },
+   {
+    "Center": [
+     600.0,
+     100.0,
+     0.0
+    ],
+    "Radius": 125.0
+   },
+   {
+    "Height": 25.0,
+    "InsertionPoint": [
+     100.0,
+     600.0,
+     0.0
+    ]
+   },
+   {
+    "StartPoint": [
+     100.0,
+     100.0,
+     0.0
+    ],
+    "EndPoint": [
+     200.0,
+     100.0,
+     0.0
+    ]
+   },
+   {
+    "Radius": 50.0
+   }
+  ],
+  "lc.by_hand_undo": [
+   null
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN5": {
+  "lc.fresh": [
+   "Drawing370.dwg"
+  ],
+  "autocad_batch_draw": [
+   "DONE - 4 added, 0 changed, 0 erased.\n\n{\n  \"created\": 4,\n  \"failed\": 0,\n  \"requested\": 4,\n  \"handles\": [\n    \"2D8\",\n    \"2D9\",\n    \"2DA\",\n    \"2DB\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [\n    \"LC-CN5\"\n  ],\n  \"elapsed_seconds\": 0.062,\n  \"entities_per_second\": 64.5,\n  \"heron_changes\": {\n    \"added\": 4,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 2 added, 0 changed, 0 erased.\n\n{\n  \"created\": 2,\n  \"failed\": 0,\n  \"requested\": 2,\n  \"handles\": [\n    \"2DD\",\n    \"2DE\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [\n    \"LC-CN5-OTHER\"\n  ],\n  \"elapsed_seconds\": 0.047,\n  \"entities_per_second\": 42.6,\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_select_connected": [
+   "{\n  \"handles\": [\n    \"2DB\",\n    \"2D9\",\n    \"2D8\",\n    \"2DA\"\n  ],\n  \"count\": 4,\n  \"total_length\": 3785.398163397448,\n  \"open_ends\": [\n    [\n      2500.0,\n      1500.0\n    ],\n    [\n      0.0,\n      0.0\n    ]\n  ]\n}",
+   "{\n  \"handles\": [\n    \"2DD\",\n    \"2DB\",\n    \"2D9\",\n    \"2D8\",\n    \"2DA\"\n  ],\n  \"count\": 5,\n  \"total_length\": 4280.398163397448,\n  \"open_ends\": [\n    [\n      3000.0,\n      1500.0\n    ],\n    [\n      0.0,\n      0.0\n    ]\n  ]\n}",
+   "{\n  \"handles\": [\n    \"2DE\",\n    \"2DB\",\n    \"2D9\",\n    \"2D8\",\n    \"2DA\"\n  ],\n  \"count\": 5,\n  \"total_length\": 4485.398163397448,\n  \"open_ends\": [\n    [\n      0.0,\n      -700.0\n    ],\n    [\n      2500.0,\n      1500.0\n    ]\n  ]\n}"
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN6": {
+  "lc.fresh": [
+   "Drawing371.dwg"
+  ],
+  "autocad_batch_draw": [
+   "DONE - 2 added, 0 changed, 0 erased.\n\n{\n  \"created\": 2,\n  \"failed\": 0,\n  \"requested\": 2,\n  \"handles\": [\n    \"2D7\",\n    \"2D8\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.032,\n  \"entities_per_second\": 62.5,\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_draw_rectangle": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D9\",\n  \"type\": \"polyline\",\n  \"layer\": \"0\",\n  \"width\": 2000.0,\n  \"height\": 1000.0,\n  \"area\": 2000000.0,\n  \"perimeter\": 6000.0,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_add_field_label": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"handle\": \"2DA\",\n  \"value\": \"L = 3.00 m\",\n  \"field_code\": \"%<\\\\AcObjProp Object(%<\\\\_ObjId 2350875438192>%).Length \\\\f \\\"%lu2%pr2%ct8[0.001]\\\">%\",\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 1 added, 1 changed, 0 erased. Changed: 1 mtext.\n\n{\n  \"handle\": \"2E1\",\n  \"value\": \"4500\",\n  \"field_code\": \"%<\\\\AcExpr (%<\\\\AcObjProp Object(%<\\\\_ObjId 2350875438192>%).Length>%+%<\\\\AcObjProp Object(%<\\\\_ObjId 2350875438208>%).Length>%) \\\\f \\\"%lu2%pr0\\\">%\",\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"mtext\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DA\"\n      ]\n    }\n  ]\n}",
+   "DONE - 1 added, 2 changed, 0 erased. Changed: 2 mtexts.\n\n{\n  \"handle\": \"2E8\",\n  \"value\": \"2.0 m\\u00b2\",\n  \"field_code\": \"%<\\\\AcObjProp Object(%<\\\\_ObjId 2350875438224>%).Area \\\\f \\\"%lu2%pr1%ct8[1e-06]\\\">%\",\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 2,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"mtext\",\n      \"count\": 2,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DA\",\n        \"2E1\"\n      ]\n    }\n  ]\n}"
+  ],
+  "lc.read_props": [
+   {
+    "TextString": "L = 3.00 m"
+   },
+   {
+    "TextString": "4500"
+   },
+   {
+    "TextString": "2.0 m²"
+   },
+   {
+    "TextString": "L = 4.00 m"
+   },
+   {
+    "TextString": "5500"
+   },
+   {
+    "TextString": "2.0 m²"
+   }
+  ],
+  "by_hand:stretch a line": [
+   null
+  ],
+  "autocad_regen": [
+   "{\n  \"regenerated\": \"all\"\n}"
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN7": {
+  "lc.fresh": [
+   "Drawing372.dwg"
+  ],
+  "autocad_add_mtext": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D7\",\n  \"type\": \"mtext\",\n  \"layer\": \"LC-CN7\",\n  \"height\": 125.0,\n  \"width\": 3000.0,\n  \"layer_created\": \"LC-CN7\",\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D9\",\n  \"type\": \"mtext\",\n  \"layer\": \"0\",\n  \"height\": 100.0,\n  \"width\": 2000.0,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "lc.read_props": [
+   {
+    "ObjectName": "AcDbMText",
+    "TextString": "ONE\\PTWO °Ø²",
+    "Width": 3000.0,
+    "Height": 125.0,
+    "Rotation": 1.5707963267948966,
+    "InsertionPoint": [
+     100.0,
+     900.0,
+     0.0
+    ],
+    "Layer": "LC-CN7"
+   },
+   {
+    "TextString": "1. ALL DUCTS ARE 0.8 mm 50% GALVANISED\\P2. °, Ø and ² stay\\P3. C:\\\\JOBS {A}"
+   }
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN8": {
+  "lc.fresh": [
+   "Drawing373.dwg"
+  ],
+  "by_hand:make a text style": [
+   "LC-CN8"
+  ],
+  "by_hand:make a dimension style": [
+   "LC-CN8-DIM"
+  ],
+  "autocad_list_styles": [
+   "{\n  \"text_styles\": [\n    {\n      \"name\": \"Annotative\",\n      \"font\": \"arial.ttf\",\n      \"height\": 0.0,\n      \"width_factor\": 1.0\n    },\n    {\n      \"name\": \"LC-CN8\",\n      \"font\": \"\",\n      \"height\": 0.0,\n      \"width_factor\": 1.0\n    },\n    {\n      \"name\": \"Standard\",\n      \"font\": \"arial.ttf\",\n      \"height\": 0.0,\n      \"width_factor\": 1.0\n    }\n  ],\n  \"dimension_styles\": [\n    \"Annotative\",\n    \"ISO-25\",\n    \"LC-CN8-DIM\",\n    \"Standard\"\n  ],\n  \"linetypes\": [\n    \"ByBlock\",\n    \"ByLayer\",\n    \"Continuous\"\n  ],\n  \"current_text_style\": \"Standard\",\n  \"current_dimension_style\": \"ISO-25\"\n}"
+  ],
+  "lc.names_in": [
+   [
+    "Annotative",
+    "LC-CN8",
+    "Standard"
+   ],
+   [
+    "Annotative",
+    "ISO-25",
+    "LC-CN8-DIM",
+    "Standard"
+   ],
+   [
+    "ByBlock",
+    "ByLayer",
+    "Continuous"
+   ]
+  ],
+  "lc.by_hand_read": [
+   "Standard",
+   "ISO-25"
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN9": {
+  "lc.fresh": [
+   "Drawing374.dwg"
+  ],
+  "lc.by_hand_text": [
+   "2D7",
+   "2D8",
+   "2D9",
+   "2DA",
+   "2DB",
+   "2DC"
+  ],
+  "autocad_number_tags": [
+   "NOTHING CHANGED - a dry run: the drawing is as it was; the answer says what the job would do.\n\n{\n  \"numbered\": 0,\n  \"dry_run\": true,\n  \"assigned\": [\n    {\n      \"handle\": \"2D9\",\n      \"number\": \"CAM-001\"\n    },\n    {\n      \"handle\": \"2DB\",\n      \"number\": \"CAM-002\"\n    },\n    {\n      \"handle\": \"2D7\",\n      \"number\": \"CAM-003\"\n    },\n    {\n      \"handle\": \"2D8\",\n      \"number\": \"CAM-004\"\n    },\n    {\n      \"handle\": \"2DC\",\n      \"number\": \"CAM-005\"\n    },\n    {\n      \"handle\": \"2DA\",\n      \"number\": \"CAM-006\"\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 0 added, 6 changed, 0 erased. Changed: 6 texts.\n\n{\n  \"numbered\": 6,\n  \"assigned\": [\n    {\n      \"handle\": \"2D9\",\n      \"number\": \"CAM-001\"\n    },\n    {\n      \"handle\": \"2DB\",\n      \"number\": \"CAM-002\"\n    },\n    {\n      \"handle\": \"2D7\",\n      \"number\": \"CAM-003\"\n    },\n    {\n      \"handle\": \"2D8\",\n      \"number\": \"CAM-004\"\n    },\n    {\n      \"handle\": \"2DC\",\n      \"number\": \"CAM-005\"\n    },\n    {\n      \"handle\": \"2DA\",\n      \"number\": \"CAM-006\"\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 6,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"text\",\n      \"count\": 6,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D9\",\n        \"2DB\",\n        \"2D7\",\n        \"2D8\",\n        \"2DC\",\n        \"2DA\"\n      ]\n    }\n  ]\n}",
+   "DONE - 0 added, 6 changed, 0 erased. Changed: 6 texts.\n\n{\n  \"numbered\": 6,\n  \"assigned\": [\n    {\n      \"handle\": \"2D9\",\n      \"number\": \"CAM-010/A\"\n    },\n    {\n      \"handle\": \"2D8\",\n      \"number\": \"CAM-020/A\"\n    },\n    {\n      \"handle\": \"2DB\",\n      \"number\": \"CAM-030/A\"\n    },\n    {\n      \"handle\": \"2DC\",\n      \"number\": \"CAM-040/A\"\n    },\n    {\n      \"handle\": \"2D7\",\n      \"number\": \"CAM-050/A\"\n    },\n    {\n      \"handle\": \"2DA\",\n      \"number\": \"CAM-060/A\"\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 6,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"text\",\n      \"count\": 6,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D9\",\n        \"2D8\",\n        \"2DB\",\n        \"2DC\",\n        \"2D7\",\n        \"2DA\"\n      ]\n    }\n  ]\n}",
+   "DONE - 2 added, 0 changed, 0 erased.\n\n{\n  \"numbered\": 2,\n  \"assigned\": [\n    {\n      \"handle\": \"2DD\",\n      \"number\": \"N1\"\n    },\n    {\n      \"handle\": \"2DF\",\n      \"number\": \"N2\"\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "lc.read_props": [
+   {
+    "TextString": "?"
+   },
+   {
+    "TextString": "?"
+   },
+   {
+    "TextString": "?"
+   },
+   {
+    "TextString": "?"
+   },
+   {
+    "TextString": "?"
+   },
+   {
+    "TextString": "?"
+   },
+   {
+    "TextString": "CAM-003"
+   },
+   {
+    "TextString": "CAM-004"
+   },
+   {
+    "TextString": "CAM-001"
+   },
+   {
+    "TextString": "CAM-006"
+   },
+   {
+    "TextString": "CAM-002"
+   },
+   {
+    "TextString": "CAM-005"
+   },
+   {
+    "TextString": "CAM-050/A"
+   },
+   {
+    "TextString": "CAM-020/A"
+   },
+   {
+    "TextString": "CAM-010/A"
+   },
+   {
+    "TextString": "CAM-060/A"
+   },
+   {
+    "TextString": "CAM-030/A"
+   },
+   {
+    "TextString": "CAM-040/A"
+   },
+   {
+    "TextString": "CAM-003"
+   },
+   {
+    "TextString": "CAM-004"
+   },
+   {
+    "TextString": "CAM-001"
+   },
+   {
+    "TextString": "CAM-006"
+   },
+   {
+    "TextString": "CAM-002"
+   },
+   {
+    "TextString": "CAM-005"
+   },
+   {
+    "TextString": "N1"
+   },
+   {
+    "TextString": "N2"
+   }
+  ],
+  "lc.by_hand_undo": [
+   null
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN10": {
+  "lc.fresh": [
+   "Drawing375.dwg"
+  ],
+  "by_hand:write an MText": [
+   "2D7",
+   "2D8"
+  ],
+  "autocad_text_clean": [
+   "NOTHING CHANGED - a dry run: the drawing is as it was; the answer says what the job would do.\n\n{\n  \"cleaned\": 0,\n  \"dry_run\": true,\n  \"items\": [\n    {\n      \"handle\": \"2D7\",\n      \"before\": \"{\\\\fArial|b1|i0|c0|p34;\\\\C1;\\\\H3.5x;SUPPLY} \\\\LAIR\\\\l DUCT\\\\P{\\\\W0.8;600 x 400} \\\\{A\\\\} 50\\\\\\\\60\",\n      \"after\": \"SUPPLY AIR DUCT\\\\P600 x 400 \\\\{A\\\\} 50\\\\\\\\60\"\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 0 added, 1 changed, 0 erased. Changed: 1 mtext.\n\n{\n  \"cleaned\": 1,\n  \"dry_run\": false,\n  \"items\": [\n    {\n      \"handle\": \"2D7\",\n      \"before\": \"{\\\\fArial|b1|i0|c0|p34;\\\\C1;\\\\H3.5x;SUPPLY} \\\\LAIR\\\\l DUCT\\\\P{\\\\W0.8;600 x 400} \\\\{A\\\\} 50\\\\\\\\60\",\n      \"after\": \"SUPPLY AIR DUCT\\\\P600 x 400 \\\\{A\\\\} 50\\\\\\\\60\"\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"mtext\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    }\n  ]\n}"
+  ],
+  "lc.read_props": [
+   {
+    "TextString": "{\\fArial|b1|i0|c0|p34;\\C1;\\H3.5x;SUPPLY} \\LAIR\\l DUCT\\P{\\W0.8;600 x 400} \\{A\\} 50\\\\60"
+   },
+   {
+    "TextString": "SUPPLY AIR DUCT\\P600 x 400 \\{A\\} 50\\\\60"
+   },
+   {
+    "TextString": "NOTHING TO DO"
+   }
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN11": {
+  "lc.fresh": [
+   "Drawing376.dwg"
+  ],
+  "autocad_batch_draw": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": 1,\n  \"failed\": 0,\n  \"requested\": 1,\n  \"handles\": [\n    \"2D7\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.078,\n  \"entities_per_second\": 12.8,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_make_block": [
+   "DONE - 9 added, 0 changed, 1 erased. Erased: 1 circle.\n\n{\n  \"created\": true,\n  \"block\": \"LC-CN11\",\n  \"handle\": \"2DE\",\n  \"objects\": 1,\n  \"space\": \"model\",\n  \"attributes\": [\n    {\n      \"tag\": \"TAG\",\n      \"default\": \"-\",\n      \"invisible\": false,\n      \"constant\": false,\n      \"preset\": false\n    },\n    {\n      \"tag\": \"ROOM\",\n      \"default\": \"-\",\n      \"invisible\": false,\n      \"constant\": false,\n      \"preset\": false\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 9,\n    \"modified\": 0,\n    \"erased\": 1\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"erased\",\n      \"type\": \"circle\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    }\n  ],\n  \"heron_note\": \"1 object(s) were erased while this job ran (1 circle), and they stay erased without asking: the erase question (Ask before keeping erased objects) is off in Heron's Settings. That is every erase in that time, the modeller's own work too. Tell the modeller what was erased; Ctrl+Z takes back AutoCAD's newest step, which may be their own, so look first.\"\n}"
+  ],
+  "autocad_place_from_csv": [
+   "DONE - 8 added, 0 changed, 0 erased.\n\n{\n  \"placed\": 2,\n  \"handles\": [\n    \"2E2\",\n    \"2E7\"\n  ],\n  \"attributes_not_found\": [\n    \"MAKER\"\n  ],\n  \"heron_changes\": {\n    \"added\": 8,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 4 added, 0 changed, 0 erased.\n\n{\n  \"warning\": \"Not used, because this tool does not read it there: 'z' in rows 1 (counted from 1). The rest was taken as given.\",\n  \"not_used\": {\n    \"rows\": {\n      \"z\": {\n        \"count\": 1,\n        \"items\": [\n          1\n        ]\n      }\n    }\n  },\n  \"placed\": 1,\n  \"handles\": [\n    \"2EB\"\n  ],\n  \"attributes_not_found\": [],\n  \"heron_changes\": {\n    \"added\": 4,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "REFUSED - the tool turned the job down; nothing was changed.\n\nError: No block named 'LC-NONE' in this drawing; see autocad_list_blocks."
+  ],
+  "lc.read_props": [
+   {
+    "InsertionPoint": [
+     1000.0,
+     2000.0,
+     0.0
+    ],
+    "Rotation": 0.0,
+    "XScaleFactor": 2.0,
+    "Layer": "LC-CN11-DEVICES"
+   },
+   {
+    "InsertionPoint": [
+     3000.0,
+     2000.0,
+     0.0
+    ],
+    "Rotation": 1.5707963267948966,
+    "XScaleFactor": 2.0,
+    "Layer": "LC-CN11-DEVICES"
+   }
+  ],
+  "attributes_of": [
+   [
+    {
+     "tag": "TAG",
+     "text": "CAM-01",
+     "invisible": false,
+     "position": [
+      1000.0,
+      2300.0,
+      0.0
+     ],
+     "height": 100.0
+    },
+    {
+     "tag": "ROOM",
+     "text": "LOBBY, EAST",
+     "invisible": false,
+     "position": [
+      1000.0,
+      2500.0,
+      0.0
+     ],
+     "height": 100.0
+    }
+   ],
+   [
+    {
+     "tag": "TAG",
+     "text": "CAM-02",
+     "invisible": false,
+     "position": [
+      2700.0,
+      2000.0,
+      0.0
+     ],
+     "height": 100.00000000000003
+    },
+    {
+     "tag": "ROOM",
+     "text": "Büro Ø",
+     "invisible": false,
+     "position": [
+      2500.0,
+      2000.0,
+      0.0
+     ],
+     "height": 100.00000000000003
+    }
+   ]
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN12": {
+  "lc.fresh": [
+   "Drawing377.dwg"
+  ],
+  "by_hand:make a sheet": [
+   "LC-CN12"
+  ],
+  "lc.by_hand_text": [
+   "2DB"
+  ],
+  "autocad_list_layouts": [
+   "{\n  \"count\": 3,\n  \"active\": \"Model\",\n  \"layouts\": [\n    {\n      \"name\": \"Layout1\",\n      \"tab_order\": 1,\n      \"objects\": 0,\n      \"plotter\": \"C:\\\\Documents and Settings\\\\basas\\\\Application Data\\\\Autodesk\\\\AutoCAD 2005\\\\R16.1\\\\enu\\\\plotters\\\\Default Windows System Printer.pc3\",\n      \"paper\": \"\"\n    },\n    {\n      \"name\": \"Layout2\",\n      \"tab_order\": 2,\n      \"objects\": 0,\n      \"plotter\": \"C:\\\\Documents and Settings\\\\basas\\\\Application Data\\\\Autodesk\\\\AutoCAD 2005\\\\R16.1\\\\enu\\\\plotters\\\\Default Windows System Printer.pc3\",\n      \"paper\": \"\"\n    },\n    {\n      \"name\": \"LC-CN12\",\n      \"tab_order\": 3,\n      \"objects\": 1,\n      \"plotter\": \"Microsoft Print to PDF\",\n      \"paper\": \"psk:ISOA4\"\n    }\n  ]\n}"
+  ],
+  "by_hand:read the tab order": [
+   [
+    "Layout1",
+    "Layout2",
+    "LC-CN12"
+   ]
+  ],
+  "by_hand:read what is on a sheet": [
+   [
+    {
+     "handle": "2DB",
+     "kind": "AcDbText",
+     "block": ""
+    }
+   ]
+  ],
+  "lc.by_hand_variable": [
+   "Model"
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN13": {
+  "lc.fresh": [
+   "Drawing378.dwg"
+  ],
+  "by_hand:make a sheet": [
+   "LC-C",
+   "LC-A",
+   "LC-B"
+  ],
+  "by_hand:read the tab order": [
+   [
+    "Layout1",
+    "Layout2",
+    "LC-C",
+    "LC-A",
+    "LC-B"
+   ],
+   [
+    "LC-A",
+    "LC-B",
+    "LC-C",
+    "Layout1",
+    "Layout2"
+   ],
+   [
+    "LC-B",
+    "LC-A",
+    "LC-C",
+    "Layout1",
+    "Layout2"
+   ],
+   [
+    "E-101",
+    "E-102",
+    "E-103",
+    "E-104",
+    "E-105"
+   ]
+  ],
+  "autocad_manage_layouts": [
+   "DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"order\": [\n    \"LC-A\",\n    \"LC-B\",\n    \"LC-C\",\n    \"Layout1\",\n    \"Layout2\"\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"renamed\": {\n    \"LC-A\": \"LC-B\",\n    \"LC-B\": \"LC-A\"\n  },\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "REFUSED - the tool turned the job down; nothing was changed.\n\nError: these names would be used twice: LC-C",
+   "DONE - 2 added, 0 changed, 0 erased.\n\n{\n  \"copied\": {\n    \"LC-B\": [\n      \"2E4\"\n    ],\n    \"LC-C\": [\n      \"2E5\"\n    ]\n  },\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"renamed\": {\n    \"LC-B\": \"E-101\",\n    \"LC-A\": \"E-102\",\n    \"LC-C\": \"E-103\",\n    \"Layout1\": \"E-104\",\n    \"Layout2\": \"E-105\"\n  },\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "lc.by_hand_text": [
+   "2E3"
+  ],
+  "by_hand:read what is on a sheet": [
+   [
+    {
+     "handle": "2E4",
+     "kind": "AcDbText",
+     "block": ""
+    }
+   ],
+   [
+    {
+     "handle": "2E5",
+     "kind": "AcDbText",
+     "block": ""
+    }
+   ]
+  ],
+  "lc.read_props": [
+   {
+    "InsertionPoint": [
+     100.0,
+     100.0,
+     0.0
+    ]
+   },
+   {
+    "InsertionPoint": [
+     100.0,
+     100.0,
+     0.0
+    ]
+   }
+  ],
+  "lc.by_hand_variable": [
+   "Model"
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN14": {
+  "lc.fresh": [
+   "Drawing379.dwg"
+  ],
+  "autocad_batch_draw": [
+   "DONE - 2 added, 0 changed, 0 erased.\n\n{\n  \"created\": 2,\n  \"failed\": 0,\n  \"requested\": 2,\n  \"handles\": [\n    \"2D7\",\n    \"2D8\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.016,\n  \"entities_per_second\": 125.0,\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "lc.by_hand_read": [
+   0,
+   1,
+   4133,
+   1,
+   0,
+   1,
+   4133,
+   1,
+   0
+  ],
+  "autocad_audit": [
+   "DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"audited\": true,\n  \"fixed\": false,\n  \"note\": \"AutoCAD reports audit findings in its text window (press F2) and, when AUDITCTL is on, in an .adt log file beside the drawing. Those details are not available over COM.\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+   "DONE - 0 added, 8 changed, 0 erased. Changed: 3 BLOCK objects, 3 ENDBLK objects, 2 lines. Counted while the job ran, the modeller's own work in that time included.\n\n{\n  \"audited\": true,\n  \"fixed\": true,\n  \"note\": \"AutoCAD reports audit findings in its text window (press F2) and, when AUDITCTL is on, in an .adt log file beside the drawing. Those details are not available over COM.\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 8,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"BLOCK object\",\n      \"count\": 3,\n      \"during\": \"AUDIT\",\n      \"handles\": [\n        \"20\",\n        \"D4\",\n        \"D8\"\n      ]\n    },\n    {\n      \"what\": \"modified\",\n      \"type\": \"ENDBLK object\",\n      \"count\": 3,\n      \"during\": \"AUDIT\",\n      \"handles\": [\n        \"21\",\n        \"D5\",\n        \"D9\"\n      ]\n    },\n    {\n      \"what\": \"modified\",\n      \"type\": \"line\",\n      \"count\": 2,\n      \"during\": \"AUDIT\",\n      \"handles\": [\n        \"2D7\",\n        \"2D8\"\n      ]\n    }\n  ]\n}"
+  ],
+  "lc.objects": [
+   2
+  ],
+  "lc.exists": [
+   true,
+   true
+  ],
+  "lc.settle": [
+   null
+  ]
+ },
+ "CN15": {
+  "lc.fresh": [
+   "lc-cn15.dwg",
+   "Drawing388.dwg"
+  ],
+  "autocad_batch_draw": [
+   "DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": 1,\n  \"failed\": 0,\n  \"requested\": 1,\n  \"handles\": [\n    \"2D7\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.016,\n  \"entities_per_second\": 62.5,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+  ],
+  "autocad_list_drawings": [
+   "{\"count\": 2, \"drawings\": [{\"index\": 1, \"name\": \"lc-cn15.dwg\", \"path\": \"FOLDER\\\\lc-cn15.dwg\", \"saved\": true, \"active\": false}, {\"index\": 2, \"name\": \"Drawing388.dwg\", \"path\": \"\", \"saved\": false, \"active\": true}]}"
+  ],
+  "lc.drawing_names": [
+   [
+    "lc-cn15.dwg",
+    "Drawing388.dwg"
+   ]
+  ],
+  "lc.settle": [
+   null,
+   null
+  ]
+ },
+ "CN16": {
+  "lc.fresh": [
+   "Drawing382.dwg"
+  ],
+  "autocad_project_notes": [
+   "Error: This drawing is not saved yet, so Heron does not know which project it belongs to. Save it in the project folder first; nothing was kept.",
+   "{\n  \"project\": \"FOLDER\\\\cn16\",\n  \"notes\": {\n    \"scale\": {\n      \"value\": \"1:50\",\n      \"said\": \"it is 1:50\",\n      \"at\": \"2026-12-27T20:13:05+00:00\"\n    }\n  }\n}",
+   "{\n  \"project\": \"FOLDER\\\\cn16\",\n  \"notes\": {\n    \"scale\": {\n      \"value\": \"1:100\",\n      \"said\": \"no, 1:100\",\n      \"at\": \"2026-12-27T20:13:05+00:00\"\n    }\n  }\n}",
+   "{\n  \"project\": \"FOLDER\\\\cn16\",\n  \"notes\": {\n    \"scale\": {\n      \"value\": \"1:100\",\n      \"said\": \"no, 1:100\",\n      \"at\": \"2026-12-27T20:13:05+00:00\"\n    }\n  }\n}",
+   "{\n  \"project\": \"FOLDER\\\\cn16\",\n  \"notes\": {}\n}",
+   "{\n  \"project\": \"FOLDER\\\\cn16\",\n  \"notes\": {}\n}"
+  ],
+  "lc.other_drawing": [
+   "FOLDER\\cn16\\lc-cn16.dwg"
+  ],
+  "lc.settle": [
+   null,
+   null
+  ]
+ },
+ "CN17": {
+  "lc.fresh": [
+   "Drawing384.dwg"
+  ],
+  "lc.by_hand_line": [
+   "2D7",
+   "2D8"
+  ],
+  "autocad_regen": [
+   "{\n  \"regenerated\": \"active\"\n}",
+   "{\n  \"regenerated\": \"all\"\n}"
+  ],
+  "lc.exists": [
+   true,
+   true,
+   false,
+   true,
+   true,
+   false
+  ],
+  "lc.by_hand_undo": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "lc.settle": [
+   null
+  ]
+ }
+}
