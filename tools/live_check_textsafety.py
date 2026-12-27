@@ -56,11 +56,12 @@ async def aw1_a_lisp_error_is_answered_at_once(ctx: Context) -> str:
     took = time.monotonic() - start
     expect(out.get("lisp_error"), f"no lisp_error came back: {str(out)[:140]}")
     expect(out.get("result") is None and out.get("timed_out") is False, f"result {out.get('result')!r}, timed_out {out.get('timed_out')!r}")
-    expect(lc.first_line(raw).startswith("NOTHING CHANGED"), f"the first line is {lc.first_line(raw)!r}")
+    # Not NOTHING CHANGED: AutoLISP can change layers and settings, which the plug-in does not count.
+    expect(lc.first_line(raw).startswith("OUTCOME UNKNOWN - AutoCAD reported a LISP error"), f"the first line is {lc.first_line(raw)!r}")
     expect(took < 5.0, f"it took {took:.1f} s, not about 1")
     _, again = await _lisp("(+ 1 2)")
     expect(again.get("result") == "3", f"the next call answered {again.get('result')!r}: AutoCAD was not left free")
-    return f"back in {took:.1f} s with lisp_error '{out['lisp_error']}', result null, timed_out false, NOTHING CHANGED; the next call answered 3"
+    return f"back in {took:.1f} s with lisp_error '{out['lisp_error']}', result null, timed_out false, OUTCOME UNKNOWN; the next call answered 3"
 
 
 async def aw2_a_long_call_stops_at_the_piece_that_failed(ctx: Context) -> str:
