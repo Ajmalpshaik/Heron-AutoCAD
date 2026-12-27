@@ -362,6 +362,11 @@ async def by_hand_undo(ctx: Context) -> None:
     await _by_hand(ctx, "press Ctrl+Z once", undo)
 
 
+async def by_hand_read(ctx: Context, name: str) -> Any:
+    """A system variable as it is now, read without a tool."""
+    return await _by_hand(ctx, f"read {name}", lambda doc: doc.GetVariable(name))
+
+
 async def by_hand_variable(ctx: Context, name: str, value: Any) -> Any:
     """Type a setting as the modeller does (CTAB, LIGHTINGUNITS, a render setting). What it was before."""
 

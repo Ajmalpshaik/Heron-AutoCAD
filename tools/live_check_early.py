@@ -501,7 +501,7 @@ _SEEN = ("VIEWDIR", "TARGET", "VIEWCTR", "VIEWSIZE", "VIEWTWIST", "PERSPECTIVE")
 
 
 async def _on_screen(ctx: Context) -> list[float]:
-    values = [await lc._by_hand(ctx, f"read {name}", lambda doc, v=name: doc.GetVariable(v)) for name in _SEEN]
+    values = [await lc.by_hand_read(ctx, name) for name in _SEEN]
     return [float(v) for value in values for v in (value if isinstance(value, (list, tuple)) else [value])]
 
 
