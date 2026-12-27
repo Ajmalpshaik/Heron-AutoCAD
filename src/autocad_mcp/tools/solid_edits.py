@@ -403,7 +403,7 @@ async def autocad_thicken_surface(
     thickness: Annotated[float, Field(gt=0, description="Thickness, in drawing units.")],
     both_sides: Annotated[
         bool,
-        Field(default=False, description="Thicken to both sides of the surface instead of one. Check the reported volume: whether AutoCAD splits the thickness or adds it each side is not proven yet."),
+        Field(default=False, description="Thicken to both sides of the surface instead of one. The thickness is shared: 20 gives 10 each side (measured in AutoCAD 2027)."),
     ] = False,
     layer: Annotated[str | None, LAYER_OPT] = None,
     color: Annotated[str | StrictInt | None, COLOR_OPT] = None,
@@ -415,7 +415,7 @@ async def autocad_thicken_surface(
     Args:
         handle (str): the surface.
         thickness (float): the thickness.
-        both_sides (bool): both sides of the surface (see the volume).
+        both_sides (bool): half the thickness to each side of the surface.
         layer (Optional[str]): layer for the solid, created if missing.
         color (Optional[str|int]): its colour.
 

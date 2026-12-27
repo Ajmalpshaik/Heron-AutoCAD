@@ -545,9 +545,8 @@ async def h9_a_surface_thickens_to_20_and_both_sides_is_measured(ctx: Context) -
     thick = round(float(box["max"][2]) - float(box["min"][2]), 3)
     expect(thick in (20.0, 40.0), f"with both_sides it is {thick} thick, neither 20 (split) nor 40 (each side)")
     await _volume(ctx, both["handle"], 1_000_000.0 * thick, f"the {thick:g} thick solid")
-    return (f"20 thick, 20,000,000, the surface still there; WRITE DOWN: with both_sides it is {thick:g} thick "
-            f"(z {box['min'][2]:g} to {box['max'][2]:g}), {'split' if thick == 20 else 'the thickness each side'}; "
-            "autocad_thicken_surface's wording says this is not proven yet and should say so")
+    return (f"20 thick, 20,000,000, the surface still there; with both_sides it is {thick:g} thick "
+            f"(z {box['min'][2]:g} to {box['max'][2]:g}), {'split' if thick == 20 else 'the thickness each side'}")
 
 
 # An L with its inner step's corner rounded: the arc is the segment after vertex 2.

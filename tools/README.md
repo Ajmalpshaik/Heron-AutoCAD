@@ -50,7 +50,7 @@ GitHub runs the first two for every pull request.
 | Script | Before you start it | What it does |
 |---|---|---|
 | `smoke_test.py` | A drawing open, Heron pressed, Changes and Admin on | A quick run through the main tools in a new drawing of its own. That drawing stays open: close it without saving |
-| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 380 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 477 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
+| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 422 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 510 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
 | `protocol_check.py` | AutoCAD open | Starts the server the way Claude does, and talks to it the same way |
 | `memory_check.py` | A drawing open, Heron pressed | Reads how much memory AutoCAD uses over 100 rounds of Heron reads (`--rounds` for more). PASS when the last reading is within 10 % of the first (row I7) |
 
@@ -151,14 +151,15 @@ works in the one you name and in the other, each time in a new drawing that it c
 
 ### Groups to run by hand
 
-`live_check.py` does not cover every group of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) (counted 2026-12-26):
+`live_check.py` does not cover every group of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) (counted 2026-12-27):
 
 | Groups | What `live_check.py` does |
 |---|---|
-| A, G, H, I, J, K, L, S, **BM, BU, CH, CM** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
+| A, J, L, S, **CH** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
 | **BQ, BR, BT, BV, BW, CI, CJ, CK, CL** (the work made after 1.10.0) | It measures 35 rows of them. The rest are left to you: [the list below](#left-by-hand-after-the-open-issues-run) |
 | **BO, BP, BS, BY, CA, CB, CC, CD, CE, CF, CG** | It measures 75 rows of them. The other 22 are left to you: [the same list](#left-by-hand-after-the-open-issues-run) |
 | N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL, BX | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
+| **G, H, I, K, BM, BU, CM** (scripted 2026-12-27) | It measures 41 rows of them. For the other 30 it says why a person must do them |
 | The other groups | It measures what it can; `--list` names the rows it leaves to you |
 | B, C, BN | They need a PC with AutoCAD 2021 to 2024, 2025 or 2026, or 2020 |
 
