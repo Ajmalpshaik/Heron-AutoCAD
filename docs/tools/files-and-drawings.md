@@ -229,7 +229,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - A never-saved drawing with no path given returns an error asking for one, rather than triggering AutoCAD's blocking Save As dialog.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D30, BQ4 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, T5, X26, BQ4).
+**Live proof.** **PARTLY**: rows D30, T5, BQ4 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, T5, X26, BQ4).
 
 ### `autocad_switch_drawing`
 
@@ -257,4 +257,4 @@ All other tools act on the active drawing, so switch before working on a second 
 - Lists the drawings that are actually open if the name does not match.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows RV3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows RV3).

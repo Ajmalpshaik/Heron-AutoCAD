@@ -11,8 +11,9 @@ namespace Heron.AutoCAD.Addin
     /// <summary>
     /// The Win32 half of the dialog watch (D-66). While a Heron job runs, a
     /// background timer looks four times a second at the box in front of
-    /// AutoCAD's main window (GetLastActivePopup) and hands what it read to
-    /// <see cref="DialogWatch"/>, which decides. A press is posted, never
+    /// AutoCAD's main window (GetLastActivePopup, and when that names no box while
+    /// the main window is blocked, AutoCAD's other windows) and hands what it read
+    /// to <see cref="DialogWatch"/>, which decides. A press is posted, never
     /// sent, so a hung AutoCAD can never hang this thread, and no call here
     /// sends a message to AutoCAD's windows (InternalGetWindowText, not
     /// GetWindowText). Nothing runs outside a job.
@@ -80,10 +81,27 @@ namespace Heron.AutoCAD.Addin
         /// <summary>The box in front of AutoCAD, or null when AutoCAD shows none.</summary>
         private static DialogSeen? Front()
         {
-            if (_main == IntPtr.Zero || !IsWindow(_main)) return null;
+            // No box holds AutoCAD up while its main window takes input.
+            if (_main == IntPtr.Zero || !IsWindow(_main) || IsWindowEnabled(_main)) return null;
             var popup = GetLastActivePopup(_main);
-            if (popup == IntPtr.Zero || popup == _main || !IsWindowVisible(popup)) return null;
-            if (!SameProcess(popup)) return null;
+            var active = popup == IntPtr.Zero || popup == _main || !IsWindowVisible(popup) || !SameProcess(popup) ? null : Seen(popup);
+            // Windows names the main window itself when that became active again, with the
+            // box still open (D-203): then the box is looked for among AutoCAD's windows.
+            return Watch.Pick(active, OthersInFront());
+        }
+
+        /// <summary>AutoCAD's visible windows that take input, front one first. Read only as far as they are asked for.</summary>
+        private static IEnumerable<DialogSeen> OthersInFront()
+        {
+            foreach (var handle in OpenWindows())
+            {
+                var window = new IntPtr(handle);
+                if (window != _main && IsWindowEnabled(window)) yield return Seen(window);
+            }
+        }
+
+        private static DialogSeen Seen(IntPtr popup)
+        {
             var exStyle = GetWindowLong(popup, GwlExStyle);
             return new DialogSeen
             {
@@ -93,6 +111,7 @@ namespace Heron.AutoCAD.Addin
                 OwnerDisabled = !IsWindowEnabled(_main),
                 Enabled = IsWindowEnabled(popup),
                 NoActivate = (exStyle & WsExNoActivate) != 0,
+                TitleBar = (GetWindowLong(popup, GwlStyle) & WsCaption) == WsCaption,
                 Buttons = ButtonsOf(popup),
             };
         }
@@ -164,6 +183,8 @@ namespace Heron.AutoCAD.Addin
             return buffer.ToString();
         }
 
+        private const int GwlStyle = -16;
+        private const int WsCaption = 0x00C00000;
         private const int GwlExStyle = -20;
         private const int WsExNoActivate = 0x8000000;
         private const uint WmClose = 0x0010;

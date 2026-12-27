@@ -148,6 +148,9 @@ class Made:
         self.Document = None
         self.written = {}
 
+    def Update(self):
+        pass
+
     def __setattr__(self, name, value):
         if name[0].isupper() and name not in ("ObjectName", "Handle", "Layer", "Document"):
             self.__dict__.setdefault("written", {})[name] = value
@@ -389,7 +392,7 @@ class TestReviewFixes:
         plugin.answers["close_multiline"] = AutocadError(
             "Outcome unknown: Heron in AutoCAD did not answer within 300 s, so the operation may have run.")
         out = call(drafting.autocad_draw_multiline(points=SQUARE, closed=True))
-        assert "Coordinates" not in doc.objects["3A0"].written
+        assert len(doc.objects["3A0"].written["Coordinates"].value) == 12  # its own four points, the first not added again
         assert out["closed"] is None and out["mitred"] is False and "may or may not be closed" in out["warning"]
 
     def test_when_nothing_could_close_it_it_does_not_say_closed(self, cad, monkeypatch):

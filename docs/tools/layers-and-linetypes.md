@@ -39,7 +39,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype, lineweight or material AutoCAD does not have is refused before the layer is made. A later refusal takes back what was written, or says what it could not take back.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows CA1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
+**Live proof.** **PARTLY**: rows T2, T4, BF1, BF2, CA1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
 
 ### `autocad_create_linetype`
 
@@ -73,7 +73,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype already in the drawing, or a text style it lacks, is refused before the file is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G11, G12, CK19).
+**Live proof.** **PARTLY**: rows G12 passed in AutoCAD 2027; the rest are NOT RUN (rows G11, G12, CK19).
 
 ### `autocad_delete_layer`
 
@@ -338,7 +338,7 @@ Only needed when drawing several things onto one layer — the drawing tools all
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows T5).
 
 ### `autocad_set_layer_state`
 
@@ -370,4 +370,4 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 - A state AutoCAD refuses is in "failed" with its reason, one row per layer and state, and the rest are done. It will not freeze the current layer; the hint says so only when that was the one refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, CJ12).
+**Live proof.** **PARTLY**: rows T6 passed in AutoCAD 2027; the rest are NOT RUN (rows T6, CJ12).

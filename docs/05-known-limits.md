@@ -464,7 +464,10 @@ NOT RUN (groups Q, AL and Z6 to Z9).
 ## 25. The dialog watch closes every new box in a job
 
 While a Heron job runs, the plug-in closes a box that AutoCAD opens: with Cancel, else No, else Esc, never OK or Yes.
-The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)). NOT RUN (group V).
+The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)).
+
+- **Up to plug-in 1.10.0 it sometimes misses a box** (#454), and the job waits until you press the button. Fixed since, and
+  not yet seen working in AutoCAD (row V9).
 
 - **A box you open yourself while the banner shows a job is closed too.** Heron cannot tell who opened it. Wait until
   the banner is gone.
