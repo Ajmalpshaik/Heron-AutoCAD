@@ -471,7 +471,6 @@ EDITS_AA: tuple[Check, ...] = (
 )
 
 EYE_AA: dict[str, str] = {
-    "AA14": "which object shows in front is seen on screen; no tool reads the draw order back",
     "AA20": "needs AutoCAD 2025 / 2026 and 2021-2024 machines, which are not here",
 }
 

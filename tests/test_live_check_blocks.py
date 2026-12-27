@@ -394,7 +394,8 @@ def test_every_ac_and_y_row_is_measured_or_excused():
     import re
 
     rows = set(re.findall(r"^\|\s*((?:AC|Y)\d+[a-z]?)\s*\|", text, re.M))
-    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AC"}  # measured there, with the erase question off
+    # Measured in two files of their own, the first with the erase question off.
+    moved = {c.row for name in ("live_check_erasing", "live_check_older_ad") for c in load(name).CHECKS if c.group == "AC"}
     measured, excused = set(CHECKS) | moved, set(blocks.BY_EYE)
     assert not measured & excused, f"claimed twice: {sorted(measured & excused)}"
     assert measured | excused == rows, f"not accounted for: {sorted(rows - measured - excused)}; " \

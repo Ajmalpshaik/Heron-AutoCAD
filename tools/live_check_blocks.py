@@ -581,13 +581,7 @@ CHECKS_AC: tuple[Check, ...] = (
 )
 
 EYE_AC: dict[str, str] = {
-    "AC3": "needs the Block Editor to add FLOW and delete SIZE, and the sync then erases each insert's SIZE "
-           "(the plug-in erases a dropped attribute), so Heron asks you to keep it erased (D-50)",
-    "AC4": "needs a dynamic block with its grips dragged by hand and an attribute moved in the Block Editor",
-    "AC5": "needs a field put into an attribute by hand (Insert Field), which no tool can make",
     "AC5b": "needs HERONSTOP typed while the table is linked; the Model-tab refusal is only half the row",
-    "AC10": "needs a date typed in Excel itself: Heron's own sheet writer writes text cells only, never a date",
-    "AC16": "needs a sheet tab made active in plan.dwg by hand before the copy, and the result looked at",
 }
 
 

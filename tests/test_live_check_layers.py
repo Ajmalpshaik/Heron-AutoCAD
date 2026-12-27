@@ -363,7 +363,7 @@ def test_every_check_has_a_recording():
 
 
 def test_every_ab_row_is_checked_or_has_a_reason():
-    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AB"}
+    moved = {c.row for name in ("live_check_erasing", "live_check_older_ad") for c in load(name).CHECKS if c.group == "AB"}
     assert not moved & (set(CHECKS) | set(checks.BY_EYE))
     assert sorted(set(CHECKS) | set(checks.BY_EYE) | moved) == [f"AB{n}" for n in sorted(range(1, 12), key=str)]
     assert not set(CHECKS) & set(checks.BY_EYE)

@@ -483,9 +483,6 @@ LAYERS_AB: tuple[Check, ...] = (
 )
 
 EYE_AB: dict[str, str] = {
-    "AB4": "the gap where a pipe crosses a dimension is drawn by AutoCAD and seen on screen; no tool reads it back",
-    "AB8": ("needs DUCT frozen in one layout viewport by hand (VP freeze), and the merge asks you about the "
-            "removed layer (D-50)"),
 }
 
 
