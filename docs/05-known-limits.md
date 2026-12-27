@@ -489,24 +489,24 @@ The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)).
 ## 26. A job that changed nothing may still leave an undo step
 
 - **What you see:** one Ctrl+Z after a Heron job, or after Heron only looked, does nothing.
-- **Why:** AutoCAD keeps an empty step for a look, a selection and a setting (seen in AutoCAD 2027, 2026-12-26).
+- **Why:** AutoCAD keeps an empty step for a look, a selection, a setting, and each time the plug-in locks the drawing to change it, also when the job
+  is refused then ([D-209](DECISIONS.md); AutoCAD 2027, 2026-12-26 and 27).
 - **What to do:** press Ctrl+Z again, one step at a time. Or ask Heron to undo its last change: it goes past its own
   empty steps, and says OUTCOME UNKNOWN when it cannot tell ([D-188](DECISIONS.md)).
 
 The tools that most often have nothing to do look first and write only what differs: `autocad_modify_entity`,
 `autocad_set_attributes`, `autocad_find_replace_text`, `autocad_set_dynamic_properties`, the layer tools,
 `autocad_set_variable` and `autocad_drawing_setup`. They then say `NOTHING CHANGED` and leave no step. `autocad_align_text`
-leaves none either when nothing moved (T7). Since v1.9.0 a plug-in operation that touched nothing makes no group ([D-143](DECISIONS.md), AQ17).
+leaves none either when nothing moved (T7).
 
 **Not fixed:** other change tools open their undo group before they know that there is nothing to do, and with **Ask
-to Keep** on, Heron's own mark stays in the list. Whether AutoCAD keeps an entry for an empty group, or for a mark
-with nothing after it, is not known yet (T7, the part left of #80).
+to Keep** on, Heron's own mark stays in the list. AutoCAD keeps one step for each empty group (counted in AutoCAD 2027, 2026-12-27).
+A mark with nothing after it costs one Ctrl+Z too: AutoCAD says "Mark encountered" ([D-209](DECISIONS.md)).
 
 <details><summary>Why Heron does not take such a step back itself</summary>
 
-Heron for Revit does (its D-160). In AutoCAD it would mean one more `UNDO` ([D-62](DECISIONS.md)). If AutoCAD kept no
-entry, that `UNDO` would take back your own last change. And the plug-in counts drawing objects only, so "counted
-nothing" is no proof: a layer or a variable may have changed. Until T7 says what AutoCAD does, Heron does not guess.
+Heron for Revit does (its D-160). In AutoCAD it would mean one more `UNDO` ([D-62](DECISIONS.md)). And the plug-in counts drawing objects only, so "counted
+nothing" is no proof: a layer or a variable may have changed, and that `UNDO` would take it back. So Heron does not guess.
 
 The groups come from the server: each change tool opens one (`StartUndoMark` and `EndUndoMark`) round its writes. With
 Ask to Keep on, or for a dry run, an `UNDO _Mark` goes down first ([D-18](DECISIONS.md)). The plug-in opens no group

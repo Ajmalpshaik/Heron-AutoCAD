@@ -283,6 +283,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-209](#d-209---a-refused-or-empty-change-job-leaves-one-empty-undo-step-it-is-autocads-own-and-there-is-no-lock-without-it): A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
 - [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
 - [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
 - [D-206](#d-206---a-message-with-only-an-ok-button-is-closed-with-it-once-esc-has-failed): A message with only an OK button is closed with it, once Esc has failed
@@ -380,6 +381,21 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-209 - A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
+
+**Decided:** 2026-12-27, from live row H4 (#263). **Status:** in force; answers the part of #80 and D-143 that was not known. Measured in AutoCAD 2027's
+console engine: a line, then a job that keeps nothing, then `U`.
+
+- **Every lock for writing leaves one step**, with nothing written too: `Write`, `AutoWrite`, `ProtectedAutoWrite` and `ExclusiveWrite`, with or without a
+  command name, also one that starts with `#`. Only a `Read` lock leaves none, and nothing can be written under it.
+- **An empty undo group of the server leaves one too:** one step for each group, also when only a value already there was written. A lone `UNDO _Mark` costs one
+  press too. Opening the group only at the first real write would cure it, but each of about 60 tools would have to tell of its first write. Not built.
+- **So it stays a known limit** (26): one more Ctrl+Z. The drawing itself is as it was. Row H4 now counts the presses and allows that one.
+- **Never switch undo recording off round a job that may write.** The abort needs it: with recording off, the line of the aborted transaction **stayed in
+  the drawing**. Heron pauses recording for reads only, and no read of its own writes.
+- **Not done:** trying each change under a `Read` lock first, so that a job refused before its first write leaves no step. It would run every check twice, for
+  one key press.
 
 ## D-208 - What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
 
