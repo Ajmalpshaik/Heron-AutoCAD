@@ -373,7 +373,10 @@ The lights, the camera view, the sun's date and time, and making a material need
 - `autocad_save_view(from_screen=true)` types `-VIEW _Save`, so a name with spaces is refused.
 - The camera view and the sun work on the **Model tab only**. No camera glyph is drawn, and `replace=true` moves the
   view only: a glyph that AutoCAD's own CAMERA made stays where it was. A sheet's own view is never replaced.
-- The field of view is across a 36 mm frame. AutoCAD's own Field of view may be measured another way (AE2).
+- A lens is measured over the picture's diagonal (42 mm), as AutoCAD's own cameras are. `field_of_view_degrees` is what the picture
+  shows from left to right, so it depends on the shape of your window. A camera view saved by an older Heron keeps its size: make it again
+  with `replace=true` for the right one.
+- `LENSLENGTH` does not tell the lens of the view on screen. Only AutoCAD's CAMERA command writes it.
 - Perspective does not show in 2D Wireframe. The answer warns, and `autocad_set_3d_view(visual_style='realistic')`
   fixes it.
 

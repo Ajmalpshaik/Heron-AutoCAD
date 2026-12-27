@@ -140,7 +140,7 @@ namespace Heron.AutoCAD.Addin
                 RunDrawing.WritePoint(w, "target", target.X, target.Y, target.Z);
                 w.WriteNumber("lens_mm", Math.Round(saved.LensLength, 3));
                 w.WriteBoolean("perspective", saved.PerspectiveEnabled);
-                w.WriteNumber("field_of_view_degrees", Math.Round(CameraLens.FieldOfViewDegrees(lens), 2));
+                w.WriteNumber("field_of_view_degrees", Math.Round(CameraLens.FieldOfViewDegrees(lens, aspect), 2));
                 w.WriteNumber("distance", Math.Round(toEye.Length, 6));
                 w.WriteNumber("view_width", Math.Round(saved.Width, 6));
                 w.WriteNumber("view_height", Math.Round(saved.Height, 6));

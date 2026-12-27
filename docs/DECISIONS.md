@@ -281,6 +281,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-198](#d-198---a-camera-view-is-sized-as-autocad-sizes-its-own-and-half-hour-time-zones-get-autocads-codes): A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
 - [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
 - [D-169](#d-169---the-suns-angle-is-read-after-the-change-a-light-says-where-it-aims-and-can-be-changed-and-render-quality-is-one-tool): The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
@@ -368,6 +369,22 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-198 - A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
+
+**Decided:** 2026-12-27, from the live rows AE2, AE3 and AE8. **Status:** in force; replaces point 7 of D-192, and in D-86 the 36 mm frame
+and the code for minutes. Measured in AutoCAD 2027 first; the fixed plug-in is not run there yet.
+
+1. **A lens is measured over the picture's diagonal, 42 mm.** AutoCAD's own CAMERA, at 24 mm, saved a view of 9912.1 by 6608.07 for a target
+   6807.5 away: 42 mm from corner to corner. Heron worked over the width (36 mm), so its 24 mm was 21.5 mm on a nearly square window
+   and 25.9 mm on a wide one. A view put at the new size read 24.00 on screen.
+2. **`field_of_view_degrees` is what the picture shows from left to right.** It depends on the shape of the window, as the view itself does.
+3. **`LENSLENGTH` is no longer used to check a view.** Only the CAMERA command writes it. Restoring a view leaves it alone, a view of
+   CAMERA's own too. The rows AE2 and AE3 failed for that. They measure the picture now.
+4. **Camera views that are already saved stay as they are.** Heron never resizes a view nobody asked about; `replace=true` makes it again.
+5. **The TIMEZONE code is hours x 1000 plus minutes x 10:** India 5300, Nepal 5450, as in
+   [Autodesk's table](https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Core/files/GUID-E3E3BE84-74E4-40E5-9F44-AFBA6C3C7FEC.htm). Heron
+   wrote 5030, which AutoCAD refused, and then changed nothing. Whole hours, such as Qatar's 3000, were right.
 
 ## D-196 - A preview puts back the view that is on the screen, and a refresh belongs to the change it follows
 

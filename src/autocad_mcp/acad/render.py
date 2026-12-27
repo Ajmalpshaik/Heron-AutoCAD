@@ -219,10 +219,10 @@ def ms_after_midnight(hour: int, minute: int, second: int = 0) -> int:
 
 
 def timezone_code(utc_offset: float) -> int:
-    """AutoCAD's TIMEZONE code for a UTC offset in hours: hours x 1000 plus minutes.
+    """AutoCAD's TIMEZONE code for a UTC offset in hours: hours x 1000 plus minutes x 10.
 
-    +3 (Doha, Riyadh) is 3000, +4 (Dubai) 4000, +5.5 (India) 5030, +5.75
-    (Nepal) 5045, -3.5 (Newfoundland) -3030. AutoCAD keeps a few codes per
+    +3 (Doha, Riyadh) is 3000, +4 (Dubai) 4000, +5.5 (India) 5300, +5.75
+    (Nepal) 5450, -3.5 (Newfoundland) -3300, as in AutoCAD's own table. AutoCAD keeps a few codes per
     offset for named places (e.g. 3001); this gives the first of them. The
     minutes must be 0, 30 or 45, as every real time zone's are.
     """
@@ -238,15 +238,15 @@ def timezone_code(utc_offset: float) -> int:
             "half and three-quarter hours such as 5.5 (India) or 5.75 (Nepal)."
         )
     hours, minutes = divmod(whole_minutes, 60)
-    return sign * (hours * 1000 + minutes)
+    return sign * (hours * 1000 + minutes * 10)
 
 
 def timezone_offset(code: Any) -> float | None:
     """The UTC offset in hours a TIMEZONE code means, or None when it cannot be told.
 
-    The last three digits are the minutes (30 or 45), with a last digit that
-    can name one place of several at that offset (9031 is still +9:30), or,
-    below 10, only that place (3001 is still +3).
+    The last three digits are the minutes x 10 (300 or 450), with a last digit
+    that can name one place of several at that offset (9301 is still +9:30),
+    or, below 10, only that place (3001 is still +3).
     """
     try:
         value = int(code)
@@ -254,9 +254,9 @@ def timezone_offset(code: Any) -> float | None:
         return None
     sign = -1 if value < 0 else 1
     hours, rest = divmod(abs(value), 1000)
-    if 30 <= rest < 40:
+    if 300 <= rest < 310:
         minutes = 30
-    elif 45 <= rest < 50:
+    elif 450 <= rest < 460:
         minutes = 45
     elif rest < 10:
         minutes = 0

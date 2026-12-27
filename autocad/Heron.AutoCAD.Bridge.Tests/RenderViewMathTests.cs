@@ -9,29 +9,49 @@ namespace Heron.AutoCAD.Bridge.Tests;
 public class CameraLensTests
 {
     [Theory]
-    [InlineData(50.0, 39.598)]
-    [InlineData(24.0, 73.740)]
-    [InlineData(35.0, 54.432)]
-    [InlineData(18.0, 90.0)]
-    public void The_field_of_view_is_across_a_36_mm_frame(double lens, double degrees)
+    [InlineData(24.0, 1.5, 72.113)]
+    [InlineData(24.0, 1.0, 63.492)]
+    [InlineData(50.0, 1.5, 38.525)]
+    public void The_field_of_view_is_what_the_picture_shows_across(double lens, double aspect, double degrees)
     {
-        Assert.Equal(degrees, CameraLens.FieldOfViewDegrees(lens), 3);
+        Assert.Equal(degrees, CameraLens.FieldOfViewDegrees(lens, aspect), 3);
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.194)]
+    [InlineData(1.5)]
+    [InlineData(2.4)]
+    public void The_lens_is_measured_over_the_diagonal_as_AutoCAD_does_whatever_the_screens_shape(double aspect)
+    {
+        CameraLens.Field(6807.5, 24, aspect, out var width, out var height);
+        Assert.Equal(24.0, 42.0 * 6807.5 / Math.Sqrt(width * width + height * height), 9);
+        Assert.Equal(aspect, width / height, 9);
+    }
+
+    [Fact]
+    public void A_view_of_AutoCADs_own_CAMERA_has_the_same_size()
+    {
+        // Measured in AutoCAD 2027 on 2026-12-27: CAMERA, lens 24, eye to target (5700, 3700, -400), saved it 9912.1 by 6608.07.
+        CameraLens.Field(Math.Sqrt(5700.0 * 5700 + 3700.0 * 3700 + 400.0 * 400), 24, 1.5, out var width, out var height);
+        Assert.InRange(width, 9911.0, 9913.5);
+        Assert.InRange(height, 6607.0, 6609.0);
     }
 
     [Fact]
     public void A_longer_lens_sees_less()
     {
-        Assert.True(CameraLens.FieldOfViewDegrees(85) < CameraLens.FieldOfViewDegrees(50));
-        Assert.True(CameraLens.FieldOfViewDegrees(24) > CameraLens.FieldOfViewDegrees(35));
+        Assert.True(CameraLens.FieldOfViewDegrees(85, 1.5) < CameraLens.FieldOfViewDegrees(50, 1.5));
+        Assert.True(CameraLens.FieldOfViewDegrees(24, 1.5) > CameraLens.FieldOfViewDegrees(35, 1.5));
     }
 
     [Fact]
     public void The_view_is_the_field_at_the_target()
     {
-        // 4.8 m from the target through 24 mm: 7.2 m across, and 4:3 makes it 5.4 m high.
+        // 4.8 m from the target through 24 mm: 8.4 m from corner to corner, so 6.72 m by 5.04 m at 4:3.
         CameraLens.Field(4800, 24, 4.0 / 3.0, out var width, out var height);
-        Assert.Equal(7200.0, width, 9);
-        Assert.Equal(5400.0, height, 9);
+        Assert.Equal(6720.0, width, 9);
+        Assert.Equal(5040.0, height, 9);
     }
 
     [Theory]
