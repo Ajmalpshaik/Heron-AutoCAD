@@ -133,10 +133,7 @@ BY_EYE: dict[str, str] = {
     "AZ5": "needs Ask to Keep on and the Keep box answered with Discard it; the runner stops when Ask to Keep is on",
     "BC2": "the join erases a line, so " + _BOX + " (Esc, the X, or waiting)",
     "BC6": "needs UNDO turned off by hand (UNDO > Control > None) and back on, and the runner never changes UNDO",
-    "BC8": "needs the erase question switched off in Settings by hand, then on again",
     "BC9": "needs Ask to Keep on and Discard pressed; the runner stops when Ask to Keep is on",
-    "BC10": "needs a drawing with an xref that has a MECH|M-DUCT layer, and layer 0 current",
-    "BC11": "needs a drawing with an xref that has a MECH|M-DUCT layer, and the layer states read",
     "BC12": _PALETTE + "; a LINE is left at its prompt on purpose",
     # Group BG (D-140): every row is a replace job, whose whole-change question a person answers.
     "BG1": "the sequence's join erases a line, so " + _BOX + " (Enter)",

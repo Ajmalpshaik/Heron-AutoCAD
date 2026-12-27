@@ -611,7 +611,8 @@ def test_every_row_with_a_script_has_both():
 
 
 def test_every_row_of_the_covered_groups_is_measured_or_has_its_reason():
-    covered = {check.row for check in checks.CHECKS} | set(checks.BY_EYE) | {"G11"}  # the others are measured in live_check_judged.py
+    moved = {"G11", "BU2", "BU3", "CM8"}  # measured in live_check_judged.py and live_check_older_pc.py
+    covered = {check.row for check in checks.CHECKS} | set(checks.BY_EYE) | moved
     want = {"G": 12, "H": 13, "I": 8, "K": 16, "BM": 1, "BU": 7, "CM": 14}
     for group, last in want.items():
         assert {f"{group}{n}" for n in range(1, last + 1)} <= covered, group
