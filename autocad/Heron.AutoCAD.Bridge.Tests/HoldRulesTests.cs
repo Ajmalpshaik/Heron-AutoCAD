@@ -600,6 +600,54 @@ public class LostChatTests
         Assert.Equal("free", Hold("chat-b"));
     }
 
+    private JsonElement Unheard(string conversation, string job) =>
+        Send(new { op = "unheard", token = Token, conversation, job }, A);
+
+    [Fact]
+    public void A_chat_that_says_it_never_heard_its_begin_leaves_no_job_behind()
+    {
+        // #421: the answer was in the pipe already when the chat stopped waiting, so writing it did not fail.
+        Begin("chat-a", "j1", A);
+        Assert.True(Unheard("chat-a", "j1").GetProperty("ok").GetBoolean());
+        Assert.Equal("j1", Assert.Single(_host.Ended).Job);
+        Assert.False(_protocol.Working);
+    }
+
+    [Fact]
+    public void A_begin_never_heard_is_ended_only_once_AutoCAD_is_in_no_command()
+    {
+        Begin("chat-a", "j1", A);
+        _command = "LINE";
+        Unheard("chat-a", "j1");
+        Assert.Empty(_host.Ended);
+        _command = null;
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void A_begin_that_is_not_over_yet_is_not_ended_before_it()
+    {
+        // The end would reach the add-in first, and its save guard would stay on for a job nobody ends.
+        _host.OnBegin = _ =>
+        {
+            Assert.True(Unheard("chat-a", "j1").GetProperty("ok").GetBoolean());
+            Assert.Empty(_host.Ended);
+        };
+        Begin("chat-a", "j1", A);
+        Assert.Empty(_host.Ended);
+        Assert.Equal(1, _protocol.EndLostJobs());
+    }
+
+    [Fact]
+    public void Nobody_ends_the_job_of_another_chat_by_saying_it_was_not_heard()
+    {
+        Begin("chat-a", "j1", A);
+        Assert.True(Unheard("chat-b", "j1").GetProperty("ok").GetBoolean());
+        Assert.True(Unheard("chat-a", "no-such-job").GetProperty("ok").GetBoolean());
+        Assert.Equal(0, _protocol.EndLostJobs());
+        Assert.True(_protocol.Working);
+    }
+
     [Fact]
     public void A_refused_begin_nobody_heard_does_not_touch_the_job_that_runs()
     {

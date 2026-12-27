@@ -399,6 +399,7 @@ is look up which AutoCAD and which drawing is active, for the guard and the audi
 | `ping` | Is it there? Also: which padlocks are on and which a Windows policy holds, read only ([D-59](DECISIONS.md)); whether Heron is stopped; the command AutoCAD is in; `quietLimit`, the longest line `send_quiet` types ([D-98](DECISIONS.md)); `hold`: free, yours or another chat's, and how long quiet ([D-165](DECISIONS.md)) |
 | `info` | The versions of the protocol, AutoCAD and the add-in |
 | `begin`, `end` | A job starts and ends. Only one runs at a time |
+| `unheard` | The chat never got the answer to its `begin`, so it does not start that job. It is ended here once AutoCAD is in no command |
 | `ask_keep` | Asks Keep or Discard |
 | `ask_erase` | Asks about erased objects ([D-50](DECISIONS.md)) |
 | `changes` | What was added, changed and erased in this job so far ([D-50](DECISIONS.md)) |

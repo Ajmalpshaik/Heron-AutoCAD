@@ -225,6 +225,42 @@ def test_a_begin_with_no_answer_is_told_apart_from_one_that_was_never_sent(home)
     assert nobody.value.refused_by == ""
 
 
+def _begin_with(monkeypatch, failure, unheard=None):
+    """begin() fails this way; what was sent after it, and what the caller got."""
+    sent = []
+
+    def call(self, op, timeout=0.0, **fields):
+        sent.append((op, fields["job"], timeout))
+        if op == "begin":
+            raise failure
+        if unheard is not None:
+            raise unheard
+        return {"ok": True}
+
+    monkeypatch.setattr(Bridge, "call", call)
+    with pytest.raises(BridgeRefused) as refused:
+        Bridge(1).begin("autocad_draw_line", "change", "Draw Line", "a.dwg", timeout=30)
+    return sent, refused.value
+
+
+def test_a_begin_with_no_answer_is_taken_back_at_the_plug_in(monkeypatch):
+    # #421: with the answer in the pipe already, the plug-in kept a job nobody ran for 20 minutes.
+    sent, refused = _begin_with(monkeypatch, BridgeRefused("no answer", NO_ANSWER))
+    assert [op for op, _, _ in sent] == ["begin", "unheard"]
+    assert sent[1][1] == sent[0][1] and sent[1][2] <= 2
+    assert refused.refused_by == NO_ANSWER
+
+
+def test_an_older_plug_in_that_does_not_know_the_word_changes_nothing(monkeypatch):
+    _, refused = _begin_with(monkeypatch, BridgeRefused("no answer", NO_ANSWER), unheard=BridgeRefused("closed"))
+    assert str(refused) == "no answer"
+
+
+def test_a_begin_that_was_never_sent_is_not_taken_back(monkeypatch):
+    sent, _ = _begin_with(monkeypatch, BridgeRefused("its pipe is gone"))
+    assert [op for op, _, _ in sent] == ["begin"]
+
+
 def test_end_never_raises_when_not_connected(home):
     Bridge(os.getpid()).end("job", ok=True, outcome="done", summary="x", ms=1)
 
