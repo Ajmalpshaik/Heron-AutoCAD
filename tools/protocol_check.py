@@ -7,10 +7,12 @@ path Claude Desktop and Claude Code use, rather than importing the tools in
 process.
 
     .venv\\Scripts\\python.exe tools/protocol_check.py
+    .venv\\Scripts\\python.exe tools/protocol_check.py --autocad 4242   (two AutoCADs connected)
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import os
@@ -26,7 +28,7 @@ SERVER = os.path.join(
 )
 
 
-async def main() -> int:
+async def main(autocad: int | None = None) -> int:
     if not os.path.isfile(SERVER):
         print(f"Server executable not found at {SERVER}")
         print("Run: uv pip install -e .")
@@ -52,6 +54,17 @@ async def main() -> int:
             listing = await session.list_tools()
             tools = listing.tools
             print(f"tools advertised: {len(tools)}\n")
+
+            # Which AutoCAD is the server's own choice to keep, so it is picked over the wire too.
+            async def use_autocad(pid: int | None) -> str:
+                said = await session.call_tool("autocad_use_autocad", {} if pid is None else {"pid": pid})
+                return str(said.content[0].text)
+
+            # Imported here, so that the handshake is checked even when Heron's own code does not load.
+            from live_common import autocad_settled
+
+            if not await autocad_settled(autocad, use_autocad):
+                return 1
 
             # Call a read-only tool over the wire.
             result = await session.call_tool("autocad_status", {})
@@ -85,4 +98,6 @@ async def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(main()))
+    options = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    options.add_argument("--autocad", type=int, metavar="PROCESS", help="with two AutoCADs connected: the one to work in")
+    raise SystemExit(asyncio.run(main(options.parse_args().autocad)))

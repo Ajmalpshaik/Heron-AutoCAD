@@ -9,6 +9,7 @@ it grows round after round - a leak to chase. Changes nothing in the drawing.
 
     .venv\\Scripts\\python.exe tools/memory_check.py
     .venv\\Scripts\\python.exe tools/memory_check.py --rounds 300
+    .venv\\Scripts\\python.exe tools/memory_check.py --autocad 4242   (two AutoCADs connected)
 
 Needs AutoCAD with a drawing open, and Heron connected (reads need no padlock).
 Working Set is not used: Windows trims it under pressure, so it hides leaks.
@@ -24,6 +25,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+import live_common as lc  # noqa: E402
 
 # Within this share of the first reading counts as flat.
 ALLOWED_GROWTH = 0.10
@@ -76,7 +79,10 @@ def private_mb(pid: int) -> float:
         kernel.CloseHandle(handle)
 
 
-async def main(rounds: int) -> int:
+async def main(rounds: int, autocad: int | None = None) -> int:
+    if not await lc.autocad_settled_here(autocad):
+        return 1  # before anything is measured: the other AutoCAD's memory says nothing
+
     import win32process
 
     from autocad_mcp.core.connection import get_app, run
@@ -109,4 +115,6 @@ async def main(rounds: int) -> int:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--rounds", type=int, default=100, help="rounds of reads (default 100)")
-    sys.exit(asyncio.run(main(max(1, parser.parse_args().rounds))))
+    parser.add_argument("--autocad", **lc.AUTOCAD_OPTION)
+    options = parser.parse_args()
+    sys.exit(asyncio.run(main(max(1, options.rounds), options.autocad)))
