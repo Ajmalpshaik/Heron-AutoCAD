@@ -103,7 +103,7 @@ Each dimension gets a gap in its dimension and extension lines wherever another 
 - If AutoCAD is still asking when DIMBREAK should be done, it is cancelled and the tool says so.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB4).
 
 ### `autocad_dimension_run`
 

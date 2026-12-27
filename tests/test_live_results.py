@@ -28,6 +28,17 @@ VERSION = "2027 (26.0s)"
 ROW = "| E4 | Measure the two arcs | Outer 628.3, inner 314.2 | NOT RUN |\n"
 
 
+@pytest.mark.parametrize("said,written", [
+    (r"could not open C:\Users\some one\AppData\Local\Temp\lc\a.dwg", r"could not open %TEMP%\lc\a.dwg"),
+    ("'C:/Users/someone/AppData/Local/Temp/a.pdf' is held", "'%TEMP%/a.pdf' is held"),
+    (r"C:\\Users\\someone\\Documents\\a.dwg", r"%USERPROFILE%\\Documents\\a.dwg"),
+    (r"C:\Users\Public\Fonts and D:\Jobs\a.dwg", r"C:\Users\Public\Fonts and D:\Jobs\a.dwg"),
+])
+def test_a_result_never_holds_the_users_own_folder(said, written):
+    new, rows, _ = lr.apply_results(ROW, [Outcome("E4", True, said)], WHEN, VERSION)
+    assert rows == ["E4"] and written in new and "omeone" not in new
+
+
 class TestRowId:
     @pytest.mark.parametrize(
         ("line", "expected"),
