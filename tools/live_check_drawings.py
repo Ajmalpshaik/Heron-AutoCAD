@@ -337,7 +337,8 @@ async def cg2_a_dry_run_keeps_the_saved_command(ctx: Context) -> str:
     try:
         out = await data(ctx, saved_commands.autocad_saved_command(action="save", name=COMMAND, steps=new, dry_run=True))
         expect(out.get("would_save") == COMMAND, f"save with dry_run says {str(out)[:120]}")
-        expect(await radius() == 11, f"after the dry run of save the command has radius {await radius()}")
+        now = await radius()
+        expect(now == 11, f"after the dry run of save the command has radius {now}")
         out = await data(ctx, saved_commands.autocad_saved_command(action="delete", name=COMMAND, dry_run=True))
         expect(out.get("would_delete") == COMMAND, f"delete with dry_run says {str(out)[:120]}")
         expect(await radius() == 11, "after the dry run of delete the old command is not there as it was")

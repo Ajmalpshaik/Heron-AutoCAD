@@ -639,9 +639,11 @@ async def ca5_text_in_a_block_is_changed_in_every_copy(ctx: Context) -> str:
     expect(copies == [3], f"the dry run names {copies} copies, not 3")
     expect(await words() == [old], "the dry run changed the block's text")
     done = (await data(ctx, text_tools.autocad_find_replace_text(find=old, replace=new, in_blocks=True)))["in_blocks"]
-    expect(done.get("replaced") == 1 and await words() == [new], f"replaced {done.get('replaced')}, and the block reads {await words()}")
+    now = await words()
+    expect(done.get("replaced") == 1 and now == [new], f"replaced {done.get('replaced')}, and the block reads {now}")
     await lc.by_hand_undo(ctx)
-    expect(await words() == [old], f"after one Ctrl+Z the block reads {await words()}")
+    now = await words()
+    expect(now == [old], f"after one Ctrl+Z the block reads {now}")
     return "not searched without in_blocks, and it says so; the dry run names 3 copies; then the block has the new text; one Ctrl+Z took it back. Not read: the three copies on the screen"
 
 
@@ -688,10 +690,12 @@ async def ca6_a_changed_dynamic_copy_gets_the_new_text(ctx: Context) -> str:
     if await words() != [old]:
         raise Refused(f"the changed copy of '{name}' did not take the text the runner put into the block, so there is nothing to change")
     await data(ctx, text_tools.autocad_find_replace_text(find=old, replace=new, in_blocks=True))
-    expect(await words() == [new], f"the changed copy reads {await words()}")
+    now = await words()
+    expect(now == [new], f"the changed copy reads {now}")
     await data(ctx, takeoff.autocad_set_dynamic_properties(handle=handles[1], values={prop: values[1]}))
     await data(ctx, takeoff.autocad_set_dynamic_properties(handle=handles[1], values={prop: values[0]}))
-    expect(await words() == [new], f"after {prop} was changed again the copy reads {await words()}")
+    now = await words()
+    expect(now == [new], f"after {prop} was changed again the copy reads {now}")
     return f"'{name}' with {prop} = {values[0]}: that copy has the new text, and keeps it after {prop} was changed twice more. Not read: a stretch by its grip"
 
 
