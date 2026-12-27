@@ -50,7 +50,7 @@ GitHub runs the first two for every pull request.
 | Script | Before you start it | What it does |
 |---|---|---|
 | `smoke_test.py` | A drawing open, Heron pressed, Changes and Admin on | A quick run through the main tools in a new drawing of its own. That drawing stays open: close it without saving |
-| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 305 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 446 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
+| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 380 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 477 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
 | `protocol_check.py` | AutoCAD open | Starts the server the way Claude does, and talks to it the same way |
 | `memory_check.py` | A drawing open, Heron pressed | Reads how much memory AutoCAD uses over 100 rounds of Heron reads (`--rounds` for more). PASS when the last reading is within 10 % of the first (row I7) |
 
@@ -60,12 +60,13 @@ They expect the server in `.venv`. To run `smoke_test.py` without the plug-in, s
 <summary><b>The files that <code>live_check.py</code> uses (you never start these yourself)</b></summary>
 
 One file for each area of rows: `live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_drawing.py`,
-`live_check_drawtools.py`, `live_check_edits.py`, `live_check_heron.py`, `live_check_keepbox.py`, `live_check_layers.py`,
-`live_check_lengthen.py`, `live_check_mep3d.py`, `live_check_open_issues.py`, `live_check_plugin_reads.py`,
-`live_check_reads.py`, `live_check_render.py`, `live_check_ribbon2.py`, `live_check_setup.py`, `live_check_sheets.py`,
+`live_check_drawings.py`, `live_check_drawtools.py`, `live_check_edits.py`, `live_check_heron.py`, `live_check_keepbox.py`, `live_check_layers.py`,
+`live_check_lengthen.py`, `live_check_mep3d.py`, `live_check_newer_tools.py`, `live_check_open_issues.py`, `live_check_plugin_reads.py`,
+`live_check_reads.py`, `live_check_render.py`, `live_check_ribbon2.py`, `live_check_sessions.py`, `live_check_setup.py`, `live_check_sheets.py`,
 `live_check_solids.py`, `live_check_standards.py`, `live_check_styles.py`, `live_check_textsafety.py`.
 
 `live_common.py` holds what they share, and `live_results.py` writes the results.
+`live_second_chat.py` is the second chat of the rows about two chats: the runner starts it and ends it.
 
 </details>
 
@@ -81,6 +82,7 @@ there with its evidence.
 | `--row E4 --row AA6` | Runs only these rows |
 | `--write` | Writes the results into NEEDS-CHECKING. Leave it out for a trial |
 | `--keep` | Leaves its drawings open, so that you can look |
+| `--autocad 4242` | With two AutoCADs connected: the process number of the one to work in. **Bridge Status** shows it |
 
 All of it, with the results written down:
 
@@ -91,7 +93,7 @@ All of it, with the results written down:
 **Before you start**
 
 - **No other chat may use this AutoCAD.** Wait 3 minutes after the last one, or press **Free this AutoCAD**.
-- **Do not click in AutoCAD during a run.** The rows of the open issues (BQ to CL) stop when another drawing comes to the front.
+- **Do not click in AutoCAD during a run.** The rows of the open issues (BO to CL) stop when another drawing comes to the front.
 
 **What it does and does not do**
 
@@ -130,15 +132,33 @@ Then turn Ask to Keep on, run the same line without `--write`, and write down yo
 .venv\Scripts\python.exe tools/live_check.py --row T7 --write
 ```
 
+### The newer groups
+
+BO, BP, BS, BX, BY and CA to CG. These scripts were **not run in AutoCAD yet**. With two AutoCADs connected, add `--autocad`
+and the process number of the one to work in. Changes, Publish and Admin on; Ask to Keep and
+"Ask before keeping erased objects" off. CC3 is the one that needs Admin **off**: run it by itself.
+
+```bash
+.venv\Scripts\python.exe tools/live_check.py --group BO,BP,BS,BX,BY,CA,CB,CC,CD,CE,CF,CG --write
+```
+
+**The rows for two AutoCADs** (BS1, BS2, BS3, BS5 and CD8): open a second AutoCAD, press **Heron** in it, turn Changes on there. The script
+works in the one you name and in the other, each time in a new drawing that it closes again. It never starts or closes an AutoCAD:
+
+```bash
+.venv\Scripts\python.exe tools/live_check.py --row BS1 --row BS2 --row BS3 --row BS5 --row CD8 --autocad 4242 --write
+```
+
 ### Groups to run by hand
 
 `live_check.py` does not cover every group of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) (counted 2026-12-26):
 
 | Groups | What `live_check.py` does |
 |---|---|
-| A, G, H, I, J, K, L, S, **BM, BO, BP, BS, BU, BX, BY, CA, CB, CC, CD, CE, CF, CG, CH, CM** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
+| A, G, H, I, J, K, L, S, **BM, BU, CH, CM** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
 | **BQ, BR, BT, BV, BW, CI, CJ, CK, CL** (the work made after 1.10.0) | It measures 35 rows of them. The rest are left to you: [the list below](#left-by-hand-after-the-open-issues-run) |
-| N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
+| **BO, BP, BS, BY, CA, CB, CC, CD, CE, CF, CG** | It measures 75 rows of them. The other 22 are left to you: [the same list](#left-by-hand-after-the-open-issues-run) |
+| N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL, BX | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
 | The other groups | It measures what it can; `--list` names the rows it leaves to you |
 | B, C, BN | They need a PC with AutoCAD 2021 to 2024, 2025 or 2026, or 2020 |
 
@@ -149,15 +169,17 @@ What the script cannot do, in the order to do it. Write what you saw in the row.
 1. **Before the newer plug-in is installed:** BQ9, BT9, BW9, BU7, BO9, BS11 and CH2's second half. They need the older one.
 2. **BP4:** one ordinary job from Claude Desktop, and one from Claude Code.
 3. **"Undo that" in a chat:** CK7, CK16, CK17, CK24 and CK25. You draw, zoom and click between the steps.
-4. **The Keep box** (Ask to Keep on): CK1, CK2, CK3, CK22, then CF1 to CF3.
+4. **The Keep box** (Ask to Keep on): CK1, CK2, CK3, CK22, then CF1 to CF3, and BO13.
 5. **The erase question** (its switch on): BQ1, BQ2 and BQ8, then CD1 to CD5.
-6. **Look at the picture or the sheet:** BR3, BR5, BR6 and BR7; BT7; CI2 and CI4; BY1 to BY4.
+6. **Look at the picture or the sheet:** BR3, BR5, BR6 and BR7; BT7; CI2 and CI4.
 7. **You draw it or pick it first:** BV2 and CL5; CJ4 and CJ7; CI9 and CI13; CL1, then CL2.
 8. **You press Render:** BW8. The script never renders.
 9. **PDF files:** BU1 to BU6.
-10. **Settings window and the palette:** BX1 to BX9, then CM1 to CM10.
-11. **Three AutoCADs open:** BS1 to BS10, then CD8.
-12. **Only with AutoCAD MEP or Architecture:** CL7 and CL8.
+10. **You press a button while a job runs:** CC4, CG9, CD6 and CD7. CG4 is run from the palette.
+11. **AutoCAD busy or closed:** CB6 (you start a render), then CB7.
+12. **Settings window and the palette:** BX1 to BX9, then CM1 to CM10.
+13. **Two or three AutoCADs open:** BS4, BS6 and BS10.
+14. **Only with AutoCAD MEP or Architecture:** CL7 and CL8.
 
 The other rows of these groups can be done from a chat at any time: `--list` gives each one's reason, and
 "no script row yet" there means a script could measure it but does not.
