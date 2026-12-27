@@ -10,7 +10,8 @@ namespace Heron.AutoCAD.Bridge
     /// off as before (the owner's choice, 2026-11-21), and the erase question
     /// on (D-50; the owner may turn it off, 2026-11-22) unless the administrator's
     /// key starts it off (D-123), which the modeller's click overrides until
-    /// AutoCAD restarts. No file is read for them, so no
+    /// AutoCAD restarts. The modeller can save another start for themselves
+    /// (D-193), which only an administrator's yes can write. No file is read for them, so no
     /// program that can write a file (an AI chat included) can turn one on. Each
     /// open AutoCAD has its own. Only the plug-in's own windows call TurnOn and
     /// TurnOff, after the modeller's click; the pipe has no request that
@@ -30,9 +31,16 @@ namespace Heron.AutoCAD.Bridge
         /// <summary>The modeller's last click on the erase question; null until then, so the policy decides.</summary>
         private bool? _eraseClick;
 
-        public HeronPadlocks(IHeronPolicy policy)
+        /// <param name="start">The modeller's own default (D-193), or null for the safe start.</param>
+        public HeronPadlocks(IHeronPolicy policy, StartSwitches? start = null)
         {
             _policy = policy;
+            if (start == null) return;
+            _changes = start.Changes;
+            _publish = start.Publish;
+            _admin = start.Admin;
+            _askToKeep = start.AskToKeep;
+            _eraseClick = start.EraseQuestion;
         }
 
         /// <summary>What a Windows policy holds off right now. Never throws.</summary>

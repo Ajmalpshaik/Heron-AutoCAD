@@ -10,7 +10,7 @@ import shutil
 import tempfile
 import time
 import zlib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Annotated, Any, Literal
 
 import pythoncom
@@ -384,9 +384,8 @@ def _plan_view(doc: Any) -> bool:
         return False
 
 
-# What of the active model viewport a window preview out of plan saves and puts back (#299, D-160).
-_VIEW_POINTS = ("Direction", "Target")
-_VIEW_SIZES = ("Height", "Width")
+# What of the view on screen a window preview out of plan saves and puts back (#299, D-160, D-196).
+_VIEW_POINTS = ("VIEWDIR", "TARGET", "VIEWCTR")
 PLAN_NOTE = (
     "The screen was not a plan view: the picture was taken from a plan view of the world, "
     "so it frames the corners given, and your view was put back."
@@ -427,11 +426,15 @@ def _refuse_unplannable(doc: Any) -> None:
 
 
 def _save_view(doc: Any) -> dict[str, Any]:
-    """The active model viewport's view, as autocad_set_3d_view changes it, and PERSPECTIVE."""
-    viewport = doc.ActiveViewport
-    saved: dict[str, Any] = {name: point_to_list(getattr(viewport, name))[:3] for name in _VIEW_POINTS}
-    saved["Center"] = point_to_list(viewport.Center)[:2]
-    saved.update({name: float(getattr(viewport, name)) for name in _VIEW_SIZES})
+    """The view on the screen, from AutoCAD's own variables, and PERSPECTIVE.
+
+    Not from ActiveViewport: that object still holds the view from before the last
+    zoom or orbit (measured in AutoCAD 2027, 2026-12-27), so a view kept from it was
+    put back with another zoom, or not turned back at all, and nobody said so. The
+    points are world points: a UCS other than World is refused before this.
+    """
+    saved: dict[str, Any] = {name: point_to_list(doc.GetVariable(name))[:3] for name in _VIEW_POINTS}
+    saved["VIEWSIZE"] = float(doc.GetVariable("VIEWSIZE"))
     try:
         saved["PERSPECTIVE"] = int(doc.GetVariable("PERSPECTIVE"))
     except BaseException as exc:  # noqa: BLE001 - an older AutoCAD without it: never in perspective
@@ -479,35 +482,40 @@ def _perspective(doc: Any) -> bool:
 
 
 def _put_view_back(doc: Any, saved: dict[str, Any]) -> list[str]:
-    """The modeller's view as it was before the picture; what would not go back. Never raises."""
+    """The modeller's view as it was before the picture; what would not go back. Never raises.
+
+    The direction and target first, then the zoom, and the perspective last: turned on
+    before the zoom, AutoCAD moves the camera (measured with D-196).
+    """
     failed: list[str] = []
     try:
         viewport = doc.ActiveViewport
     except BaseException as exc:  # noqa: BLE001 - reported, never raised
         return [f"the view ({com_message(exc)})"]
-    steps: list[tuple[str, Any]] = [
-        (name, apoint(*saved[name])) for name in _VIEW_POINTS
-    ] + [("Center", double_array(saved["Center"]))] + [(name, saved[name]) for name in _VIEW_SIZES]
-    for name, value in steps:
-        try:
-            setattr(viewport, name, value)
-        except BaseException as exc:  # noqa: BLE001 - reported, never raised
-            failed.append(f"the view's {name.lower()} ({com_message(exc)})")
-    try:
-        doc.ActiveViewport = viewport
-    except BaseException as exc:  # noqa: BLE001 - reported, never raised
-        failed.append(f"the view (the viewport would not take it back: {com_message(exc)})")
+    steps: list[tuple[str, Callable[[], Any]]] = [
+        ("the view's direction", lambda: setattr(viewport, "Direction", apoint(*saved["VIEWDIR"]))),
+        ("the view's target", lambda: setattr(viewport, "Target", apoint(*saved["TARGET"]))),
+        ("the view, which the viewport would not take", lambda: setattr(doc, "ActiveViewport", viewport)),
+        ("the view's zoom", lambda: doc.Application.ZoomCenter(apoint(*saved["VIEWCTR"]), saved["VIEWSIZE"])),
+    ]
     if saved["PERSPECTIVE"]:
+        steps.append(("PERSPECTIVE", lambda: doc.SetVariable("PERSPECTIVE", saved["PERSPECTIVE"])))
+    for what, step in steps:
         try:
-            doc.SetVariable("PERSPECTIVE", saved["PERSPECTIVE"])
+            step()
         except BaseException as exc:  # noqa: BLE001 - reported, never raised
-            failed.append(f"PERSPECTIVE ({com_message(exc)})")
+            failed.append(f"{what} ({com_message(exc)})")
     try:
-        now = point_to_list(doc.ActiveViewport.Direction)[:3]
-        if not _same_direction(now, saved["Direction"]):
-            failed.append(f"the view's direction (it reads {now}, was {saved['Direction']})")
+        now = point_to_list(doc.GetVariable("VIEWDIR"))[:3]
+        if not _same_direction(now, saved["VIEWDIR"]):
+            failed.append(f"the view's direction (it reads {now}, was {saved['VIEWDIR']})")
+        size, centre = float(doc.GetVariable("VIEWSIZE")), point_to_list(doc.GetVariable("VIEWCTR"))[:3]
+        near = 1e-3 * max(abs(saved["VIEWSIZE"]), 1e-9)
+        if abs(size - saved["VIEWSIZE"]) > near or math.dist(centre, saved["VIEWCTR"]) > near:
+            failed.append(f"the view's zoom (it reads {size:g} high at {centre}, was "
+                          f"{saved['VIEWSIZE']:g} at {saved['VIEWCTR']})")
     except BaseException as exc:  # noqa: BLE001 - reported, never raised
-        failed.append(f"the view's direction (not read back: {com_message(exc)})")
+        failed.append(f"the view (not read back: {com_message(exc)})")
     return failed
 
 

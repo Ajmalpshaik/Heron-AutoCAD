@@ -176,7 +176,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BQ3 passed in AutoCAD 2027; the rest are NOT RUN (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
+**Live proof.** **PARTLY**: rows BQ3, CA7 passed in AutoCAD 2027; the rest are NOT RUN (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
 
 ### `autocad_draw_order`
 

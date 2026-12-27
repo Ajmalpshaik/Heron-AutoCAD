@@ -4,13 +4,13 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **17** tools PASS, **70** PARTLY, **91** NOT RUN, **9** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **19** tools PASS, **72** PARTLY, **87** NOT RUN, **9** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
 - **You do not click a tool.** There is no ribbon button per tool. You describe the job to Claude in the chat; Claude picks the tool. The Heron tab only holds the connection and the padlocks ([06 - the plug-in](06-heron-plugin.md)).
 - **Heron must be pressed first.** AutoCAD starts disconnected. Press **Heron** on the Heron tab (or type `HERON`): the heron turns orange. Until then every tool is refused with the sentence that says so.
-- **Padlocks decide what is allowed, and all start OFF** (in **Settings**; each asks before it turns on):
+- **Padlocks decide what is allowed, and all start OFF** unless you saved your own default (in **Settings**; each asks before it turns on):
 
 | Level | Padlocks that must be ON | What it covers |
 |---|---|---|
@@ -126,7 +126,7 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
 | [`autocad_add_field_label`](tools/text-labels-and-tables.md#autocad_add_field_label) | A length or area label that stays right: an AutoCAD field linked to the object(s). | Changes | NO ROW |
-| [`autocad_add_label`](tools/text-labels-and-tables.md#autocad_add_label) | Place a label that points at something: text plus a leader with an arrow. | Changes | PARTLY |
+| [`autocad_add_label`](tools/text-labels-and-tables.md#autocad_add_label) | Place a label that points at something: text plus a leader with an arrow. | Changes | PASS |
 | [`autocad_add_mtext`](tools/text-labels-and-tables.md#autocad_add_mtext) | Place a wrapping block of multiline text. | Changes | NO ROW |
 | [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | FAIL |
 | [`autocad_add_table`](tools/text-labels-and-tables.md#autocad_add_table) | Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text. | Changes | FAIL |
@@ -175,7 +175,7 @@ Blocks and their attributes, dynamic blocks, xrefs, underlays, taking objects fr
 | [`autocad_export_attribute_sheet`](tools/blocks-attributes-and-references.md#autocad_export_attribute_sheet) | Write every block's attributes to a new Excel workbook next to the drawing, to edit and bring back. | Changes + Publish | NOT RUN |
 | [`autocad_extract_attributes`](tools/blocks-attributes-and-references.md#autocad_extract_attributes) | List every block reference's attributes as rows, for schedules. | none | NOT RUN |
 | [`autocad_get_dynamic_properties`](tools/blocks-attributes-and-references.md#autocad_get_dynamic_properties) | List a dynamic block's properties: value, allowed choices, read-only. | none | PASS |
-| [`autocad_import_from_drawing`](tools/blocks-attributes-and-references.md#autocad_import_from_drawing) | Copy blocks, layers, linetypes, text or dimension styles from another drawing into this one. | Changes | NOT RUN |
+| [`autocad_import_from_drawing`](tools/blocks-attributes-and-references.md#autocad_import_from_drawing) | Copy blocks, layers, linetypes, text or dimension styles from another drawing into this one. | Changes | PASS |
 | [`autocad_insert_block`](tools/blocks-attributes-and-references.md#autocad_insert_block) | Insert a block reference, optionally filling in its attributes. | Changes | PARTLY |
 | [`autocad_list_blocks`](tools/blocks-attributes-and-references.md#autocad_list_blocks) | List the block definitions available in the drawing. | none | PARTLY |
 | [`autocad_make_block`](tools/blocks-attributes-and-references.md#autocad_make_block) | Turn drawn objects into a named block (a tag block with its attributes too), and put it where they were. | Changes | PARTLY |
@@ -193,7 +193,7 @@ Layers, layer states, the office layer standard, linetypes.
 
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
-| [`autocad_create_layer`](tools/layers-and-linetypes.md#autocad_create_layer) | Create a layer, or update one that already exists. | Changes | NOT RUN |
+| [`autocad_create_layer`](tools/layers-and-linetypes.md#autocad_create_layer) | Create a layer, or update one that already exists. | Changes | PARTLY |
 | [`autocad_create_linetype`](tools/layers-and-linetypes.md#autocad_create_linetype) | Make a linetype - a plain dashed one, or a service line with its name in it. | Changes + Publish | NOT RUN |
 | [`autocad_delete_layer`](tools/layers-and-linetypes.md#autocad_delete_layer) | Delete a layer, optionally deleting the geometry on it. | Changes | PARTLY |
 | [`autocad_isolate_layers`](tools/layers-and-linetypes.md#autocad_isolate_layers) | Isolate the layers of some objects (or named layers): every other layer off, frozen or locked. | Changes | PARTLY |
@@ -250,7 +250,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_get_geo_location`](tools/3d-lights-and-rendering-set-up.md#autocad_get_geo_location) | Where the drawing is on the Earth: its geographic location, and the place the sun uses. | none | NOT RUN |
 | [`autocad_imprint_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_imprint_solid) | Imprint lines or shapes onto a solid's faces (SOLIDEDIT Imprint), splitting the faces along them. | Changes | NOT RUN |
 | [`autocad_list_lights`](tools/3d-lights-and-rendering-set-up.md#autocad_list_lights) | Every light in the drawing with on / off and brightness, plus the sun, default lighting and exposure. | none | PARTLY |
-| [`autocad_list_materials`](tools/3d-lights-and-rendering-set-up.md#autocad_list_materials) | List the materials in this drawing, and which objects are using them. | none | NOT RUN |
+| [`autocad_list_materials`](tools/3d-lights-and-rendering-set-up.md#autocad_list_materials) | List the materials in this drawing, and which objects are using them. | none | PARTLY |
 | [`autocad_list_solid_faces_and_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_list_solid_faces_and_edges) | Number a solid's faces and edges, so a fillet, chamfer, shell or press-pull can pick them. | none | PARTLY |
 | [`autocad_loft`](tools/3d-lights-and-rendering-set-up.md#autocad_loft) | Make a solid through closed outlines in order (LOFT), or a surface through open ones. | Changes | NOT RUN |
 | [`autocad_press_pull_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_press_pull_faces) | Push or pull flat faces of a 3D solid (PRESSPULL on a face, SOLIDEDIT Extrude). | Changes | NOT RUN |
@@ -317,7 +317,7 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 | [`autocad_saved_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_saved_command) | Save a job that worked as a named command with inputs, and run it again the same way. | Changes | NOT RUN |
 | [`autocad_send_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_send_command) | Run any AutoCAD command by sending it to the command line. | Changes + Admin | NOT RUN |
 | [`autocad_sequence`](tools/heron-itself-looking-commands-and-settings.md#autocad_sequence) | Run several AutoCAD tools in one call, in order, checked before any of them starts. | Changes | FAIL |
-| [`autocad_set_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_set_variable) | Set one AutoCAD system variable on the active drawing. | Changes + Admin | NOT RUN |
+| [`autocad_set_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_set_variable) | Set one AutoCAD system variable on the active drawing. | Changes + Admin | PARTLY |
 | [`autocad_show`](tools/heron-itself-looking-commands-and-settings.md#autocad_show) | Put objects, or a sheet tab, in front of the modeller. | none | NOT RUN |
 | [`autocad_status`](tools/heron-itself-looking-commands-and-settings.md#autocad_status) | Check the AutoCAD connection and report what is currently open. | none | PARTLY |
 | [`autocad_tiled_viewports`](tools/heron-itself-looking-commands-and-settings.md#autocad_tiled_viewports) | Tile the screen into 2, 3 or 4 viewports (VPORTS), back to one, or read the tiles as they are. | none | NOT RUN |

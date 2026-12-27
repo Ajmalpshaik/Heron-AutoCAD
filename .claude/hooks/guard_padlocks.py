@@ -5,7 +5,9 @@ command that would write:
 
 - heron-autocad.config, the file where an older plug-in kept the padlocks, or
 - the Windows policy key HKLM\\SOFTWARE\\Policies\\Heron\\AutoCAD, which is the
-  PC administrator's, not a chat's.
+  PC administrator's, not a chat's, or
+- HKLM\\SOFTWARE\\Heron\\AutoCAD\\StartSwitches, the modeller's own default for the
+  switches (D-193), which only their press on "Make this my default" writes.
 
 This is the second guard, not the first. Since D-59 the padlocks live in
 AutoCAD's memory and no file can turn one on, and HKLM needs administrator
@@ -26,6 +28,7 @@ from pathlib import Path
 CONFIG = re.compile(r"heron-autocad\.config", re.IGNORECASE)
 # Any slashes between the parts: Policies\Heron, Policies\\Heron, Policies/Heron.
 POLICY = re.compile(r"policies[\\/]+heron\b", re.IGNORECASE)
+START = re.compile(r"software[\\/]+heron\b|\bstartswitches\b", re.IGNORECASE)
 
 # A command that writes, moves, deletes or unlocks a file.
 FILE_WRITE = re.compile(
@@ -111,6 +114,8 @@ def _writes_a_target(text: str) -> str | None:
         return "heron-autocad.config"
     if POLICY.search(text) and REGISTRY_WRITE.search(text):
         return "the Heron policy key in the Windows registry"
+    if START.search(text) and REGISTRY_WRITE.search(text):
+        return "the modeller's default for the switches in the Windows registry"
     return None
 
 
@@ -128,6 +133,8 @@ def refusal(event: dict) -> str | None:
             return REFUSED.format(what="heron-autocad.config")
         if name.lower().endswith(".reg") and any(POLICY.search(text) for text in _texts(tool_input)):
             return REFUSED.format(what="a .reg file for the Heron policy key")
+        if name.lower().endswith(".reg") and any(START.search(text) for text in _texts(tool_input)):
+            return REFUSED.format(what="a .reg file for the modeller's default for the switches")
         if name.lower().endswith(SCRIPTS) and not _own(path):
             for text in _texts(tool_input):
                 what = _writes_a_target(text)

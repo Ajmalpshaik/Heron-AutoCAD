@@ -53,6 +53,10 @@ opens the rest.
 - **The padlocks live only in this AutoCAD's memory** ([D-59](DECISIONS.md)). Only your click turns one on: in Settings, or in the same question that
   `HERONCHANGES`, `HERONADMIN` and `HERONPUBLISH` open. No file can turn one on, so a chat that can write files cannot unlock itself.
 - **Each open AutoCAD has its own padlocks.** Changes on in one is not on in another.
+- **Next release: your own default** ([D-193](DECISIONS.md)). **Make this my default** in Settings keeps the five switches as they are now, for your
+  Windows user on this PC. Windows asks for an administrator's yes, because only an administrator can write that part of the registry. Every
+  AutoCAD started after that has them, without asking. A policy still holds a padlock off. How to:
+  [Keep your switches for every start](guides/buttons-and-padlocks.md#keep-your-switches-for-every-start).
 
 #### The Settings window
 
@@ -67,7 +71,7 @@ Each switch has its padlock picture, its name, one line, and a button:
 | **HELD** | A [Windows policy](#a-windows-policy-can-hold-a-padlock-off) holds it off |
 
 The line under Ask to Keep says **Keeping the rest of this job without asking.** while that answer holds. **Next release** ([D-170](DECISIONS.md)): the
-window opens where you left it, always whole on a screen. That place is the only thing it remembers, never a switch. Tab moves an orange ring, Alt with
+window opens where you left it, always whole on a screen. That place is the only thing it keeps in a file, never a switch. Tab moves an orange ring, Alt with
 an underlined letter presses that switch, and Esc closes.
 
 **The question when you turn a padlock on** (or a question off) names it, for example "Turn Changes on?". A tick says what still protects you, and a

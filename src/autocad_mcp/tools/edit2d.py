@@ -1499,10 +1499,10 @@ async def autocad_draw_order(
                 method(object_array(entities))
             else:
                 method(object_array(entities), target)
-        try:
-            doc.Regen(AC_ACTIVE_VIEWPORT)
-        except BaseException:  # noqa: BLE001 - only the screen; the order is written
-            pass
+            try:  # inside the mark: a regen after it is an undo step of its own (D-196)
+                doc.Regen(AC_ACTIVE_VIEWPORT)
+            except BaseException:  # noqa: BLE001 - only the screen; the order is written
+                pass
         result: dict[str, Any] = {"moved": len(entities), "order": order, "handles": [str(e.Handle) for e in entities]}
         if target is not None:
             result["reference"] = str(target.Handle)

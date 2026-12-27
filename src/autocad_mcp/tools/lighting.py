@@ -698,10 +698,10 @@ async def autocad_switch_lights(
                 _set_var(doc, "DEFAULTLIGHTING", 1 if default_lighting else 0, done, not_set)
             if sun is not None:
                 _set_var(doc, "SUNSTATUS", 1 if sun else 0, done, not_set)
-        try:
-            doc.Regen(1)  # acAllViewports: a light inside a block shows its new state in every insert
-        except BaseException:  # noqa: BLE001 - the switch is done either way
-            pass
+            try:  # inside the mark: a regen after it is an undo step of its own (D-196)
+                doc.Regen(1)  # acAllViewports: a light inside a block shows its new state in every insert
+            except BaseException:  # noqa: BLE001 - the switch is done either way
+                pass
 
         payload: dict[str, Any] = {
             "changed": int(report.get("changed", 0)),
@@ -921,13 +921,19 @@ async def autocad_change_light(
         try:
             with undo_mark(doc):
                 report = in_plugin("change_light", args, "Changing a light")
+                changed = [dict(item) for item in report.get("lights") or []]
+                read, why = plugin_read("list_lights")
+                now = {str(row.get("handle")): dict(row) for row in (read or {}).get("lights") or []}
+                after = [now.get(str((item.get("after") or {}).get("handle"))) or item.get("after") or {} for item in changed]
+                if any(row.get("block") for row in after):
+                    try:  # inside the mark: a regen after it is an undo step of its own (D-196)
+                        doc.Regen(1)  # acAllViewports: the light shows its new state in every insert
+                    except BaseException:  # noqa: BLE001 - the change is done either way
+                        pass
         except AutocadError as exc:
             if str(exc) == OLD_PLUGIN or "does not have the operation" in str(exc):
                 raise AutocadError(NEW_PLUGIN_FOR_LIGHTS) from exc
             raise
-        changed = [dict(item) for item in report.get("lights") or []]
-        read, why = plugin_read("list_lights")
-        now = {str(row.get("handle")): dict(row) for row in (read or {}).get("lights") or []}
         if read is not None:
             wrong = lights_not_taken(changed, now, args)
             if wrong:
@@ -935,12 +941,6 @@ async def autocad_change_light(
                     "Outcome unknown: the change was written, but it reads back different: " + "; ".join(wrong)
                     + ". Look at autocad_list_lights."
                 )
-        after = [now.get(str((item.get("after") or {}).get("handle"))) or item.get("after") or {} for item in changed]
-        if any(row.get("block") for row in after):
-            try:
-                doc.Regen(1)  # acAllViewports: the light shows its new state in every insert
-            except BaseException:  # noqa: BLE001 - the change is done either way
-                pass
         payload: dict[str, Any] = {"changed": len(changed), "lights": after}
         payload.update(before_after(light_rows(changed, now)))
         warnings: list[str] = []

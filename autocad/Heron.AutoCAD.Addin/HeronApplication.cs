@@ -61,7 +61,10 @@ namespace Heron.AutoCAD.Addin
 
         public void Initialize()
         {
-            Padlocks = new HeronPadlocks(new WindowsPolicy());
+            // The modeller's own default for the switches, read once; a click later is this AutoCAD's only (D-193).
+            var start = StartSwitches.Saved();
+            Padlocks = new HeronPadlocks(new WindowsPolicy(), start);
+            if (start != null) HeronLog.Write("switches at the modeller's default: " + start.Words);
             try
             {
                 AcadVersion = Convert.ToString(AcApp.GetSystemVariable("ACADVER")) ?? "";
