@@ -30,13 +30,13 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **998** rows:
+On 2026-12-27 there are **1002** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **182** |
+| **PASS**, all in AutoCAD 2027 | **223** |
 | **FAIL** | **9** |
-| **NOT RUN** | **798** |
+| **NOT RUN** | **761** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
@@ -107,7 +107,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [X](#group-x---the-docked-heron-palette-activity-and-saved-commands-d-68-autocad-2027-this-pc) | The docked palette: Activity and Saved commands | 28 | - |
 | [AX](#group-ax---the-palettes-undo-and-the-undo-mark-answers-after-a-restore-d-130-autocad-2027-this-pc) | The palette's Undo | 8 | - |
 | [AZ](#group-az---select-zoom-show-and-the-keep-question-only-drawing-objects-in-the-space-in-front-d-132-autocad-2027-this-pc) | Select, Zoom and what the Keep question shows | 6 | - |
-| **[BX](#group-bx---the-settings-window-its-place-amber-on-keyboard-d-170-autocad-2027-this-pc)** | The Settings window: its place, amber ON, keyboard | 9 | - |
+| **[BX](#group-bx---the-settings-window-its-place-amber-on-keyboard-d-170-autocad-2027-this-pc)** | The Settings window: its place, amber ON, keyboard | 12 | - |
 
 ### What Heron answers, undo, and a busy AutoCAD
 
@@ -125,13 +125,13 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [BM](#group-bm---a-new-layer-says-done-not-nothing-changed-d-158-autocad-2027-this-pc) | A new layer says DONE | 1 | - |
 | **[BP](#group-bp---a-parameter-the-tool-does-not-have-is-refused-d-161-autocad-2027-this-pc)** | A wrong option is refused | 4 | - |
 | **[BQ](#group-bq---honest-change-counts-and-one-undo-instruction-d-162-autocad-2027-this-pc)** | Honest change counts, one undo instruction | 9 | 5 |
-| **[BS](#group-bs---several-autocads-at-once-and-freeing-the-one-chat-hold-d-164-d-165-autocad-2027-this-pc)** | Several AutoCADs at once, one chat at a time | 11 | - |
+| **[BS](#group-bs---several-autocads-at-once-and-freeing-the-one-chat-hold-d-164-d-165-autocad-2027-this-pc)** | Several AutoCADs at once, one chat at a time | 11 | 8 |
 | **[CB](#group-cb---status-an-opened-drawing-the-log-a-silent-autocad-d-175-autocad-2027-this-pc)** | Status, an opened drawing, the log, a silent AutoCAD | 8 | - |
 | **[CD](#group-cd---bring-back-in-the-right-drawing-disconnect-in-a-job-the-shared-log-d-177-autocad-2027-this-pc)** | Bring back in the right drawing, disconnect, the shared log | 10 | - |
 | **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | - |
 | **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | - |
 | **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | 1 |
-| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 13 | 1 |
+| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 14 | 2 |
 | [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
 
 ### Drawing and editing in 2D
@@ -154,9 +154,9 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | **[CJ](#group-cj---deleting-a-layer-refusals-and-their-reasons-d-183-autocad-2027-this-pc)** | Deleting a layer | 15 | 2 |
 | [AT](#group-at---the-office-layer-standard-the-csv-the-import-the-check-and-the-remap-autocad-2027-this-pc) | The office layer standard | 8 | - |
 | [AN](#group-an---multileader-and-table-styles-made-by-the-plug-in-autocad-2027-this-pc) | Multileader and table styles | 13 | - |
-| **[BY](#group-by---label-arrows-and-table-alignment-and-margins-d-171-autocad-2027-this-pc)** | Label arrows, table alignment and margins | 8 | - |
+| **[BY](#group-by---label-arrows-and-table-alignment-and-margins-d-171-autocad-2027-this-pc)** | Label arrows, table alignment and margins | 8 | 8 |
 | [AC](#group-ac---blocks-attributes-and-tables-attdef-attsync-excel-tables-cell-edits-copy-between-drawings-autocad-2027-this-pc) | Attributes, tables from Excel, copy between drawings | 18 | 7 |
-| **[CA](#group-ca---inside-blocks-layer-materials-erasing-by-a-rule-d-173-d-174-autocad-2027-this-pc)** | Inside blocks, layer materials, erase by a rule | 10 | - |
+| **[CA](#group-ca---inside-blocks-layer-materials-erasing-by-a-rule-d-173-d-174-autocad-2027-this-pc)** | Inside blocks, layer materials, erase by a rule | 10 | 10 |
 | [BF](#group-bf---names-refuse-control-characters-d-139-autocad-2027-this-pc) | Names with control characters | 2 | - |
 
 ### Finding, counting and checking
@@ -201,7 +201,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [H](#group-h---plug-in-operations-loft-solid-edges-and-faces-thicken-super-hatch-autocad-2027-this-pc) | Loft, solid edges and faces, super hatch | 13 | - |
 | [AR](#group-ar---pyramid-polysolid-offset--taper--move--delete-faces-imprint-separate-autocad-2027-this-pc) | Pyramid, polysolid, more solid faces | 14 | - |
 | [AH](#group-ah---3d-for-mep-duct-runs-pipe-spools-flat-views-sections-surfaces-meshes-super-hatch-tiles-autocad-2027-this-pc) | Duct runs, spools, flat views, sections, surfaces, meshes | 23 | 3 |
-| **[BO](#group-bo---a-window-preview-in-3d-large-section-faces-patterned-one-block-imported-d-160-autocad-2027-this-pc)** | A preview window in 3D, patterned section faces | 16 | - |
+| **[BO](#group-bo---a-window-preview-in-3d-large-section-faces-patterned-one-block-imported-d-160-autocad-2027-this-pc)** | A preview window in 3D, patterned section faces | 16 | 14 |
 | [K](#group-k---lights-materials-and-a-saved-3d-view-for-a-render-autocad-2027-this-pc) | Lights and materials | 16 | - |
 | [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | 4 |
 | **[BW](#group-bw---the-suns-angle-where-lights-aim-changing-a-light-render-quality-d-169-autocad-2027-this-pc)** | The sun's angle, changing a light, render quality | 9 | 5 |
@@ -1357,6 +1357,11 @@ Heron and is **not** an administrator. AK12 to AK14 were run on the owner's PC o
 the v1.8.0 release; AK1 to AK11 are still NOT RUN. AK13 is NOT RUN again for 1.8.1, which fixes
 it (#233); AK15 and AK16 check the same fix on the owner's PC.
 
+On 2026-12-27 GitHub's Windows machine updated v1.10.0, v1.9.2 and v1.8.0 to this code, each installed with its zip and with its setup
+([run 52067478869](https://github.com/Ajmalpshaik/Heron-AutoCAD/actions/runs/52067478869), 861 checks, none failed, #441). That tries the
+files of AK4, AK5, CH7 and CH9, **not** AutoCAD, so those rows stay NOT RUN. Known: after a 1.9.2 or 1.8.0 setup, then the new zip, then
+Windows' uninstall, 22 files stay in `Contents\R23` of the plug-in's folder. AutoCAD should not load them; not looked at.
+
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
 | AK1 | Clean user account, AutoCAD and Claude closed: double-click the setup, Next to the end | No administrator (UAC) box at any point; the first page says NOT FINISHED; the last page lists the Claude Code and Claude Desktop lines; the bundle is in `%APPDATA%\Autodesk\ApplicationPlugins`, the server and `Install.ps1` in `%LOCALAPPDATA%\Heron\autocad`; Settings > Apps lists *Heron AI for AutoCAD* with its version and Ajmal PS; the Start menu has *Check for a newer Heron* and *Remove Heron AI for AutoCAD*. `claude mcp list` shows `autocad` at the installed server; AutoCAD starts with the Heron tab and Heron connects | NOT RUN |
@@ -1725,22 +1730,22 @@ the rest need only the server restarted. Changes on, **Ask to Keep off**, a scra
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BO1 | Draw a 1000 x 500 box at 0,0,0 and a 100 mm circle at 5000,5000. `autocad_set_3d_view` direction=sw_iso, visual_style=hidden. Then `autocad_preview` area=window, corner1=[-100,-100], corner2=[1100,600], detail=1 | The picture shows the box seen from above, filling the frame, and not the circle; `view_note` says the picture was taken from a plan view and the view put back; no `warning`; AutoCAD's screen is still the SW iso hidden view it was | NOT RUN |
-| BO2 | As BO1, but turn perspective on first (`autocad_set_variable` PERSPECTIVE 1), then the same window with detail=2 | Five pictures, all from above, the four close-ups splitting the window; afterwards the screen is the SW iso view in perspective again | NOT RUN |
-| BO3 | Negative: `autocad_set_ucs` mode=origin rotation=30, then the BO1 window preview | Refused: "this drawing's UCS is not World", naming autocad_set_ucs mode='world' and area='view'; nothing plotted; the view and the UCS unchanged. Then `autocad_set_ucs` mode=world and the same preview passes as BO1 | NOT RUN |
-| BO4 | Negative: in plan, type DVIEW, TWist, 30 by hand (the owner presses), then the BO1 window preview | Refused naming VIEWTWIST and PLAN World; nothing plotted; the view still twisted | NOT RUN |
-| BO5 | Plan view, world UCS: the BO1 window preview | One picture of the box as before; no `view_note`; nothing about the view changed | NOT RUN |
-| BO6 | A solid box 1000 x 300 x 600 and a box 50 x 50 x 600 beside it. `autocad_section_plane` through both (two points across them), large_cut_area=300000, large_cut_scale=10 | DONE; `large_cut_patterned` 1; in the section block the big face is ANSI31 at scale 10 (LIST it), the small face as AutoCAD filled it; one Ctrl+Z takes the section and the plane back. If ANSI31 itself is refused, suspect the scale being set on a SOLID hatch before its pattern, not the name (Heron log) | NOT RUN |
-| BO7 | Negative: the BO6 cut with no large_cut_area | The same section as before this change: no `large_cut_patterned`, every face as AutoCAD filled it | NOT RUN |
-| BO8 | Negative: the BO6 cut with large_cut_pattern=NOPATTERN | Refused naming the pattern; no section, no plane, no block made | NOT RUN |
+| BO1 | Draw a 1000 x 500 box at 0,0,0 and a 100 mm circle at 5000,5000. `autocad_set_3d_view` direction=sw_iso, visual_style=hidden. Then `autocad_preview` area=window, corner1=[-100,-100], corner2=[1100,600], detail=1 | The picture shows the box seen from above, filling the frame, and not the circle; `view_note` says the picture was taken from a plan view and the view put back; no `warning`; AutoCAD's screen is still the SW iso hidden view it was | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the picture holds the box alone, from above (1.99 times as wide as high, 84% of the picture's width); view_note says so, no warning; the SW iso view is as before. Not read: the visual style on the screen |
+| BO2 | As BO1, but turn perspective on first (`autocad_set_variable` PERSPECTIVE 1), then the same window with detail=2 | Five pictures, all from above, the four close-ups splitting the window; afterwards the screen is the SW iso view in perspective again | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): five pictures, the first from above (1.99 times as wide as high, 84% of the picture's width), four close-ups over the whole window; the view is back with PERSPECTIVE 1 |
+| BO3 | Negative: `autocad_set_ucs` mode=origin rotation=30, then the BO1 window preview | Refused: "this drawing's UCS is not World", naming autocad_set_ucs mode='world' and area='view'; nothing plotted; the view and the UCS unchanged. Then `autocad_set_ucs` mode=world and the same preview passes as BO1 | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused ('A window preview frames world corners, and this drawing's UCS is not World. A preview cann...'), naming both ways out, the view and the UCS as they were; with the UCS on World the picture is right (1.99 times as wide as high, 84% of the picture's width) |
+| BO4 | Negative: in plan, type DVIEW, TWist, 30 by hand (the owner presses), then the BO1 window preview | Refused naming VIEWTWIST and PLAN World; nothing plotted; the view still twisted | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a view twisted by 330 degrees is refused, naming VIEWTWIST and PLAN World, and is still twisted. The twist was made with a turned UCS and PLAN, not with DVIEW |
+| BO5 | Plan view, world UCS: the BO1 window preview | One picture of the box as before; no `view_note`; nothing about the view changed | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): one picture of the box (2.00 times as wide as high, 83% of the picture's width), no view_note, and the view is as before |
+| BO6 | A solid box 1000 x 300 x 600 and a box 50 x 50 x 600 beside it. `autocad_section_plane` through both (two points across them), large_cut_area=300000, large_cut_scale=10 | DONE; `large_cut_patterned` 1; in the section block the big face is ANSI31 at scale 10 (LIST it), the small face as AutoCAD filled it; one Ctrl+Z takes the section and the plane back. If ANSI31 itself is refused, suspect the scale being set on a SOLID hatch before its pattern, not the name (Heron log) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): one face patterned: the hatches are ANSI31 at 10, SOLID at 1; one Ctrl+Z took the section, its plane and its block back |
+| BO7 | Negative: the BO6 cut with no large_cut_area | The same section as before this change: no `large_cut_patterned`, every face as AutoCAD filled it | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): no large_cut_patterned; 2 faces, all filled as AutoCAD does it (SOLID at 1) |
+| BO8 | Negative: the BO6 cut with large_cut_pattern=NOPATTERN | Refused naming the pattern; no section, no plane, no block made | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused naming the pattern ('AutoCAD would not hatch a large cut face with the pattern 'NOPATTERN' (InvalidInput). Give a pattern'); 2 objects and no new block, as before |
 | BO9 | Negative, with the plug-in installed before this change (v1.10.0 or older): the BO6 cut | The section is made, faces as AutoCAD filled them, and `warning` says the plug-in is older, to press Ctrl+Z once and update | NOT RUN |
-| BO10 | A library drawing with blocks A (3 objects), B (3 objects), C (5 objects) and E (empty). `autocad_import_from_drawing` kind=blocks names=['A'], then names=['B','C'] from a fresh drawing, then names=['E'] | Each answers with the blocks in `imported`, no "Incorrect SafeArray dimension"; `autocad_list_blocks` shows them with their object counts | NOT RUN |
-| BO11 | Negative: `autocad_import_from_drawing` kind=blocks names=['A'] again in the same drawing | A is in `skipped_existing`, nothing copied, the block unchanged | NOT RUN |
-| BO12 | `autocad_import_from_drawing` kind=layers names=['*'] from the same library (a kind that worked before) | Layers imported as before | NOT RUN |
+| BO10 | A library drawing with blocks A (3 objects), B (3 objects), C (5 objects) and E (empty). `autocad_import_from_drawing` kind=blocks names=['A'], then names=['B','C'] from a fresh drawing, then names=['E'] | Each answers with the blocks in `imported`, no "Incorrect SafeArray dimension"; `autocad_list_blocks` shows them with their object counts | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): each call into a new drawing: LC-A; LC-B and LC-C; LC-E imported, with 3, 3, 5 and 0 objects, as in the library |
+| BO11 | Negative: `autocad_import_from_drawing` kind=blocks names=['A'] again in the same drawing | A is in `skipped_existing`, nothing copied, the block unchanged | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the block is in skipped_existing, nothing was imported, and the drawing's own block is unchanged |
+| BO12 | `autocad_import_from_drawing` kind=layers names=['*'] from the same library (a kind that worked before) | Layers imported as before | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 1 layer(s) imported, the library's own among them and in the drawing |
 | BO13 | Ask to Keep **on**, then BO1 | No Keep box and no banner asking anything; the answer is a read (no DONE line, nothing in `autocad_activity`); the screen is the SW iso view again | NOT RUN |
-| BO14 | Orbit by hand (3DORBIT, the owner presses) so the view's target is away from 0,0,0, then the BO1 window preview | The picture frames the box as in BO1 (the preview moves the target to 0,0,0 for the picture, which autocad_set_3d_view never does); the orbit view is back afterwards | NOT RUN |
-| BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | NOT RUN |
-| BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | NOT RUN |
+| BO14 | Orbit by hand (3DORBIT, the owner presses) so the view's target is away from 0,0,0, then the BO1 window preview | The picture frames the box as in BO1 (the preview moves the target to 0,0,0 for the picture, which autocad_set_3d_view never does); the orbit view is back afterwards | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): with the target at [3000.0, 2000.0, 400.0] the picture frames the box (1.99 times as wide as high, 84% of the picture's width), and that view is back. The view was set by the runner, not with 3DORBIT |
+| BO15 | `autocad_set_3d_view` direction=sw_iso, visual_style=2dwireframe, then the BO1 window preview; then the same with visual_style=realistic | Both frame the box from above (the owner's workaround also set 2dwireframe; the preview leaves the style alone, so a realistic one plots shaded from above) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): both frame the box from above. 2dwireframe: 2.00 times as wide as high, 83% of the picture's width; realistic: 1.99 times as wide as high, 83% of the picture's width. Not read: how the realistic one is shaded |
+| BO16 | Draw a line (any change), then BO1, then `autocad_undo_last` | Undo still takes back the line, or refuses saying a view step lies between: never undoes only the view | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a line, the window preview, then undo_last: refused, naming the view step ('Heron zoomed or showed objects since its last change (the Keep or Discard question zooms too), and Heron put n...'), the line still there; the SW iso view is the same |
 
 ## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
 
@@ -1793,23 +1798,23 @@ has a title block and a viewport, and a 3D model with a sun; every padlock off; 
 
 ## Group BS - Several AutoCADs at once, and freeing the one-chat hold (D-164, D-165) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). Built and tested offline
-only. **Nothing here has run in AutoCAD.** Server and plug-in both changed. Set-up, once: **build and install the
+Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). **BS1 to BS5 and
+BS7 to BS9 have been run, with two AutoCADs open.** The rest has not. Server and plug-in both changed. Set-up, once: **build and install the
 plug-in from this change with every AutoCAD closed**, restart the server (reopen the chat), start AutoCAD **three
 times**. In A open a saved drawing. In B and C leave the empty `Drawing1.dwg`. Press **Heron** in all three, turn
 Changes on in all three, Ask to Keep off.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BS1 | Ask "check the AutoCAD connection" | Refused: "3 AutoCADs are connected to Heron", each by year, drawing in front and process number. The numbers are the ones Bridge Status shows in A, B and C. Nothing drawn | NOT RUN |
-| BS2 | "Work in process <B>", check the status, draw a circle of 100 at 0,0 | The circle is in B, which has only the unsaved Drawing1. Nothing in A or C | NOT RUN |
-| BS3 | The same for C, then for A | Each circle lands in the AutoCAD named, no other | NOT RUN |
-| BS4 | In A type `OPEN` and leave the box open. Ask for a line in B (pick B, status, line) | The line is drawn in B at once; no "AutoCAD stayed busy" | NOT RUN |
-| BS5 | Draw a line in B with Heron, pick C (it shows Drawing1.dwg too), check the status, "undo what you just did" | Refused, naming the other AutoCAD; nothing undone in C or in B | NOT RUN |
+| BS1 | Ask "check the AutoCAD connection" | Refused: "3 AutoCADs are connected to Heron", each by year, drawing in front and process number. The numbers are the ones Bridge Status shows in A, B and C. Nothing drawn | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: refused, both named by year, drawing and process number; nothing sent (the numbers in Bridge Status were not looked at) |
+| BS2 | "Work in process <B>", check the status, draw a circle of 100 at 0,0 | The circle is in B, which has only the unsaved Drawing1. Nothing in A or C | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: the circle is in B, nothing in A |
+| BS3 | The same for C, then for A | Each circle lands in the AutoCAD named, no other | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: each circle in the AutoCAD named. Two chats at the same time, one in each: 15 of 15 circles each, none in the other |
+| BS4 | In A type `OPEN` and leave the box open. Ask for a line in B (pick B, status, line) | The line is drawn in B at once; no "AutoCAD stayed busy" | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s): the Select File box stood open in one; status and line in the other took 1.6 s together, and the box was still open |
+| BS5 | Draw a line in B with Heron, pick C (it shows Drawing1.dwg too), check the status, "undo what you just did" | Refused, naming the other AutoCAD; nothing undone in C or in B | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: refused, naming the other AutoCAD; nothing undone in either. Back in B the undo took its own circle |
 | BS6 | Close C by the X without disconnecting; ask for the list of AutoCADs | C closes as always and leaves no `acad.exe` in Task Manager; the list has A and B only | NOT RUN |
-| BS7 | A second chat: pick A and draw. First chat: pick A, check the status | Refused: "in use by another chat", how many seconds ago, "3 quiet minutes", Free this AutoCAD / HERONFREE | NOT RUN |
-| BS8 | Right after BS7, end the second chat's `python.exe` in Task Manager (or close that chat). First chat: check the status | It works at once, no 3 minutes | NOT RUN |
-| BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | NOT RUN |
+| BS7 | A second chat: pick A and draw. First chat: pick A, check the status | Refused: "in use by another chat", how many seconds ago, "3 quiet minutes", Free this AutoCAD / HERONFREE | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: refused: "in use by another chat", when it was last used, 3 quiet minutes, Free this AutoCAD / HERONFREE |
+| BS8 | Right after BS7, end the second chat's `python.exe` in Task Manager (or close that chat). First chat: check the status | It works at once, no 3 minutes | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: the second chat's process ended; the status answered at once |
+| BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: the second chat let go; the first one worked at once |
 | BS10 | Publish off. A chat starts a long `autocad_run_lisp` in A (Admin on; for example 20,000 circles); end that chat's `python.exe` while it runs. When AutoCAD is idle again wait 15 seconds, then press Ctrl+S in A | The drawing saves; no "Publish is off" message | NOT RUN |
 | BS11 | With the plug-in installed before this change (1.10.0 or older) in all three: BS2 | Refused, and it says to open or save a drawing in that AutoCAD, or to update the plug-in. After saving the drawing in B, BS2 passes | NOT RUN |
 
@@ -1891,8 +1896,8 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BX1 | Press **Settings**, drag the window by its header to a corner, close it, press Settings again. Then restart AutoCAD and press it once more | It opens where it was left, both times; after the restart Changes, Admin, Publish and Ask to Keep are **OFF** | NOT RUN (2026-12-27: no place was saved after Settings was used. Whether it was dragged is not known. Run it with the plug-in of [D-191](DECISIONS.md)) |
-| BX2 | Two screens with different scaling (100% and 150%): leave Settings on the second, close, open. Then unplug that screen and open again | First: on the second screen, whole and sharp. Then: in the middle of AutoCAD, whole | NOT RUN |
+| BX1 | Press **Settings**, drag the window by its header to a corner, close it, press Settings again. Then restart AutoCAD and press it once more | It opens where it was left, both times; after the restart Changes, Admin, Publish and Ask to Keep are **OFF** | NOT RUN (part seen 2026-12-27, AutoCAD 26.0s: the owner dragged it to a corner, closed it and opened it; it came back there, 10 px higher, clear of the taskbar. Not seen: after a restart of AutoCAD, and the switches then) |
+| BX2 | Two screens with different scaling (100% and 150%): leave Settings on the second, close, open. Then unplug that screen and open again. Then plug it in and open once more | First: on the second screen, whole and sharp. Then: in the middle of AutoCAD, whole. Last: on the second screen again | NOT RUN |
 | BX3 | Windows display scale 200% (or the largest offered), press Settings | The whole window is on the screen, **Close** in sight; the rows scroll if they do not fit | NOT RUN |
 | BX4 | Changes off, turn **Admin** on | The question opens over Settings, not behind it. Then Admin is an **amber ON** with "On, but it does nothing until Changes is on."; turn Changes on: Admin turns **red** and its line changes | NOT RUN |
 | BX5 | Without the mouse: open Settings, press Tab, Space, Esc, Tab, Alt+K, Esc | An orange ring shows where the keyboard is, first on Changes; Space opens its question; Esc leaves it off and the ring is on Changes again; Tab goes to Admin; Alt+K turns Ask to Keep on; Esc closes Settings. Nothing is typed on AutoCAD's command line | NOT RUN |
@@ -1900,6 +1905,9 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 | BX7 | Leave Settings open and have the PC's administrator hold Publish off, then lift it (as rows R5 and R6 do for Changes, with the value AllowPublish) | Within about a second Publish shows a readable **HELD**, then **OFF** again, without closing the window | NOT RUN |
 | BX8 | Close Settings; write `hello` into `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json`; press Settings | It opens in the middle of AutoCAD; every switch is as it was | NOT RUN |
 | BX9 | Open **Bridge Status** and the Keep box (Ask to Keep on) | Both look as before, in the middle of AutoCAD | NOT RUN |
+| BX10 | Settings: Changes, Admin and Publish on, both questions off. Press **Make this my default**, **Yes** in Windows' box. Close AutoCAD, start it, open Settings ([D-193](DECISIONS.md), #444) | One Windows box. The last line in Settings then says "At every AutoCAD start: Changes, Admin and Publish ON; Ask to Keep and the erase question OFF." After the start the switches stand so, nothing asked, and Heron is **not** connected | NOT RUN |
+| BX11 | Turn Admin off, press **Make this my default**, **No** in Windows' box | "Your default was not changed: Windows did not get a yes." The last line still names the old default; Admin stays off in this AutoCAD | NOT RUN |
+| BX12 | With a default saved: the padlocks and Ask to Keep off, the erase question on, press **Make this my default**, **Yes**. Restart AutoCAD | The last line says again that the switches go back to OFF; after the start they are. The button is grey: nothing to save | NOT RUN |
 
 ## Group BY - Label arrows, and table alignment and margins (D-171) (AutoCAD 2027, this PC)
 
@@ -1909,14 +1917,14 @@ BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style tha
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BY1 | Type LEADER by hand with DIMSCALE 1 (arrow 2.5): one with a first segment of 4.9, one of 5.1, one of 2.6 | **This measures the rule.** Record which show an arrowhead. Expected: not 4.9 or 2.6, yes 5.1 | NOT RUN |
-| BY2 | `autocad_add_label` text="LEVEL", arrow=[0,0], position=[1000,83.333], height=62.5 | A straight leader of two points **with its arrow showing**; `leader_adjusted: "straight"` | NOT RUN |
-| BY3 | The same with arrow=[0,5000] and position=[1000,5123.333] | A slanted first segment then along under the text, **arrow showing**, tip exactly at 0,5000, text where asked; `leader_adjusted: "longer_leg"` | NOT RUN |
-| BY4 | The same with arrow=[960,10100] and position=[1000,10123.333] | Drawn as before (square leg), no arrow, and `no_arrow` says so | NOT RUN |
-| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow_labels`; the far one looks as it always did and every arrow that shows has no warning | NOT RUN |
-| BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | NOT RUN |
-| BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | NOT RUN |
-| BY8 | The same table with none of the three new options | As before this change | NOT RUN |
+| BY1 | Type LEADER by hand with DIMSCALE 1 (arrow 2.5): one with a first segment of 4.9, one of 5.1, one of 2.6 | **This measures the rule.** Record which show an arrowhead. Expected: not 4.9 or 2.6, yes 5.1 | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): first segment 4.9: none, 5.1: an arrowhead, 2.6: none: the rule of twice the arrow size holds. Read from the picture; the leaders were made by the runner, not typed |
+| BY2 | `autocad_add_label` text="LEVEL", arrow=[0,0], position=[1000,83.333], height=62.5 | A straight leader of two points **with its arrow showing**; `leader_adjusted: "straight"` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a straight leader of two points, leader_adjusted 'straight', and the picture shows its arrowhead |
+| BY3 | The same with arrow=[0,5000] and position=[1000,5123.333] | A slanted first segment then along under the text, **arrow showing**, tip exactly at 0,5000, text where asked; `leader_adjusted: "longer_leg"` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a slanted leg to 125,5040, then level; tip and text where asked; the picture shows its arrowhead |
+| BY4 | The same with arrow=[960,10100] and position=[1000,10123.333] | Drawn as before (square leg), no arrow, and `no_arrow` says so | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): square leg as before, no arrowhead in the picture, and no_arrow says so: 'This label will show no arrowhead: its first segment is 60.0003, and AutoCAD needs about 125. Move the text fu...' |
+| BY5 | `autocad_batch_labels` with BY2 to BY4 moved to clear space and one label far from its arrow point; `arrow_scale`=25, shape="L" | Only the BY4 one is in `no_arrow_labels`; the far one looks as it always did and every arrow that shows has no warning | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): four labels: only the third is in no_arrow_labels, the pictures show arrowheads at the other three, and the far one is a plain square leg |
+| BY6 | BY3 in an **annotative** dimension style | `arrow_note` says the style is annotative. Record whether the arrow shows | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): arrow_note says the style is annotative; the picture shows an arrowhead at the drawing's own scale |
+| BY7 | `autocad_add_table` with 50 rows x 10 columns, title, headers, column_alignments (one word per column), horizontal_margin=1.2, vertical_margin=0.5. Time it | Data cells left / centre / right as asked, vertically middle; title and headings as before; the margins in the table's properties; the answer reads them back; no `not_set`. Record the time | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 50 x 10 in 0.4 s: the first, a middle and the last data row are left, centre and right as asked, all middle; the margins are 1.2 and 0.5 in the table; the answer reads them back, no not_set |
+| BY8 | The same table with none of the three new options | As before this change | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): title, headings and data in place, data cells vertically middle ([5, 5]), margins the style's own (1.5 and 1.5); no new names in the answer |
 
 ## Group CA - Inside blocks, layer materials, erasing by a rule (D-173, D-174) (AutoCAD 2027, this PC)
 
@@ -1926,16 +1934,16 @@ original; `autocad_status` first.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| CA1 | `autocad_create_layer` on an existing layer with material=one of `autocad_list_materials`; `autocad_list_layers`; Ctrl+Z | LAYER shows the material and so does the list; one Ctrl+Z takes it back. A made-up name changes nothing | NOT RUN |
-| CA2 | `autocad_list_layers` name='E-*' | Only those layers, `count` theirs and `total_layers` all of them | NOT RUN |
-| CA3 | `autocad_apply_material` to a layer that holds only blocks | Refused; it says how many blocks there are and names `solids_only=false` | NOT RUN |
-| CA4 | `autocad_list_blocks` contents=a block with parts on two layers, one ByBlock, one with its own colour, one nested block | The counts match what BEDIT shows, and the nested block is named | NOT RUN |
-| CA5 | A block with text in it, placed three times. `autocad_find_replace_text` for that text, then with in_blocks=true dry_run=true, then without dry_run; Ctrl+Z | First: not searched, 1 block holds a match. Then 3 copies named and nothing changed. Then all three show the new text without a REGEN by hand; one Ctrl+Z takes it back | NOT RUN |
-| CA6 | CA5 with a dynamic block, one copy stretched | The stretched copy changes too; stretching it again keeps the new text | NOT RUN |
-| CA7 | `autocad_delete_entities` text='DN*' with such texts on a locked layer and on a sheet too; then confirm=true with the count | The first erases nothing, and `left_out` has the locked and the other-space ones. The second erases exactly the counted ones; one Ctrl+Z brings them back | NOT RUN |
-| CA8 | CA7's first call, draw one more matching text by hand, then the second call | Refused with the new count, nothing erased | NOT RUN |
-| CA9 | block_name=a dynamic block with stretched copies, beside another dynamic block; the same with dry_run=true | Only that block's copies, all of them; after the dry run nothing has changed | NOT RUN |
-| CA10 | On a sheet, then double-clicked into a viewport: the same rule without `space` | `space` is the sheet, then model space | NOT RUN |
+| CA1 | `autocad_create_layer` on an existing layer with material=one of `autocad_list_materials`; `autocad_list_layers`; Ctrl+Z | LAYER shows the material and so does the list; one Ctrl+Z takes it back. A made-up name changes nothing | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the layer and the list show LC-CA1-STEEL; one Ctrl+Z put Global back; a made-up name changed nothing |
+| CA2 | `autocad_list_layers` name='E-*' | Only those layers, `count` theirs and `total_layers` all of them | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): only E-LIGHT and E-POWER, count 2, total_layers 4 as in the drawing |
+| CA3 | `autocad_apply_material` to a layer that holds only blocks | Refused; it says how many blocks there are and names `solids_only=false` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused, with the 2 blocks counted and solids_only=false named: ''LC-CA3-STEEL' was applied to nothing. 2 object(s) were not 3D solids (2 block). Pass solids_only=false to apply it to them anyway...' |
+| CA4 | `autocad_list_blocks` contents=a block with parts on two layers, one ByBlock, one with its own colour, one nested block | The counts match what BEDIT shows, and the nested block is named | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 5 parts, by layer and colour as AutoCAD has them (LC-CA4-A ByLayer 2, LC-CA4-B ByLayer 1, LC-CA4-A ByBlock 1, LC-CA4-B 1 1); the nested block is named |
+| CA5 | A block with text in it, placed three times. `autocad_find_replace_text` for that text, then with in_blocks=true dry_run=true, then without dry_run; Ctrl+Z | First: not searched, 1 block holds a match. Then 3 copies named and nothing changed. Then all three show the new text without a REGEN by hand; one Ctrl+Z takes it back | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): not searched without in_blocks, and it says so; the dry run names 3 copies; then the block has the new text; one Ctrl+Z took it back. Not read: the three copies on the screen |
+| CA6 | CA5 with a dynamic block, one copy stretched | The stretched copy changes too; stretching it again keeps the new text | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 'Arrows - Metric' with Arrow Type = Arched: that copy has the new text, and keeps it after Arrow Type was changed twice more. Not read: a stretch by its grip |
+| CA7 | `autocad_delete_entities` text='DN*' with such texts on a locked layer and on a sheet too; then confirm=true with the count | The first erases nothing, and `left_out` has the locked and the other-space ones. The second erases exactly the counted ones; one Ctrl+Z brings them back | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the first call erased nothing and left out one on a locked layer and one on a sheet; the second erased exactly the 3; one Ctrl+Z brought them back |
+| CA8 | CA7's first call, draw one more matching text by hand, then the second call | Refused with the new count, nothing erased | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused with the new count ('The rule matches 3 object(s) in model space now, not the 2 agreed to, so nothing was erased. Call again withou...'); all three texts are there |
+| CA9 | block_name=a dynamic block with stretched copies, beside another dynamic block; the same with dry_run=true | Only that block's copies, all of them; after the dry run nothing has changed | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 'Arrows - Metric' (Arrow Type changed in one copy) beside 'Callout Bubble - Metric': the dry run changed nothing, then all 3 copies went and the other block's 2 stayed |
+| CA10 | On a sheet, then double-clicked into a viewport: the same rule without `space` | `space` is the sheet, then model space | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): on the sheet the space is 'sheet LC-CA10' with its 2 texts; inside the viewport it is model space with the 1 there |
 
 ## Group CB - Status, an opened drawing, the log, a silent AutoCAD (D-175) (AutoCAD 2027, this PC)
 
@@ -2172,3 +2180,4 @@ new server only; the other rows need the new plug-in. Use a scratch drawing.
 | CM11 | Heron draws something. While its banner shows, move AutoCAD's window, then minimise it and bring it back | The banner is at the top of the window in its middle, 16 px down as in Revit. It goes along, and is gone while AutoCAD is minimised. A job that ends meanwhile leaves no card behind | NOT RUN (part seen 2026-12-27, AutoCAD 26.0s: in the middle, and along with a move and a resize; the owner: "banner is perfect now". Not seen: minimised) |
 | CM12 | Draw a line by hand. Ask Heron to count the objects, and to list the layers, the lights and the layer states. Press Ctrl+Z once | The count is right, not 0. Your line goes. The layer states of a drawing without any are an empty list | **FAIL** 2026-12-27, AutoCAD 2027 (26.0s): the count was right, and after the layers, the lights or a count by type one Ctrl+Z took the line. After a list of the objects one by one it took two: AutoCAD keeps an empty step for a selection over COM ([D-191](DECISIONS.md)). The layer states were not looked at |
 | CM13 | A drawing with unsaved work stays open beside it. Save a scratch drawing and close it at once, ten times | AutoCAD stays open, and Heron still answers. The plug-in before D-191 ended AutoCAD here | **PASS** 2026-12-27, AutoCAD 2027 (26.0s): ten rounds, the unsaved line was still there, `autocad_status` answered |
+| CM14 | A saved scratch drawing is closed by the command `CLOSE`, then by `(command "_.CLOSE")` from LISP, three times each and three more with other LISP before it | AutoCAD stays open and Heron still answers: the end of the command is told for a drawing that is already closed | **PASS** 2026-12-27, AutoCAD 2027 (26.0s): nine closes, `autocad_status` answered |

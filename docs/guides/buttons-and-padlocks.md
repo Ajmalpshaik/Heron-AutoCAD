@@ -19,7 +19,8 @@ There are two buttons: **Heron** and **Settings**. The small arrow under Heron o
 
 ## The three padlocks
 
-**All three are off every time AutoCAD starts.** Turn on only what the job needs, and turn it off after.
+**All three are off every time AutoCAD starts.** Turn on only what the job needs, and turn it off after. **Next release:** you can save
+[your own start](#keep-your-switches-for-every-start).
 
 | | Padlock | When it is on, Heron may | Command |
 |---|---|---|---|
@@ -48,6 +49,23 @@ There are two buttons: **Heron** and **Settings**. The small arrow under Heron o
 | | **Ask before keeping erased objects** | After Heron erases something, it asks **Bring them back** or **Keep them erased** | **On** |
 
 Their commands are `HERONASKTOKEEP` and `HERONASKERASE`. What each answer does: [Keep, undo and erased objects](keep-and-undo.md).
+
+## Keep your switches for every start
+
+**Next release.** Tested offline only.
+
+1. In **Settings**, set the five switches as you want them.
+2. Press **Make this my default**.
+3. Windows asks for permission. Press **Yes**. (Without administrator rights, your IT types their password.)
+
+From then on, every AutoCAD you start has these switches, without asking. The last line in Settings says which.
+
+- **To change it:** set the switches again and press the button again.
+- **To go back to the normal start:** turn the three padlocks and Ask to Keep off, turn the erase question on, and press the button.
+- It counts for your Windows user on this PC only. A padlock that your office holds off stays off.
+
+> [!CAUTION]
+> With **Admin** and **Publish** in your default, a connected chat may run commands and save files from the start.
 
 ## Good to know
 

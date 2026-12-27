@@ -46,7 +46,7 @@ CUT = {
     "autocad_section_plane": 'DONE - 2 added.\n\n{"block": "SEC1", "large_cut_patterned": 1}',
     "lc.block_parts": [hatch("ANSI31", 10), hatch("SOLID", 1), {"ObjectName": "AcDbLine"}],
 }
-LIB = {
+LIB = {"autocad_status": {}, 
     "lc.by_hand_layer": None, "lc.by_hand_block": None, "lc.save_active": None,
     "autocad_import_from_drawing": lambda path, kind, names: {"imported": names, "skipped_existing": []},
     "autocad_list_blocks": {"blocks": [{"name": n, "entity_count": c} for n, c in checks.LIBRARY.items()]},

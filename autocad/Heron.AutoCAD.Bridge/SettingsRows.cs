@@ -59,6 +59,20 @@ namespace Heron.AutoCAD.Bridge
         public const string NeedsChanges = "Admin and Publish work only while Changes is on.";
         /// <summary>The erase question is not named: it comes back on (D-123).</summary>
         public const string BackToOff = "Changes, Admin, Publish and Ask to Keep go back to OFF when AutoCAD closes.";
+        public const string MakeDefault = "Make this my default";
+        /// <summary>The same with its own Alt letter.</summary>
+        public const string MakeDefaultAccessName = "Make this my _default";
+        public const string MakeDefaultTip =
+            "Every AutoCAD you start will have the switches as they are now. Windows asks for an administrator's yes.";
+        public const string IsDefaultTip = "The switches are at your default.";
+        public const string DefaultRefused = "Your default was not changed: Windows did not get a yes.";
+
+        /// <summary>How the switches will stand at the next start; <paramref name="saved"/> is null when no default was made.</summary>
+        public static string NextStart(StartSwitches? saved) =>
+            saved == null ? BackToOff : "At every AutoCAD start: " + saved.Words + ".";
+
+        public static bool CanSave(StartSwitches now, StartSwitches? saved) => !now.Same(saved ?? StartSwitches.Safe);
+
         /// <summary>Close's own Alt letter; C is Changes.</summary>
         public const string CloseAccessName = "C_lose";
 
@@ -96,14 +110,15 @@ namespace Heron.AutoCAD.Bridge
         }
 
         /// <param name="keepingTheRest">The modeller answered "keep the rest of this job" and that still holds.</param>
-        public static SettingsRow For(Padlock padlock, HeronConfig config, bool keepingTheRest)
+        /// <param name="saved">The modeller's own default (D-193), or null.</param>
+        public static SettingsRow For(Padlock padlock, HeronConfig config, bool keepingTheRest, StartSwitches? saved = null)
         {
             if (config.Held.Holds(padlock)) return new SettingsRow(padlock, SwitchState.Held, HeldLine);
             var on = IsOn(padlock, config);
             // The gate asks for Changes first (Permissions.Refusal), so these two do nothing without it.
             if (on && !config.WriteEnabled && (padlock == Padlock.Admin || padlock == Padlock.Publish))
                 return new SettingsRow(padlock, SwitchState.OnNoEffect, NoEffectLine);
-            return new SettingsRow(padlock, on ? SwitchState.On : SwitchState.Off, Line(padlock, on, config, keepingTheRest));
+            return new SettingsRow(padlock, on ? SwitchState.On : SwitchState.Off, Line(padlock, on, config, keepingTheRest, saved));
         }
 
         /// <summary>
@@ -119,7 +134,7 @@ namespace Heron.AutoCAD.Bridge
         }
 
         // "Lets Heron ...": true beside OFF as well as ON.
-        private static string Line(Padlock padlock, bool on, HeronConfig config, bool keepingTheRest)
+        private static string Line(Padlock padlock, bool on, HeronConfig config, bool keepingTheRest, StartSwitches? saved)
         {
             switch (padlock)
             {
@@ -131,6 +146,9 @@ namespace Heron.AutoCAD.Bridge
                     return "Lets Heron save, export and plot.";
                 case Padlock.EraseQuestion:
                     if (on) return "After a job erases anything: bring it back, or keep it erased?";
+                    if (saved != null)
+                        return "What a job erases stays erased, without asking. "
+                            + (saved.EraseQuestion ? "On again at the next AutoCAD start." : "Off at every start: your default.");
                     if (config.EraseQuestionOffByPolicy)
                         return "What a job erases stays erased, without asking. This PC's administrator setting starts it off.";
                     return config.Held.EraseQuestionOff

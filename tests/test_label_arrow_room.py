@@ -222,3 +222,12 @@ def test_a_dimasz_of_zero_means_no_arrows_at_all(doc):
 def test_an_annotative_style_is_said_not_to_be_judged_at_its_scale(doc):
     doc.vars.update(DIMASZ=2.5, DIMANNO=1)
     assert "annotative" in one(arrow=[1300, 200])["arrow_note"]
+
+
+def test_an_annotative_style_gets_no_arrow_scale_written(doc):
+    """AutoCAD refuses ScaleFactor on such a leader, and the label was left half made (row BY6, D-196)."""
+    doc.vars.update(DIMASZ=2.5, DIMANNO=1, DIMSCALE=20.0)
+    result = one(arrow=[1300, 200])
+    lead = doc.ModelSpace.made[-1]
+    assert lead.ObjectName == "AcDbLeader" and lead.ScaleFactor == 1.0  # as AutoCAD made it
+    assert "arrow_scale" not in result

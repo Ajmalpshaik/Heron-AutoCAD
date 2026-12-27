@@ -810,7 +810,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - mode='3point' with three points in a line is refused: they define no plane.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D5, D6, E13 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
+**Live proof.** **PARTLY**: rows D5, D6, E13, BO3 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
 
 ### `autocad_super_hatch`
 

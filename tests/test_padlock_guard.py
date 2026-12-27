@@ -94,6 +94,28 @@ def test_no_shell_write_to_the_policy_key(command):
 @pytest.mark.parametrize(
     "command",
     [
+        r'reg add "HKLM\SOFTWARE\Heron\AutoCAD\StartSwitches" /v S-1-5-21-1-1001 /t REG_SZ /d Changes=1 /f /reg:64',
+        r"reg.exe delete HKLM\SOFTWARE\Heron /f",
+        r"New-Item HKLM:\SOFTWARE\Heron\AutoCAD\StartSwitches -Force",
+        r"python -c \"import winreg; winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, 'SOFTWARE\\Heron\\AutoCAD')\"",
+    ],
+)
+def test_no_write_to_the_modellers_default_for_the_switches(command):
+    # D-193: only the modeller's press on "Make this my default" writes it.
+    assert refused("Bash", command=command)
+    assert refused("PowerShell", command=command)
+    assert refused("Write", file_path=r"C:\temp\x.ps1", content=command)
+
+
+def test_the_modellers_default_may_be_read_and_never_comes_from_a_reg_file():
+    assert not refused("Bash", command=r"reg query HKLM\SOFTWARE\Heron\AutoCAD\StartSwitches /reg:64")
+    content = "Windows Registry Editor Version 5.00\n\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Heron\\AutoCAD\\StartSwitches]\n"
+    assert refused("Write", file_path=r"C:\temp\heron.reg", content=content)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
         "grep -rn heron-autocad.config docs",
         "cat heron-autocad.config 2>/dev/null",
         "type heron-autocad.config 2>&1",

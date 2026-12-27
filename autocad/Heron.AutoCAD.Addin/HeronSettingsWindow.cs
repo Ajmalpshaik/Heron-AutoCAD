@@ -27,7 +27,9 @@ namespace Heron.AutoCAD.Addin
     /// switch's line. A padlock a Windows policy holds (D-60) shows HELD and
     /// cannot be pressed. The words are Bridge/SettingsRows.cs.
     ///
-    /// It remembers one thing on disk: where the modeller left it (D-170).
+    /// It remembers one thing in a file: where the modeller left it (D-170). "Make
+    /// this my default" keeps the switches for the next starts, where only an
+    /// administrator can write (D-193).
     /// </summary>
     internal static class HeronSettingsWindow
     {
@@ -82,6 +84,14 @@ namespace Heron.AutoCAD.Addin
             close.Click += (s, e) => shell!.Close();
 
             var rows = Settings.Select(setting => new Row(setting)).ToArray();
+            var saved = StartSwitches.Saved();
+            var nextStart = S.Body(SettingsRows.NextStart(saved), S.TextMuted, 12);
+            nextStart.Margin = new Thickness(S.Gutter + 2, 0, S.Gutter, 0);
+            var makeDefault = S.GhostButton(SettingsRows.MakeDefault);
+            makeDefault.Content = new AccessText { Text = SettingsRows.MakeDefaultAccessName };
+            makeDefault.HorizontalAlignment = HorizontalAlignment.Left;
+            ToolTipService.SetShowOnDisabled(makeDefault, true);
+            AutomationProperties.SetName(makeDefault, SettingsRows.MakeDefault);
 
             void Refresh()
             {
@@ -90,11 +100,44 @@ namespace Heron.AutoCAD.Addin
                 foreach (var row in rows)
                 {
                     var hadKeyboard = row.State.IsKeyboardFocused;
-                    row.Show(SettingsRows.For(row.Setting.Padlock, config, rest));
+                    row.Show(SettingsRows.For(row.Setting.Padlock, config, rest, saved));
                     // A policy took the switch the keyboard was on: Close is always there.
                     if (hadKeyboard && !row.State.IsEnabled) close.Focus();
                 }
+                var can = SettingsRows.CanSave(StartSwitches.From(config), saved);
+                if (!can && makeDefault.IsKeyboardFocused) close.Focus();
+                makeDefault.IsEnabled = can;
+                makeDefault.Foreground = new SolidColorBrush(can ? S.TextPrimary : S.TextMuted);
+                makeDefault.ToolTip = can ? SettingsRows.MakeDefaultTip : SettingsRows.IsDefaultTip;
+                nextStart.Text = SettingsRows.NextStart(saved);
             }
+
+            void Complain(string words)
+            {
+                problem.Text = words;
+                problem.Visibility = Visibility.Visible;
+#if !NET47
+                // UI Automation's live regions came with .NET Framework 4.7.1.
+                UIElementAutomationPeer.CreatePeerForElement(problem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+#endif
+            }
+
+            makeDefault.Click += (s, e) =>
+            {
+                string? wrong;
+                try { wrong = HeronActions.MakeDefault(StartSwitches.From(HeronApplication.LoadConfig())); }
+                catch (Exception ex)
+                {
+                    HeronLog.Error("Make this my default", ex);
+                    wrong = "Your default was not saved. " + ex.Message;
+                }
+                saved = StartSwitches.Saved();
+                if (wrong == null) problem.Visibility = Visibility.Collapsed;
+                else Complain(wrong);
+                Refresh();
+                shell!.Window.Activate();
+                close.Focus();
+            };
 
             void Press(Row row)
             {
@@ -108,12 +151,7 @@ namespace Heron.AutoCAD.Addin
                 catch (Exception ex)
                 {
                     HeronLog.Error("Settings " + SettingsRows.Name(padlock), ex);
-                    problem.Text = SettingsRows.Problem(padlock, before, SettingsRows.IsOn(padlock, HeronApplication.LoadConfig()), ex.Message);
-                    problem.Visibility = Visibility.Visible;
-#if !NET47
-                    // UI Automation's live regions came with .NET Framework 4.7.1.
-                    UIElementAutomationPeer.CreatePeerForElement(problem)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-#endif
+                    Complain(SettingsRows.Problem(padlock, before, SettingsRows.IsOn(padlock, HeronApplication.LoadConfig()), ex.Message));
                 }
                 Refresh();
                 // The question took the keyboard: put it back on the switch that asked.
@@ -143,15 +181,15 @@ namespace Heron.AutoCAD.Addin
             };
             var note = S.Body(SettingsRows.NeedsChanges, S.TextMuted, 12);
             note.Margin = new Thickness(S.Gutter + 2, 12, S.Gutter, 0);
-            var backToOff = S.Body(SettingsRows.BackToOff, S.TextMuted, 12);
-            backToOff.Margin = new Thickness(S.Gutter + 2, 0, S.Gutter, 0);
 
             var body = new StackPanel();
             body.Children.Add(card);
             body.Children.Add(problem);
             body.Children.Add(note);
-            body.Children.Add(backToOff);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            body.Children.Add(nextStart);
+            close.HorizontalAlignment = HorizontalAlignment.Right;
+            var buttons = new Grid();
+            buttons.Children.Add(makeDefault);
             buttons.Children.Add(close);
 
             shell = S.Build(Title, CardWidth, S.WithFooter(body, S.Footer(buttons)), S.AccentColour, () => shell!.Close());

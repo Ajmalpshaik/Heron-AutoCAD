@@ -71,7 +71,7 @@ Use for every label on a drawing. Default is the TLD style: MTEXT, and a LEADER 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A24 passed in AutoCAD 2027; the rest are NOT RUN (rows A24, BY2).
+**Live proof.** **PASS** in AutoCAD 2027 (rows A24, BY2).
 
 ### `autocad_add_mtext`
 
@@ -309,7 +309,7 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A30 passed in AutoCAD 2027; the rest are NOT RUN (rows A30, A31, BY5).
+**Live proof.** **PARTLY**: rows A30, BY5 passed in AutoCAD 2027; the rest are NOT RUN (rows A30, A31, BY5).
 
 ### `autocad_count_text`
 
@@ -406,7 +406,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T7 passed in AutoCAD 2027; the rest are NOT RUN (rows T2, T6, T7, CA5, CI6, CI10).
+**Live proof.** **PARTLY**: rows T7, CA5 passed in AutoCAD 2027; the rest are NOT RUN (rows T2, T6, T7, CA5, CI6, CI10).
 
 ### `autocad_find_text`
 
