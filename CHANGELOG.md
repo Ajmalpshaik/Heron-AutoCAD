@@ -31,7 +31,7 @@ What each version of Heron brings, newest first, in plain words. The long techni
 
 In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
 release is out and installed. **Tested offline only, unless a line says that it was seen working in
-AutoCAD.** Which check passed, and in which AutoCAD, is in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) (groups BO to CN).
+AutoCAD.** Which check passed, and in which AutoCAD, is in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) (groups BO to CO).
 
 **[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
 server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
@@ -200,6 +200,8 @@ job it cannot do says so.
 - **Placing a drawing on the map no longer leaves the sun somewhere else.** AutoCAD moved it by itself, and the answer said so. Seen
   working there.
 
+- **Tidy takes lines without length too** (`autocad_tidy_entities`, `delete_empty`, #483). Only blank text went; a line or polyline of length 0 stayed. Seen
+  working in AutoCAD 2027.
 - **An offset goes to the side you ask for** (`autocad_offset_entities`, #481). A plus distance goes to the left of the way a line or polyline was drawn, and
   makes a closed outline bigger. Up to 1.10.0 a polyline went to the right, and an outline drawn clockwise got smaller. **If you turned the sign round for that,
   turn it back.** Seen working in AutoCAD 2027.

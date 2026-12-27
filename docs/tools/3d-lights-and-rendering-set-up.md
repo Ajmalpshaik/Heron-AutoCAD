@@ -159,7 +159,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 - A path that turns tighter than the wall is wide, or crosses itself, is refused with nothing changed.
 - The plug-in does part of the work (`add_polysolid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AR4, AR6).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR4, AR6, CO21).
 
 ### `autocad_add_pyramid`
 
@@ -233,7 +233,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH19, AH22, S7 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
+**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH19, AH22, S7, CO16 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7, CO16).
 
 ### `autocad_add_surface`
 
@@ -339,7 +339,7 @@ AutoCAD chamfers the edges of one face: name the face, and by default every edge
 - An edge that is not on that face is refused, with the face's edges.
 - The plug-in does part of the work (`chamfer_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows H5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H5, CO18).
 
 ### `autocad_change_light`
 
@@ -482,7 +482,7 @@ One object, so it moves and selects as one thing, and it can be used as a path l
 - A path of fewer than two points is refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows E32, E33).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E32, E33, CO16).
 
 ### `autocad_edit_solid_faces`
 
@@ -522,7 +522,7 @@ Faces are picked by a word ('top', 'front'...) or by the numbers autocad_list_so
 - A face word that picks nothing, or a number not there, is refused with the range.
 - The plug-in does part of the work (`delete_faces`, `move_faces`, `offset_faces`, `taper_faces`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AR8, AR9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR8, AR9, CO19).
 
 ### `autocad_extrude_profile`
 
@@ -559,7 +559,7 @@ This is how every real part gets modelled — draw the section flat, then give i
 - More than one region from the curves is reported, with the count: that means the profile closed more than one loop, which is rarely meant.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows E24, E26, E27, F4, S7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E24, E26, E27, F4, S7, CO19).
 
 ### `autocad_fillet_solid_edges`
 
@@ -868,7 +868,7 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 - Outlines AutoCAD cannot loft (crossing, out of order) are refused with nothing changed.
 - The plug-in does part of the work (`loft`, `loft_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows H8, T5, AH9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H8, T5, AH9, CO20).
 
 ### `autocad_press_pull_faces`
 
@@ -904,7 +904,7 @@ Raise a plinth, deepen a recess, stretch a box to a new length. One undo step.
 - A distance of 0 is refused before AutoCAD is asked.
 - The plug-in does part of the work (`press_pull`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows H7, AR11).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H7, AR11, CO19).
 
 ### `autocad_section_plane`
 
@@ -943,7 +943,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - A plane that cuts and sees none of the solids is refused with nothing changed.
 - The plug-in does part of the work (`section_plane`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6, CO22).
 
 ### `autocad_separate_solid`
 
@@ -1007,7 +1007,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E34, E35, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
+**Live proof.** **PARTLY**: rows E34, E35, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15, CO23 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15, CO23).
 
 ### `autocad_set_render_exposure`
 
@@ -1149,7 +1149,7 @@ A tank, a tray, a sump, a box section: model the outside, then shell it. One und
 - A wall thicker than the solid allows is refused with nothing changed.
 - The plug-in does part of the work (`shell`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows H6).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H6, CO17).
 
 ### `autocad_slice_solid`
 

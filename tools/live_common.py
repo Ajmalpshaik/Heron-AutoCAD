@@ -15,7 +15,7 @@ groups), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
 ``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD),
 ``live_check_compare.py`` (rows of AS, AU, BB, BE, BI, BJ, BK: the plug-in's answer against the same call over COM),
 ``live_check_older_pc.py`` (S, and the rows of BC, BL, BQ to BV and CI to CM that were left to a person)
-``live_check_everyday.py`` (CN: the everyday tools that had no row)
+``live_check_everyday.py`` (CN and CO: the everyday tools that had no row, and options no row had used)
 and ``live_check_heron.py`` (M to Z, AG, AJ, RV: Heron's own behaviour). Every check calls Heron's
 tools the way a chat does, through the gate, and **measures** the answer: a
 count, a size, a refusal's words, a value read back.

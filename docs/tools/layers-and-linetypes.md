@@ -39,7 +39,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype, lineweight or material AutoCAD does not have is refused before the layer is made. A later refusal takes back what was written, or says what it could not take back.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T2, T4, BD2, BF1, BF2, BM1, CA1, CJ5, CK10 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
+**Live proof.** **PARTLY**: rows T2, T4, BD2, BF1, BF2, BM1, CA1, CJ5, CK10, CO12 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10, CO12).
 
 ### `autocad_create_linetype`
 
@@ -73,7 +73,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype already in the drawing, or a text style it lacks, is refused before the file is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows G11, G12, CK19).
+**Live proof.** **PASS** in AutoCAD 2027 (rows G11, G12, CK19, CO34).
 
 ### `autocad_delete_layer`
 
@@ -209,7 +209,7 @@ A layer state remembers which layers are on, frozen and locked (and, unless you 
 - Restoring or deleting a state the drawing has not got is refused, naming autocad_list_layers.
 - The plug-in does part of the work (`layer_state`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AB5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB5, CO32).
 
 ### `autocad_list_layers`
 
@@ -308,7 +308,7 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 - A locked or frozen target layer is reported per object in "failed"; the rest of the move still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows D24, AT6, AT7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D24, AT6, AT7, CO11).
 
 ### `autocad_set_current_layer`
 

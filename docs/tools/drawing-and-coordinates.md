@@ -171,7 +171,7 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 - An arc length that would need thousands of arcs is refused with the count, rather than filling the drawing.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows E20, BL1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E20, BL1, CO30).
 
 ### `autocad_add_wipeout`
 
@@ -272,7 +272,7 @@ This is AutoLISP's ``trans``. Use it whenever the modeller gives you coordinates
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows D3, D7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D3, D7, CO13).
 
 ### `autocad_create_hatch_pattern`
 
@@ -338,7 +338,7 @@ DIVIDE leaves the ends of an open run free (N parts give N - 1 marks); on a clos
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AP6, AP7, AP8, AP9, AP10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AP6, AP7, AP8, AP9, AP10, CO4).
 
 ### `autocad_draw_arc`
 
@@ -567,7 +567,7 @@ A polyline is one object, so it can be offset, filleted and area-measured as a u
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AI3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AI3, CO6).
 
 ### `autocad_draw_rectangle`
 
@@ -635,7 +635,7 @@ By fit points (the SPLINE command's default): the curve goes through every point
 - A closed spline AutoCAD will not close is drawn open and says so in "not_set".
 - The plug-in does part of the work (`add_cv_spline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows G1, AI10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows G1, AI10, CO6).
 
 ### `autocad_drawing_setup`
 

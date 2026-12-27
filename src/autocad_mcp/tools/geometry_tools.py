@@ -388,7 +388,7 @@ def _fill(ref: Any, attributes: dict[str, Any]) -> list[str]:
 async def autocad_place_along(
     path_handle: Annotated[str, Field(min_length=1, description="The line, polyline, arc or circle to place along.")],
     block_name: Annotated[str, Field(min_length=1, description="Block to insert (defined in the drawing).")],
-    spacing: Annotated[float | None, Field(gt=0, description="Distance between blocks; the spare length is split equally at both ends.")] = None,
+    spacing: Annotated[float | None, Field(gt=0, description="Distance between blocks; the spare length is split equally, so each end gets half a spacing or more, never a whole one.")] = None,
     count: Annotated[int | None, Field(ge=1, le=2000, description="Or this many blocks, equally spaced with half a space at each end.")] = None,
     align: Annotated[bool, Field(description="Turn each block to the run's direction.")] = False,
     rotation: Annotated[float, Field(description="Extra rotation in degrees, added to each block.")] = 0.0,

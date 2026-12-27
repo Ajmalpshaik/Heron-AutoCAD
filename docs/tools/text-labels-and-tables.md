@@ -37,7 +37,7 @@ Edit the run and the label updates on the next regen. Several objects give their
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows CN6).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN6, CO33).
 
 ### `autocad_add_label`
 
@@ -241,7 +241,7 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows T7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows T7, CO29).
 
 ### `autocad_annotation_scales`
 
@@ -406,7 +406,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows T2, T6, T7, CA5, CI6, CI10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows T2, T6, T7, CA5, CI6, CI10, CO15).
 
 ### `autocad_find_text`
 
@@ -470,7 +470,7 @@ Optionally between crossings with another layer (lengths between tees and branch
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows CI4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CI4, CO14).
 
 ### `autocad_list_annotation_scales`
 
@@ -558,7 +558,7 @@ Sorted by rows, columns or along a run, so the numbering follows the drawing. On
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows CN9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN9, CO33).
 
 ### `autocad_set_table_cells`
 
@@ -628,7 +628,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 - A file, sheet or range that is not there, or a range bigger than 500 rows, 40 columns or 5,000 cells, is refused before anything is made.
 - The plug-in does part of the work (`excel_table`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AC7, AC9, BD4 passed in AutoCAD 2027; the rest are NOT RUN (rows AC5b, AC7, AC9, BD4, AV2).
+**Live proof.** **PARTLY**: rows AC7, AC9, BD4, CO27 passed in AutoCAD 2027; the rest are NOT RUN (rows AC5b, AC7, AC9, BD4, AV2, CO27).
 
 ### `autocad_text_clean`
 
@@ -657,7 +657,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows CN10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN10, CO29).
 
 ### `autocad_update_table_links`
 

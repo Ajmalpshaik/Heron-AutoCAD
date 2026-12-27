@@ -38,6 +38,10 @@ def run(monkeypatch: Any, tmp_path: Path, row: str, recorded: dict[str, list[Any
     async def attributes(_handle: str) -> Any:
         return left["attributes_of"].pop(0)
 
+    for told in recorded.get("autocad_create_linetype", []):
+        said = lc.parse(told)
+        (tmp_path / Path(said["file"]).name).write_text(said["file_text"], encoding="utf-8")
+
     def opened(**_: Any) -> str:
         ctx.extra.append(left["lc.fresh"].pop(0))
         return ctx.extra[-1]
@@ -81,7 +85,8 @@ def read_back() -> list[tuple[str, str, int, Any]]:
                     continue
                 if name == "lc.read_props":
                     found += [(row, name, n, key) for key in item if (row, key) not in NOT_JUDGED]
-                elif name in ("lc.exists", "lc.objects", "lc.by_hand_read", "lc.names_in", "lc.drawing_names", "attributes_of") or (
+                elif name in ("lc.exists", "lc.objects", "lc.by_hand_read", "lc.names_in", "lc.drawing_names", "attributes_of", "lc.layer_property",
+                              "lc.has_layer", "lc.block_parts", "lc.table_facts") or (
                         name.startswith("by_hand:read")):
                     found.append((row, name, n, None))
     return found
@@ -103,7 +108,7 @@ def test_a_drawing_that_says_otherwise_fails(monkeypatch, tmp_path, row, name, n
     # A wrong value may also stop the row, as when it reads once more than AutoCAD was asked.
     try:
         verdict = run(monkeypatch, tmp_path, row, recorded)
-    except (AssertionError, IndexError):
+    except (AssertionError, LookupError):
         return
     assert not verdict.passed, f"{row} passed with another {key or name}: {verdict.evidence}"
 
@@ -114,7 +119,7 @@ def test_the_recording_holds_nothing_of_a_pc():
 
 
 def test_the_runner_has_every_row_and_what_it_needs():
-    assert set(CHECKS) == set(RECORDED) == {f"CN{n}" for n in range(1, 18)} <= {check.row for check in runner.CHECKS}
+    assert set(CHECKS) == set(RECORDED) == {f"CN{n}" for n in range(1, 18)} | {f"CO{n}" for n in range(1, 35)} <= {check.row for check in runner.CHECKS}
     assert {check.row for check in checks.CHECKS if check.needs} == {"CN14"} and checks.BY_EYE == {}
     assert all(name[3:] in HELPERS for recorded in RECORDED.values() for name in recorded if name.startswith("lc."))
     assert isinstance(seq(1), Sequence)

@@ -38,7 +38,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 - Rejects a rectangular array of 1x1, and a polar array with no centre, before AutoCAD is asked to build it.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AI2).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AI2, CO1).
 
 ### `autocad_associative_array`
 
@@ -143,7 +143,7 @@ A closed polyline broken at one point opens there; a circle needs two points and
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AC15).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AC15, CO2).
 
 ### `autocad_delete_entities`
 
@@ -347,7 +347,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AA6, BH5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA6, BH5, CO5).
 
 ### `autocad_get_entity`
 
@@ -474,7 +474,7 @@ In AutoCAD, Ctrl+click on the object opens the link: a supplier's data sheet on 
 - An object that refuses (a locked layer) is listed under "failed"; the rest are still done.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AQ8, CD10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AQ8, CD10, CO34).
 
 ### `autocad_join_curves`
 
@@ -507,7 +507,7 @@ Lines in one straight line become one line; arcs of one circle one arc; anything
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AA10, BC1, BC8 passed in AutoCAD 2027; the rest are NOT RUN (rows AA10, BC1, BC6, BC8, BC9, BG1).
+**Live proof.** **PARTLY**: rows AA10, BC1, BC8, CO31 passed in AutoCAD 2027; the rest are NOT RUN (rows AA10, BC1, BC6, BC8, BC9, BG1, CO31).
 
 ### `autocad_lengthen`
 
@@ -697,7 +697,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 - Returns an error naming the three modes if no usable combination of arguments is given.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA7, BB4, BB5, AO9, BH3, BT5, CL9, CL10, CO31).
 
 ### `autocad_mirror_entities`
 
@@ -762,7 +762,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 - Reports a locked layer explicitly, and can work around it when layer_lock_override is true.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T4, T6, AA16, CJ6 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, T6, AA16, AL6, AL9, CJ6).
+**Live proof.** **PARTLY**: rows T4, T6, AA16, CJ6, CO7 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, T6, AA16, AL6, AL9, CJ6, CO7).
 
 ### `autocad_move_entities`
 
@@ -793,7 +793,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AI2, BQ5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AI2, BQ5, CO2).
 
 ### `autocad_offset_entities`
 
@@ -863,7 +863,7 @@ An import from Revit or IFC often draws every wall line twice, or in pieces lyin
 - confirm=true without the listing's plan_id, or after the drawing changed, does nothing and says to list again.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AD1, AD13).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AD1, AD13, CO10).
 
 ### `autocad_polyline_info`
 
@@ -1017,7 +1017,7 @@ Lines and polylines are reshaped (arcs in a polyline keep their bulge). A circle
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AA12).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AA12, CO2).
 
 ### `autocad_tidy_entities`
 
@@ -1051,7 +1051,7 @@ The second half of turning an export into a shop drawing. An IFC or Revit drawin
 - Nothing is deleted unless delete_empty is passed, and never on a dry run.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows D26, CI1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D26, CI1, CO9).
 
 ### `autocad_total_length`
 

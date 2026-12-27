@@ -249,3 +249,14 @@ class TestPlanTidy:
 def test_levels():
     assert risk_of("autocad_remap_layers") is Risk.CHANGE
     assert risk_of("autocad_tidy_entities") is Risk.CHANGE
+
+
+@pytest.mark.parametrize(("kind", "held", "empty"), [
+    ("line", {"Length": 0.0}, True), ("polyline", {"Length": 0.0}, True), ("arc", {"ArcLength": 0.0}, True), ("circle", {"Radius": 0.0}, True),
+    ("line", {"Length": 5.0}, False), ("arc", {"ArcLength": 5.0}, False), ("line", {}, False),
+])
+def test_an_object_without_length_is_empty(kind, held, empty):
+    # CO9, 2026-12-27: a length of exactly 0 was read as "no length known", so no such line was ever deleted.
+    from autocad_mcp.tools import convert
+
+    assert convert._is_empty(type("E", (), held)(), {"type": kind}) is empty

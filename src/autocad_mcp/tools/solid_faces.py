@@ -68,7 +68,7 @@ async def autocad_edit_solid_faces(
     ] = None,
     angle: Annotated[
         float | None,
-        Field(default=None, gt=-90, lt=90, description="taper: degrees. Positive is meant to lean the faces in as they rise, as SOLIDEDIT does; not proven yet, so check volume_after (smaller is in)."),
+        Field(default=None, gt=-90, lt=90, description="taper: degrees. Positive leans the faces in as they rise, as SOLIDEDIT does; negative leans them out."),
     ] = None,
     direction: Annotated[
         list[float] | None,
