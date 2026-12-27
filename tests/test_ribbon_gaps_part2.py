@@ -199,6 +199,8 @@ class TestTileWords:
         assert tiles.LAYOUTS["two_horizontal"] == 0 and tiles.LAYOUTS["two_vertical"] == 1
         assert tiles.LAYOUTS["three_below"] == 7 and tiles.LAYOUTS["four"] == 8
         assert tiles.LAYOUTS["one"] is None
+        # AutoCAD's names say where the two small ones are not: 2 (3Left) has the big one on the right.
+        assert tiles.LAYOUTS["three_right"] == 2 and tiles.LAYOUTS["three_left"] == 3
         assert set(tiles.LAYOUTS) == set(tiles.EXPECTED) == set(tiles.TILE_COUNT)
 
     @pytest.mark.parametrize("corners,words", [
@@ -272,7 +274,15 @@ class TileDoc:
     def __init__(self):
         self.Viewports = Viewports(self)
         self._active = self.Viewports.items[0]
-        self.vars = {"TILEMODE": 1}
+        self.vars = {"TILEMODE": 1, "CMDACTIVE": 0}
+        self.sent: list[str] = []
+
+    def SendCommand(self, text):
+        self.sent.append(text)
+        if text == "_.-VPORTS _SI ":
+            single = Viewport(self.Viewports, "*Active")
+            single.tiles = [((0, 0), (1, 1))]
+            self.Viewports.activate(single)
 
     def GetVariable(self, name):
         return self.vars[name]
@@ -330,10 +340,22 @@ class TestModelViewports:
         assert "view_not_copied" not in out
         assert tuple(added.Center.value) == (777.0, 888.0) and added.Height == 4321.0
 
-    def test_back_to_one_is_not_split(self, tile_doc):
+    def test_back_to_one_is_autocads_own_single(self, tile_doc):
+        # Measured: a configuration of one made active leaves the split as it is.
+        call(model_viewports.autocad_tiled_viewports(layout="four"))
         out = call(model_viewports.autocad_tiled_viewports(layout="one"))
-        assert tile_doc.Viewports.added[0].splits == []
-        assert out["tiles"] == 1 and out["arrangement"] == "one viewport"
+        assert tile_doc.sent == ["_.-VPORTS _SI "] and len(tile_doc.Viewports.added) == 1
+        assert out["tiles"] == 1 and out["arrangement"] == "one viewport" and "warning" not in out
+
+    def test_one_when_there_is_one_already_types_nothing(self, tile_doc):
+        out = call(model_viewports.autocad_tiled_viewports(layout="one"))
+        assert tile_doc.sent == [] and out["tiles"] == 1
+
+    def test_a_single_that_does_not_finish_is_cancelled_and_said(self, tile_doc, monkeypatch):
+        call(model_viewports.autocad_tiled_viewports(layout="four"))
+        monkeypatch.setattr(model_viewports, "command_done", lambda d: False)
+        text = error(model_viewports.autocad_tiled_viewports(layout="one"))
+        assert "did not finish" in text and tile_doc.sent[-1] == "\x1b\x1b"
 
     def test_without_a_layout_it_only_reads(self, tile_doc):
         out = call(model_viewports.autocad_tiled_viewports())

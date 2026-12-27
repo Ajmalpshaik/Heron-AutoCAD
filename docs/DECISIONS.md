@@ -391,7 +391,9 @@ and the sections were run in AutoCAD 2027's console with the plug-in's own code.
    drawing is still the whole line.
 5. **A saved view belongs to the model when its own paper space mark says so.** AutoCAD keeps no layout for a model view, so COM says none, and
    `replace=true` was always refused. The plug-in reads the mark (`view_space`). An older plug-in cannot, and the refusal stays.
-6. **The view on screen is read before the last split is deleted.** After a split, the tile on screen belongs to that split.
+6. **Split screens.** The view on screen is read before the last split is deleted, because the tile on screen belongs to that split. AutoCAD's codes
+   for "3 Left" and "3 Right" put the big one on the other side, so Heron gives the other code. Back to one is AutoCAD's own VPORTS Single: a
+   configuration of one viewport left the split as it was.
 
 ## D-198 - A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
 

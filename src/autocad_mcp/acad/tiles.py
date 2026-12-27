@@ -12,12 +12,14 @@ from collections.abc import Sequence
 
 # AcViewportSplitType, read from Autodesk's interop assembly (AutoCAD 2025):
 # acViewport2Horizontal = 0 ... acViewport4 = 8. None = one viewport, no split.
+# acViewport3Left (2) puts the big one on the RIGHT and acViewport3Right (3) on the left:
+# measured in AutoCAD 2027 (AQ6, D-201). The words here are where the big one is.
 LAYOUTS: dict[str, int | None] = {
     "one": None,
     "two_horizontal": 0,
     "two_vertical": 1,
-    "three_left": 2,
-    "three_right": 3,
+    "three_left": 3,
+    "three_right": 2,
     "three_horizontal": 4,
     "three_vertical": 5,
     "three_above": 6,

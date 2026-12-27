@@ -16,6 +16,7 @@ from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 from ..core.variants import apoint, double_array, point_to_list
+from .views import command_done
 
 # The named configuration Heron builds the split in (VPORTS > Named Viewports).
 CONFIGURATION = "Heron"
@@ -75,6 +76,27 @@ def _put_view(parts: dict[str, Any], target: Any) -> list[str]:
             raise_if_busy(exc)
             not_copied.append(name.lower())
     return not_copied
+
+
+def _back_to_one(doc: Any) -> None:
+    """The current tile over the whole Model tab, with AutoCAD's own VPORTS Single.
+
+    A configuration of one viewport made active changes nothing over COM: the
+    split stayed (AutoCAD 2027, D-201).
+    """
+    if len(_tiles(doc)) == 1:
+        return
+    try:
+        doc.SendCommand("_.-VPORTS _SI ")
+    except BaseException as exc:  # noqa: BLE001 - say what AutoCAD said
+        raise_if_busy(exc)
+        raise AutocadError(f"AutoCAD would not take the VPORTS command ({com_message(exc)}).") from exc
+    if not command_done(doc):
+        try:
+            doc.SendCommand("\x1b\x1b")
+        except BaseException:  # noqa: BLE001 - the refusal below says what matters
+            pass
+        raise AutocadError("AutoCAD's VPORTS command did not finish and was cancelled. Type VPORTS in AutoCAD and pick Single.")
 
 
 @mcp.tool(name="autocad_tiled_viewports", **tool_meta("Tiled Viewports (VPORTS)", idempotent=True))
@@ -145,7 +167,9 @@ async def autocad_tiled_viewports(
             )
 
         result: dict[str, Any] = {"layout": layout}
-        if layout is not None:
+        if layout == "one":
+            _back_to_one(doc)
+        elif layout is not None:
             # Read before the old split goes: the viewport on screen after an earlier split
             # belongs to it, and nothing can be read from it any more (AQ6).
             view = _view_of(doc.ActiveViewport)
@@ -157,9 +181,7 @@ async def autocad_tiled_viewports(
             try:
                 viewport = doc.Viewports.Add(CONFIGURATION)
                 not_copied = _put_view(view, viewport)
-                code = tile_plan.LAYOUTS[layout]
-                if code is not None:
-                    viewport.Split(code)
+                viewport.Split(tile_plan.LAYOUTS[layout])
                 # A split shows only once its viewport is made active, even the current one.
                 doc.ActiveViewport = viewport
             except AutocadError:

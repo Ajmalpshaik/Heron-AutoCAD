@@ -386,7 +386,7 @@ async def autocad_save_view(
     return dumps(await run(work))
 
 
-def _command_done(doc: Any) -> bool:
+def command_done(doc: Any) -> bool:
     """Whether the typed command has finished, given a moment to do so."""
     def busy() -> bool:
         try:
@@ -435,7 +435,7 @@ def _save_screen(doc: Any, clean: str, replace: bool) -> dict[str, Any]:
         except BaseException as exc:  # noqa: BLE001
             raise_if_busy(exc)
             raise AutocadError(f"AutoCAD would not take the VIEW command: {com_message(exc)}") from exc
-        if not _command_done(doc):
+        if not command_done(doc):
             try:
                 doc.SendCommand("\x1b\x1b")
             except BaseException:  # noqa: BLE001 - the refusal below says what matters
