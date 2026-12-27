@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -270,9 +271,9 @@ async def t2_each_answer_starts_with_its_plain_line(ctx: Context) -> str:
     found = lc.first_line(await text_tools.autocad_find_replace_text(find="LC-T2 NO SUCH WORD", replace="X"))
     expect(found.startswith("NOTHING CHANGED - "), f"a replace that found nothing starts {found!r}")
     layer = lc.first_line(await layers.autocad_create_layer(name="LC-T2-LAYER"))
-    expect(layer.startswith("DONE - no drawing object") and "not counted" in layer, f"a new layer's answer starts {layer!r}")
-    return ("DONE - 1 added, 0 changed, 0 erased.; NOTHING CHANGED for a word not there; DONE - no drawing object ... "
-            "not counted for a layer. The Changes-off line was not tried: the runner works with Changes on")
+    expect(layer == "DONE - layer LC-T2-LAYER created; no drawing object was added, changed or erased.", f"a new layer's answer starts {layer!r}")
+    return ("DONE - 1 added, 0 changed, 0 erased.; NOTHING CHANGED for a word not there; DONE - layer ... created; no drawing "
+            "object was added, changed or erased. The Changes-off line was not tried: the runner works with Changes on")
 
 
 async def t4_a_dry_run_leaves_the_drawing_as_it_was(ctx: Context) -> str:
@@ -380,13 +381,13 @@ async def u1_a_missing_title_block_is_no_data_never_pass(ctx: Context) -> str:
 async def u2_only_part_read_is_no_data_but_a_failure_is_fail(ctx: Context) -> str:
     await lc.other_drawing(ctx, "u2", "u2-big.dwg")
     o = lc.origin("U2")
-    await _draw({"type": "line", "start": _at(o, 0, 0), "end": _at(o, 1000, 0), "layer": "0"},
-                *({"type": "line", "start": _at(o, 0, 100 * i), "end": _at(o, 1000, 100 * i), "layer": "LC-U2"}
-                  for i in range(1, 30)))
+    # On layer 0 the first and the last one drawn: AutoCAD hands over the newest objects first.
+    await _draw(*({"type": "line", "start": _at(o, 0, 100 * i), "end": _at(o, 1000, 100 * i), "layer": "0" if i in (0, 29) else "LC-U2"}
+                  for i in range(30)))
     out = parse(await checklists.autocad_checklist(action="run", name=BEFORE_ISSUE, max_entities=10))
     lines = _results(out)
     layer0 = lines.get("nothing_on_layer_0") or {}
-    expect(layer0.get("state") == "FAIL", f"nothing_on_layer_0 is {layer0.get('state')}, though object 1 is on layer 0")
+    expect(layer0.get("state") == "FAIL", f"nothing_on_layer_0 is {layer0.get('state')}, though the first and the last object are on layer 0")
     clean = [lines[k] for k in ("nothing_on_defpoints", "bylayer_colour") if k in lines]
     expect(clean, "the 'before issue' list on this PC has neither nothing_on_defpoints nor bylayer_colour")
     for line in clean:
@@ -587,6 +588,10 @@ async def _forget(prefix: str) -> None:
     parse(await advanced.autocad_run_lisp(expression=f"(setq {names})"))
 
 
+# What (type f) says of a function made with defun: AutoCAD 2027 says SUBR, the AutoLISP reference USUBR.
+_FUNCTION = {"USUBR", "SUBR"}
+
+
 async def z2_long_lisp_runs_in_six_pieces(ctx: Context) -> str:
     await _forget("lcz2f")
     out = parse(await advanced.autocad_run_lisp(expression=z2_text()))
@@ -595,21 +600,22 @@ async def z2_long_lisp_runs_in_six_pieces(ctx: Context) -> str:
     expect(out.get("timed_out") is False and str(out.get("result")) == str(sum(range(19))),
            f"the last form gave {out.get('result')!r} (timed_out {out.get('timed_out')})")
     kinds = await _types("lcz2f")
-    expect(kinds == ["USUBR"] * 6, f"(type lcz2f0..5) gives {kinds}")
+    expect(len(kinds) == 6 and set(kinds) <= _FUNCTION, f"(type lcz2f0..5) gives {kinds}")
     return (f"{len(z2_text()):,} characters in 6 pieces, all 6 finished, the last form's value {out['result']}, "
-            "every function a USUBR. The command history was not looked at")
+            f"every function there ({kinds[0]}). The command history was not looked at")
 
 
 async def z3_a_mistake_in_piece_3_stops_the_rest(ctx: Context) -> str:
     await _forget("lcz3f")
     out = parse(await advanced.autocad_run_lisp(expression=z3_text()))
     note = str(out.get("note", ""))
-    expect(out.get("timed_out") is True, f"timed_out is {out.get('timed_out')}")
+    expect(out.get("timed_out") is False and "LCZ-NO-SUCH-FUNCTION" in str(out.get("lisp_error")),
+           f"timed_out is {out.get('timed_out')}, lisp_error {out.get('lisp_error')!r}")
     expect("piece 3 of 6" in note and "3 more were not sent" in note, f"the note says {note[-160:]!r}")
     kinds = await _types("lcz3f")
-    expect(kinds[:2] == ["USUBR", "USUBR"] and all(k == "nil" for k in kinds[3:]),
+    expect(set(kinds[:2]) <= _FUNCTION and all(k == "nil" for k in kinds[3:]),
            f"(type lcz3f0..5) gives {kinds}: f0 and f1 should exist, f3 to f5 not")
-    return "stopped at piece 3 ('piece 3 of 6 ... 3 more were not sent'); f0 and f1 exist, f3 to f5 do not. The Ctrl+Z was not tried"
+    return "the mistake was named at once; stopped at piece 3 ('piece 3 of 6 ... 3 more were not sent'); f0 and f1 exist, f3 to f5 do not. The Ctrl+Z was not tried"
 
 
 Z4_PAD = "x" * 400
@@ -768,6 +774,20 @@ async def v7_a_named_button_is_pressed_on_that_box_only(ctx: Context) -> str:
     return (f"asked to press OK on {pressed!r}, Heron did and said 'as this call asked'; asked for a box with another title, "
             f"the alert was still closed with {button}. Admin off (the call refused before anything is sent) was not tried: "
             "the runner never moves a padlock. PURGE's own box cannot be opened here (D-142)")
+
+
+async def v9_ten_boxes_in_a_row_are_all_closed(ctx: Context) -> str:
+    slowest = 0.0
+    for n in range(1, 11):
+        began = time.monotonic()
+        out = await _alert()
+        took = time.monotonic() - began
+        lines = out.get("heron_dialogs")
+        expect(lines, f"box {n} of 10 was not closed by Heron; the job ended after {took:.1f} s. {_STUCK}")
+        _closed_by_default(out)
+        slowest = max(slowest, took)
+    expect(slowest < 5, f"every box was closed, but one took {slowest:.1f} s")
+    return f"10 boxes in 10 jobs, one right after another: every one closed by Heron and named, the slowest job {slowest:.1f} s"
 
 
 # ---------------------------------------------------------------------------
@@ -949,6 +969,7 @@ CHECKS: tuple[Check, ...] = (
     Check("V1", "V", "a box mid-job is closed and named", v1_a_box_mid_job_is_closed_and_named, frozenset({"admin"})),
     Check("V4", "V", "a box never gets Yes and the change stays", v4_a_box_never_gets_yes_and_the_change_stays,
           frozenset({"admin"})),
+    Check("V9", "V", "ten boxes in a row are all closed", v9_ten_boxes_in_a_row_are_all_closed, frozenset({"admin"})),
     Check("V6", "V", "the log has one dialog watch line", v6_the_log_has_one_dialog_watch_line, frozenset({"admin"})),
     Check("V7", "V", "a named button is pressed on that box only", v7_a_named_button_is_pressed_on_that_box_only,
           frozenset({"admin"})),

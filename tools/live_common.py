@@ -1214,6 +1214,39 @@ def autocads_connected() -> int:
     return len(sessions.connected()) if bridge_enabled() else 1
 
 
+WHICH_AUTOCAD = "Run it again with --autocad and the process number of the one to work in (Bridge Status on the Heron tab shows it)."
+AUTOCAD_OPTION = {"type": int, "metavar": "PROCESS", "help": "with two AutoCADs connected: the one to work in"}
+
+
+def _autocad_line(acad: dict[str, Any]) -> str:
+    drawing = f", {acad['drawing']} in front" if acad.get("drawing") else ""
+    return f"  process {acad['pid']}: AutoCAD {acad.get('acad_version') or '?'}{drawing}"
+
+
+async def autocad_settled(pid: int | None, use_autocad: Callable[[int | None], Awaitable[str]]) -> bool:
+    """True when it is clear which AutoCAD the script works in; False when it must stop, having said why.
+
+    ``use_autocad`` calls the autocad_use_autocad tool, in this process or in the
+    server under test, and gives its answer as text.
+    """
+    answer = await use_autocad(pid)
+    if answer.startswith("Error"):
+        print(answer if pid is None else f"Cannot work in process {pid}: {answer}")
+        return False
+    found = json.loads(answer).get("connected") or []
+    if pid is None and len(found) > 1:
+        print(f"{len(found)} AutoCADs are connected to Heron, and this script will not pick one:")
+        print("\n".join(_autocad_line(acad) for acad in found))
+        print(WHICH_AUTOCAD)
+        return False
+    return True
+
+
+async def autocad_settled_here(pid: int | None) -> bool:
+    """``autocad_settled`` for a script that runs Heron's tools in its own process."""
+    return await autocad_settled(pid, lambda wanted: document.autocad_use_autocad(pid=wanted))
+
+
 async def no_autocad_picked() -> None:
     """As a new chat: no AutoCAD picked for it yet."""
     from autocad_mcp.core import gate, sessions
@@ -1382,3 +1415,48 @@ def ink(picture: Any) -> Ink | None:
         return None
     xs = [x for x, n in enumerate(columns) if n]
     return Ink(width, len(rows), xs[0], xs[-1], ys[0], ys[-1], max(columns), most)
+
+
+# ---------------------------------------------------------------------------
+# For the groups G, H and K: a block's inserts, an arc corner, a named view
+# ---------------------------------------------------------------------------
+
+
+async def block_inserts(ctx: Context, name: str) -> list[list[float]]:
+    """Where each block reference inside a block definition sits: [x, y, rotation in radians]."""
+
+    def read(doc: Any) -> list[list[float]]:
+        block, found = doc.Blocks.Item(name), []
+        for i in range(int(block.Count)):
+            part = block.Item(i)
+            if str(part.ObjectName) == "AcDbBlockReference":
+                at = part.InsertionPoint
+                found.append([float(at[0]), float(at[1]), float(part.Rotation)])
+        return found
+
+    return await _by_hand(ctx, "read a block's inserts", read)
+
+
+async def by_hand_bulge(ctx: Context, handle: str, vertex: int, bulge: float) -> None:
+    """Turn one segment of a polyline into an arc, as PEDIT does."""
+
+    def bend(doc: Any) -> None:
+        doc.HandleToObject(handle).SetBulge(vertex, bulge)
+
+    await _by_hand(ctx, "make a polyline segment an arc", bend)
+
+
+async def by_hand_restore_view(ctx: Context, name: str) -> None:
+    """-VIEW, Restore, a saved view by name (no spaces in it): the command-line VIEW, which opens no box."""
+    import time
+
+    def restore(doc: Any) -> None:
+        doc.SendCommand(f"_.-VIEW _R {name} ")
+        deadline = time.monotonic() + 10.0
+        while int(doc.GetVariable("CMDACTIVE") or 0):
+            if time.monotonic() >= deadline:
+                doc.SendCommand("\x1b\x1b")
+                raise Refused("AutoCAD was still in -VIEW 10 s after the name, and the runner pressed Esc")
+            time.sleep(0.1)
+
+    await _by_hand(ctx, "restore a saved view", restore)

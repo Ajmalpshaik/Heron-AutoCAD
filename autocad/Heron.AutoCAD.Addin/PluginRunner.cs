@@ -259,6 +259,7 @@ namespace Heron.AutoCAD.Addin
                 case "table_style": return DrawingStyles.Table(db, tr, args);
                 case "associative_array": return AssociativeArrays.Make(db, tr, args);
                 case "geo_location": return GeoLocation.Read(db, tr);
+                case "view_space": return RenderView.ViewSpace(db, tr, args);
                 case "set_geo_location": return GeoLocation.Change(db, tr, args);
                 case "attach_underlay": return References.AttachUnderlay(db, tr, args);
                 case "clip_reference": return References.Clip(db, tr, args);

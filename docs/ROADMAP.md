@@ -58,7 +58,7 @@ Each waits for a live row. Build it only when the row says it is needed, or that
 | What | More |
 |---|---|
 | **A build for AutoCAD 2019** | Compile against `AutoCAD.NET` 23.0.0, and a PC with 2019 to prove it: a call that is new in 2020 would fail there only when it runs ([D-159](DECISIONS.md)). Not asked for |
-| Small things of [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | A job whose begin timed out can stay up to 20 minutes; the lost end of an AutoLISP call is not cleared when AutoCAD is idle; the drawing's name with each erased object |
+| Small things of [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | The lost end of an AutoLISP call is not cleared when AutoCAD is idle: first read `Editor.IsQuiescent` in AutoCAD while a `(getpoint)` waits, because clearing it under a running routine would let Heron save in the middle of it; the drawing's name with each erased object |
 
 ## Waits for Heron AI for Revit
 

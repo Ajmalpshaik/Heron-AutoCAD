@@ -399,6 +399,7 @@ is look up which AutoCAD and which drawing is active, for the guard and the audi
 | `ping` | Is it there? Also: which padlocks are on and which a Windows policy holds, read only ([D-59](DECISIONS.md)); whether Heron is stopped; the command AutoCAD is in; `quietLimit`, the longest line `send_quiet` types ([D-98](DECISIONS.md)); `hold`: free, yours or another chat's, and how long quiet ([D-165](DECISIONS.md)) |
 | `info` | The versions of the protocol, AutoCAD and the add-in |
 | `begin`, `end` | A job starts and ends. Only one runs at a time |
+| `unheard` | The chat never got the answer to its `begin`, so it does not start that job. It is ended here once AutoCAD is in no command |
 | `ask_keep` | Asks Keep or Discard |
 | `ask_erase` | Asks about erased objects ([D-50](DECISIONS.md)) |
 | `changes` | What was added, changed and erased in this job so far ([D-50](DECISIONS.md)) |
@@ -460,7 +461,8 @@ release**). A plug-in too old for `run` says so, and the tool then says to updat
 | `flat_views`, `section_plane` | `autocad_flatten_views`, `autocad_section_plane` | `Section` ([D-95](DECISIONS.md)) |
 | `loft_surface`, `planar_surface`, `network_surface`, `add_mesh` | `autocad_loft`, `autocad_add_surface`, `autocad_add_mesh` | `Surface`, `PlaneSurface`, `SubDMesh` ([D-95](DECISIONS.md)) |
 | `associative_array` | `autocad_associative_array` | `AssocArray.CreateArray` ([D-110](DECISIONS.md)) |
-| `geo_location` (Read), `set_geo_location` | `autocad_get_geo_location`, `autocad_geo_location` | `GeoLocationData` ([D-111](DECISIONS.md)) |
+| `geo_location` (Read), `set_geo_location` | `autocad_get_geo_location`, `autocad_geo_location` | `GeoLocationData` ([D-111](DECISIONS.md), [D-201](DECISIONS.md)) |
+| `view_space` (Read) | `autocad_save_view(replace=true)` | A saved view's own paper space mark ([D-201](DECISIONS.md)) |
 | `publish_pdf` (Publish) | `autocad_publish_pdf` | `Publisher.PublishExecute`; an old PDF is swapped by `Bridge/PdfSwap.cs` ([D-41](DECISIONS.md), [D-91](DECISIONS.md), [D-167](DECISIONS.md)) |
 | `show` (View) | the palette's Select and Zoom, `autocad_show` | `Editor.SetImpliedSelection`, the current view |
 | `layer_state_names` (Read) | `autocad_list_layers`, `autocad_isolate_layers` | `LayerStateManager.GetLayerStateNames`, its mask and description ([D-81](DECISIONS.md)) |

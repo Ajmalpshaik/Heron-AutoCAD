@@ -98,14 +98,15 @@ connect the MCP server again, after any change in `src/`.
 
 - **What you see:** `autocad_run_lisp` refuses a long expression. Before the limits below, AutoCAD did nothing and
   gave no error.
-- **Why:** AutoCAD drops typed text near 3,600 characters without a word. In AutoCAD 2027 a block of about 3,000
+- **Why:** AutoCAD 2027 never comes back from one form of more than 2,046 characters on one line, and
+  `autocad_send_command` refuses such a line too. Longer text was dropped near 3,600 characters without a word. In AutoCAD 2027 a block of about 3,000
   characters arrived as nothing, while pieces under 2,000 went through.
 - **What to do:** write helpers with `defun` as separate top-level forms. The server cuts long code between those
   forms into pieces under 700 characters and runs them in order as one undo step ([D-76](DECISIONS.md)).
 
 | Limit | What happens |
 |---|---|
-| One form over 1,750 characters | Refused, never cut (2,000 in 1.8.x; the wrapper that catches errors takes the rest, [D-129](DECISIONS.md)) |
+| One form over 1,450 characters | Refused, never cut. It was 1,750 up to v1.10.0, and AutoCAD 2027 **freezes** on a form of more than about 1,540 there ([D-202](DECISIONS.md)) |
 | Over 12,000 characters, or 20 pieces, in one call | Refused |
 | A piece fails | The pieces after it are not sent; those before it have run. AutoCAD's own message and the piece number come at once in `lisp_error` |
 | A piece waits for input, or runs very long | The answer comes after 10 seconds and says so. Count what landed before you send it again |
@@ -266,7 +267,7 @@ rounding a box and listing its faces and edges (J3), and a super hatch with a wi
 | Press-pull | Moves flat faces only |
 | Loft | Makes a solid from closed outlines. Open ones are refused unless `surface=true`, which makes a surface ([32](#32-3d-for-mep-duct-runs-spools-flat-views-sections-surfaces-meshes-have-their-own-limits)) |
 | Loft and thicken | Keep their outlines and surfaces, as with DELOBJ off |
-| `autocad_thicken_surface(both_sides=true)` | AutoCAD does not say whether the thickness is shared between the two sides or added to each. Read the volume it reports (H9) |
+| `autocad_thicken_surface(both_sides=true)` | The thickness is shared between the two sides: 20 gives 10 each side (measured in AutoCAD 2027, H9) |
 | Pyramid | Stands straight up from its base. Turn or move it afterwards |
 | Polysolid | The path must be flat in plan, and the wall a plain rectangle going straight up. A path that turns tighter than the wall is wide, or crosses itself, is refused. It has no POLYSOLID grips: edit its faces, or draw it again |
 | `autocad_edit_solid_faces(action="taper")` | A positive angle should lean in, as in SOLIDEDIT, but that is not proven. Read `volume_after`: smaller is in (AR9) |
@@ -373,7 +374,10 @@ The lights, the camera view, the sun's date and time, and making a material need
 - `autocad_save_view(from_screen=true)` types `-VIEW _Save`, so a name with spaces is refused.
 - The camera view and the sun work on the **Model tab only**. No camera glyph is drawn, and `replace=true` moves the
   view only: a glyph that AutoCAD's own CAMERA made stays where it was. A sheet's own view is never replaced.
-- The field of view is across a 36 mm frame. AutoCAD's own Field of view may be measured another way (AE2).
+- A lens is measured over the picture's diagonal (42 mm), as AutoCAD's own cameras are. `field_of_view_degrees` is what the picture
+  shows from left to right, so it depends on the shape of your window. A camera view saved by an older Heron keeps its size: make it again
+  with `replace=true` for the right one.
+- `LENSLENGTH` does not tell the lens of the view on screen. Only AutoCAD's CAMERA command writes it.
 - Perspective does not show in 2D Wireframe. The answer warns, and `autocad_set_3d_view(visual_style='realistic')`
   fixes it.
 
@@ -460,7 +464,10 @@ NOT RUN (groups Q, AL and Z6 to Z9).
 ## 25. The dialog watch closes every new box in a job
 
 While a Heron job runs, the plug-in closes a box that AutoCAD opens: with Cancel, else No, else Esc, never OK or Yes.
-The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)). NOT RUN (group V).
+The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)).
+
+- **Up to plug-in 1.10.0 it sometimes misses a box** (#454), and the job waits until you press the button. Fixed since, and
+  not yet seen working in AutoCAD (row V9).
 
 - **A box you open yourself while the banner shows a job is closed too.** Heron cannot tell who opened it. Wait until
   the banner is gone.
@@ -669,16 +676,16 @@ with a wipeout, flat views of a box, and one straight section (AH14, AH22, AH23)
 - **Two points give a vertical cut, three any plane.** With `jogged=true` (v1.9.0) the legs are all vertical cuts at
   the first corner's level. Each is laid beside the last at true size. A jog, a leg within 1 degree of the viewing
   direction, is not drawn.
-- A line that walks back across the view is refused: make two sections. What is seen beyond an angled leg goes on the
-  leg it is seen through at its middle, so a long line behind two legs may land a little off.
+- A line that walks back across the view is refused: make two sections. Each leg is cut on its own, between its corners,
+  and shows what is seen behind it there ([D-201](DECISIONS.md)). Where one solid runs on round a corner, no line is
+  drawn at the corner; `left_out_on_jogs` counts those.
 - It cuts every solid in model space, at most 1,000, unless you name some. Never surfaces, meshes or blocks.
 - **A large cut face gets a pattern only when you ask**, with `large_cut_area` (in square drawing units) and
   `large_cut_scale`, which is never guessed. A face whose area AutoCAD will not give is left and counted
   (`large_cut_unmeasured`). In no release yet; an older plug-in ignores it and the answer warns
   ([D-160](DECISIONS.md), #298, BO6 to BO9).
 - AutoCAD does not document where it puts a section's lines. Heron lays them flat by what it finds (`laid_flat_from`).
-  A curve that cannot be projected, or a hatch in that case, is dropped and counted (`dropped`; AH4, AH6, and AH19 for
-  a jogged line).
+  A curve that cannot be projected, or a hatch in that case, is dropped and counted (`dropped`; AH4, AH6).
 
 **Surfaces, meshes and super hatch**
 

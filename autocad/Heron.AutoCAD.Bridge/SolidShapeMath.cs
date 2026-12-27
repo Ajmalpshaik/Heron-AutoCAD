@@ -163,6 +163,17 @@ namespace Heron.AutoCAD.Bridge
         }
 
         /// <summary>
+        /// The radius an arc of the path needs for the wall to follow it, when it has
+        /// less; else null. The face on the side the arc turns to would have no arc
+        /// left: AutoCAD drops it and gives a wall that is not even along its path.
+        /// </summary>
+        public static double? RadiusShort(double radius, bool turnsLeft, double first, double second)
+        {
+            var needed = turnsLeft ? Math.Max(first, second) : -Math.Min(first, second);
+            return needed > 0 && radius < needed * (1 - 1e-9) ? needed : (double?)null;
+        }
+
+        /// <summary>
         /// 'inside' and 'outside' of a closed path, as 'left' or 'right': on a
         /// path that runs anticlockwise in plan the inside is on its left.
         /// Every other word comes back as it was, for <see cref="Faces"/> to

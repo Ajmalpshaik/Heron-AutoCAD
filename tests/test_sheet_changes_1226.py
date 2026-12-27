@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 
 import pytest
 from test_sheets_plugin import (  # noqa: F401 - the fixture is used by name
@@ -510,3 +511,130 @@ class TestChangeViewport:
     def test_nothing_different_says_nothing_changed(self, viewport):
         viewport()
         assert call(sheets.autocad_change_viewport(handle="2F1", scale="1:50"))["before_after"] == []
+
+
+# ---------------------------------------------------------------------------
+# #421: a drawing in millimetres on a sheet whose paper is in inches
+# ---------------------------------------------------------------------------
+
+AUTOCADS_1_50 = 0.02 / 25.4  # CustomScale: inches of paper for one millimetre of drawing
+NO_SUCH_SCALE = "This drawing has no annotation scale called '1:50'. Use the viewport's own scale, or one autocad_list_annotation_scales shows."
+
+
+def units(monkeypatch, doc, insunits, paper):
+    """The drawing's units (INSUNITS) and the units every sheet's paper is measured in."""
+    real = type(doc).GetVariable
+    monkeypatch.setattr(type(doc), "GetVariable", lambda self, name: insunits if name == "INSUNITS" else real(self, name))
+    for layout in doc.Layouts.items:
+        layout.PaperUnits = paper
+
+
+@pytest.fixture
+def inch_sheet(sheet, monkeypatch):
+    units(monkeypatch, sheet[0], 4, 0)
+    return sheet
+
+
+def new_viewport(**asked):
+    return call(sheets.autocad_add_viewport(layout="S-01", paper_centre=[10, 8], paper_width=10, paper_height=5, **asked))
+
+
+class TestMillimetresOnASheetInInches:
+    def test_1_to_50_is_1_to_50_on_paper(self, inch_sheet):
+        _, plugin = inch_sheet
+        out = new_viewport(scale="1:50", centre=[5000, 5000])
+        asked = plugin.calls[-1][1]
+        assert asked["scale_ratio"] == pytest.approx(AUTOCADS_1_50, rel=1e-12)
+        # 10 inches of paper are 254 mm, and at 1:50 those show 12,700 mm of the drawing.
+        x1, y1, x2, y2 = out["model_window"]
+        assert (x2 - x1, y2 - y1) == (pytest.approx(12700), pytest.approx(6350)) and out["looking_at"] == [5000.0, 5000.0]
+        assert out["scale"] == "1:50" and out["scale_ratio"] == pytest.approx(0.02) and out["scale_set"] == pytest.approx(AUTOCADS_1_50)
+        assert "inches" in out["scale_note"] and "0.000787402" in out["scale_note"] and "warning" not in out
+
+    def test_the_annotation_scale_stays_the_real_one(self, inch_sheet):
+        # Annotative text is paper height x 50: with AutoCAD's own number it would be 25.4 times too tall.
+        _, plugin = inch_sheet
+        out = new_viewport(scale="1:50", centre=[0, 0])
+        asked = plugin.calls[-1][1]
+        assert asked["annotation_scale"] == "1:50" and asked["annotation_ratio"] == pytest.approx(0.02)
+        assert out["annotation_scale"] == "1:50" and "annotation_scale_note" not in out
+
+    def test_a_fit_takes_the_scale_that_fits_on_paper(self, inch_sheet):
+        _, plugin = inch_sheet
+        out = new_viewport(corner1=[0, 0], corner2=[12000, 6000])
+        assert out["scale"] == "1:50" and plugin.calls[-1][1]["scale_ratio"] == pytest.approx(AUTOCADS_1_50)
+
+    @pytest.mark.parametrize(("insunits", "paper"), [(4, 1), (1, 0), (1, 1), (0, 0), (0, 1), (6, 0), (6, 1)])
+    def test_every_other_pair_of_units_is_left_as_it_was(self, sheet, monkeypatch, insunits, paper):
+        doc, plugin = sheet
+        units(monkeypatch, doc, insunits, paper)
+        out = new_viewport(scale="1:50", centre=[0, 0])
+        asked = plugin.calls[-1][1]
+        assert asked["scale_ratio"] == 0.02 and "annotation_ratio" not in asked
+        assert out["scale"] == "1:50" and out["model_window"] == [-250.0, -125.0, 250.0, 125.0] and "scale_note" not in out
+
+    def test_an_older_plug_in_makes_it_without_the_annotation_scale(self, inch_sheet, monkeypatch):
+        _, plugin = inch_sheet
+
+        def old(operation, args):
+            if operation == "add_viewport" and args.get("annotation_scale"):
+                raise sheets.AutocadError(NO_SUCH_SCALE)
+            return plugin(operation, args)
+
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: old)
+        out = new_viewport(scale="1:50", centre=[0, 0])
+        assert out["scale_set"] == pytest.approx(AUTOCADS_1_50) and "1:50" in out["annotation_scale_note"]
+        # A scale the person named, and the drawing has not, is still refused.
+        assert "no annotation scale" in error(sheets.autocad_add_viewport(layout="S-01", scale="1:50", centre=[0, 0], annotation_scale="1:20"))
+
+    def test_a_scale_autocad_did_not_keep_is_said(self, inch_sheet, monkeypatch):
+        _, plugin = inch_sheet
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: lambda op, args: {**plugin(op, args), **({"scale_set": 0.02} if op == "add_viewport" else {})})
+        assert "does not have the scale" in new_viewport(scale="1:50", centre=[0, 0])["warning"]
+
+
+class TestChangeOnASheetInInches:
+    @pytest.fixture
+    def viewport(self, viewport, inch_sheet):
+        return lambda **facts: viewport(**{"paper_width": 10.0, "paper_height": 5.0, "scale_set": AUTOCADS_1_50, **facts})
+
+    def test_a_new_scale_is_the_one_on_paper(self, viewport):
+        fake = viewport()
+        out = call(sheets.autocad_change_viewport(handle="2F1", scale="1:20"))
+        assert fake.asked[0]["scale_ratio"] == pytest.approx(0.05 / 25.4)
+        assert fake.asked[0]["annotation_scale"] == "1:20" and fake.asked[0]["annotation_ratio"] == pytest.approx(0.05)
+        assert out["scale"] == "1:20" and out["scale_ratio"] == pytest.approx(0.05) and out["scale_set"] == pytest.approx(0.05 / 25.4)
+        assert {"handle": "2F1", "property": "scale", "from": "1:50", "to": "1:20"} in out["before_after"]
+
+    def test_another_change_leaves_the_scale_and_names_it_right(self, viewport):
+        fake = viewport()
+        out = call(sheets.autocad_change_viewport(handle="2F1", centre=[0, 0]))
+        assert fake.asked == [{"handle": "2F1", "look_at": [0.0, 0.0]}]
+        assert out["scale"] == "1:50" and out["model_window"] == [pytest.approx(v) for v in (-6350, -3175, 6350, 3175)]
+
+    def test_fit_and_the_note_for_an_area_that_is_cut(self, viewport):
+        viewport()
+        out = call(sheets.autocad_change_viewport(handle="2F1", corner1=[0, 0], corner2=[12000, 6000], scale="fit"))
+        assert out["scale"] == "1:50" and "area_note" not in out
+        out = call(sheets.autocad_change_viewport(handle="2F1", corner1=[0, 0], corner2=[13000, 6000]))
+        assert "does not all show" in out["area_note"]
+
+    def test_an_older_plug_in_changes_it_without_the_annotation_scale(self, viewport, monkeypatch):
+        fake = viewport()
+
+        def old(operation, args):
+            if args.get("annotation_scale"):
+                raise sheets.AutocadError(NO_SUCH_SCALE.replace("1:50", "1:20"))
+            return fake(operation, args)
+
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: old)
+        out = call(sheets.autocad_change_viewport(handle="2F1", scale="1:20"))
+        assert out["scale"] == "1:20" and "1:20" in out["annotation_scale_note"] and out["annotation_scale"] == "1:50"
+
+
+@pytest.mark.parametrize("name", ["Sheets.cs", "Viewports.cs"])
+def test_the_plug_in_finds_and_makes_the_annotation_scale_by_the_real_scale(name):
+    """The plug-in's side cannot run without AutoCAD; it is at least there."""
+    text = (Path(__file__).resolve().parents[1] / "autocad" / "Heron.AutoCAD.Addin" / name).read_text(encoding="utf-8")
+    assert 'args.Number("annotation_ratio", ratio)' in text
+    assert "FindScaleOrName(db, annotation, annotationRatio, out var scaleToMake)" in text and "MakeScale(db, scaleToMake, annotationRatio)" in text

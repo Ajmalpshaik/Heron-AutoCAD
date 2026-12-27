@@ -55,9 +55,9 @@ icon PNGs were copied once, read only).
 
 - **Never put `Autodesk.AutoCAD` / `Autodesk.Windows` outside `autocad/Heron.AutoCAD.Addin/`.** `tools/check_structure.py` fails
   the build.
-- **Never send an AutoLISP expression near 3,600 characters**; keep chunks under about 700 over COM. Only the batch through the
+- **Never send one AutoLISP form as a line over 2,000 characters**: AutoCAD freezes ([D-202](docs/DECISIONS.md)); keep chunks under about 700 over COM. Only the batch through the
   plug-in's quiet input may send pieces up to the `quietLimit` its ping says, at most 1,500 ([D-98](docs/DECISIONS.md)).
-  `autocad_run_lisp` cuts longer code between its top-level forms itself, and refuses one form over 1,750
+  `autocad_run_lisp` cuts longer code between its top-level forms itself, and refuses one form over 1,450
   ([05 §3](docs/05-known-limits.md#3-long-autolisp-fails-silently), D-76).
 - **Never add a tool without a `Use when:` line.** Every tool carries an `Examples:` section whose bullets say, in the words a
   draftsman would use, when to reach for it, and a `Don't use when:` naming the better tool where there is one.

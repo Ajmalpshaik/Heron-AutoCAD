@@ -124,48 +124,6 @@ namespace Heron.AutoCAD.Bridge
             return null;
         }
 
-        /// <summary>
-        /// The leg whose cut a line lies on: every point of it on that leg's
-        /// vertical plane and within its length (the first and last legs reach
-        /// on past their end corners). A leg that is drawn wins over
-        /// a jog (a line up the corner between them is on both). -1 for none.
-        /// </summary>
-        public int LegOf(IList<double[]> points, double tolerance)
-        {
-            if (points == null || points.Count == 0) return -1;
-            foreach (var pass in new[] { false, true })
-                for (var i = 0; i < Legs.Count; i++)
-                {
-                    var leg = Legs[i];
-                    if (leg.IsJog != pass) continue;
-                    if (points.All(q => OnLeg(leg, q, tolerance))) return i;
-                }
-            return -1;
-        }
-
-        /// <summary>
-        /// The drawn leg a point is seen beyond (something behind the cut): the
-        /// nearest leg in front of it, along that leg's own view, whose length
-        /// it falls within. -1 for none: the point is not behind the section.
-        /// </summary>
-        public int Behind(double[] point, double tolerance)
-        {
-            var best = -1;
-            var nearest = double.MaxValue;
-            for (var i = 0; i < Legs.Count; i++)
-            {
-                var leg = Legs[i];
-                if (leg.IsJog) continue;
-                var from = SectionMath.Sub(point, leg.Start);
-                if (!Within(leg, SectionMath.Dot(from, leg.Along), tolerance)) continue;
-                var depth = SectionMath.Dot(from, leg.Forward);
-                if (depth < -tolerance || depth >= nearest) continue;
-                nearest = depth;
-                best = i;
-            }
-            return best;
-        }
-
         /// <summary>Where a point on (or projected onto) a leg goes on the 2D section: [x, y], round the first corner.</summary>
         public double[] ToSheet(double[] point, int leg)
         {
@@ -175,30 +133,17 @@ namespace Heron.AutoCAD.Bridge
         }
 
         /// <summary>
-        /// What the lines AutoCAD gave back are lying on: every one on a leg
-        /// (Plane: each is turned flat by its leg), all already flat at one level
-        /// (Flat: AutoCAD laid them out itself, so they are only moved), or
-        /// neither (Spread: each is put on the leg it lies on or is seen beyond).
+        /// Whether a line of one leg's cut (x1, y1, x2, y2 on the sheet) stands on the
+        /// corner between two legs with the same line beside it in the other leg's cut:
+        /// one solid that runs on round the corner, not an edge of it.
         /// </summary>
-        public Lying Where(IList<IList<double[]>> lines, double tolerance)
+        public static bool RunsOn(double[] line, IEnumerable<double[]> others, double corner, double tolerance)
         {
-            var all = lines.Where(l => l != null && l.Count > 0).ToList();
-            if (all.Count == 0 || all.All(l => LegOf(l, tolerance) >= 0)) return Lying.Plane;
-            var low = all.SelectMany(l => l).Min(q => q[2]);
-            var high = all.SelectMany(l => l).Max(q => q[2]);
-            return high - low <= tolerance ? Lying.Flat : Lying.Spread;
+            bool Same(double a, double b) => Math.Abs(a - b) <= tolerance;
+            if (!Same(line[0], corner) || !Same(line[2], corner)) return false;
+            double low = Math.Min(line[1], line[3]), high = Math.Max(line[1], line[3]);
+            return others.Any(o => Same(o[0], corner) && Same(o[2], corner) && Same(Math.Min(o[1], o[3]), low) && Same(Math.Max(o[1], o[3]), high));
         }
-
-        // Along and Forward are level, so a point's height does not count here.
-        private static bool OnLeg(SectionLeg leg, double[] q, double tolerance)
-        {
-            var from = SectionMath.Sub(q, leg.Start);
-            var across = SectionMath.Dot(from, SectionMath.Cross(Up, leg.Along));
-            return Math.Abs(across) <= tolerance && Within(leg, SectionMath.Dot(from, leg.Along), tolerance);
-        }
-
-        private static bool Within(SectionLeg leg, double t, double tolerance) =>
-            (leg.OpenStart || t >= -tolerance) && (leg.OpenEnd || t <= leg.Length + tolerance);
     }
 
     /// <summary>One leg of a section line: a vertical cut from Start to End, and where it goes on the 2D section.</summary>
@@ -221,5 +166,16 @@ namespace Heron.AutoCAD.Bridge
         public bool OpenStart { get; set; }
         /// <summary>The last leg: its cut reaches on past its end corner.</summary>
         public bool OpenEnd { get; set; }
+
+        /// <summary>
+        /// The line this leg is cut along, left to right as the section reads. An end
+        /// leg reaches on past its open end; every other end stops at its corner.
+        /// </summary>
+        public double[][] CutLine(double reach)
+        {
+            var from = OpenStart ? SectionMath.Sub(Start, SectionMath.Scale(Along, reach)) : Start;
+            var to = OpenEnd ? SectionMath.Sub(End, SectionMath.Scale(Along, -reach)) : End;
+            return SectionMath.Dot(Along, Right) < 0 ? new[] { to, from } : new[] { from, to };
+        }
     }
 }

@@ -121,7 +121,7 @@ A mesh is faces and vertices that can be smoothed, which a render, an export to 
 - from_handle that is not a solid, surface or region is named.
 - The plug-in does part of the work (`add_mesh`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH11).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AH11).
 
 ### `autocad_add_polysolid`
 
@@ -159,7 +159,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 - A path that turns tighter than the wall is wide, or crosses itself, is refused with nothing changed.
 - The plug-in does part of the work (`add_polysolid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR4, AR6).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AR4, AR6). Do not rely on it.
 
 ### `autocad_add_pyramid`
 
@@ -197,7 +197,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 - Needs the Heron plug-in with this operation; an older one says to update.
 - The plug-in does part of the work (`add_pyramid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR1, AR2, AR3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR1, AR2, AR3).
 
 ### `autocad_add_solid`
 
@@ -233,7 +233,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows E22, E23, F1, J3, AH19, AH22, AL2, S7). Do not rely on it.
 
 ### `autocad_add_surface`
 
@@ -270,7 +270,7 @@ Planar: a flat surface filling each closed outline or region, or a rectangle fro
 - Curves AutoCAD cannot make a surface of are refused with nothing changed.
 - The plug-in does part of the work (`network_surface`, `planar_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AH10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AH10).
 
 ### `autocad_apply_material`
 
@@ -339,7 +339,7 @@ AutoCAD chamfers the edges of one face: name the face, and by default every edge
 - An edge that is not on that face is refused, with the face's edges.
 - The plug-in does part of the work (`chamfer_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H5).
 
 ### `autocad_change_light`
 
@@ -411,7 +411,7 @@ The question every coordination meeting asks: does the duct hit the beam? This p
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F9, F11, F12, F13 passed in AutoCAD 2027; the rest are NOT RUN (rows F9, F11, F12, F13, W8).
+**Live proof.** **PASS** in AutoCAD 2027 (rows F9, F11, F12, F13, W8).
 
 ### `autocad_create_material`
 
@@ -449,7 +449,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - texture_size without a texture or bump image, or texture_height without texture_size, is refused.
 - The plug-in does part of the work (`create_material`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows K8, K9, K10, K11, K12, K16, K15, CC8).
+**Live proof.** **PARTLY**: rows CC8 passed in AutoCAD 2027; the rest are NOT RUN (rows K8, K9, K10, K11, K12, K16, K15, CC8).
 
 ### `autocad_draw_3d_path`
 
@@ -522,7 +522,7 @@ Faces are picked by a word ('top', 'front'...) or by the numbers autocad_list_so
 - A face word that picks nothing, or a number not there, is refused with the range.
 - The plug-in does part of the work (`delete_faces`, `move_faces`, `offset_faces`, `taper_faces`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR8, AR9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR8, AR9).
 
 ### `autocad_extrude_profile`
 
@@ -595,7 +595,7 @@ One undo step.
 - A radius too big for the faces beside an edge is refused with nothing changed.
 - The plug-in does part of the work (`fillet_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows H1, H3, J3, AR10).
+**Live proof.** **PARTLY**: rows H3, J3, AR10 passed in AutoCAD 2027; the rest are NOT RUN (rows H1, H3, J3, AR10).
 
 ### `autocad_flatten_views`
 
@@ -634,12 +634,12 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - No lines for any view is refused with nothing changed.
 - The plug-in does part of the work (`flat_views`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22).
+**Live proof.** **PARTLY**: rows AH4, AH17, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22).
 
 ### `autocad_geo_location`
 
 **What it does.** Place the drawing on the Earth (GEOGRAPHICLOCATION): a drawing point at a latitude and longitude, with north.
-AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows the site. Before it is kept, the plug-in asks AutoCAD's own transform where the drawing point is, and where a point 100 m along the north given is; if either reads wrong, nothing is changed. The place is the same one the sun uses (LATITUDE, LONGITUDE, set by autocad_set_sun): leave latitude and longitude out to use it, or give them and the sun's place moves to the site too. The sun's date, time and time zone are left alone.
+AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows the site. Before it is kept, the plug-in asks AutoCAD's own transform where the drawing point is, and where a point 100 m along the north given is; if either reads wrong, nothing is changed. A coordinate system that is not true to size at the site (WORLD-MERCATOR away from the equator) is refused for that reason.
 
 **The problem it solves.**
 - "the site is in Doha, grid A/1 is at 0,0, north is 12 degrees to the right" — latitude=25.29, longitude=51.53, north_angle=12.
@@ -669,7 +669,7 @@ AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows 
 - A drawing with no units, an unknown coordinate system, or a place AutoCAD reads back wrong is refused, and nothing is changed.
 - The plug-in does part of the work (`set_geo_location`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ11, AQ12, AQ13, AQ15).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AQ11, AQ12, AQ13, AQ15). Do not rely on it.
 
 ### `autocad_get_geo_location`
 
@@ -700,7 +700,7 @@ The drawing point that is placed, its latitude, longitude and height, the north 
 - Without the plug-in it still gives the sun's place, and says why the location could not be read.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ11).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AQ11). Do not rely on it.
 
 ### `autocad_imprint_solid`
 
@@ -734,7 +734,7 @@ A face split this way can then be pulled, offset or coloured on its own: a plint
 - An object that does not touch the solid changes nothing: the face count says so.
 - The plug-in does part of the work (`imprint_solid`, `solid_topology`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR11).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR11).
 
 ### `autocad_list_lights`
 
@@ -831,7 +831,7 @@ Each face: its kind (plane, cylinder...), area, centre, which way a flat one fac
 - Needs the Heron plug-in 1.2.0 or newer; an older one says to update.
 - The plug-in does part of the work (`solid_topology`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows H2, J3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H2, J3).
 
 ### `autocad_loft`
 
@@ -868,7 +868,7 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 - Outlines AutoCAD cannot loft (crossing, out of order) are refused with nothing changed.
 - The plug-in does part of the work (`loft`, `loft_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H8, T5, AH9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H8, T5, AH9).
 
 ### `autocad_press_pull_faces`
 
@@ -904,7 +904,7 @@ Raise a plinth, deepen a recess, stretch a box to a new length. One undo step.
 - A distance of 0 is refused before AutoCAD is asked.
 - The plug-in does part of the work (`press_pull`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H7, AR11).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H7, AR11).
 
 ### `autocad_section_plane`
 
@@ -943,7 +943,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - A plane that cuts and sees none of the solids is refused with nothing changed.
 - The plug-in does part of the work (`section_plane`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH23, BO6 passed in AutoCAD 2027; the rest are NOT RUN (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6). Do not rely on it.
 
 ### `autocad_separate_solid`
 
@@ -1007,7 +1007,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E34, AE1, BO1, BO14, BO15 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
+**Live proof.** **PARTLY**: rows E34, AE1, AM6, AH1, BO1, BO14, BO15 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
 
 ### `autocad_set_render_exposure`
 
@@ -1115,7 +1115,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - If the sun's date is refused after the place was set, the place is put back as it was, so nothing is changed; if it will not go back, the answer is "Outcome unknown" and names what stayed.
 - The plug-in does part of the work (`list_lights`, `set_sun`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AE5, AE7, BW1 passed in AutoCAD 2027; the rest are NOT RUN (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9). Do not rely on it.
 
 ### `autocad_shell_solid`
 
@@ -1149,7 +1149,7 @@ A tank, a tray, a sump, a box section: model the outside, then shell it. One und
 - A wall thicker than the solid allows is refused with nothing changed.
 - The plug-in does part of the work (`shell`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H6).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H6).
 
 ### `autocad_slice_solid`
 
@@ -1247,7 +1247,7 @@ It gives no weight: multiply the volume by the density of the material yourself,
 - Anything that reports no volume or area is listed in "unreadable" with its type, rather than failing the call.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E31 passed in AutoCAD 2027; the rest are NOT RUN (rows E31, AH1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E31, AH1).
 
 ### `autocad_switch_lights`
 
@@ -1283,7 +1283,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 - A variable AutoCAD refuses is in "not_set"; the rest are set. When nothing at all was taken, the answer is an error.
 - The plug-in does part of the work (`switch_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE10, AE11, AE12, BR7).
+**Live proof.** **PARTLY**: rows AE10 passed in AutoCAD 2027; the rest are NOT RUN (rows AE10, AE11, AE12, BR7).
 
 ### `autocad_thicken_surface`
 
@@ -1318,7 +1318,7 @@ One undo step.
 - A thickness bigger than the surface's tightest curve is refused with nothing changed.
 - The plug-in does part of the work (`thicken`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H9, AH9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H9, AH9).
 
 ### `autocad_transform_3d`
 

@@ -11,7 +11,7 @@ namespace Heron.AutoCAD.Bridge
     /// One request line in, one reply line out. No pipes and no AutoCAD here,
     /// so every rule the bridge enforces is tested offline.
     ///
-    /// Ops: ping, info, release, begin, end, ask_keep, send_quiet, run, changes,
+    /// Ops: ping, info, release, begin, unheard, end, ask_keep, send_quiet, run, changes,
     /// ask_erase, since_last, dialogs, expect_dialog, drawings. Every
     /// op needs the session token. begin is where the hold and the padlocks are
     /// checked; send_quiet and run only work inside the job begin allowed.
@@ -210,6 +210,8 @@ namespace Heron.AutoCAD.Bridge
                             });
                         case "begin":
                             return Begin(root, conversation, from);
+                        case "unheard":
+                            return Unheard(root, conversation);
                         case "end":
                             return End(root, conversation);
                         case "ask_keep":
@@ -502,6 +504,20 @@ namespace Heron.AutoCAD.Bridge
             catch (JsonException)
             {
             }
+        }
+
+        /// <summary>
+        /// The chat says itself that the answer to its begin never came: it was in the pipe already when the
+        /// chat stopped waiting, so writing it did not fail (#421). Ended by the same rule, and like there
+        /// not before the begin is over. Not through <see cref="Running"/>: this is no sign of work.
+        /// </summary>
+        private string Unheard(JsonElement root, string conversation)
+        {
+            lock (_running)
+                if (_running.TryGetValue(Str(root, "job"), out var running) && running.Conversation == conversation)
+                    running.Unheard = true;
+            EndLostJobs();
+            return Ok(null);
         }
 
         private void EndOnHost(IEnumerable<KeyValuePair<string, RunningJob>> jobs, string outcome)

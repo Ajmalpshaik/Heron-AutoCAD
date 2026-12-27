@@ -39,7 +39,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype, lineweight or material AutoCAD does not have is refused before the layer is made. A later refusal takes back what was written, or says what it could not take back.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows CA1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
+**Live proof.** **PARTLY**: rows T2, T4, BF1, BF2, CA1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
 
 ### `autocad_create_linetype`
 
@@ -73,7 +73,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype already in the drawing, or a text style it lacks, is refused before the file is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G11, G12, CK19).
+**Live proof.** **PARTLY**: rows G12 passed in AutoCAD 2027; the rest are NOT RUN (rows G11, G12, CK19).
 
 ### `autocad_delete_layer`
 
@@ -173,7 +173,7 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5, CH4).
+**Live proof.** **PARTLY**: rows AT5 passed in AutoCAD 2027; the rest are NOT RUN (rows AT1, AT5, CH4).
 
 ### `autocad_layer_states`
 
@@ -239,7 +239,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB5, CA1, CA2 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
+**Live proof.** **PARTLY**: rows AB5, AZ6, BP1, BP3, CA1, CA2, CG11 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
 
 ### `autocad_merge_layers`
 
@@ -308,7 +308,7 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 - A locked or frozen target layer is reported per object in "failed"; the rest of the move still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D24 passed in AutoCAD 2027; the rest are NOT RUN (rows D24, AT6, AT7).
+**Live proof.** **PARTLY**: rows D24, AT7 passed in AutoCAD 2027; the rest are NOT RUN (rows D24, AT6, AT7).
 
 ### `autocad_set_current_layer`
 
@@ -338,7 +338,7 @@ Only needed when drawing several things onto one layer — the drawing tools all
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows T5).
 
 ### `autocad_set_layer_state`
 
@@ -370,4 +370,4 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 - A state AutoCAD refuses is in "failed" with its reason, one row per layer and state, and the rest are done. It will not freeze the current layer; the hint says so only when that was the one refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows T6, CJ12).
+**Live proof.** **PARTLY**: rows T6 passed in AutoCAD 2027; the rest are NOT RUN (rows T6, CJ12).

@@ -20,9 +20,6 @@ namespace Heron.AutoCAD.Addin
     /// </summary>
     internal static class GeoLocation
     {
-        // A world-wide grid in metres, as Autodesk's own ObjectARX sample uses.
-        private const string DefaultSystem = "WORLD-MERCATOR";
-
         public static RunResult Read(Database db, Transaction tr)
         {
             var id = Find(db);
@@ -43,7 +40,7 @@ namespace Heron.AutoCAD.Addin
             {
                 if (id.IsNull) throw new RunRefusal("This drawing has no geographic location to remove.");
                 var old = (GeoLocationData)tr.GetObject(id, OpenMode.ForWrite);
-                var oldSystem = old.CoordinateSystem;
+                var oldSystem = GeoPlace.SystemCode(old.CoordinateSystem);
                 old.Erase();
                 return RunResult.Done(w =>
                 {
@@ -68,7 +65,7 @@ namespace Heron.AutoCAD.Addin
             var northAngle = args.Number("north_angle", 0);
             var north = GeoPlace.NorthVector(northAngle);
             var system = args.Text("coordinate_system").Trim();
-            if (system.Length == 0) system = DefaultSystem;
+            if (system.Length == 0) system = GeoPlace.LocalSystem(latitude, longitude);
 
             var made = id.IsNull;
             GeoLocationData geo;
@@ -121,9 +118,16 @@ namespace Heron.AutoCAD.Addin
         }
 
         /// <summary>
-        /// Writes the location and returns which form of reference point AutoCAD
-        /// read back right: "grid" (the site in the coordinate system's metres) or
-        /// "lon_lat". Throws a refusal when neither does.
+        /// Writes the location and returns the form of its reference point ("grid":
+        /// the site in the coordinate system's metres). Throws a refusal when
+        /// AutoCAD's own transform does not read it back right.
+        ///
+        /// The drawing's coordinates are LOCAL: only then does AutoCAD use the
+        /// design point, the reference point, north and the units. As "grid" they
+        /// are taken to be the coordinate system's own metres and all four are
+        /// ignored. The scale settings change nothing in the transform (measured in
+        /// AutoCAD 2027, D-201), so a metre is a metre only in a system true to size
+        /// at the site.
         /// </summary>
         private static string Place(
             GeoLocationData geo, string system, UnitsValue units, double metresPerUnit, Point3d point,
@@ -136,15 +140,14 @@ namespace Heron.AutoCAD.Addin
             catch (AcException ex)
             {
                 throw new RunRefusal("AutoCAD does not know the coordinate system '" + system + "' (" + ex.ErrorStatus
-                    + "). Leave it out for " + DefaultSystem + ", or give a code from AutoCAD's GEOGRAPHICLOCATION list.");
+                    + "). Leave it out for the UTM zone of the place, or give a code from AutoCAD's GEOGRAPHICLOCATION list.");
             }
-            geo.TypeOfCoordinates = TypeOfCoordinates.CoordinateTypeGrid;
             geo.UpDirection = Vector3d.ZAxis;
             geo.ScaleFactor = 1.0;
-
-            // The site in the coordinate system's own metres: read through a plain
-            // one-to-one location first (both points at 0,0, north up, metres).
             geo.ScaleEstimationMethod = ScaleEstimationMethod.ScaleEstMethodUnity;
+
+            // The site in the coordinate system's own metres.
+            geo.TypeOfCoordinates = TypeOfCoordinates.CoordinateTypeGrid;
             geo.HorizontalUnits = UnitsValue.Meters;
             geo.VerticalUnits = UnitsValue.Meters;
             geo.DesignPoint = Point3d.Origin;
@@ -153,29 +156,24 @@ namespace Heron.AutoCAD.Addin
             geo.UpdateTransformationMatrix();
             var grid = geo.TransformFromLonLatAlt(new Point3d(longitude, latitude, elevation));
 
-            var step = GeoPlace.CheckMetres / metresPerUnit;
-            var ahead = new Point3d(point.X + north[0] * step, point.Y + north[1] * step, point.Z);
-            string? why = null;
-            foreach (var form in new[] { "grid", "lon_lat" })
+            geo.TypeOfCoordinates = TypeOfCoordinates.CoordinateTypeLocal;
+            geo.HorizontalUnits = units;
+            geo.VerticalUnits = units;
+            geo.DesignPoint = point;
+            geo.ReferencePoint = grid;
+            geo.NorthDirectionVector = new Vector2d(north[0], north[1]);
+            geo.UpdateTransformationMatrix();
+
+            var back = geo.TransformToLonLatAlt(point);
+            var why = GeoPlace.SamePlace(latitude, longitude, back.Y, back.X);
+            if (why == null)
             {
-                geo.HorizontalUnits = units;
-                geo.VerticalUnits = units;
-                geo.DesignPoint = point;
-                geo.ReferencePoint = form == "grid" ? grid : new Point3d(longitude, latitude, elevation);
-                geo.NorthDirectionVector = new Vector2d(north[0], north[1]);
-                // Scale worked out at the site, so a metre drawn is a metre on the ground there.
-                geo.ScaleEstimationMethod = ScaleEstimationMethod.ScaleEstMethodReferencePoint;
-                geo.UpdateTransformationMatrix();
-                var back = geo.TransformToLonLatAlt(point);
-                why = GeoPlace.SamePlace(latitude, longitude, back.Y, back.X);
-                if (why == null)
-                {
-                    var there = geo.TransformToLonLatAlt(ahead);
-                    why = GeoPlace.NorthCheck(back.Y, back.X, there.Y, there.X);
-                }
-                if (why == null) return form;
+                var step = GeoPlace.CheckMetres / metresPerUnit;
+                var there = geo.TransformToLonLatAlt(new Point3d(point.X + north[0] * step, point.Y + north[1] * step, point.Z));
+                why = GeoPlace.NorthCheck(system, back.Y, back.X, there.Y, there.X);
             }
-            throw new RunRefusal(why ?? "AutoCAD did not take the location.");
+            if (why != null) throw new RunRefusal(why);
+            return "grid";
         }
 
         private static ObjectId Find(Database db)
@@ -193,7 +191,7 @@ namespace Heron.AutoCAD.Addin
 
         private static void Write(Utf8JsonWriter w, GeoLocationData geo)
         {
-            w.WriteString("coordinate_system", geo.CoordinateSystem);
+            w.WriteString("coordinate_system", GeoPlace.SystemCode(geo.CoordinateSystem));
             w.WriteString("type_of_coordinates", geo.TypeOfCoordinates.ToString());
             var design = geo.DesignPoint;
             var reference = geo.ReferencePoint;

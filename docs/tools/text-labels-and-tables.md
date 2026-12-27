@@ -140,7 +140,7 @@ Use it when a single note serves several things — "4 No. M16 BOLTS" with an ar
 - Properties a locked style refuses come back in "not_set" rather than failing the call.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows E16, E17, AB10, AN2, AN13). Do not rely on it.
+**Live proof.** **PARTLY**: rows E16, AB10, AN2, AN13 passed in AutoCAD 2027; the rest are NOT RUN (rows E16, E17, AB10, AN2, AN13).
 
 ### `autocad_add_table`
 
@@ -178,7 +178,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 - A text height or text style AutoCAD refuses is in "not_set" with its reason; the table keeps its style's own. So are a margin or a cell alignment it refuses.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7, BY7). Do not rely on it.
+**Live proof.** **PARTLY**: rows E18, AC13, AN8, AN9, AN13, BY7 passed in AutoCAD 2027; the rest are NOT RUN (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7, BY7).
 
 ### `autocad_add_text`
 
@@ -210,7 +210,7 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 **Limits and versions.**
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB9 passed in AutoCAD 2027; the rest are NOT RUN (rows AB9, AI1, AI3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB9, AI1, AI3).
 
 ### `autocad_align_text`
 
@@ -373,7 +373,7 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 - The drawing's own DIM variables are put back even if a style fails.
 - The plug-in does part of the work (`multileader_style`, `table_style`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D23 passed in AutoCAD 2027; the rest are NOT RUN (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1, CE5).
+**Live proof.** **PARTLY**: rows D23, BF2, AN1, AN3, AN5, AN7, AN13, CE5 passed in AutoCAD 2027; the rest are NOT RUN (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1, CE5).
 
 ### `autocad_find_replace_text`
 
@@ -406,7 +406,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T7, CA5 passed in AutoCAD 2027; the rest are NOT RUN (rows T2, T6, T7, CA5, CI6, CI10).
+**Live proof.** **PARTLY**: rows T2, T6, T7, CA5 passed in AutoCAD 2027; the rest are NOT RUN (rows T2, T6, T7, CA5, CI6, CI10).
 
 ### `autocad_find_text`
 
@@ -593,7 +593,7 @@ For a schedule on the sheet that needs a few values corrected or a row added, wi
 - A handle that is not a table, a cell given twice, or a cell outside the table without grow is refused before anything changes.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AC11 passed in AutoCAD 2027; the rest are NOT RUN (rows AC11, AC12, AV2, CE6).
+**Live proof.** **PARTLY**: rows AC11, CE6 passed in AutoCAD 2027; the rest are NOT RUN (rows AC11, AC12, AV2, CE6).
 
 ### `autocad_table_from_excel`
 

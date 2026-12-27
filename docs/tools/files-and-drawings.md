@@ -70,7 +70,7 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 - Files not found are listed under 'missing', never guessed.
 - The plug-in does part of the work (`list_dependencies`, `retarget_pack_paths`), in the plug-in since **1.9.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD10, AD11, AD14, AD15, CM8).
+**Live proof.** **PARTLY**: rows AD11 passed in AutoCAD 2027; the rest are NOT RUN (rows AD10, AD11, AD14, AD15, CM8).
 
 ### `autocad_export`
 
@@ -163,7 +163,7 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 - Returns a path error naming the resolved path if the file does not exist, before AutoCAD is contacted at all.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CB3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CB3).
 
 ### `autocad_read_file`
 
@@ -229,7 +229,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - A never-saved drawing with no path given returns an error asking for one, rather than triggering AutoCAD's blocking Save As dialog.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D30, BQ4 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, T5, X26, BQ4).
+**Live proof.** **PARTLY**: rows D30, T5, BQ4 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, T5, X26, BQ4).
 
 ### `autocad_switch_drawing`
 
@@ -257,4 +257,4 @@ All other tools act on the active drawing, so switch before working on a second 
 - Lists the drawings that are actually open if the name does not match.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows RV3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows RV3).

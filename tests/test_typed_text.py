@@ -129,7 +129,7 @@ class TestViewName:
                 sent.append(text)
 
         monkeypatch.setattr(views, "_views", lambda d: {})
-        monkeypatch.setattr(views, "_command_done", lambda d: True)
+        monkeypatch.setattr(views, "command_done", lambda d: True)
         with pytest.raises(AutocadError, match="no view called"):
             views._save_screen(Doc(), "LIVING-3D", False)  # the read-back finds nothing: only what was typed matters
         assert sent == ["_.-VIEW _Save LIVING-3D\n"]

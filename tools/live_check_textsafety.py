@@ -56,11 +56,12 @@ async def aw1_a_lisp_error_is_answered_at_once(ctx: Context) -> str:
     took = time.monotonic() - start
     expect(out.get("lisp_error"), f"no lisp_error came back: {str(out)[:140]}")
     expect(out.get("result") is None and out.get("timed_out") is False, f"result {out.get('result')!r}, timed_out {out.get('timed_out')!r}")
-    expect(lc.first_line(raw).startswith("NOTHING CHANGED"), f"the first line is {lc.first_line(raw)!r}")
+    # Not NOTHING CHANGED: AutoLISP can change layers and settings, which the plug-in does not count.
+    expect(lc.first_line(raw).startswith("OUTCOME UNKNOWN - AutoCAD reported a LISP error"), f"the first line is {lc.first_line(raw)!r}")
     expect(took < 5.0, f"it took {took:.1f} s, not about 1")
     _, again = await _lisp("(+ 1 2)")
     expect(again.get("result") == "3", f"the next call answered {again.get('result')!r}: AutoCAD was not left free")
-    return f"back in {took:.1f} s with lisp_error '{out['lisp_error']}', result null, timed_out false, NOTHING CHANGED; the next call answered 3"
+    return f"back in {took:.1f} s with lisp_error '{out['lisp_error']}', result null, timed_out false, OUTCOME UNKNOWN; the next call answered 3"
 
 
 async def aw2_a_long_call_stops_at_the_piece_that_failed(ctx: Context) -> str:
@@ -101,15 +102,15 @@ async def aw4_complete_commands_inside_the_wrapper_still_draw(ctx: Context) -> s
     return "a circle and a line each drawn by one complete (command ...), timed_out false, no lisp_error, no cancelled_command. One Ctrl+Z each was not pressed"
 
 
-async def aw9_a_form_of_1700_runs_and_one_of_1800_is_refused(ctx: Context) -> str:
-    first = _form(1700)
-    expect(len(first) == 1700, f"the test form is {len(first)} characters")
+async def aw9_a_form_of_1400_runs_and_one_of_1500_is_refused(ctx: Context) -> str:
+    first = _form(1400)
+    expect(len(first) == 1400, f"the test form is {len(first)} characters")
     _, out = await _lisp(first)
     expect(not out.get("lisp_error") and out.get("timed_out") is False and out.get("result") is not None,
-           f"the 1,700 character form came back with {str({k: out.get(k) for k in ('lisp_error', 'timed_out', 'result')})[:160]}")
-    said = refusal(await advanced.autocad_run_lisp(expression=_form(1800)))
-    expect("split it" in said.lower(), f"the 1,800 character form was refused in other words: {said[:160]}")
-    return f"1,700 characters ran and answered at once; 1,800 refused: '{said[:110]}' before anything was sent"
+           f"the 1,400 character form came back with {str({k: out.get(k) for k in ('lisp_error', 'timed_out', 'result')})[:160]}")
+    said = refusal(await advanced.autocad_run_lisp(expression=_form(1500)))
+    expect("split it" in said.lower(), f"the 1,500 character form was refused in other words: {said[:160]}")
+    return f"1,400 characters ran and answered at once; 1,500 refused: '{said[:110]}' before anything was sent"
 
 
 async def aw11_text_with_control_characters_is_drawn_literally(ctx: Context) -> str:
@@ -212,7 +213,7 @@ CHECKS: tuple[Check, ...] = (
     Check("AW2", "AW", "a long call stops at the piece that failed", aw2_a_long_call_stops_at_the_piece_that_failed, ADMIN),
     Check("AW3", "AW", "a missing function is named", aw3_a_missing_function_is_named, ADMIN),
     Check("AW4", "AW", "complete commands inside the wrapper still draw", aw4_complete_commands_inside_the_wrapper_still_draw, ADMIN),
-    Check("AW9", "AW", "a form of 1,700 runs and one of 1,800 is refused", aw9_a_form_of_1700_runs_and_one_of_1800_is_refused, ADMIN),
+    Check("AW9", "AW", "a form of 1,400 runs and one of 1,500 is refused", aw9_a_form_of_1400_runs_and_one_of_1500_is_refused, ADMIN),
     Check("AW11", "AW", "text with control characters is drawn literally", aw11_text_with_control_characters_is_drawn_literally),
     Check("AW12", "AW", "Malayalam, Arabic and accents are drawn as sent", aw12_malayalam_arabic_and_accents_are_drawn_as_sent),
     Check("AW13", "AW", "a NUL and U+0085 are refused before sending", aw13_a_nul_and_u0085_are_refused_before_anything_is_sent),

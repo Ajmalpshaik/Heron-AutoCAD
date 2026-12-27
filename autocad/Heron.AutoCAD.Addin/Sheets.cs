@@ -412,6 +412,8 @@ namespace Heron.AutoCAD.Addin
             var look = args.Numbers("look_at");
             var twist = args.Number("twist", 0.0);
             var ratio = args.Number("scale_ratio");
+            // The scale on paper, when AutoCAD's number is another one: millimetres on a sheet in inches.
+            var annotationRatio = args.Number("annotation_ratio", ratio);
             var locked = args.Flag("locked", true);
             var clipHandle = args.Text("clip_handle").Trim();
             var clipFlat = args.Numbers("clip_outline");
@@ -457,7 +459,7 @@ namespace Heron.AutoCAD.Addin
 
             // The annotation scale is found now and only made at the end, after every
             // refusal: the drawing's scale list is not trusted to roll back.
-            var annotationScale = FindScaleOrName(db, annotation, ratio, out var scaleToMake);
+            var annotationScale = FindScaleOrName(db, annotation, annotationRatio, out var scaleToMake);
 
             var layerName = args.Text("layer").Trim();
             if (layerName.Length > 0)
@@ -526,11 +528,18 @@ namespace Heron.AutoCAD.Addin
             var scaleAdded = false;
             if (scaleToMake != null)
             {
-                annotationScale = MakeScale(db, scaleToMake, ratio);
+                annotationScale = MakeScale(db, scaleToMake, annotationRatio);
                 scaleAdded = annotationScale != null;
                 if (annotationScale == null) notes.Add(("annotation_scale_note", ScaleNotAdded(scaleToMake)));
             }
             if (annotationScale != null) vp.AnnotationScale = annotationScale;
+            // As Viewports.Change does: the annotation scale must not move the viewport's own.
+            if (Math.Abs(vp.CustomScale / ratio - 1.0) > 1e-9)
+            {
+                vp.Locked = false;
+                vp.CustomScale = ratio;
+                vp.Locked = locked;
+            }
 
             PluginRunner.AfterCommit(() => doc.Editor.Regen());
 
@@ -544,7 +553,7 @@ namespace Heron.AutoCAD.Addin
                 w.WriteString("handle", handle);
                 w.WriteString("layout", sheetName);
                 w.WriteString("layer", layer);
-                w.WriteNumber("scale_set", Math.Round(scaleSet, 9));
+                w.WriteNumber("scale_set", Math.Round(scaleSet, 12));
                 w.WriteBoolean("locked", locked);
                 w.WriteStartArray("view_centre");
                 w.WriteNumberValue(Math.Round(dx, 6));

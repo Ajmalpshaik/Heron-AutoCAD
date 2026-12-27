@@ -57,6 +57,63 @@ public class SheetMathTests
         Assert.Null(SheetMath.MatchMedia(plain, "ISO_full_bleed_A0_(1189.00_x_841.00_MM)"));
     }
 
+    private static readonly string[] SchemaSizes =
+    {
+        "psk:ISOA3Extra", "psk:ISOA3Rotated", "psk:ISOA3", "psk:ISOA1", "psk:ISOA10", "psk:JISB4", "psk:ISOB4",
+        "psk:NorthAmericaLetterExtra", "psk:NorthAmericaLetter", "psk:NorthAmericaDSheet",
+        "psk:NorthAmericaArchitectureDSheet",
+    };
+
+    [Theory]
+    [InlineData("A3", "psk:ISOA3")]
+    [InlineData("iso a3 landscape", "psk:ISOA3")]
+    [InlineData("A10", "psk:ISOA10")]
+    [InlineData("ISO B4", "psk:ISOB4")]
+    [InlineData("JIS B4", "psk:JISB4")]
+    [InlineData("Letter", "psk:NorthAmericaLetter")]
+    [InlineData("ANSI A", "psk:NorthAmericaLetter")]
+    [InlineData("ANSI D", "psk:NorthAmericaDSheet")]
+    [InlineData("ARCH D portrait", "psk:NorthAmericaArchitectureDSheet")]
+    [InlineData("psk:ISOA3Extra", "psk:ISOA3Extra")]
+    public void A_print_schema_name_is_that_size(string wanted, string expected)
+    {
+        Assert.Equal(expected, SheetMath.MatchMedia(SchemaSizes, wanted));
+    }
+
+    [Theory]
+    [InlineData("psk:ISOA3Extra", "A3")]
+    [InlineData("psk:ISOA3Rotated", "A3")]
+    [InlineData("psk:OtherMetricA3Plus", "A3")]
+    [InlineData("psk:ISOSRA3", "A3")]
+    [InlineData("psk:ISOA10", "A1")]
+    [InlineData("psk:ISOA1", "A10")]
+    [InlineData("psk:NorthAmericaSuperA", "A")]
+    [InlineData("psk:NorthAmericaLetterExtra", "Letter")]
+    [InlineData("psk:NorthAmericaDSheet", "ARCH D")]
+    [InlineData("psk:NorthAmericaArchitectureDSheet", "ANSI D")]
+    [InlineData("psk:JISB4", "ISO B4")]
+    [InlineData("psk:ISOB4", "B4")]
+    [InlineData("ns0000:ISOA3", "A3")]
+    [InlineData("psk:ISOA3", "ISO_full_bleed_A3_(420.00_x_297.00_MM)")]
+    [InlineData("SuperA3", "A3")]
+    [InlineData("A3 Extra", "A3")]
+    [InlineData("Super_A3_(330.00_x_483.00_MM)", "A3")]
+    [InlineData("A3_Extra_(322.00_x_445.00_MM)", "A3")]
+    [InlineData("Oversize_ISO_A3_(329.00_x_452.00_MM)", "ISO A3")]
+    public void A_name_that_is_another_size_never_matches(string offered, string wanted)
+    {
+        Assert.Null(SheetMath.MatchMedia(new[] { offered }, wanted));
+    }
+
+    [Fact]
+    public void A_print_schema_sheet_is_upright_so_landscape_is_turned()
+    {
+        Assert.True(SheetMath.PlotTurned("psk:ISOA3", "landscape"));
+        Assert.False(SheetMath.PlotTurned("psk:ISOA3", "portrait"));
+        Assert.False(SheetMath.PlotTurned("psk:ISOA3", ""));
+        Assert.False(SheetMath.PlotTurned("psk:ISOA3Rotated", "landscape"));
+    }
+
     [Fact]
     public void A_size_the_plotter_does_not_have_is_null()
     {

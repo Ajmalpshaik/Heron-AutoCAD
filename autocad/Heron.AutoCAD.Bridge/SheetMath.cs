@@ -18,6 +18,14 @@ namespace Heron.AutoCAD.Bridge
         // Media names look like "ISO_full_bleed_A3_(420.00_x_297.00_MM)".
         private static readonly Regex MediaName = new Regex(@"^(?<label>.*?) ?\((?<w>[\d.]+) x (?<h>[\d.]+) \w+\)$");
         private static readonly HashSet<string> Orientations = new HashSet<string> { "portrait", "landscape" };
+        // Words in a sheet's name that make it another size than the size in it: "A3 Extra", "Super A3".
+        private static readonly HashSet<string> OtherSize = new HashSet<string> { "extra", "super", "plus", "oversize", "envelope" };
+        // Some Windows printer drivers name a sheet by its print schema keyword, with no dimensions:
+        // "psk:ISOA3". Only the plain sheets, spelled as Microsoft's PageMediaSize page has them, and
+        // only the whole name: "psk:ISOA3Extra" and "psk:ISOA3Rotated" are other sheets.
+        private static readonly Regex SchemaName = new Regex(
+            @"^psk:(?:iso(?<iso>[abc](?:[0-9]|10))|jis(?<jis>b(?:[0-9]|10))|northamerica(?<plain>letter|legal|tabloid)"
+            + @"|northamericaarchitecture(?<arch>[a-e])sheet|northamerica(?<ansi>[cde])sheet)$", RegexOptions.CultureInvariant);
 
         private static string Normal(string name) => Regex.Replace(name ?? "", @"[\s_]+", " ").Trim().ToLowerInvariant();
 
@@ -27,7 +35,9 @@ namespace Heron.AutoCAD.Bridge
         /// after them; a full name not offered word for word matches on its size words. Short names such as "A3",
         /// "ANSI D" or "A1 portrait" match on their size words: the landscape sheet unless
         /// "portrait" is asked for, and the full-bleed variant first, because it leaves
-        /// no unprintable margin round a PDF. The same rule as the server's _match_media.
+        /// no unprintable margin round a PDF. A sheet named by its print schema keyword
+        /// ("psk:ISOA3") matches only when the whole name is that size. "A3" is never
+        /// "A3 Extra" or "Super A3". The same rule as the server's _match_media.
         /// </summary>
         public static string? MatchMedia(IList<string> names, string wanted)
         {
@@ -69,6 +79,7 @@ namespace Heron.AutoCAD.Bridge
                 var label = match.Groups["label"].Value;
                 var labelWords = new HashSet<string>(label.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
                 if (!words.IsSubsetOf(labelWords)) continue;
+                if (labelWords.Any(w => OtherSize.Contains(w) && !words.Contains(w))) continue;
                 if (!double.TryParse(match.Groups["w"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var width)) continue;
                 if (!double.TryParse(match.Groups["h"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var height)) continue;
                 var wrongWay = width != height && (width < height) != portrait ? 1 : 0;
@@ -80,7 +91,29 @@ namespace Heron.AutoCAD.Bridge
                     best = names[index];
                 }
             }
-            return best;
+            return best ?? (exact.Success ? null : names.FirstOrDefault(name => IsSchemaSize(name, bare)));
+        }
+
+        /// <summary>The size a print schema media name stands for: "iso a3" for psk:ISOA3, "" for any other name.</summary>
+        public static string SchemaSize(string? media)
+        {
+            var match = SchemaName.Match((media ?? "").Trim().ToLowerInvariant());
+            if (!match.Success) return "";
+            if (match.Groups["plain"].Success) return match.Groups["plain"].Value;
+            var kind = new[] { "iso", "jis", "arch", "ansi" }.First(k => match.Groups[k].Success);
+            return kind + " " + match.Groups[kind].Value;
+        }
+
+        /// <summary>
+        /// Whether a print schema media name is the size asked for ("a3", "iso a3", "ansi d"), word
+        /// for word. A bare "B4" is not matched: ISO and JIS each have one, of another size.
+        /// </summary>
+        private static bool IsSchemaSize(string media, string asked)
+        {
+            var size = SchemaSize(media);
+            if (size.Length == 0) return false;
+            if (size == asked || (size.StartsWith("iso a", StringComparison.Ordinal) && size == "iso " + asked)) return true;
+            return (asked == "ansi a" && size == "letter") || (asked == "ansi b" && size == "tabloid");
         }
 
         /// <summary>The distinct sheet sizes on offer, e.g. "ISO A3", "ANSI B", for a refusal.</summary>
@@ -156,12 +189,14 @@ namespace Heron.AutoCAD.Bridge
         /// is not turned: a template's own 90 degrees is not kept, or the landscape medium
         /// would come out upright. Only a medium the plotter offers one way round only
         /// (a printer's 594 x 841 for "A1 landscape") is turned. No orientation asked, a
-        /// square sheet, or a name with no size in it: not turned.
+        /// square sheet, or a name with no size in it: not turned. A print schema name
+        /// ("psk:ISOA3") is the upright sheet, so landscape is turned.
         /// </summary>
         public static bool PlotTurned(string media, string orientation)
         {
             var key = (orientation ?? "").Trim().ToLowerInvariant();
             if (key != "portrait" && key != "landscape") return false;
+            if (SchemaSize(media).Length > 0) return key == "landscape";
             var match = MediaName.Match(Normal(media));
             if (!match.Success) return false;
             if (!double.TryParse(match.Groups["w"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var width)) return false;

@@ -62,6 +62,8 @@ SNAPSHOT_NAME = "MCP_EXPORT_RESTORE"
 # Media names look like "ISO_full_bleed_A3_(420.00_x_297.00_MM)".
 _MEDIA_NAME = re.compile(r"^(?P<label>.*?) ?\((?P<w>[\d.]+) x (?P<h>[\d.]+) \w+\)$")
 _ORIENTATIONS = {"portrait", "landscape"}
+# Words in a sheet's name that make it another size than the size in it: "A3 Extra", "Super A3".
+_OTHER_SIZE = {"extra", "super", "plus", "oversize", "envelope"}
 
 
 def _expand(path: str) -> str:
@@ -99,6 +101,8 @@ def _match_media(names: list[str] | tuple[str, ...], wanted: str, plotter: str =
     "portrait" is asked for, and the full-bleed variant first because it
     leaves no unprintable margin round a PDF. A full media name the plotter
     does not offer word for word matches on its size words the same way.
+    A sheet named by its print schema keyword ("psk:ISOA3") matches only when
+    the whole name is that size. "A3" is never "A3 Extra" or "Super A3".
     """
     request = _normalize_media(wanted)
     # The exact name, with any orientation word the caller (or create_layout's
@@ -128,13 +132,16 @@ def _match_media(names: list[str] | tuple[str, ...], wanted: str, plotter: str =
         if match is None:
             continue
         label = match["label"]
-        if not words or not words <= set(label.split()):
+        named = set(label.split())
+        if not words or not words <= named or (named - words) & _OTHER_SIZE:
             continue
         width, height = float(match["w"]), float(match["h"])
         wrong_way = width != height and (width < height) != portrait
         variant = 0 if "full bleed" in label else 2 if "expand" in label else 1
         ranked.append((wrong_way, variant, index, name))
 
+    if not ranked and exact is None:
+        ranked = [(False, 0, i, name) for i, name in enumerate(names) if sheet_plan.is_schema_size(name, bare)]
     if not ranked:
         raise AutocadError(
             f"'{wanted}' is not a paper size the {plotter} plotter offers. "

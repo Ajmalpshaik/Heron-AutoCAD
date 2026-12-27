@@ -152,6 +152,7 @@ It tries the main tools in a new drawing that it makes itself. It does not draw 
    .venv\Scripts\python.exe tools/smoke_test.py
    ```
 
+   With two AutoCADs connected to Heron it stops and lists them. Run it again with `--autocad` and the process number of the one to use.
 3. It deletes an object on purpose. If Heron asks about the erased object, choose **Keep them erased**.
 4. At the end it says how many checks passed, for example `N/N checks passed`. Close its drawing without saving, and turn the padlocks off.
 

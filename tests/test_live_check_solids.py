@@ -48,6 +48,7 @@ AR6 = {
                                    enumerate((3_168_000_000.0, 3_552_000_000.0, 3_168_000_000.0, 3_552_000_000.0)))),
     "autocad_get_entity": {"type": "polyline", "closed": True},
 }
+FAR_LINE = "Error: AutoCAD would not imprint LN (GeneralModelingFailure). It must touch or cross the solid's faces. Nothing was changed."
 TIGHT = "Error: The wall's path turns tighter than the wall is wide at 1 place(s). Nothing was changed."
 AR7 = {
     "autocad_batch_draw": seq({"created": 1, "handles": ["PA"]}, {"created": 1, "handles": ["PR"]}, {"created": 1, "handles": ["PT"]}),
@@ -84,7 +85,7 @@ AR11 = {
     "autocad_draw_rectangle": {"created": True, "handle": "RC"},
     "autocad_draw_line": {"created": True, "handle": "LN"},
     "autocad_imprint_solid": seq({"handle": "X", "faces_before": 6, "faces_after": 7},
-                                 {"handle": "X", "faces_before": 7, "faces_after": 7, "note": "Nothing new was imprinted: the face and edge counts did not change."}),
+                                 FAR_LINE),
     "autocad_get_entity": {"type": "polyline"},
     "autocad_list_solid_faces_and_edges": {"handle": "X", "volume": 3e8, "faces": [{"index": 0, "area": 600000.0}, {"index": 6, "area": 80000.0}]},
     "autocad_press_pull_faces": {"handle": "X", "volume_before": 3e8, "volume_after": 308_000_000.0},
@@ -109,7 +110,7 @@ SAMPLES = {
     "AR10": (AR10, {"autocad_edit_solid_faces": seq({"action": "delete", "volume_before": 298_927_000.0, "volume_after": 298_927_000.0},
                                                     "Error: not allowed")}),
     "AR11": (AR11, {"autocad_imprint_solid": seq({"handle": "X", "faces_before": 6, "faces_after": 6},
-                                                 {"handle": "X", "faces_before": 7, "faces_after": 7, "note": "Nothing new was imprinted"})}),
+                                                 FAR_LINE)}),
 }
 CHECKS = {c.row: c for c in solids.CHECKS}
 

@@ -636,19 +636,24 @@ async def _vp(ctx: Context, handle: str) -> dict[str, Any]:
     return await props(ctx, handle, "Width", "Height", "CustomScale", "TwistAngle", "DisplayLocked")
 
 
+def _own(answer: dict[str, Any], scale: float) -> float:
+    """AutoCAD's own number for a scale on paper: 25.4 times smaller for millimetres on a sheet in inches."""
+    return scale / 25.4 if answer.get("scale_note") else scale
+
+
 @ends_on_model
 async def bt5_a_viewport_grows_and_is_aimed_again(ctx: Context) -> str:
     handle, corner = await _bt_viewport(ctx)
     taller = await _change(ctx, handle, paper_height=160)
     seen = await _vp(ctx, handle)
     expect(near(seen["Height"], 160) and near(seen["Width"], 200), f"the viewport is {seen['Width']} x {seen['Height']}, not 200 x 160")
-    expect(near(seen["CustomScale"], 0.02, 1e-9), f"the scale moved to {seen['CustomScale']}")
+    expect(near(seen["CustomScale"], _own(taller, 0.02), 1e-9), f"the scale moved to {seen['CustomScale']}")
     expect(near_point(taller.get("looking_at"), corner, 1e-2), f"it now looks at {taller.get('looking_at')}, not {corner}")
     other = [corner[0] + 20000, corner[1] + 9000]
     moved = await _change(ctx, handle, centre=other)
     seen = await _vp(ctx, handle)
     expect(near_point(moved.get("looking_at"), other, 1e-2), f"centred on {other}, it looks at {moved.get('looking_at')}")
-    expect(near(seen["CustomScale"], 0.02, 1e-9) and seen["DisplayLocked"] is True, f"no longer 1:50 and locked: {seen}")
+    expect(near(seen["CustomScale"], _own(moved, 0.02), 1e-9) and seen["DisplayLocked"] is True, f"no longer 1:50 and locked: {seen}")
     return (f"200 x 160 at 1:50 with the same middle, then centred on {moved['looking_at']}, showing {moved.get('model_window')}, still 1:50 "
             "and locked. Not read: the view seen moving on screen, and a wall measured against model_window")
 
@@ -658,14 +663,15 @@ async def bt6_scale_area_twist_and_lock_change_one_by_one(ctx: Context) -> str:
     handle, corner = await _bt_viewport(ctx)
     out = await _change(ctx, handle, scale="1:20")
     seen = await _vp(ctx, handle)
-    expect(near(seen["CustomScale"], 0.05, 1e-9), f"asked for 1:20, Properties' scale is {seen['CustomScale']}")
+    expect(near(seen["CustomScale"], _own(out, 0.05), 1e-9), f"asked for 1:20, Properties' scale is {seen['CustomScale']}")
     expect(out.get("annotation_scale") == "1:20", f"the annotation scale is {out.get('annotation_scale')}, not 1:20")
     room = [corner, [corner[0] + 4000, corner[1] + 3000]]
     fit = await _change(ctx, handle, corner1=room[0], corner2=room[1], scale="fit")
     seen, shown = await _vp(ctx, handle), fit.get("model_window") or [0, 0, 0, 0]
     expect(shown[0] <= room[0][0] and shown[1] <= room[0][1] and shown[2] >= room[1][0] and shown[3] >= room[1][1],
            f"the room {room} is not inside what the viewport shows, {shown}")
-    expect(near(seen["CustomScale"], fit.get("scale_ratio"), 1e-9), f"the answer says {fit.get('scale_ratio')}, Properties {seen['CustomScale']}")
+    fitted = _own(fit, float(fit.get("scale_ratio") or 0))
+    expect(near(seen["CustomScale"], fitted, 1e-9), f"the answer says {fitted:.9g}, Properties {seen['CustomScale']}")
     expect(fit.get("annotation_scale") == fit.get("scale"), f"the scale is {fit.get('scale')}, the annotation scale {fit.get('annotation_scale')}")
     turned = await _change(ctx, handle, twist=30)
     seen = await _vp(ctx, handle)
@@ -704,9 +710,9 @@ async def bt8_what_a_viewport_cannot_be_given_is_refused(ctx: Context) -> str:
         said.append(f"{what}: '{words_said[:90]}'")
     after = [await _vp(ctx, handle) for handle in (clipped, iso)]
     expect(after == before, f"a refused call changed something: {before} to {after}")
-    await _change(ctx, clipped, scale="1:20")
+    out = await _change(ctx, clipped, scale="1:20")
     seen = await _vp(ctx, clipped)
-    expect(near(seen["CustomScale"], 0.05, 1e-9), f"the clipped viewport did not take 1:20, it reads {seen['CustomScale']}")
+    expect(near(seen["CustomScale"], _own(out, 0.05), 1e-9), f"the clipped viewport did not take 1:20, it reads {seen['CustomScale']}")
     return "; ".join(said) + "; nothing changed, and the clipped one still took 1:20"
 
 
@@ -1298,6 +1304,11 @@ BY_EYE: dict[str, str] = {
     "BR7": "two realistic pictures are compared by eye, at 10:00 and at 16:00",
     "BT7": "double-click into the viewport and pan it by hand first",
     "BT9": _OLD,
+    "BT10": "needs a sheet measured in inches from a page setup of the modeller's, and the wall measured on the plot",
+    "BT11": "goes with BT10: the same steps on a sheet in millimetres, and the plot looked at",
+    "BT12": "needs a printer that names its sheets the print schema way (psk:ISOA3)",
+    "BT13": "AutoCAD has to be kept busy by hand at the moment Heron starts, and then saved",
+    "BT14": "the scripts themselves are run by hand, with two AutoCADs connected",
     "BV2": "an arc-length dimension and a multiline are drawn by hand, and the objects are picked",
     "BV5": "whether the chat itself refuses a long answer shows only in a chat",
     "BV6": _NO_ROW + "a wildcard search, compact, in a drawing with DN sizes",
