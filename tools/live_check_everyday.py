@@ -1,4 +1,4 @@
-"""Live checks for group CN: the everyday tools that had no row at all.
+"""Live checks for groups CN and CO: the everyday tools that had no row at all, and options no row had used.
 
 Run by ``live_check.py``; see ``live_common.py`` for the rules every check keeps.
 
@@ -33,15 +33,36 @@ from live_common import Check, Context, expect, near, near_point
 
 from autocad_mcp.tools import (
     advanced,
+    annotate,
     blocks,
+    cleanup,
+    convert,
+    coordinates,
+    dimensions,
+    dimensions_edit,
     document,
+    drafting,
     draw,
+    draw_extra,
     drawing_tools,
+    edit2d,
     geometry_tools,
+    hyperlinks,
+    layer_states,
     layers,
     modify,
+    patterns,
+    primitives,
     project_notes,
+    query,
+    sections,
+    sheets,
+    solid_edits,
+    solid_faces,
+    solids,
+    tables,
     text_tools,
+    views,
 )
 
 _ADMIN = frozenset({"admin"})
@@ -412,6 +433,664 @@ async def cn17_a_regen_is_one_undo_step(ctx: Context) -> str:
     return "the current view, then all of them; each is one empty undo step at most, as AutoCAD's own REGEN: the second Ctrl+Z took back the line drawn before it"
 
 
+# ---------------------------------------------------------------------------
+# CO - options of the everyday 2D tools that no row had ever used
+# ---------------------------------------------------------------------------
+
+
+async def by_hand_turned_ucs(ctx: Context, name: str, origin: list[float], turn: float) -> None:
+    """A UCS at another origin, turned in plan, saved under a name and made current."""
+
+    def make(doc: Any) -> None:
+        from autocad_mcp.core.variants import apoint
+
+        (x, y), c, s = origin, math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        doc.ActiveUCS = doc.UserCoordinateSystems.Add(apoint(x, y, 0), apoint(x + c, y + s, 0), apoint(x - s, y + c, 0), name)
+
+    await lc._by_hand(ctx, "set a turned UCS", make)
+
+
+async def _inserts(ctx: Context, handles: list[str]) -> list[tuple[list[int], int, float]]:
+    """Where each block is, its turn in degrees and its scale."""
+    rows = []
+    for handle in handles:
+        got = await props(ctx, handle, "InsertionPoint", "Rotation", "XScaleFactor")
+        rows.append(([round(v) for v in got["InsertionPoint"][:2]], round(math.degrees(got["Rotation"])) % 360, got["XScaleFactor"]))
+    return rows
+
+
+@in_a_metric_drawing
+async def co1_a_ring_a_quarter_and_a_grid(ctx: Context) -> str:
+    async def angles(handles: list[str]) -> list[int]:
+        out = []
+        for handle in handles:
+            start, end = await _ends(ctx, handle)
+            expect(near(math.dist(start[:2], [1000, 1000]), 100, 1e-6) and near(math.dist(end[:2], [1000, 1000]), 300, 1e-6), f"{handle} left the ring: {start}, {end}")
+            out.append(round(math.degrees(math.atan2(end[1] - 1000, end[0] - 1000))) % 360)
+        return sorted(out)
+
+    ring, quarter, square = await drawn(ctx, _line([1100, 1000], [1300, 1000]), _line([1100, 1000], [1300, 1000]), {"type": "circle", "center": [0, 0], "radius": 10})
+    full = await data(ctx, modify.autocad_array_entities(handles=[ring], pattern="polar", center=[1000, 1000], count=8))
+    part = await data(ctx, modify.autocad_array_entities(handles=[quarter], pattern="polar", center=[1000, 1000], count=4, fill_angle=90))
+    round_all, some = await angles(full["new_handles"]), await angles(part["new_handles"])
+    expect(round_all == [45, 90, 135, 180, 225, 270, 315], f"8 round a circle: the new ones at {round_all}")
+    expect(some == [30, 60, 90], f"4 over a quarter: the new ones at {some}")
+    grid = await data(ctx, modify.autocad_array_entities(handles=[square], rows=2, columns=3, row_spacing=-50, column_spacing=40))
+    at = sorted([[round(v) for v in (await props(ctx, h, "Center"))["Center"][:2]] for h in grid["new_handles"]])
+    expect(at == [[0, -50], [40, -50], [40, 0], [80, -50], [80, 0]], f"the grid's new circles are at {at}")
+    return "8 round a full circle every 45 degrees, 4 over 90 degrees at 30, 60 and 90, all at their radius; 2 rows downwards by 3 columns"
+
+
+@in_a_metric_drawing
+async def co2_a_row_of_copies_a_move_and_a_stretch(ctx: Context) -> str:
+    circle, line = await drawn(ctx, {"type": "circle", "center": [0, 0], "radius": 10}, _line([0, 500], [1000, 500]))
+    out = await data(ctx, modify.autocad_copy_entities(handles=[circle], displacement=[120, 5], count=3))
+    at = sorted([[round(v) for v in (await props(ctx, h, "Center"))["Center"][:2]] for h in out["new_handles"]])
+    expect(at == [[120, 5], [240, 10], [360, 15]], f"three copies are at {at}")
+    await data(ctx, modify.autocad_move_entities(handles=[circle], from_point=[10, 10], to_point=[1010, -90]))
+    centre = (await props(ctx, circle, "Center"))["Center"]
+    expect(near_point(centre, [1000, -100, 0], 1e-6), f"moved from 10, 10 to 1010, -90 the circle is at {centre}")
+    ring = str((await data(ctx, draw.autocad_draw_rectangle(corner1=[0, 2000], corner2=[1000, 3000])))["handle"])
+    await data(ctx, edit2d.autocad_stretch(handles=[ring, line], corner1=[900, 400], corner2=[1100, 3100], from_point=[0, 0], to_point=[250, 0]))
+    area, (start, end) = (await props(ctx, ring, "Area"))["Area"], await _ends(ctx, line)
+    expect(near(area, 1250 * 1000, 0.01) and near_point(start, [0, 500, 0], 1e-6) and near_point(end, [1250, 500, 0], 1e-6), f"stretched: area {area}, line {start} to {end}")
+    return "three copies in an even row; a move from one point to another; a window over one side stretched a room and a line 250"
+
+
+@in_a_metric_drawing
+async def co3_blocks_along_a_run(ctx: Context) -> str:
+    await _tag_block(ctx, "LC-CO3")
+    run = str((await data(ctx, draw.autocad_draw_polyline(points=[[0, 0], [3000, 0], [3000, 2000]])))["handle"])
+    out = await data(ctx, geometry_tools.autocad_place_along(
+        path_handle=run, block_name="LC-CO3", spacing=2000, align=True, rotation=10, scale=2, attributes={"TAG": "H-1"}, layer="LC-CO3"))
+    got = await _inserts(ctx, out["handles"])
+    expect(got == [([1500, 0], 10, 2.0), ([3000, 500], 100, 2.0)], f"every 2000 along 5000: {got}")
+    tags = [{str(a["tag"]): str(a["text"]) for a in await _attributes_of(h)}["TAG"] for h in out["handles"]]
+    expect(tags == ["H-1"] * 2, f"the tags read {tags}")
+    five = await _inserts(ctx, (await data(ctx, geometry_tools.autocad_place_along(path_handle=run, block_name="LC-CO3", count=5)))["handles"])
+    expect(five == [(at, 0, 1.0) for at in ([500, 0], [1500, 0], [2500, 0], [3000, 500], [3000, 1500])], f"five along it: {five}")
+    return "every 2000 along an L of 5000: two, 1500 from both ends, turned with the run and 10 more, twice the size, the tag filled; five evenly, not turned"
+
+
+@in_a_metric_drawing
+async def co4_divide_and_measure_with_a_block(ctx: Context) -> str:
+    await _tag_block(ctx, "LC-CO4")
+    (run,) = await drawn(ctx, _line([0, 0], [0, 1000]))
+    split = await _inserts(ctx, (await data(ctx, draw_extra.autocad_divide_curve(path_handle=run, segments=4, block_name="LC-CO4", scale=3)))["handles"])
+    expect(split == [([0, 250], 90, 3.0), ([0, 500], 90, 3.0), ([0, 750], 90, 3.0)], f"divided in 4: {split}")
+    level = await _inserts(ctx, (await data(ctx, draw_extra.autocad_divide_curve(
+        path_handle=run, interval=400, from_end=True, block_name="LC-CO4", align=False, rotation=15)))["handles"])
+    expect(level == [([0, 600], 15, 1.0), ([0, 200], 15, 1.0)], f"every 400 from its end, not turned with it: {level}")
+    return "4 parts of 1000: blocks at 250, 500 and 750, turned with the line; every 400 from its end: 600 and 200, turned 15 only"
+
+
+@in_a_metric_drawing
+async def co5_one_corner_an_angle_and_the_side_to_keep(ctx: Context) -> str:
+    ring = str((await data(ctx, draw.autocad_draw_polyline(points=[[0, 0], [1000, 0], [1000, 1000], [0, 1000]], closed=True)))["handle"])
+    await data(ctx, edit2d.autocad_fillet_chamfer(operation="fillet", handles=[ring], radius=100, vertices=[1]))
+    got = await props(ctx, ring, "Area", "Coordinates")
+    expect(near(got["Area"], 1e6 - (1 - math.pi / 4) * 1e4, 0.01) and near_point(got["Coordinates"], [0, 0, 900, 0, 1000, 100, 1000, 1000, 0, 1000], 1e-6), f"one corner of four rounded 100: area {got['Area']}, {got['Coordinates']}")
+    flat, up = await drawn(ctx, _line([5000, 0], [6000, 0]), _line([6000, 0], [6000, 1000]))
+    cut = await data(ctx, edit2d.autocad_fillet_chamfer(operation="chamfer", handles=[flat, up], distance=100, angle=30))
+    ends = await _ends(ctx, str(cut["chamfer_line"]))
+    want = [[5900, 0], [6000, 100 * math.tan(math.radians(30))]]
+    expect(all(any(near_point(e[:2], w, 1e-6) for e in ends) for w in want), f"100 back at 30 degrees: the cut runs {ends}, not {want}")
+    level, post = await drawn(ctx, _line([9000, 0], [11000, 0]), _line([10000, -1000], [10000, 1000]))
+    await data(ctx, edit2d.autocad_fillet_chamfer(operation="fillet", handles=[level, post], radius=0, keep_points=[[9100, 0], [10000, -900]]))
+    kept = [await _ends(ctx, level), await _ends(ctx, post)]
+    expect(near_point(kept[0][0], [9000, 0, 0], 1e-6) and near_point(kept[0][1], [10000, 0, 0], 1e-6)
+           and near_point(kept[1][0], [10000, -1000, 0], 1e-6) and near_point(kept[1][1], [10000, 0, 0], 1e-6), f"a cross, left and lower part to keep: {kept}")
+    return "only corner 1 of a square rounded; a chamfer 100 back at 30 degrees ends 57.74 up the second line; of a cross the two parts pointed at stay"
+
+
+@in_a_metric_drawing
+async def co6_a_wide_line_and_a_curve_with_its_directions(ctx: Context) -> str:
+    wide = str((await data(ctx, draw.autocad_draw_polyline(points=[[0, 0], [1000, 0], [1000, 500]], width=25, linetype="HIDDEN")))["handle"])
+    got = await props(ctx, wide, "ConstantWidth", "Linetype")
+    expect(near(got["ConstantWidth"], 25, 1e-9) and str(got["Linetype"]).upper() == "HIDDEN", f"the polyline is {got}")
+    curve = str((await data(ctx, drafting.autocad_draw_spline(points=[[0, 0], [1000, 500], [2000, 0]], start_tangent=[0, 1, 0], end_tangent=[0, -1, 0])))["handle"])
+    got = await props(ctx, curve, "StartTangent", "EndTangent", "FitPoints")
+    ways = [[round(v / math.hypot(*got[k][:2]), 6) for v in got[k][:2]] for k in ("StartTangent", "EndTangent")]
+    expect(ways == [[0, 1], [0, -1]] and near_point(got["FitPoints"], [0, 0, 0, 1000, 500, 0, 2000, 0, 0], 1e-6), f"it leaves and arrives {ways}, through {got['FitPoints']}")
+    return "a hidden polyline 25 wide; a spline through its three points that leaves straight up and arrives straight down"
+
+
+@in_a_metric_drawing
+async def co7_change_size_words_and_a_locked_object(ctx: Context) -> str:
+    circle, arc, text, run = await drawn(
+        ctx, {"type": "circle", "center": [0, 0], "radius": 10}, {"type": "arc", "center": [100, 0], "radius": 10, "start_angle": 0, "end_angle": 90},
+        {"type": "text", "text": "OLD", "position": [0, 100], "height": 10, "layer": "LC-CO7"},
+        {"type": "polyline", "points": [[0, 500], [100, 500], [100, 600]]})
+    await data(ctx, modify.autocad_modify_entity(handles=[circle, arc], radius=42))
+    await data(ctx, modify.autocad_modify_entity(handles=[run], closed=True))
+    sizes = [(await props(ctx, h, "Radius"))["Radius"] for h in (circle, arc)]
+    expect(all(near(r, 42, 1e-9) for r in sizes) and (await props(ctx, run, "Closed"))["Closed"] is True, f"radii {sizes}, or the polyline is still open")
+    await lc.by_hand_lock(ctx, "LC-CO7", True)
+    held = await do(ctx, modify.autocad_modify_entity(handles=[text], text="NEW Ø50", height=25))
+    expect(await _words(ctx, text) == "OLD" and "lock" in str(held).lower(), f"on a locked layer: {str(held)[:200]}")
+    await data(ctx, modify.autocad_modify_entity(handles=[text], text="NEW Ø50", height=25, layer_lock_override=True))
+    got = await props(ctx, text, "TextString", "Height")
+    locked = await lc.layer_property(ctx, "LC-CO7", "Lock")
+    expect(got["TextString"] == "NEW Ø50" and near(got["Height"], 25, 1e-9) and locked is True, f"past the lock: {got}, layer locked {locked}")
+    return "a circle and an arc to radius 42, a polyline closed; a text on a locked layer refused, then changed with the override, and the layer is locked again"
+
+
+@in_a_metric_drawing
+async def co8_dimensions_in_steps(ctx: Context) -> str:
+    points = [[3000, 0], [0, 0], [1000, 0]]
+    out = await data(ctx, dimensions.autocad_dimension_run(points=points, mode="baseline", offset=500, spacing=300, text_override="<> TYP"))
+    rows = [await props(ctx, h, "Measurement", "TextOverride", "TextPosition") for h in out["handles"]]
+    expect([round(r["Measurement"]) for r in rows] == [1000, 3000] and {r["TextOverride"] for r in rows} == {"<> TYP"}, f"from the first point on: {rows}")
+    step = abs(rows[1]["TextPosition"][1] - rows[0]["TextPosition"][1])
+    expect(near(step, 300, 0.01), f"the two lines are {step} apart, not 300")
+    given = await data(ctx, dimensions.autocad_dimension_run(points=points, mode="chain", offset=-500, sort=False))
+    chain = [await props(ctx, h, "Measurement", "TextPosition") for h in given["handles"]]
+    expect([round(r["Measurement"]) for r in chain] == [3000, 1000] and all(near(r["TextPosition"][1], -500, 5) for r in chain), f"as given, below: {chain}")
+    await data(ctx, dimensions_edit.autocad_space_dimensions(handles=out["handles"], spacing=700, base=out["handles"][1]))
+    after = [(await props(ctx, h, "TextPosition"))["TextPosition"][1] for h in out["handles"]]
+    expect(near(after[1], rows[1]["TextPosition"][1], 0.01) and near(abs(after[0] - after[1]), 700, 0.01), f"spaced 700 from the second: {after}")
+    return "baseline 1000 and 3000 from the leftmost point, 300 apart, '<> TYP'; a chain in the order given, below the points; spaced 700 with the second one staying put"
+
+
+@in_a_metric_drawing
+async def co9_tidy_only_what_is_asked(ctx: Context) -> str:
+    line, circle, blank, dot = await drawn(
+        ctx, {**_line([0, 0], [100, 0]), "color": "red"}, {"type": "circle", "center": [0, 0], "radius": 10, "color": "red"},
+        {"type": "text", "text": " ", "position": [0, 100], "height": 10}, _line([500, 500], [500, 500]))
+    await data(ctx, modify.autocad_modify_entity(handles=[line], linetype="HIDDEN"))
+    for handle in (line, circle):
+        for name, value in (("Lineweight", 50), ("Thickness", 30.0)):
+            told = await lc.by_hand_set(handle, name, value)
+            expect(told["error"] is None, f"the runner could not set {name}: {told['error']}")
+    await data(ctx, convert.autocad_tidy_entities(entity_type="line", linetype_bylayer=False, lineweight_bylayer=True, zero_thickness=True, dry_run=False))
+    one = await props(ctx, line, "Color", "Linetype", "Lineweight", "Thickness")
+    two = await props(ctx, circle, "Color", "Lineweight", "Thickness")
+    expect(one == {"Color": 256, "Linetype": one["Linetype"], "Lineweight": -1, "Thickness": 0.0} and str(one["Linetype"]).upper() == "HIDDEN", f"the line is {one}")
+    expect(two == {"Color": 1, "Lineweight": 50, "Thickness": 30.0}, f"only lines were asked, and the circle is {two}")
+    out = await data(ctx, convert.autocad_tidy_entities(color_bylayer=False, linetype_bylayer=False, lineweight_bylayer=False, delete_empty=True, dry_run=False))
+    left = [await lc.exists(h) for h in (line, circle, blank, dot)]
+    expect(left == [True, True, False, False] and out.get("deleted") == 2, f"left {left}, told {out.get('deleted')} deleted")
+    return "only the line lost its colour, line weight and thickness, and kept its linetype as asked; then the blank text and the line without length were erased"
+
+
+@in_a_metric_drawing
+async def co10_double_lines_in_every_way(ctx: Context) -> str:
+    first, copy, nearly, on, other = await drawn(
+        ctx, _line([0, 0], [1000, 0], "LC-A"), _line([0, 0], [1000, 0], "LC-B"), _line([0, 0.005], [1000, 0.005], "LC-A"),
+        _line([1000, 0], [1500, 0], "LC-A"), _line([0, 0], [1000, 0], "LC-C"))
+
+    async def told(**asked: Any) -> tuple[int, int]:
+        out = await data(ctx, cleanup.autocad_overkill(**asked))
+        return out["erase_count"], out["stretch_count"]
+
+    plain, loose, wide = await told(), await told(tolerance=0.01), await told(ignore_layer=True, layers=["LC-A", "LC-B"])
+    expect((plain, loose, wide) == ((0, 0), (1, 0), (1, 0)), f"as it is {plain}, with 0.01 {loose}, LC-A and LC-B whatever the layer {wide}")
+    plan = await data(ctx, cleanup.autocad_overkill(join_end_to_end=True, layers=["LC-A"], tolerance=0.01))
+    await data(ctx, cleanup.autocad_overkill(join_end_to_end=True, layers=["LC-A"], tolerance=0.01, confirm=True, plan_id=plan["plan_id"]))
+    left = [h for h in (first, nearly, on) if await lc.exists(h)]
+    expect(len(left) == 1 and await lc.exists(copy) and await lc.exists(other), f"of the three on LC-A {left} are left, or another layer was touched")
+    start, end = await _ends(ctx, left[0])
+    expect(near(math.dist(start, end), 1500, 0.02), f"the one that is left runs {start} to {end}")
+    return "nothing doubled as it is; one with a tolerance of 0.01, one across two layers; on LC-A three lines became one of 1500, the other layers were left alone"
+
+
+@in_a_metric_drawing
+async def co11_an_import_put_on_layers_by_rules(ctx: Context) -> str:
+    duct, pipe, name, odd = await drawn(
+        ctx, {**_line([0, 0], [100, 0], "Ifc Duct Supply"), "color": "red"}, _line([0, 100], [100, 100], "Ifc Pipe"),
+        {"type": "text", "text": "DN50", "position": [0, 200], "height": 10, "layer": "Ifc Pipe"}, _line([0, 300], [100, 300], "Ifc Else"))
+    rules = [{"name_like": "*duct*", "layer": "LC-DUCT", "color": 4, "linetype": "HIDDEN", "lineweight": 35, "plot": False, "description": "Supply ductwork"},
+             {"name_like": "*pipe*", "layer": "LC-PIPE", "color": 3}]
+    asked = {"rules": rules, "entity_type": "line", "unmatched_layer": "LC-REVIEW", "set_bylayer": True}
+    listed = await data(ctx, convert.autocad_remap_layers(**asked))
+    expect(listed["dry_run"] is True and not await lc.has_layer(ctx, "LC-DUCT"), f"asked without dry_run it did not only list: {str(listed)[:160]}")
+    await data(ctx, convert.autocad_remap_layers(**asked, dry_run=False))
+    on = [str((await props(ctx, h, "Layer"))["Layer"]) for h in (duct, pipe, name, odd)]
+    expect(on == ["LC-DUCT", "LC-PIPE", "Ifc Pipe", "LC-REVIEW"], f"they are on {on}")
+    expect((await props(ctx, duct, "Color"))["Color"] == 256, "the duct kept its own red")
+    layer = {k: await lc.layer_property(ctx, "LC-DUCT", k) for k in ("Color", "Linetype", "Lineweight", "Plottable", "Description")}
+    expect(layer["Color"] == 4 and str(layer["Linetype"]).upper() == "HIDDEN" and layer["Lineweight"] == 35 and layer["Plottable"] is False
+           and layer["Description"] == "Supply ductwork", f"the layer LC-DUCT is {layer}")
+    return "two rules, only for lines: the text stays, what no rule matched is on LC-REVIEW, the duct's own red is gone, its layer has colour, linetype, weight, no plot and words"
+
+
+@in_a_metric_drawing
+async def co12_a_layer_with_weight_made_current(ctx: Context) -> str:
+    await data(ctx, layers.autocad_create_layer(name="LC-CO12-A", lineweight=50, make_current=True))
+    await data(ctx, layers.autocad_create_layer(name="LC-CO12-B"))
+    (line,) = await drawn(ctx, {"type": "line", "start": [0, 0], "end": [100, 0]})
+    now, on = await lc.by_hand_read(ctx, "CLAYER"), str((await props(ctx, line, "Layer"))["Layer"])
+    expect(now == on == "LC-CO12-A" and await lc.layer_property(ctx, "LC-CO12-A", "Lineweight") == 50, f"current {now}, the new line is on {on}")
+    out = await data(ctx, layers.autocad_set_layer_state(name="LC-CO12-*", plottable=False))
+    plot = [await lc.layer_property(ctx, n, "Plottable") for n in ("LC-CO12-A", "LC-CO12-B", "0")]
+    expect(plot == [False, False, True] and sorted(out["changed"]) == ["LC-CO12-A", "LC-CO12-B"], f"plottable {plot}, told {out['changed']}")
+    said = refused(await do(ctx, layers.autocad_create_layer(name="LC-CO12-C", lineweight=33)), "lineweight", "a line weight AutoCAD does not have")
+    expect(not await lc.has_layer(ctx, "LC-CO12-C"), "the refused layer is there all the same")
+    return f"0.50 mm and current, the next line is on it; both by the wildcard set not to plot, layer 0 untouched; 0.33 refused, no layer made: '{said[:90]}'"
+
+
+@in_a_metric_drawing
+async def co13_points_through_a_turned_ucs(ctx: Context) -> str:
+    await by_hand_turned_ucs(ctx, "LC-CO13", [1000, 2000], 30)
+    c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
+    out = await data(ctx, coordinates.autocad_convert_points(points=[[100, 0], [0, 100]], angles=[0, 45]))
+    expect(near_point(out["points"][0], [1000 + 100 * c, 2000 + 100 * s, 0], 1e-6) and near_point(out["points"][1], [1000 - 100 * s, 2000 + 100 * c, 0], 1e-6)
+           and near(out["angles"][0], 30, 1e-6) and near(out["angles"][1], 75, 1e-6), f"into the world: {out['points']}, {out['angles']}")
+    line = str((await data(ctx, draw.autocad_draw_line(start=[0, 0], end=[100, 0], coords="ucs")))["handle"])
+    start, end = await _ends(ctx, line)
+    expect(near_point(start, [1000, 2000, 0], 1e-6) and near_point(end, out["points"][0], 1e-6), f"a line drawn in the UCS runs {start} to {end}, not to the converted point")
+    await by_hand_turned_ucs(ctx, "LC-CO13-OTHER", [0, 0], 0)
+    back = await data(ctx, coordinates.autocad_convert_points(points=out["points"], into="ucs", ucs_name="LC-CO13", angles=[30]))
+    expect(near_point(back["points"][0], [100, 0, 0], 1e-6) and near_point(back["points"][1], [0, 100, 0], 1e-6) and near(back["angles"][0], 0, 1e-6),
+           f"back through the saved one: {back['points']}, {back['angles']}")
+    return "two points and two angles through a UCS turned 30 degrees, equal to a line drawn in it; and back through the same UCS by name, with another one current"
+
+
+@in_a_metric_drawing
+async def co14_leg_lengths_split_at_branches(ctx: Context) -> str:
+    run = str((await data(ctx, draw.autocad_draw_polyline(points=[[0, 0], [4000, 0], [4000, 2500]])))["handle"])
+    await drawn(ctx, _line([1500, -500], [1500, 500], "LC-BRANCH"))
+    out = await data(ctx, geometry_tools.autocad_label_segment_lengths(
+        handles=[run], height=100, prefix="L=", suffix=" m", factor=0.001, precision=2, split_at_layer="LC-BRANCH", offset=60, layer="LC-CO14"))
+    rows = []
+    for one in out["items"]:
+        got = await props(ctx, str(one["handle"]), "TextString", "Rotation", "Layer")
+        rows.append((got["TextString"], round(math.degrees(got["Rotation"])) % 360, got["Layer"]))
+    expect(rows == [("L=1.50 m", 0, "LC-CO14"), ("L=2.50 m", 0, "LC-CO14"), ("L=2.50 m", 90, "LC-CO14")], f"the labels are {rows}")
+    return "a leg of 4000 split where a branch crosses it: 1.50 and 2.50 m, then the leg that goes up 2.50 m, turned to be read from the right"
+
+
+@in_a_metric_drawing
+async def co15_replace_by_pattern_and_case(ctx: Context) -> str:
+    one, two, three = await drawn(ctx, *[{"type": "text", "text": t, "position": [0, 100 * n], "height": 10} for n, t in enumerate(("FCU-07 fcu", "FCU-12", "fcu-12"))])
+    note = await by_hand_mtext(ctx, "FCU-99", [0, 1000, 0])
+    await data(ctx, text_tools.autocad_find_replace_text(find=r"FCU-(\d+)", replace=r"AHU-\1A", regex=True, case_sensitive=True, kinds=["text"]))
+    got = [await _words(ctx, h) for h in (one, two, three, note)]
+    expect(got == ["AHU-07A fcu", "AHU-12A", "fcu-12", "FCU-99"], f"they read {got}")
+    await data(ctx, text_tools.autocad_find_replace_text(find="fcu-", replace="C:\\1-"))
+    got = [await _words(ctx, h) for h in (three, note)]
+    # An MText holds a backslash that is only a character as two.
+    expect(got == ["C:\\1-12", "C:\\\\1-99"], f"without a pattern the backslash is only a character: {got}")
+    said = refused(await do(ctx, text_tools.autocad_find_replace_text(find="(", replace="x", regex=True)), "expression", "a pattern that is not one")
+    return f"numbers kept by \\1, only capital FCU and only in single texts; then plain words with a backslash as they are; a broken pattern refused: '{said[:80]}'"
+
+
+async def _solid(ctx: Context, handle: str) -> tuple[float, list[float]]:
+    """A solid's volume and centre of gravity, as AutoCAD measures them."""
+    got = await props(ctx, handle, "Volume", "Centroid")
+    return float(got["Volume"]), [float(v) for v in got["Centroid"]]
+
+
+async def _volume(ctx: Context, handle: str) -> float:
+    return float((await props(ctx, handle, "Volume"))["Volume"])
+
+
+async def _box(ctx: Context, size: tuple[float, float, float], at: list[float]) -> str:
+    return str((await data(ctx, solids.autocad_add_solid(shape="box", base=at, length=size[0], width=size[1], height=size[2])))["handle"])
+
+
+async def _sides(ctx: Context, handle: str) -> list[int]:
+    """The numbers of a box's four upright faces."""
+    listed = await data(ctx, solid_edits.autocad_list_solid_faces_and_edges(handle=handle))
+    return [int(face["index"]) for face in listed["faces"] if near(face["normal"][2], 0, 1e-9)]
+
+
+def _frustum(a: float, b: float, h: float, lean: float) -> float:
+    """A box a by b by h whose four sides lean in by ``lean`` degrees: its volume."""
+    k = 2 * h * math.tan(math.radians(lean))
+    top, base = (a - k) * (b - k), a * b
+    return h / 6 * (base + 4 * (a - k / 2) * (b - k / 2) + top)
+
+
+@in_a_metric_drawing
+async def co16_a_ring_a_coil_and_a_closed_route(ctx: Context) -> str:
+    ring = await data(ctx, solids.autocad_add_solid(shape="torus", base=[0, 0, 100], radius=500, tube_radius=50))
+    volume, centre = await _solid(ctx, ring["handle"])
+    expect(near(volume, 2 * math.pi**2 * 500 * 50**2, 1) and near_point(centre, [0, 0, 100], 0.01), f"the ring holds {volume} about {centre}")
+    coil = await data(ctx, solids.autocad_draw_3d_path(helix_radius=300, helix_top_radius=100, helix_turns=2, helix_height=600, helix_centre=[1000, 0, 50], per_turn=12))
+    flat = (await props(ctx, coil["handle"], "Coordinates"))["Coordinates"]
+    points = [flat[i:i + 3] for i in range(0, len(flat), 3)]
+    expect(len(points) == 25 and near_point(points[0], [1300, 0, 50], 1e-6) and near_point(points[6], [750, 0, 200], 1e-6) and near_point(points[-1], [1100, 0, 650], 1e-6),
+           f"the coil has {len(points)} points, from {points[0]} by {points[6]} to {points[-1]}")
+    route = str((await data(ctx, solids.autocad_draw_3d_path(points=[[0, 0, 0], [300, 0, 0], [300, 400, 0]], closed=True)))["handle"])
+    got = await props(ctx, route, "Closed", "Length")
+    expect(got["Closed"] is True and near(got["Length"], 1200, 1e-6), f"the closed route is {got}")
+    return f"a ring of {volume:.0f}; a coil of two turns from radius 300 to 100 and up 600, 12 points a turn; a closed route of 1200"
+
+
+@in_a_metric_drawing
+async def co17_walls_grown_outside(ctx: Context) -> str:
+    tank, inner = await _box(ctx, (100, 100, 100), [0, 0, 0]), await _box(ctx, (100, 100, 100), [500, 0, 0])
+    await data(ctx, solid_edits.autocad_shell_solid(handle=tank, thickness=10, remove_faces="top", outward=True))
+    await data(ctx, solid_edits.autocad_shell_solid(handle=inner, thickness=10, remove_faces="top"))
+    out, inside = await _volume(ctx, tank), await _volume(ctx, inner)
+    expect(near(out, 120 * 120 * 110 - 1e6, 1) and near(inside, 1e6 - 80 * 80 * 90, 1), f"outside {out}, not 584000; inside {inside}, not 424000")
+    return "a box of 100 open at the top: walls of 10 outside it hold 584000, inside it 424000"
+
+
+@in_a_metric_drawing
+async def co18_an_uneven_chamfer_on_one_edge(ctx: Context) -> str:
+    slab = await _box(ctx, (1000, 600, 400), [0, 0, 0])
+    listed = await data(ctx, solid_edits.autocad_list_solid_faces_and_edges(handle=slab))
+    edge = next(e["index"] for e in listed["edges"] if all(near(p[0], 500, 1e-6) and near(p[2], 400, 1e-6) for p in (e["start"], e["end"])))
+    out = await data(ctx, solid_edits.autocad_chamfer_solid_edges(handle=slab, face="top", distance=50, other_distance=100, edges=[edge]))
+    volume, centre = await _solid(ctx, slab)
+    cut, whole = 0.5 * 50 * 100 * 600, 1000 * 600 * 400
+    # 50 in from the side across the top, 100 down the side: the cut-off wedge's own centre.
+    want = [-cut * (500 - 50 / 3) / (whole - cut), 0, (whole * 200 - cut * (400 - 100 / 3)) / (whole - cut)]
+    expect(near(volume, whole - cut, 1) and near_point(centre, want, 1e-3), f"volume {volume}, centre {centre}, not {whole - cut} and {want}: told {out}")
+    return "one edge of the top: 50 across the top and 100 down the side, by its volume and its centre of gravity"
+
+
+@in_a_metric_drawing
+async def co19_which_way_a_taper_leans(ctx: Context) -> str:
+    block = await _box(ctx, (1000, 600, 400), [0, 0, 0])
+    await data(ctx, solid_faces.autocad_edit_solid_faces(handle=block, action="taper", faces=await _sides(ctx, block), angle=5))
+    leaned = await _volume(ctx, block)
+    expect(near(leaned, _frustum(1000, 600, 400, 5), 1), f"5 degrees on the four sides: {leaned}, leaning in is {_frustum(1000, 600, 400, 5)}")
+    other = await _box(ctx, (1000, 600, 400), [3000, 0, 0])
+    await data(ctx, solid_faces.autocad_edit_solid_faces(handle=other, action="taper", faces=await _sides(ctx, other), angle=5, base_point=[3000, 0, 400]))
+    held = await _volume(ctx, other)
+    expect(near(held, _frustum(1000 + 800 * math.tan(math.radians(5)), 600 + 800 * math.tan(math.radians(5)), 400, 5), 1), f"held at the top instead: {held}")
+    down = await _box(ctx, (1000, 600, 400), [6000, 0, 0])
+    await data(ctx, solid_faces.autocad_edit_solid_faces(handle=down, action="taper", faces=await _sides(ctx, down), angle=5, direction=[0, 0, -1], base_point=[6000, 0, 400]))
+    turned = await _volume(ctx, down)
+    expect(near(turned, _frustum(1000, 600, 400, 5), 1), f"rising downwards from the top: {turned}")
+    outward = await _box(ctx, (1000, 600, 400), [15000, 0, 0])
+    await data(ctx, solid_faces.autocad_edit_solid_faces(handle=outward, action="taper", faces=await _sides(ctx, outward), angle=-5))
+    out = await _volume(ctx, outward)
+    expect(near(out, _frustum(1000, 600, 400, -5), 1), f"-5 degrees: {out}, leaning out is {_frustum(1000, 600, 400, -5)}")
+    pulled = await _box(ctx, (1000, 600, 400), [9000, 0, 0])
+    await data(ctx, solid_edits.autocad_press_pull_faces(handle=pulled, faces="top", distance=300, taper=5))
+    more = await _volume(ctx, pulled) - 1000 * 600 * 400
+    expect(near(more, _frustum(1000, 600, 300, 5), 1), f"the top pulled up 300 with a taper of 5 added {more}, drawn in it is {_frustum(1000, 600, 300, 5)}")
+    profile = str((await data(ctx, draw.autocad_draw_rectangle(corner1=[12000, 0], corner2=[13000, 600])))["handle"])
+    made = await data(ctx, solids.autocad_extrude_profile(handles=[profile], height=400, taper=5, keep_profile=False))
+    plinth = await _volume(ctx, made["handle"])
+    expect(near(plinth, _frustum(1000, 600, 400, 5), 1) and not await lc.exists(profile), f"extruded with a taper: {plinth}, or the outline is still there")
+    return "plus 5 degrees draws the sides in as they rise and minus 5 out: leaned faces, with the bottom, the top or a downward direction to hold to; a pulled face; an extruded outline, which was taken as asked"
+
+
+@in_a_metric_drawing
+async def co20_a_straight_and_a_bent_transition(ctx: Context) -> str:
+    low, high = [str((await data(ctx, draw.autocad_draw_rectangle(corner1=a, corner2=b)))["handle"]) for a, b in (([0, 0], [600, 400]), ([100, 50], [500, 350]))]
+    await data(ctx, modify.autocad_move_entities(handles=[high], displacement=[0, 0, 500]))
+    straight = await data(ctx, solid_edits.autocad_loft(sections=[low, high], ruled=True))
+    volume = await _volume(ctx, straight["handle"])
+    want = 500 / 6 * (600 * 400 + 4 * 500 * 350 + 400 * 300)
+    expect(near(volume, want, 1), f"600 x 400 to 400 x 300 over 500, straight: {volume}, not {want}")
+    return f"600 x 400 to 400 x 300 over 500 with straight sides holds {volume:.0f}, as worked out by hand"
+
+
+@in_a_metric_drawing
+async def co21_walls_round_a_room(ctx: Context) -> str:
+    ring = [[0, 0], [1000, 0], [1000, 800], [0, 800]]
+    found = {}
+    for side in ("outside", "inside", "center"):
+        out = await data(ctx, primitives.autocad_add_polysolid(width=100, height=500, points=ring, closed=True, side=side))
+        found[side] = round(await _volume(ctx, out["handle"]))
+    want = {"outside": (1200 * 1000 - 800000) * 500, "inside": (800000 - 800 * 600) * 500, "center": (1100 * 900 - 900 * 700) * 500}
+    expect(found == want, f"the walls hold {found}, not {want}")
+    turned = await data(ctx, primitives.autocad_add_polysolid(width=100, height=500, points=ring[::-1], closed=True, side="outside"))
+    expect(round(await _volume(ctx, turned["handle"])) == want["outside"], "outside a ring given the other way round came out inside")
+    one = await data(ctx, primitives.autocad_add_polysolid(width=100, height=500, points=[[0, 5000], [1000, 5000]], side="left"))
+    volume, centre = await _solid(ctx, one["handle"])
+    expect(near(volume, 1000 * 100 * 500, 1) and near_point(centre, [500, 5050, 250], 0.01), f"left of a wall going right: {volume} about {centre}")
+    return f"a closed wall outside, inside and on the line of a room of 1000 x 800: {found}; outside stays outside with the points the other way round; left is left"
+
+
+@in_a_metric_drawing
+async def co22_a_section_that_looks_the_way_it_is_told(ctx: Context) -> str:
+    await _box(ctx, (200, 200, 300), [0, 1000, 0])
+    await _box(ctx, (1000, 100, 300), [0, 0, 0])
+    asked = {"points": [[-2000, 0], [2000, 0]], "hatch": False, "plane_layer": "LC-CUTS"}
+    away = await data(ctx, sections.autocad_section_plane(insert_at=[5000, 0], look_towards=[0, 5000], name="LC-CO22-N", **asked))
+    back = await data(ctx, sections.autocad_section_plane(insert_at=[5000, 5000], look_towards=[0, -5000], name="LC-CO22-S", **asked))
+    expect(near_point(away["looking"], [0, 1, 0], 1e-6) and near_point(back["looking"], [0, -1, 0], 1e-6), f"they look {away['looking']} and {back['looking']}")
+    plane = await props(ctx, str(away["section_plane"]), "Layer")
+    kinds = [part["ObjectName"] for part in await lc.block_parts(ctx, away["block"])]
+    expect(away["block"] == "LC-CO22-N" and plane["Layer"] == "LC-CUTS" and set(kinds) == {"AcDbLine"}, f"block {away['block']}, plane on {plane}, parts {sorted(set(kinds))}")
+    expect(away["lines"] > back["lines"], f"the column behind the wall is seen only looking north: {away['lines']} lines against {back['lines']}")
+    return f"looking north shows the column behind the wall ({away['lines']} lines), looking south does not ({back['lines']}); the names and the plane's layer as given, no hatch"
+
+
+@in_a_metric_drawing
+async def co23_a_view_from_a_direction(ctx: Context) -> str:
+    await _box(ctx, (1000, 600, 400), [0, 0, 0])
+    await data(ctx, solids.autocad_set_3d_view(vector=[1, -2, 2]))
+    way = await lc.by_hand_read(ctx, "VIEWDIR")
+    size = math.hypot(*way)
+    expect(near_point([v / size for v in way], [1 / 3, -2 / 3, 2 / 3], 1e-6), f"VIEWDIR is {way}")
+    return f"the screen looks from 1, -2, 2 (VIEWDIR {[round(v / size, 3) for v in way]})"
+
+
+def _same(got: dict[str, Any], want: dict[str, Any]) -> bool:
+    """The same names and values, numbers within a millionth."""
+    return got.keys() == want.keys() and all(near(got[k], v, 1e-6) if isinstance(v, (int, float)) and not isinstance(v, bool) else got[k] == v for k, v in want.items())
+
+
+async def _window(ctx: Context, handle: str) -> dict[str, Any]:
+    """A viewport as AutoCAD holds it."""
+    return await props(ctx, handle, "Center", "Width", "Height", "CustomScale", "TwistAngle", "DisplayLocked", "Layer")
+
+
+@in_a_metric_drawing
+async def co24_a_viewport_changed_in_every_way(ctx: Context) -> str:
+    one, two = await drawn(ctx, {"type": "circle", "center": [2000, 1000], "radius": 100}, {"type": "circle", "center": [6000, 1000], "radius": 100})
+    await data(ctx, views.autocad_save_view(name="LC-CO24", corner1=[0, 0], corner2=[4000, 3000]))
+    await data(ctx, sheets.autocad_create_layout(name="LC-CO24-S", paper_size="A3", orientation="landscape"))
+    made = await data(ctx, sheets.autocad_add_viewport(layout="LC-CO24-S", scale="1:50", centre=[0, 0], paper_centre=[150, 150], paper_width=100, paper_height=80))
+    port = str(made["handle"])
+
+    async def look(**asked: Any) -> dict[str, Any]:
+        return await data(ctx, sheets.autocad_change_viewport(handle=port, **asked))
+
+    moved = await look(paper_centre=[200, 140], paper_width=160, paper_height=120, corner1=[1000, 500], corner2=[3000, 1500])
+    held = await _window(ctx, port)
+    want = {"Width": 160, "Height": 120, "CustomScale": 0.02, "TwistAngle": 0, "DisplayLocked": True, "Layer": held["Layer"]}
+    expect(near_point(held.pop("Center"), [200, 140, 0], 1e-6) and _same(held, want) and held["Layer"] == made["layer"], f"moved and made bigger, scale and lock kept: {held}")
+    expect(near_point(moved["looking_at"], [2000, 1000], 1e-3), f"the window's middle is 2000, 1000 and it looks at {moved['looking_at']}")
+    both = await look(handles=[one, two], scale="fit")
+    expect(near_point(both["looking_at"], [4000, 1000], 1e-3) and both["model_window"][0] <= 1900 and both["model_window"][2] >= 6100, f"on both circles: {both['looking_at']}, {both['model_window']}")
+    saved = await look(view_name="LC-CO24", scale="1:100")
+    expect(near_point(saved["looking_at"], [2000, 1500], 1e-3), f"on the saved view: {saved['looking_at']}")
+    turned = await look(centre=[2000, 1000], twist=30, locked=False)
+    held = await _window(ctx, port)
+    want |= {"CustomScale": 0.01, "TwistAngle": math.radians(30), "DisplayLocked": False}
+    expect(near_point(held.pop("Center"), [200, 140, 0], 1e-6) and _same(held, want) and near_point(turned["looking_at"], [2000, 1000], 1e-3),
+           f"turned 30 and unlocked: {held}, looking at {turned['looking_at']}")
+    return f"moved, resized and centred on a window with its scale kept; on two objects at {both['scale']}; on a saved view at 1:100; turned 30 degrees about a point and unlocked"
+
+
+@in_a_metric_drawing
+async def co25_a_title_block_on_every_sheet(ctx: Context) -> str:
+    await _tag_block(ctx, "LC-CO25")
+    names = ["LC-CO25-A", "LC-CO25-B"]
+    for name in names:
+        await data(ctx, sheets.autocad_create_layout(name=name, paper_size="A3", orientation="landscape"))
+
+    def with_margins(doc: Any) -> list[list[float]]:
+        # The sheets come on a full bleed paper, where the paper's edge and the printable area are one.
+        for name in names:
+            doc.Layouts.Item(name).CanonicalMediaName = "ISO_A3_(420.00_x_297.00_MM)"
+        return [[float(v) for v in corner] for corner in doc.Layouts.Item(names[0]).GetPaperMargins()]
+
+    margins = await lc._by_hand(ctx, "give the sheets a paper with margins", with_margins)
+    expect(min(margins[0]) > 1, f"the paper has no margins: {margins}")
+    asked = {"block": "LC-CO25", "layouts": names, "corner": "top-left", "margins": [0], "scale": 0.1, "layer": "LC-TTLB"}
+    first = await data(ctx, sheets.autocad_place_title_block(**asked, attributes={"ROOM": "ALL"}, per_layout_attributes={"LC-CO25-A": {"TAG": "M-101"}, "LC-CO25-B": {"TAG": "M-102"}}))
+    old = {row["layout"]: row for row in first["placed"]}
+    read = {}
+    for name, row in old.items():
+        read[name] = {str(a["tag"]): str(a["text"]) for a in await _attributes_of(row["handle"])}
+    expect(read == {"LC-CO25-A": {"TAG": "M-101", "ROOM": "ALL"}, "LC-CO25-B": {"TAG": "M-102", "ROOM": "ALL"}}, f"filled in: {read}")
+    paper = await data(ctx, sheets.autocad_place_title_block(**{**asked, "corner": "bottom-left", "anchor": "paper", "offset": [5, 7]}, replace_existing=True, rotation=90))
+    gone = [await lc.exists(row["handle"]) for row in old.values()]
+    expect(gone == [False, False] and [row["replaced"] for row in paper["placed"]] == [1, 1], f"the first ones still there: {gone}, {paper['placed']}")
+    new = await props(ctx, paper["placed"][0]["handle"], "InsertionPoint", "Rotation", "XScaleFactor", "Layer")
+    top = await props(ctx, paper["placed"][1]["handle"], "InsertionPoint")
+    expect(near(math.degrees(new["Rotation"]), 90, 1e-6) and near(new["XScaleFactor"], 0.1, 1e-9) and new["Layer"] == "LC-TTLB"
+           and near_point(new["InsertionPoint"], top["InsertionPoint"], 1e-6), f"put again: {new}, {top}")
+    corner = old["LC-CO25-A"]["at"]
+    want = [5 - margins[0][0], 7 - margins[0][1]]  # the sheet's 0, 0 is the corner of the printable area
+    expect(corner[1] > 200 and near(corner[0], 0, 1e-3) and near_point(new["InsertionPoint"][:2], want, 1e-3),
+           f"top-left at {corner}; from the paper's own corner at {new['InsertionPoint']}, not {want} (margins {margins})")
+    return f"two sheets, each with its own number; put again from the paper's corner 5 and 7 in, turned and on its layer, and the first ones are gone: at {[round(v, 1) for v in new['InsertionPoint'][:2]]}"
+
+
+@in_a_metric_drawing
+async def co26_a_page_that_plots_a_window(ctx: Context) -> str:
+    await data(ctx, sheets.autocad_create_layout(name="LC-CO26", paper_size="A3", orientation="landscape"))
+    await data(ctx, sheets.autocad_page_setup(layouts=["LC-CO26"], plot_area="window", corner1=[10, 20], corner2=[210, 160], scale="1:1", plot_with_lineweights=False))
+
+    def read(doc: Any) -> dict[str, Any]:
+        page = doc.Layouts.Item("LC-CO26")
+        low, high = page.GetWindowToPlot()
+        return {"type": int(page.PlotType), "window": [round(float(v), 3) for v in (*low, *high)], "weights": bool(page.PlotWithLineweights), "scale": [round(float(v), 6) for v in page.GetCustomScale()]}
+
+    held = await lc._by_hand(ctx, "read the page setup", read)
+    expect(held["type"] == 4 and held["window"] == [10, 20, 210, 160] and held["weights"] is False, f"the page is {held}")
+    return f"the page plots the window 10, 20 to 210, 160 without line weights (AutoCAD holds {held})"
+
+
+@in_a_metric_drawing
+async def co27_a_plain_table_from_a_csv(ctx: Context) -> str:
+    sheet = _folder(ctx) / "lc-co27.csv"
+    sheet.write_text('Tag,Flow,Note\nP-01,12.50,"Duty, standby"\nP-02,007,Büro Ø\n', encoding="utf-8-sig")
+    out = await data(ctx, tables.autocad_table_from_excel(path=str(sheet), position=[1000, 5000], link=False, title="PUMPS", text_height=50, column_widths=[600, 800, 1200], layer="LC-CO27"))
+    table = str(out["handle"])
+    got = await lc.table_facts(ctx, table, [[0, 0], [1, 0], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2]])
+    where = await props(ctx, table, "InsertionPoint", "Layer", "Width")
+    expect(near_point(where["InsertionPoint"], [1000, 5000, 0], 1e-6) and where["Layer"] == "LC-CO27" and near(where["Width"], 2600, 1e-3) and out["linked"] is False, f"the table is {where}, linked {out['linked']}")
+    want = [(w, 50) for w in ("PUMPS", "Tag", "Note", "12.50", "Duty, standby", "007", "Büro Ø")]
+    expect([(cell["text"], cell["height"]) for cell in got["cells"]] == want, f"the cells are {got}")
+    return "a title, a header and two rows: 12.50 and 007 stay as typed, a comma inside quotes stays in its cell; columns 600, 800 and 1200 wide"
+
+
+@in_a_metric_drawing
+async def co28_only_one_insert_brought_in_step(ctx: Context) -> str:
+    await _tag_block(ctx, "LC-CO28")
+    handles = [str((await data(ctx, draw.autocad_insert_block(block_name="LC-CO28", position=[1000 * n, 0], scale=0.5, rotation=45, attributes={"TAG": f"V-{n}"})))["handle"]) for n in (1, 2)]
+    expect(await _inserts(ctx, handles) == [([1000, 0], 45, 0.5), ([2000, 0], 45, 0.5)], "the inserts are not half size and turned 45")
+    await data(ctx, blocks.autocad_sync_attributes(block="LC-CO28", handles=[handles[0]], add_attributes=[{"tag": "SIZE", "default": "DN50", "position": [0, -60]}]))
+    read = [{str(a["tag"]): str(a["text"]) for a in await _attributes_of(h)} for h in handles]
+    expect(read == [{"TAG": "V-1", "ROOM": "-", "SIZE": "DN50"}, {"TAG": "V-2", "ROOM": "-"}], f"they read {read}")
+    return "a new tag SIZE only on the insert that was named; its own number kept, the other left alone"
+
+
+@in_a_metric_drawing
+async def co29_text_lined_up_and_made_plain(ctx: Context) -> str:
+    note = await by_hand_mtext(ctx, "{\\fArial|b1;FIRST} LINE\\PSECOND \\H2x;LINE", [0, 1000, 0])
+    await data(ctx, text_tools.autocad_text_clean(handles=[note], keep_paragraphs=False))
+    words = await _words(ctx, note)
+    expect("\\" not in words and "{" not in words and words.split() == ["FIRST", "LINE", "SECOND", "LINE"], f"on one line it reads {words!r}")
+    circles = await drawn(ctx, *[{"type": "circle", "center": [x, y], "radius": 10} for x, y in ((0, 0), (35, 100), (70, 500))])
+
+    async def middles() -> list[list[float]]:
+        return [[round(v, 6) for v in (await props(ctx, h, "Center"))["Center"][:2]] for h in circles]
+
+    await data(ctx, text_tools.autocad_align_text(handles=circles, mode="left", reference=200))
+    expect(await middles() == [[210, 0], [210, 100], [210, 500]], "their left edges are not on 200")
+    await data(ctx, text_tools.autocad_align_text(handles=circles, mode="distribute_vertical"))
+    expect(await middles() == [[210, 0], [210, 250], [210, 500]], "they are not evenly spaced with the first and last staying")
+    return "an mtext with its own font and size on two lines made one plain line; three objects with their left edges on 200, then evenly spaced"
+
+
+@in_a_metric_drawing
+async def co30_a_cloud_round_two_and_one_along_a_line(ctx: Context) -> str:
+    pair = await drawn(ctx, {"type": "circle", "center": [0, 0], "radius": 100}, {"type": "circle", "center": [1000, 0], "radius": 100})
+    ring = await data(ctx, annotate.autocad_add_revision_cloud(handles=pair, margin=50, arc_length=100, layer="LC-REV", color="red"))
+    low = [min(p[i] for p in ring["boundary"]) for i in (0, 1)]
+    high = [max(p[i] for p in ring["boundary"]) for i in (0, 1)]
+    expect(near_point(low, [-150, -150], 1e-6) and near_point(high, [1150, 150], 1e-6) and 28 <= ring["arcs"] <= 36, f"round both with 50 clear: {low} to {high}, {ring['arcs']} arcs over 3200")
+    got = await props(ctx, ring["handles"][0], "Layer", "Color", "Closed")
+    expect(got == {"Layer": "LC-REV", "Color": 1, "Closed": True}, f"the cloud is {got}")
+    line = await data(ctx, annotate.autocad_add_revision_cloud(points=[[0, 2000], [1000, 2000], [1000, 2500]], closed=False, arc_length=100))
+    open_one = await props(ctx, line["handles"][0], "Coordinates", "Closed")
+    along = [round(v, 6) for v in open_one["Coordinates"]]
+    expect(along[:2] == [0, 2000] and along[-2:] == [1000, 2500] and open_one["Closed"] is False, f"along a line it runs {along[:2]} to {along[-2:]}, closed {open_one['Closed']}")
+    return f"round two objects with 50 clear, {ring['arcs']} arcs of about 100; and an open one from the line's start to its end"
+
+
+@in_a_metric_drawing
+async def co31_a_gap_closed_and_a_distance(ctx: Context) -> str:
+    a, b, c = await drawn(ctx, _line([0, 0], [1000, 0], "LC-CO31"), _line([1002, 0], [1002, 500]), _line([3000, 0], [4000, 0]))
+    said = await do(ctx, edit2d.autocad_join_curves(handles=[a, b]))
+    expect(await lc.exists(a) and await lc.exists(b), f"ends 2 apart were joined without a gap given: {str(said)[:160]}")
+    out = await data(ctx, edit2d.autocad_join_curves(handles=[a, b], gap=5))
+    got = await props(ctx, out["handle"], "Length", "Layer", "Coordinates")
+    expect(near(got["Length"], 1000 + math.hypot(2, 500), 1e-6) and got["Layer"] == "LC-CO31" and near_point(got["Coordinates"], [0, 0, 1000, 0, 1002, 500], 1e-6), f"joined over 2: {got}")
+    expect(await lc.exists(c), "a line that was not named is gone")
+    far = await data(ctx, query.autocad_measure(point1=[100, 100], point2=[400, 500]))
+    expect(near(far["distance"], 500, 1e-9) and near(far["dx"], 300, 1e-9) and near(far["dy"], 400, 1e-9) and near(far["angle_degrees"], math.degrees(math.atan2(4, 3)), 1e-6), f"100, 100 to 400, 500: {far}")
+    return "ends 2 apart are joined only with a gap allowed, at the first one's end, on its layer; 300 by 400 measures 500 at 53.13 degrees"
+
+
+@in_a_metric_drawing
+async def co32_a_layer_state_that_remembers_only_colour(ctx: Context) -> str:
+    for name in ("LC-CO32-A", "LC-CO32-B"):
+        await data(ctx, layers.autocad_create_layer(name=name, color="red"))
+    await data(ctx, layer_states.autocad_layer_states(action="save", name="LC-CO32", remembers=["color"], description="Only the colours"))
+
+    async def held() -> list[tuple[Any, Any]]:
+        return [(await lc.layer_property(ctx, n, "Color"), await lc.layer_property(ctx, n, "LayerOn")) for n in ("LC-CO32-A", "LC-CO32-B")]
+
+    await data(ctx, layers.autocad_create_layer(name="LC-CO32-A", color="blue"))
+    await data(ctx, layers.autocad_set_layer_state(name="LC-CO32-B", on=False))
+    before = await held()
+    await data(ctx, layer_states.autocad_layer_states(action="restore", name="LC-CO32"))
+    after = await held()
+    expect(before == [(5, True), (1, False)] and after == [(1, True), (1, False)], f"changed to {before}, restored to {after}: only the colour was to come back")
+    said = refused(await do(ctx, layer_states.autocad_layer_states(action="save", name="LC-CO32")), "overwrite", "a second state of one name")
+    await data(ctx, layer_states.autocad_layer_states(action="save", name="LC-CO32", overwrite=True))
+    await data(ctx, layers.autocad_set_layer_state(name="LC-CO32-B", on=True))
+    await data(ctx, layer_states.autocad_layer_states(action="restore", name="LC-CO32"))
+    last = await held()
+    expect(last == [(1, True), (1, False)], f"written over with everything, it restores {last}")
+    return f"only the colour came back, a layer switched off stayed off; the name again refused: '{said[:90]}'; written over, on and off come back too"
+
+
+@in_a_metric_drawing
+async def co33_tags_numbered_filled_and_measured(ctx: Context) -> str:
+    await _tag_block(ctx, "LC-CO33")
+    run = str((await data(ctx, draw.autocad_draw_polyline(points=[[0, 0], [5000, 0], [5000, 5000], [0, 5000]])))["handle"])
+    spots = [[200, 4900], [4900, 2500], [2000, 100]]
+    handles = [str((await data(ctx, draw.autocad_insert_block(block_name="LC-CO33", position=p)))["handle"]) for p in spots]
+    await data(ctx, text_tools.autocad_number_tags(handles=handles, tag="TAG", sort="path", path_handle=run, prefix="H-", suffix="A", start=5, step=5, pad=3))
+
+    async def tags(name: str) -> list[str]:
+        return [{str(a["tag"]): str(a["text"]) for a in await _attributes_of(h)}[name] for h in handles]
+
+    expect(await tags("TAG") == ["H-015A", "H-010A", "H-005A"], "they are not numbered in the order the run passes them")
+    rows = _folder(ctx) / "lc-co33.csv"
+    rows.write_text("TAG;ROOM\nH-005A;LOBBY\nH-015A;Büro\nH-999A;NOWHERE\n", encoding="utf-8")
+    out = await data(ctx, text_tools.autocad_set_attributes(block_name="LC-CO33", csv_path=str(rows), key="TAG"))
+    expect(await tags("ROOM") == ["Büro", "-", "LOBBY"] and "H-999A" in str(out["unmatched_rows"]), f"filled from a file with semicolons, not matched {out['unmatched_rows']}")
+    label = await data(ctx, geometry_tools.autocad_add_field_label(handles=[run], block_handle=handles[1], tag="ROOM", prefix="L=", suffix=" m", factor=0.001, precision=1))
+    expect((await tags("ROOM"))[1] == "L=15.0 m", f"the length in the tag reads {(await tags('ROOM'))[1]!r}, told {label}")
+    return "numbered H-005A on by the run they stand along; rooms from a file with semicolons, the row without a block named; the run's length in a tag, 15.0 m"
+
+
+@in_a_metric_drawing
+async def co34_a_linetype_and_a_link_to_a_sheet(ctx: Context) -> str:
+    folder = _folder(ctx)
+    out = await data(ctx, patterns.autocad_create_linetype(name="LC-CO34", dashes=[12, -3, 0, -3], description="Dash dot, live check", folder=str(folder)))
+    written = (folder / "LC-CO34.lin").read_text(encoding="utf-8", errors="replace")
+    expect("A,12,-3,0,-3" in written.replace(".0", "") and "Dash dot, live check" in written and out["loaded"] is True, f"the file reads {written!r}, loaded {out['loaded']}")
+    line = str((await data(ctx, draw.autocad_draw_line(start=[0, 0], end=[1000, 0], linetype="LC-CO34")))["handle"])
+    expect(str((await props(ctx, line, "Linetype"))["Linetype"]).upper() == "LC-CO34", "the line does not carry the new linetype")
+    await data(ctx, sheets.autocad_create_layout(name="LC-CO34-S", paper_size="A3"))
+    await data(ctx, hyperlinks.autocad_hyperlinks(handles=[line], url="", location="LC-CO34-S", description="To the sheet"))
+
+    def read(doc: Any) -> list[str]:
+        link = doc.HandleToObject(line).Hyperlinks.Item(0)
+        return [str(link.URL), str(link.URLNamedLocation), str(link.URLDescription)]
+
+    link = await lc._by_hand(ctx, "read the link", read)
+    expect(link == ["", "LC-CO34-S", "To the sheet"], f"the link is {link}")
+    return "a dash-dot linetype written to a folder of its own, loaded and on a line; the line's link opens the sheet LC-CO34-S"
+
+
 CHECKS: tuple[Check, ...] = (
     Check("CN1", "CN", "a turned ellipse", cn1_a_turned_ellipse),
     Check("CN2", "CN", "a point in world and in the UCS", cn2_a_point_in_world_and_in_the_ucs),
@@ -430,6 +1109,40 @@ CHECKS: tuple[Check, ...] = (
     Check("CN15", "CN", "the open drawings", cn15_the_open_drawings),
     Check("CN16", "CN", "a note is kept and forgotten", cn16_a_note_is_kept_and_forgotten),
     Check("CN17", "CN", "a regen is one undo step", cn17_a_regen_is_one_undo_step),
+    Check("CO1", "CO", "a ring a quarter and a grid", co1_a_ring_a_quarter_and_a_grid),
+    Check("CO2", "CO", "a row of copies a move and a stretch", co2_a_row_of_copies_a_move_and_a_stretch),
+    Check("CO3", "CO", "blocks along a run", co3_blocks_along_a_run),
+    Check("CO4", "CO", "divide and measure with a block", co4_divide_and_measure_with_a_block),
+    Check("CO5", "CO", "one corner an angle and the side to keep", co5_one_corner_an_angle_and_the_side_to_keep),
+    Check("CO6", "CO", "a wide line and a curve with its directions", co6_a_wide_line_and_a_curve_with_its_directions),
+    Check("CO7", "CO", "change size words and a locked object", co7_change_size_words_and_a_locked_object),
+    Check("CO8", "CO", "dimensions in steps", co8_dimensions_in_steps),
+    Check("CO9", "CO", "tidy only what is asked", co9_tidy_only_what_is_asked),
+    Check("CO10", "CO", "double lines in every way", co10_double_lines_in_every_way),
+    Check("CO11", "CO", "an import put on layers by rules", co11_an_import_put_on_layers_by_rules),
+    Check("CO12", "CO", "a layer with weight made current", co12_a_layer_with_weight_made_current),
+    Check("CO13", "CO", "points through a turned ucs", co13_points_through_a_turned_ucs),
+    Check("CO14", "CO", "leg lengths split at branches", co14_leg_lengths_split_at_branches),
+    Check("CO15", "CO", "replace by pattern and case", co15_replace_by_pattern_and_case),
+    Check("CO16", "CO", "a ring a coil and a closed route", co16_a_ring_a_coil_and_a_closed_route),
+    Check("CO17", "CO", "walls grown outside", co17_walls_grown_outside),
+    Check("CO18", "CO", "an uneven chamfer on one edge", co18_an_uneven_chamfer_on_one_edge),
+    Check("CO19", "CO", "which way a taper leans", co19_which_way_a_taper_leans),
+    Check("CO20", "CO", "a straight and a bent transition", co20_a_straight_and_a_bent_transition),
+    Check("CO21", "CO", "walls round a room", co21_walls_round_a_room),
+    Check("CO22", "CO", "a section that looks the way it is told", co22_a_section_that_looks_the_way_it_is_told),
+    Check("CO23", "CO", "a view from a direction", co23_a_view_from_a_direction),
+    Check("CO24", "CO", "a viewport changed in every way", co24_a_viewport_changed_in_every_way),
+    Check("CO25", "CO", "a title block on every sheet", co25_a_title_block_on_every_sheet),
+    Check("CO26", "CO", "a page that plots a window", co26_a_page_that_plots_a_window),
+    Check("CO27", "CO", "a plain table from a csv", co27_a_plain_table_from_a_csv),
+    Check("CO28", "CO", "only one insert brought in step", co28_only_one_insert_brought_in_step),
+    Check("CO29", "CO", "text lined up and made plain", co29_text_lined_up_and_made_plain),
+    Check("CO30", "CO", "a cloud round two and one along a line", co30_a_cloud_round_two_and_one_along_a_line),
+    Check("CO31", "CO", "a gap closed and a distance", co31_a_gap_closed_and_a_distance),
+    Check("CO32", "CO", "a layer state that remembers only colour", co32_a_layer_state_that_remembers_only_colour),
+    Check("CO33", "CO", "tags numbered filled and measured", co33_tags_numbered_filled_and_measured),
+    Check("CO34", "CO", "a linetype and a link to a sheet", co34_a_linetype_and_a_link_to_a_sheet),
 )
 
 BY_EYE: dict[str, str] = {}

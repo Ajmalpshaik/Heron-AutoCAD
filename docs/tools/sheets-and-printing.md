@@ -78,7 +78,7 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 - Done by Heron's plug-in in AutoCAD; an older one is told to update.
 - The plug-in does part of the work (`change_viewport`, `read_viewport`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BT5, BT10, CM7 passed in AutoCAD 2027; the rest are NOT RUN (rows BT5, BT9, BT10, CM7).
+**Live proof.** **PARTLY**: rows BT5, BT10, CM7, CO24 passed in AutoCAD 2027; the rest are NOT RUN (rows BT5, BT9, BT10, CM7, CO24).
 
 ### `autocad_create_layout`
 
@@ -233,7 +233,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - If AutoCAD refuses a step part-way, every sheet gets its page setup back; a sheet that could not be put back is named.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D10, D11, AF21, BL4, BT1, CJ8 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, BT12, CJ8).
+**Live proof.** **PARTLY**: rows D10, D11, AF21, BL4, BT1, CJ8, CO26 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, BT12, CJ8, CO26).
 
 ### `autocad_place_title_block`
 
@@ -269,7 +269,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 - With replace_existing, an old title block on a locked layer refuses the call before anything changes, naming the sheets and the layer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows D12, CJ7, CJ13).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D12, CJ7, CJ13, CO25).
 
 ### `autocad_publish_pdf`
 

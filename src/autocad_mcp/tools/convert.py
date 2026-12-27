@@ -446,7 +446,9 @@ def _is_empty(entity: Any, row: dict[str, Any]) -> bool:
     """Zero-length lines, zero-radius circles and blank text: export leftovers."""
     kind = row["type"]
     if kind in ("line", "polyline", "polyline2d", "polyline3d", "arc", "spline"):
-        length = _read(entity, "Length") or _read(entity, "ArcLength")
+        length = _read(entity, "Length")
+        if length is None:  # not "or": a length of 0 is the one looked for
+            length = _read(entity, "ArcLength")
         return length is not None and abs(float(length)) < 1e-9
     if kind == "circle":
         radius = _read(entity, "Radius")

@@ -400,7 +400,7 @@ Use to load company standard symbols and layers in one call. The source file is 
 - Reports requested attribute tags the block does not have in "attributes_not_found" rather than failing the whole insertion.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows A28, AI1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows A28, AI1, CO28).
 
 ### `autocad_list_blocks`
 
@@ -534,7 +534,7 @@ For sprinklers, lights, diffusers, supports and cameras along a corridor. Number
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows CI4, CI12).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CI4, CI12, CO3).
 
 ### `autocad_place_from_csv`
 
@@ -594,7 +594,7 @@ Same values for all, or one row per block from a list or CSV, matched by a tag o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows BE4, BE10, BK1, BK5 passed in AutoCAD 2027; the rest are NOT RUN (rows BE4, BE10, BK1, BK5, BK7, AZ4).
+**Live proof.** **PARTLY**: rows BE4, BE10, BK1, BK5, CO33 passed in AutoCAD 2027; the rest are NOT RUN (rows BE4, BE10, BK1, BK5, BK7, AZ4, CO33).
 
 ### `autocad_set_dynamic_properties`
 
@@ -661,7 +661,7 @@ After a block's definition changed (an attribute added, removed, moved or resize
 - A new tag that the block already has is refused before anything changes.
 - The plug-in does part of the work (`sync_attributes`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AC3, AC6, AC17 passed in AutoCAD 2027; the rest are NOT RUN (rows AC3, AC6, AC17, AV1).
+**Live proof.** **PARTLY**: rows AC3, AC6, AC17, CO28 passed in AutoCAD 2027; the rest are NOT RUN (rows AC3, AC6, AC17, AV1, CO28).
 
 ### `autocad_xref_tree`
 
