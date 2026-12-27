@@ -22,14 +22,15 @@ MEDIA = (A1_LANDSCAPE, A1_PORTRAIT, "ISO_A1_(841.00_x_594.00_MM)", "ISO_A1_(594.
 
 
 class Layout:
-    def __init__(self, name, media=A1_LANDSCAPE, rotation=0):
+    def __init__(self, name, media=A1_LANDSCAPE, rotation=0, names=None):
         self.Name = name
+        self.names = names or MEDIA
         self.CanonicalMediaName = media
         self.ConfigName = "DWG To PDF.pc3"
         self.PlotRotation = rotation
 
     def GetCanonicalMediaNames(self):
-        return MEDIA
+        return self.names
 
     def GetLocaleMediaName(self, name):
         return name.replace("_", " ")
@@ -178,6 +179,19 @@ class TestPageSetupOrientation:
         layout = Layout("SAC2-101", media="Letter")
         written = _page(layout, orientation="landscape")
         assert "orientation_ignored" in written and layout.CanonicalMediaName == "Letter"
+
+    @pytest.mark.parametrize(("orientation", "turned"), [("landscape", 1), ("portrait", 0)])
+    def test_a_print_schema_sheet_is_upright_so_landscape_is_turned(self, orientation, turned):
+        layout = Layout("SAC2-101", media="psk:ISOA4", names=("psk:ISOA3Extra", "psk:ISOA3", "psk:ISOA4"))
+        written = _page(layout, "A3", orientation)
+        assert layout.CanonicalMediaName == "psk:ISOA3" and layout.PlotRotation == turned
+        assert written["plot_rotation"] == 90 * turned
+
+    def test_orientation_alone_keeps_the_print_schema_sheet(self):
+        layout = Layout("SAC2-101", media="psk:ISOA3", names=("psk:ISOA3Extra", "psk:ISOA3"))
+        written = _page(layout, orientation="landscape")
+        assert layout.CanonicalMediaName == "psk:ISOA3" and layout.PlotRotation == 1
+        assert "orientation_ignored" not in written
 
     def test_a_wrong_way_round_sheet_is_warned(self):
         sheet = {"paper": [594.0, 841.0], "orientation": "portrait"}

@@ -159,6 +159,7 @@ def _int(value: Any) -> int:
 
 # ``refused_by`` when a request went out and no answer came: the plug-in may have done it.
 NO_ANSWER = "NoAnswer"
+UNHEARD_TIMEOUT = 2.0  # seconds; the call that timed out is over, so this one must not hold it up
 
 
 class BridgeRefused(AutocadError):
@@ -343,21 +344,39 @@ class Bridge:
     ) -> tuple[str, bool]:
         """Ask to start a job: (job id, will the plug-in ask Keep or Discard). Raises BridgeRefused."""
         job = uuid.uuid4().hex[:12]
-        reply = self.call(
-            "begin",
-            timeout=timeout,
-            job=job,
-            tool=tool,
-            risk=risk,
-            summary=summary,
-            drawing=drawing,
-        )
+        try:
+            reply = self.call(
+                "begin",
+                timeout=timeout,
+                job=job,
+                tool=tool,
+                risk=risk,
+                summary=summary,
+                drawing=drawing,
+            )
+        except BridgeRefused as exc:
+            if exc.refused_by == NO_ANSWER:
+                self._unheard(job)
+            raise
         if not reply.get("ok"):
             raise _refusal(reply)
         seq = reply.get("drawingSeq")
         # Where the plug-in's drawing log stood at begin (#165); None from an older plug-in.
         self.drawing_seq_at_begin = seq if isinstance(seq, int) and not isinstance(seq, bool) else None
         return job, reply.get("askToKeep") is True
+
+    def _unheard(self, job: str) -> None:
+        """Tell the plug-in that its answer to this begin never came, so the job is not left running there.
+
+        The plug-in knows it by itself when it could not write the answer, but not
+        when the answer was already in the pipe as the wait ended (#421). Not an
+        "end": one that overtook the begin would leave its save guard on. Never
+        raises; an older plug-in does not know the word and goes on as before.
+        """
+        try:
+            self.call("unheard", timeout=UNHEARD_TIMEOUT, job=job)
+        except AutocadError:
+            pass
 
     def end(
         self, job: str, ok: bool, outcome: str, summary: str, ms: int, marked: bool = False, wrote: bool | None = None

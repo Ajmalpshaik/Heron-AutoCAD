@@ -318,7 +318,7 @@ async def autocad_sheet_set(
                     "model_window": viewport["model_window"],
                 }
             )
-            for key in ("annotation_scale", "annotation_scale_note", "lock_note", "aim_note", "warning"):
+            for key in ("annotation_scale", "annotation_scale_note", "scale_note", "lock_note", "aim_note", "warning"):
                 if viewport.get(key):
                     entry[f"viewport_{key}" if not key.startswith("annotation") else key] = viewport[key]
         else:

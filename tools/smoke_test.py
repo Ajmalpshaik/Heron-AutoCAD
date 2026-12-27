@@ -6,10 +6,12 @@ NEW drawing it creates for itself, so nothing it does can touch a drawing the
 user already has open. Leave the drawing unsaved and close it afterwards.
 
     .venv\\Scripts\\python.exe tools/smoke_test.py
+    .venv\\Scripts\\python.exe tools/smoke_test.py --autocad 4242   (two AutoCADs connected)
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import sys
@@ -17,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+import live_common as lc  # noqa: E402
 
 from autocad_mcp.core.answers import body  # noqa: E402
 from autocad_mcp.tools import (  # noqa: E402
@@ -51,8 +55,11 @@ def parse(raw: str) -> dict[str, Any]:
     return json.loads(raw)
 
 
-async def main() -> int:
+async def main(autocad: int | None = None) -> int:
     print("autocad-mcp smoke test\n" + "=" * 60)
+
+    if not await lc.autocad_settled_here(autocad):
+        return 1
 
     # --- connection -------------------------------------------------------
     try:
@@ -451,4 +458,6 @@ async def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(main()))
+    options = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    options.add_argument("--autocad", **lc.AUTOCAD_OPTION)
+    raise SystemExit(asyncio.run(main(options.parse_args().autocad)))

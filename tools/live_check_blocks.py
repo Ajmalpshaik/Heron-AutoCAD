@@ -179,18 +179,15 @@ async def _by_hand_attribute(handle: str, tag: str, value: str) -> None:
     await run(edit)
 
 
-async def _closed_drawing(path: Path) -> str:
-    """A new empty drawing saved as ``path`` and closed again, so it is on disk but not open. Its name."""
-    from autocad_mcp.core.connection import get_app, run
+async def _closed_drawing(ctx: Context, path: Path) -> str:
+    """A new empty drawing saved in the runner's folder and closed again, so it is on disk but not open. Its name.
 
-    def make() -> str:
-        doc = get_app().Documents.Add()
-        doc.SaveAs(str(path))
-        name = str(doc.Name)
-        doc.Close(False)
-        return name
-
-    return await run(make)
+    Through the shared helpers: a plug-in before D-191 ends AutoCAD when a drawing is closed straight after its save.
+    """
+    await lc.other_drawing(ctx, path.parent.name, path.name)
+    name = ctx.extra[-1]
+    await lc.close_drawing(ctx, name)
+    return name
 
 
 def _write_file(path: Path, content: bytes) -> None:
@@ -695,7 +692,7 @@ async def y4_a_folder_is_checked_read_only_and_left_as_it_was(ctx: Context) -> s
     folder = opened.parent
     closed = folder / "a-closed.dwg"
     bad = folder / "c-bad.dwg"
-    closed_name = await _closed_drawing(closed)
+    closed_name = await _closed_drawing(ctx, closed)
     _write_file(bad, b"This is not a drawing: a damaged file for the folder check.\r\n" * 8)
     await lc.activate(ctx)
     paths = (closed, opened, bad)

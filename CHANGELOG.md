@@ -166,7 +166,7 @@ job it cannot do says so.
   there for text in blocks.
 - The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Seen working there.
 
-**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-201 to D-204)
+**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-199, D-201 to D-204)
 - **Binding an xref keeps its layers apart, inserting it merges them** (#456). Up to 1.10.0 it was the wrong way round: `bind` merged them.
 - **A double line has the width you ask for** (`autocad_draw_multiline`, #456). It was drawn 1 wide until AutoCAD updated it, and `top` or
   `bottom` stayed on the centre line.
@@ -187,6 +187,10 @@ job it cannot do says so.
 - **Splitting the screen** (`autocad_tiled_viewports`): `one` really goes back to one, `three_left` and `three_right` are no longer the wrong way
   round, and a second split starts from the view you were looking at.
 - **A sheet measured in inches gets its frame, title block and viewport in the right size.** Heron took the paper's millimetres for inches.
+- **A viewport on a sheet measured in inches has the scale you asked for** when the drawing is in millimetres (#421) **[plug-in]**. 1:50 came out
+  25.4 times off. If you typed 1:1270 to get 1:50 there, type 1:50 now.
+- **"A3" finds the A3 of a printer that calls it `psk:ISOA3`,** and never takes Super A3 or A3 Extra for it (#421) **[plug-in]**.
+- A job whose start was never answered no longer stays in AutoCAD for up to 20 minutes (#421) **[plug-in]**.
 - **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. A style
   with its sizes in the model (DIMSCALE 1) keeps them, as before. One you made too small before with `annotative=true` stays small: draw it again.
 - **A table can be linked to a cell range in Excel** **[plug-in]**. AutoCAD refused the link's name for its colon. The link is now called

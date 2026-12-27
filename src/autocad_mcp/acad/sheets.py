@@ -114,10 +114,44 @@ def plot_turned(media: str, orientation: str | None) -> bool:
     key = str(orientation or "").strip().lower()
     if key not in ("portrait", "landscape"):
         return False
+    if schema_size(media):
+        return key == "landscape"  # these name the upright sheet only
     size = media_dimensions(media)
     if not size or size[0] == size[1]:
         return False
     return (size[0] < size[1]) != (key == "portrait")
+
+
+# Some Windows printer drivers name a sheet by its print schema keyword, with no dimensions:
+# "psk:ISOA3". Only the plain sheets, spelled as Microsoft's PageMediaSize page has them, and
+# only the whole name: "psk:ISOA3Extra" and "psk:ISOA3Rotated" are other sheets.
+_SCHEMA_SIZE = re.compile(
+    r"^psk:(?:iso(?P<iso>[abc](?:[0-9]|10))|jis(?P<jis>b(?:[0-9]|10))|northamerica(?P<plain>letter|legal|tabloid)"
+    r"|northamericaarchitecture(?P<arch>[a-e])sheet|northamerica(?P<ansi>[cde])sheet)$"
+)
+_SCHEMA_ALSO = {"ansi a": "letter", "ansi b": "tabloid"}
+
+
+def schema_size(media: str) -> str:
+    """The size a print schema media name stands for: 'iso a3' for psk:ISOA3, '' for any other name.
+
+    The same rule as the plug-in's SheetMath.SchemaSize.
+    """
+    match = _SCHEMA_SIZE.match(str(media or "").strip().lower())
+    if match is None:
+        return ""
+    kind = str(match.lastgroup)
+    return match[kind] if kind == "plain" else f"{kind} {match[kind]}"
+
+
+def is_schema_size(media: str, wanted: str) -> bool:
+    """Whether a print schema media name is the size asked for ('a3', 'iso a3', 'ansi d'), word for word.
+
+    A bare 'B4' is not matched: ISO and JIS each have one, of another size.
+    """
+    size = schema_size(media)
+    asked = " ".join(str(wanted).lower().split())
+    return bool(size) and (size in (asked, _SCHEMA_ALSO.get(asked)) or (size.startswith("iso a") and size == f"iso {asked}"))
 
 
 def parse_scale(value: str | float) -> float:

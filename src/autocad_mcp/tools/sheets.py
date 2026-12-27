@@ -27,6 +27,7 @@ off that when a title block wants the sheet corner instead.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from pydantic import Field, StrictInt
@@ -213,7 +214,7 @@ def _paper_of(layout: Any) -> dict[str, Any]:
     layout in inches they are turned into inches, as the plug-in's read does: the
     viewport of row D13 was 811 units wide on an A1 that is 33.1 inches wide.
     """
-    units = {0: "inches", 1: "mm"}.get(_whole(_read(layout, "PaperUnits", None)), "")
+    units = _paper_units(layout)
     per = plan.MM_PER_INCH if units == "inches" else 1.0
     media = str(_try(lambda: layout.CanonicalMediaName, "") or "")
     plotter = str(_try(lambda: layout.ConfigName, "") or "")
@@ -238,6 +239,36 @@ def _paper_of(layout: Any) -> dict[str, Any]:
     # 2026-11-22 a sheet at 90 degrees on the 841 x 594 medium was 841 x 594 on screen, as
     # this read said. Which rule AutoCAD follows is row AF21 (D-125); new sheets are not turned.
     return plan.paper_info(size, (low[0], low[1], high[0], high[1]), media, plotter, degrees, units)
+
+
+def _paper_units(layout: Any) -> str:
+    """The units a layout's paper is measured in: 'inches', 'mm', or '' when AutoCAD does not say."""
+    return {0: "inches", 1: "mm"}.get(_whole(_read(layout, "PaperUnits", None)), "")
+
+
+def _paper_per_unit(doc: Any, paper_units: Any) -> float:
+    """How many of the sheet's units one drawing unit is: 1, or 1/25.4 for millimetres on a sheet in inches.
+
+    AutoCAD's CustomScale is paper units per drawing unit and knows nothing of what
+    those units are, so 0.02 in a drawing in millimetres shows 1:50 on a sheet in
+    millimetres and 1:1.97 on one in inches. Everything a viewport's scale means to
+    people (its name, the annotation scale, a title block, DIMSCALE) stays the real one.
+
+    Only that pair is turned. A drawing that calls itself inches on a sheet in
+    millimetres is most often a millimetre drawing begun from an inch template, and
+    its viewports are right as they are; a drawing in metres has always been scaled in
+    its own units.
+    """
+    if paper_units != "inches" or _whole(_try(lambda: doc.GetVariable("INSUNITS"))) != 4:
+        return 1.0
+    return 1.0 / plan.MM_PER_INCH
+
+
+def _scale_note(scale: str, custom: float) -> str:
+    return (
+        f"This sheet is measured in inches and the drawing in millimetres, so AutoCAD's own number for {scale} "
+        f"is {custom:.6g} (Custom scale in Properties). On paper it is {scale}."
+    )
 
 
 def _whole(value: Any) -> int | None:
@@ -338,7 +369,7 @@ def by_plugin(operation: str, args: dict[str, Any], what: str) -> tuple[dict[str
 def _size_label(media: str) -> str:
     """The size words of a canonical media name: 'iso full bleed a1' for ISO_full_bleed_A1_(841.00_x_594.00_MM)."""
     match = _MEDIA_NAME.match(_normalize_media(media)) if media else None
-    return str(match["label"]).strip() if match else ""
+    return str(match["label"]).strip() if match else plan.schema_size(media)
 
 
 def _same_label(names: tuple[str, ...], label: str, orientation: str) -> str | None:
@@ -1608,6 +1639,10 @@ async def autocad_add_viewport(
     Omit the scale and the largest standard scale that fits is used and
     reported, which is what a drafter does when the sheet size is fixed.
 
+    The scale is the one on paper. For a drawing in millimetres on a sheet
+    measured in inches, AutoCAD's own number is 25.4 times smaller: scale_set
+    gives it and scale_note says so.
+
     One undo step.
 
     Args:
@@ -1636,7 +1671,8 @@ async def autocad_add_viewport(
           "scale": "1:50", "scale_ratio": float, "fitted": bool,
           "paper_rect": [x1, y1, x2, y2], "model_window": [x1, y1, x2, y2],
           "looking_at": [x, y], "twist_degrees": float, "locked": bool,
-          "clipped": bool, "annotation_scale": str, "made_by": "plugin" | "com"
+          "clipped": bool, "annotation_scale": str, "made_by": "plugin" | "com",
+          "scale_set": float (AutoCAD's CustomScale), "scale_note": str
         }
 
     Examples:
@@ -1727,7 +1763,8 @@ async def autocad_change_viewport(
     Returns:
         str: JSON: {
           "changed": true, "handle": str, "layout": str, "layer": str,
-          "scale": "1:20", "scale_ratio": float,
+          "scale": "1:20", "scale_ratio": float (0.05), "scale_set": float
+          (AutoCAD's CustomScale; see autocad_add_viewport), "scale_note": str,
           "paper_rect": [x1, y1, x2, y2], "model_window": [x1, y1, x2, y2],
           "looking_at": [x, y], "twist_degrees": float, "locked": bool,
           "clipped": bool, "annotation_scale": str,
@@ -1793,21 +1830,27 @@ async def autocad_change_viewport(
             turn = asked.get("twist", float(was["twist_degrees"]))
             box = rotated_box(area, turn) if area and turn else area
         size = [asked.get(key, float(was[key])) for key in ("paper_width", "paper_height")]
+        # A viewport's facts hold AutoCAD's own number; people are told the real scale (_paper_per_unit).
+        per = _paper_per_unit(doc, _try(lambda: _paper_units(_pick_layout(doc, str(was["layout"]))), ""))
         new = ratio
         if fit:
-            new = plan.fit_scale(box, *size)[1]
+            new = plan.fit_scale(box, *(side / per for side in size))[1]
         if new is not None:
-            asked["scale_ratio"] = new
+            asked["scale_ratio"] = new * per
             name = _annotation_name(annotation_scale, plan.scale_text(new))
             if name:
                 asked["annotation_scale"] = name
 
         with undo_mark(doc):
-            report = in_plugin("change_viewport", asked, "Changing the viewport")
+            report, left_out = _with_real_annotation(
+                lambda args: in_plugin("change_viewport", args, "Changing the viewport"), asked, new or 0.0, (new or 0.0) * per
+            )
         now, why_not = plugin_read("read_viewport", {"handle": handle.strip()})
         if now is not None:
-            _refuse_unmoved(asked, now, was)
-        result = _viewport_answer(now or report)
+            _refuse_unmoved(asked, now, was, per)
+        result = _viewport_answer(now or report, per)
+        if left_out:
+            result["annotation_scale_note"] = left_out
         for key in ("annotation_scale_added", "annotation_scale_note", "space_note"):
             if key in report:
                 result[key] = report[key]
@@ -1816,12 +1859,12 @@ async def autocad_change_viewport(
                 f"The viewport was changed, but it could not be read back afterwards ({why_not}). "
                 "Check it with autocad_preview."
             )
-        if box and any(have > room / result["scale_ratio"] * (1 + 1e-6) for have, room in zip(plan.size_of(box), size, strict=True)):
+        if box and any(have > room / per / result["scale_ratio"] * (1 + 1e-6) for have, room in zip(plan.size_of(box), size, strict=True)):
             result["area_note"] = (
                 f"At {result['scale']} the area asked for does not all show: the viewport is centred on "
                 "it. Make the viewport bigger, or pass scale='fit'."
             )
-        result.update(before_after(_viewport_rows(handle.strip(), was, now or report)))
+        result.update(before_after(_viewport_rows(handle.strip(), was, now or report, per)))
         return result
 
     return dumps(await run(work))
@@ -1873,7 +1916,7 @@ def _same_scale(a: float, b: float) -> bool:
     return float(b) > 0 and abs(float(a) / float(b) - 1.0) < 1e-6
 
 
-def _refuse_unmoved(asked: dict[str, Any], now: dict[str, Any], was: dict[str, Any]) -> None:
+def _refuse_unmoved(asked: dict[str, Any], now: dict[str, Any], was: dict[str, Any], per: float = 1.0) -> None:
     """Raise when the viewport reads back different from what was asked (#342).
 
     A script's change was once reported as done while the view stayed at the old
@@ -1899,7 +1942,8 @@ def _refuse_unmoved(asked: dict[str, Any], now: dict[str, Any], was: dict[str, A
             wrong.append(f"{fact} was asked to be {want} and reads {got}")
     kept = "scale_ratio" not in asked and was.get("scale_set") and not was.get("perspective")
     if kept and not _same_scale(was["scale_set"], now.get("scale_set") or 0.0):
-        wrong.append(f"the scale was to stay {plan.scale_text(was['scale_set'])} and reads {now.get('scale_set')}")
+        reads = plan.scale_text(now["scale_set"] / per) if now.get("scale_set") else now.get("scale_set")
+        wrong.append(f"the scale was to stay {plan.scale_text(was['scale_set'] / per)} and reads {reads}")
     if wrong:
         raise OutcomeUnknown(
             f"Outcome unknown: the viewport {asked['handle']} was written, but it reads back different: "
@@ -1915,8 +1959,8 @@ _VIEWPORT_FACTS = {
 }  # fmt: skip
 
 
-def _viewport_answer(facts: dict[str, Any]) -> dict[str, Any]:
-    """A viewport's facts in the words autocad_add_viewport answers with."""
+def _viewport_answer(facts: dict[str, Any], per: float = 1.0) -> dict[str, Any]:
+    """A viewport's facts in the words autocad_add_viewport answers with. ``per``: _paper_per_unit."""
     cx, cy = (float(v) for v in facts["paper_centre"][:2])
     width, height = float(facts["paper_width"]), float(facts["paper_height"])
     ratio = float(facts.get("scale_set") or 0.0)
@@ -1925,13 +1969,16 @@ def _viewport_answer(facts: dict[str, Any]) -> dict[str, Any]:
         "handle": str(facts.get("handle", "")),
         "layout": str(facts.get("layout", "")),
         "layer": str(facts.get("layer", "")),
-        "scale": plan.scale_text(ratio) if ratio > 0 else None,
-        "scale_ratio": round(ratio, 9),
+        "scale": plan.scale_text(ratio / per) if ratio > 0 else None,
+        "scale_ratio": round(ratio / per, 9),
+        "scale_set": round(ratio, 12),
         "paper_rect": [round(v, 4) for v in (cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2)],
         "twist_degrees": round(float(facts.get("twist_degrees") or 0.0), 6),
         "locked": bool(facts.get("locked")),
         "clipped": bool(facts.get("clipped")),
     }
+    if per != 1.0 and ratio > 0:
+        result["scale_note"] = _scale_note(result["scale"], ratio)
     look = facts.get("looking_at")
     if look and ratio > 0:
         result["looking_at"] = [round(float(v), 4) for v in look[:2]]
@@ -1944,7 +1991,7 @@ def _viewport_answer(facts: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _viewport_rows(handle: str, was: dict[str, Any], now: dict[str, Any]) -> list[dict[str, Any]]:
+def _viewport_rows(handle: str, was: dict[str, Any], now: dict[str, Any], per: float = 1.0) -> list[dict[str, Any]]:
     """Each fact the change moved, old and new, for the answer's before_after."""
     rows = []
     for fact in (*_VIEWPORT_FACTS.values(), "annotation_scale"):
@@ -1960,7 +2007,7 @@ def _viewport_rows(handle: str, was: dict[str, Any], now: dict[str, Any]) -> lis
         if same:
             continue
         if fact == "scale_set" and old and new:
-            rows.append({"handle": handle, "property": "scale", "from": plan.scale_text(old), "to": plan.scale_text(new)})
+            rows.append({"handle": handle, "property": "scale", "from": plan.scale_text(old / per), "to": plan.scale_text(new / per)})
         else:
             rows.append({"handle": handle, "property": fact, "from": old, "to": new})
     return rows
@@ -2080,7 +2127,8 @@ def make_viewport(
         angle = 0.0
     fitting_box = rotated_box(model_box, angle) if angle and model_box else model_box
 
-    # 4. The scale.
+    # 4. The scale: the real one, and AutoCAD's own number for it on this sheet.
+    per = _paper_per_unit(doc, info.get("paper_units"))
     fitted = scale is None
     if fitted:
         if not fitting_box:
@@ -2089,14 +2137,15 @@ def make_viewport(
                 "view_name or handles, or name the scale."
             )
         try:
-            text, ratio = plan.fit_scale(fitting_box, pw, ph)
+            text, ratio = plan.fit_scale(fitting_box, pw / per, ph / per)
         except ValueError as exc:
             raise AutocadError(str(exc)) from exc
     else:
         ratio = plan.parse_typed_scale(scale)
         text = plan.scale_text(ratio)
 
-    window = plan.model_window(look_at, pw, ph, ratio)
+    custom = ratio * per
+    window = plan.model_window(look_at, pw, ph, custom)
     annotation = _annotation_name(annotation_scale, text)
 
     result: dict[str, Any] = {
@@ -2111,21 +2160,27 @@ def make_viewport(
         "twist_degrees": round(angle % 360.0, 6),
         "locked": bool(locked),
     }
+    if per != 1.0:
+        result["scale_note"] = _scale_note(text, custom)
 
-    report, why_not = _viewport_by_plugin(
+    (report, why_not), left_out = _with_real_annotation(
+        _viewport_by_plugin,
         {
             "layout": sheet_name, "paper_centre": [cx, cy], "paper_width": pw, "paper_height": ph,
-            "look_at": [look_at[0], look_at[1]], "twist": angle % 360.0, "scale_ratio": ratio,
+            "look_at": [look_at[0], look_at[1]], "twist": angle % 360.0, "scale_ratio": custom,
             "locked": bool(locked), "layer": layer.strip() if layer else None, "color": aci,
             "clip_outline": [v for corner in outline["points"] for v in corner] if outline else None,
             "clip_handle": clip_handle.strip() if clip_handle else None,
             "annotation_scale": annotation,
         },
+        ratio, custom,
     )  # fmt: skip
+    if left_out:
+        result["annotation_scale_note"] = left_out
     if report is not None:
         result["handle"] = str(report.get("handle", ""))
         result["layer"] = str(report.get("layer", ""))
-        result["scale_set"] = report.get("scale_set", round(ratio, 9))
+        result["scale_set"] = report.get("scale_set", round(custom, 9))
         result["clipped"] = bool(report.get("clipped", False))
         for key in ("clip_handle", "annotation_scale", "annotation_scale_added", "annotation_scale_note"):
             if key in report:
@@ -2136,7 +2191,7 @@ def make_viewport(
                 "Heron in AutoCAD made the viewport but gave no handle back. Look at the sheet "
                 "before making it again."
             )
-        return result
+        return _scale_kept(result, custom, per)
 
     if clip_box is not None:
         raise AutocadError(
@@ -2152,19 +2207,51 @@ def make_viewport(
         viewport.Layer = layer.strip()
     if aci is not None:
         viewport.Color = aci
-    notes = _aim(doc, viewport, window, angle, ratio, locked, annotation)
+    notes = _aim(doc, viewport, window, angle, custom, locked, annotation)
     result["handle"] = str(viewport.Handle)
     result["layer"] = str(_try(lambda: viewport.Layer, "") or "")
     result["clipped"] = False
     result.update(notes)
     result["made_by"] = "com"
     result["plugin_note"] = why_not
+    return _scale_kept(result, custom, per)
+
+
+def _scale_kept(result: dict[str, Any], custom: float, per: float) -> dict[str, Any]:
+    """Warn when a turned scale did not stay: AutoCAD's number reads back as another one."""
+    if per != 1.0 and abs(float(result["scale_set"]) - custom) > max(1e-9, custom * 1e-6):
+        result["warning"] = " ".join(filter(None, (result.get("warning"), (
+            f"The viewport does not have the scale asked for: AutoCAD keeps {result['scale_set']:g}, and {result['scale']} "
+            f"on this sheet is {custom:.6g}. Set Custom scale in its properties, or ask Heron to change its scale."
+        ))))
     return result
 
 
 # The plug-in's words when AutoCAD threw inside the operation: its transaction
 # was aborted, so nothing was made (PluginRunner.Run).
 _AUTOCAD_REFUSED = "AutoCAD refused it ("
+_NO_SUCH_SCALE = "has no annotation scale called"
+
+
+def _with_real_annotation(ask: Callable[[dict[str, Any]], Any], args: dict[str, Any], ratio: float, custom: float) -> tuple[Any, str | None]:
+    """Ask the plug-in, telling it the real scale when AutoCAD's number is another one: (its answer, a note).
+
+    The annotation scale is the real one, 1:50, with 0.02 in the drawing's list. An
+    older plug-in knows only AutoCAD's number and refuses to add 1:50 for it, before
+    anything is changed; it is then asked without an annotation scale.
+    """
+    name = args.get("annotation_scale")
+    if ratio == custom or not name:
+        return ask(args), None
+    try:
+        return ask({**args, "annotation_ratio": ratio}), None
+    except AutocadError as exc:
+        if _NO_SUCH_SCALE not in str(exc) or name != plan.scale_text(ratio):
+            raise
+    return ask({key: value for key, value in args.items() if key != "annotation_scale"}), (
+        f"The viewport keeps its own annotation scale: this drawing has no {name} in its list, and this Heron plug-in "
+        "cannot add it for a sheet in inches. Add it with SCALELISTEDIT, or update Heron."
+    )
 
 
 def _viewport_by_plugin(args: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:

@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 191 decisions, D-01 to D-204, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 192 decisions, D-01 to D-204, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -286,6 +286,7 @@ An entry can stand under more than one subject. Newest first.
 - [D-204](#d-204---bind-a-double-line-and-the-wipeout-frame-as-autocad-2027-measured-them): Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
 - [D-202](#d-202---one-autolisp-form-never-goes-to-autocad-as-a-line-over-2000-characters): One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 - [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
+- [D-199](#d-199---a-viewports-scale-is-the-one-on-paper-also-on-a-sheet-measured-in-inches): A viewport's scale is the one on paper, also on a sheet measured in inches
 - [D-198](#d-198---a-camera-view-is-sized-as-autocad-sizes-its-own-and-half-hour-time-zones-get-autocads-codes): A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
 - [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
@@ -435,6 +436,20 @@ and the sections were run in AutoCAD 2027's console with the plug-in's own code.
 6. **Split screens.** The view on screen is read before the last split is deleted, because the tile on screen belongs to that split. AutoCAD's codes
    for "3 Left" and "3 Right" put the big one on the other side, so Heron gives the other code. Back to one is AutoCAD's own VPORTS Single: a
    configuration of one viewport left the split as it was.
+
+## D-199 - A viewport's scale is the one on paper, also on a sheet measured in inches
+
+**Decided:** 2026-12-27, for the leftovers of #421. **Status:** in force; goes on from D-192. Tested offline only.
+
+1. **AutoCAD's number is not always the scale.** `CustomScale` is paper units per drawing unit. For a drawing in millimetres on a sheet in
+   inches, 1:50 is 0.02 / 25.4. Heron set 0.02, which came out 25.4 times too big. `scale_set` gives AutoCAD's number and `scale_note` explains it.
+2. **What people read keeps the real scale:** its name, the annotation scale, the title block and what "fit" finds.
+3. **Only that pair of units is turned.** A drawing in inches on a sheet in millimetres is most often a millimetre drawing begun from an inch
+   template, so its viewports are right already. Metres keep their own way.
+4. **A start nobody heard is told as `unheard`, not as an end.** An end could arrive before the start, and would leave the save guard on.
+5. **A paper name matches a printer's own name only when it is the same plain size.** `psk:ISOA3` is A3. Super, Extra, Plus, Oversize and
+   envelopes are other sizes. B4 is not guessed: ISO and JIS each have one.
+6. **The lost end of an AutoLISP call stays as it is** until it is measured.
 
 ## D-198 - A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
 

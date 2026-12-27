@@ -30,13 +30,13 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **1003** rows:
+On 2026-12-27 there are **1008** rows:
 
 | Result | Rows |
 |---|---|
 | **PASS**, all in AutoCAD 2027 | **417** |
 | **FAIL** | **23** |
-| **NOT RUN** | **554** |
+| **NOT RUN** | **559** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
@@ -181,7 +181,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 |---|---|---|---|
 | [D](#group-d---sheets-coordinates-and-shop-drawings-autocad-2027-this-pc) | The UCS, sheets, title blocks, viewports, drawing settings | 33 | 25 |
 | [AF](#group-af---sheets-by-the-plug-in-layouts-viewports-clip-annotation-scale-drawing-list-pdf-of-many-drawings-autocad-2027-this-pc) | Sheets made by the plug-in, a drawing list, a PDF of many drawings | 24 | 2 |
-| **[BT](#group-bt---window-plot-area-true-sheet-copies-tab-order-change-a-viewport-d-166-autocad-2027-this-pc)** | Window plot area, true sheet copies, change a viewport | 9 | 7 |
+| **[BT](#group-bt---window-plot-area-true-sheet-copies-tab-order-change-a-viewport-d-166-autocad-2027-this-pc)** | Window plot area, true sheet copies, change a viewport | 14 | 7 |
 | **[BU](#group-bu---a-pdf-published-again-is-really-replaced-d-167-autocad-2027-this-pc)** | A PDF published again | 7 | - |
 | [AM](#group-am---a-preview-of-a-full-sheet-what-it-covered-and-close-ups-autocad-2027-this-pc) | A preview of a whole sheet | 9 | 7 |
 | **[BR](#group-br---the-preview-fits-the-drawing-and-a-sheet-tab-opens-with-no-padlock-d-163-autocad-2027-this-pc)** | The preview's shape and time, a sheet tab in front | 8 | 4 |
@@ -1837,6 +1837,11 @@ plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", pa
 | BT7 | Double-click into that viewport (MSPACE), pan it if unlocked, then `centre=[...]` again. Then the same from another sheet's tab | The view is where asked both times, `space_note` the first time, and the viewport's sheet is on screen after the second | NOT RUN |
 | BT8 | Negative: the handle of the sheet's own main viewport (`autocad_list_entities` on the sheet); of a line; a viewport clipped to a polyline with paper_width; a viewport showing an isometric view with centre | Each refused in plain words, nothing changed; the clipped one still takes `scale` | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): the sheet's main viewport: '39C on sheet 'BT-01' is the sheet's own main viewport (the sheet itself, which AutoCAD kee'; a line: '449 is a line, not a viewport on a sheet. autocad_list_entities on the sheet gives its vie'; a clipped viewport's width: '439 on sheet 'BT-01' is clipped to the outline 43A, so its size and place come from that o'; an isometric view's centre: '43E on sheet 'BT-01' shows a 3D view, not ... |
 | BT9 | With the plug-in from before this change: BT3 once, then BT5 | The copy still ends extents, 1:1, centred and last; `autocad_change_viewport` says a newer Heron plug-in is needed and nothing changed | NOT RUN |
+| BT10 | A drawing in millimetres with a 5 m wall, and a sheet from an inch page setup (ANSI D). `autocad_add_viewport(scale="1:50")` on the wall, then `autocad_change_viewport(scale="1:20")`, then `scale="1:50"` again | `scale_set` is about 0.000787 at 1:50, with a `scale_note`. The annotation scale is 1:50. On a plot the wall is 100 mm long | NOT RUN |
+| BT11 | BT10 on a sheet in millimetres | `scale_set` is 0.02 and there is no `scale_note`. The scale does not move when the annotation scale is set | NOT RUN |
+| BT12 | `autocad_page_setup(paper_size="A3", orientation="landscape")` with a printer that names its sheets `psk:ISOA3` | Page Setup shows its A3, turned to landscape. Not Super A3 or A3 Extra | NOT RUN |
+| BT13 | Keep AutoCAD busy, for example with a long REGEN, while Heron starts a change, until the chat says that it got no answer. Then save the drawing | Saving works at once. The banner is gone, and Bridge Status shows no running job | NOT RUN |
+| BT14 | Two AutoCADs connected: `smoke_test.py`, `memory_check.py` and `protocol_check.py`, first without and then with `--autocad` | Without it each one lists both AutoCADs and stops. With it each one works only in the AutoCAD you named | NOT RUN |
 
 ## Group BU - A PDF published again is really replaced (D-167) (AutoCAD 2027, this PC)
 

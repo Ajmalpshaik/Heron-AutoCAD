@@ -42,7 +42,7 @@ Say where to look — a point, a window, a saved view, or a set of objects — a
 - A saved view the drawing does not have is reported with the ones it has.
 - The plug-in does part of the work (`add_viewport`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D13, D14, D16 passed in AutoCAD 2027; the rest are NOT RUN (rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AF11, AF19, AQ7, AL7, S9).
+**Live proof.** **PARTLY**: rows D13, D14, D16 passed in AutoCAD 2027; the rest are NOT RUN (rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AF11, AF19, AQ7, AL7, S9, BT10).
 
 ### `autocad_change_viewport`
 
@@ -70,7 +70,7 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: { "changed": true, "handle": str, "layout": str, "layer": str, "scale": "1:20", "scale_ratio": float, "paper_rect": [x1, y1, x2, y2], "model_window": [x1, y1, x2, y2], "looking_at": [x, y], "twist_degrees": float, "locked": bool ...`
+- Technical shape of the answer: `JSON: { "changed": true, "handle": str, "layout": str, "layer": str, "scale": "1:20", "scale_ratio": float (0.05), "scale_set": float (AutoCAD's CustomScale;`
 
 **Limits and versions.**
 - The sheet's own main viewport, and a handle that is not a viewport, are refused, and so are a new size or place for a clipped viewport and a new centre or twist for one that shows a 3D view.
@@ -78,7 +78,7 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 - Done by Heron's plug-in in AutoCAD; an older one is told to update.
 - The plug-in does part of the work (`change_viewport`, `read_viewport`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BT5 passed in AutoCAD 2027; the rest are NOT RUN (rows BT5, BT9, CM7).
+**Live proof.** **PARTLY**: rows BT5 passed in AutoCAD 2027; the rest are NOT RUN (rows BT5, BT9, BT10, CM7).
 
 ### `autocad_create_layout`
 
@@ -233,7 +233,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - If AutoCAD refuses a step part-way, every sheet gets its page setup back; a sheet that could not be put back is named.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D10, BT1 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, CJ8).
+**Live proof.** **PARTLY**: rows D10, BT1 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, BT12, CJ8).
 
 ### `autocad_place_title_block`
 

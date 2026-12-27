@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
+from pathlib import Path
 
 import pytest
 
@@ -580,3 +582,13 @@ def test_levels():
     for tool in ("autocad_layer_states", "autocad_isolate_layers", "autocad_merge_layers"):
         assert risk_of(tool) is Risk.CHANGE, tool
     assert risk_of("autocad_list_layers") is Risk.READ
+
+
+def test_a_drawing_that_never_had_a_layer_state_has_none_and_no_error():
+    """AutoCAD gives the plug-in no list at all there (D-189): walking it was a NullReferenceException in Heron's log."""
+    source = Path(__file__).resolve().parents[1] / "autocad" / "Heron.AutoCAD.Addin" / "LayerStates.cs"
+    text = re.sub(r"\s+", " ", re.sub(r"//[^\n]*", "", source.read_text(encoding="utf-8-sig")))
+    lists = re.findall(r"(\w+) = lsm\.GetLayerStateNames\(", text)
+    assert lists and text.count("GetLayerStateNames(") == len(lists), "the list is used without a look at it first"
+    for held in lists:
+        assert f"if ({held} != null) foreach (var item in {held})" in text

@@ -96,3 +96,24 @@ class TestThePlugInsSide:
         changed = between(source("RenderView.cs"), 'if (kind.Kind == "distant")', "if (!kind.Aimed)")
         order = [changed.index(line) for line in ("light.Position = place", "light.TargetLocation = goal", "light.Direction = way")]
         assert order == sorted(order) and "LightAim.Target(" in changed
+
+
+def a_viewport(own: float, width: float, **more):
+    """A 1:100 viewport that wide on paper, as autocad_add_viewport answers; own is the CustomScale AutoCAD kept."""
+    half = width / 0.01 / 2 * (0.01 / own)
+    return {"autocad_add_viewport": {"handle": "V1", "scale": "1:100", "scale_ratio": 0.01, "scale_set": own, "locked": True,
+                                     "paper_rect": [0, 0, width, 5], "model_window": [-half, -5, half, 5], **more}}
+
+
+def test_d13_knows_a_sheet_in_inches(monkeypatch):
+    row, note = live_check.d13_a_viewport_comes_out_at_the_scale_asked_for, {"scale_note": "This sheet is measured in inches"}
+    assert play(monkeypatch, row, a_viewport(0.01, 811.0)).passed
+    inches = play(monkeypatch, row, a_viewport(0.01 / 25.4, 32.0, **note))
+    assert inches.passed, inches.evidence
+    # What it read before: AutoCAD's own number 0.01 on a sheet in inches, which is 1:3.94 on paper.
+    assert not play(monkeypatch, row, a_viewport(0.01, 32.0, **note)).passed
+
+
+def test_bt5_and_bt6_know_a_sheet_in_inches():
+    rows = load("live_check_open_issues")
+    assert rows._own({"scale_note": "inches"}, 0.02) == 0.02 / 25.4 and rows._own({}, 0.02) == 0.02

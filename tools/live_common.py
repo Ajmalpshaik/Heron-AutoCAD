@@ -1214,6 +1214,39 @@ def autocads_connected() -> int:
     return len(sessions.connected()) if bridge_enabled() else 1
 
 
+WHICH_AUTOCAD = "Run it again with --autocad and the process number of the one to work in (Bridge Status on the Heron tab shows it)."
+AUTOCAD_OPTION = {"type": int, "metavar": "PROCESS", "help": "with two AutoCADs connected: the one to work in"}
+
+
+def _autocad_line(acad: dict[str, Any]) -> str:
+    drawing = f", {acad['drawing']} in front" if acad.get("drawing") else ""
+    return f"  process {acad['pid']}: AutoCAD {acad.get('acad_version') or '?'}{drawing}"
+
+
+async def autocad_settled(pid: int | None, use_autocad: Callable[[int | None], Awaitable[str]]) -> bool:
+    """True when it is clear which AutoCAD the script works in; False when it must stop, having said why.
+
+    ``use_autocad`` calls the autocad_use_autocad tool, in this process or in the
+    server under test, and gives its answer as text.
+    """
+    answer = await use_autocad(pid)
+    if answer.startswith("Error"):
+        print(answer if pid is None else f"Cannot work in process {pid}: {answer}")
+        return False
+    found = json.loads(answer).get("connected") or []
+    if pid is None and len(found) > 1:
+        print(f"{len(found)} AutoCADs are connected to Heron, and this script will not pick one:")
+        print("\n".join(_autocad_line(acad) for acad in found))
+        print(WHICH_AUTOCAD)
+        return False
+    return True
+
+
+async def autocad_settled_here(pid: int | None) -> bool:
+    """``autocad_settled`` for a script that runs Heron's tools in its own process."""
+    return await autocad_settled(pid, lambda wanted: document.autocad_use_autocad(pid=wanted))
+
+
 async def no_autocad_picked() -> None:
     """As a new chat: no AutoCAD picked for it yet."""
     from autocad_mcp.core import gate, sessions

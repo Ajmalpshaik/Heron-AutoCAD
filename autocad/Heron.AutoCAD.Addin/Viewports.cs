@@ -75,7 +75,9 @@ namespace Heron.AutoCAD.Addin
             if (was.Perspective && scaled) throw new RunRefusal(handle + " is in perspective, which has no scale.");
 
             var ratio = scaled ? args.Number("scale_ratio") : was.Scale;
-            var annotationScale = Sheets.FindScaleOrName(db, annotation, ratio, out var scaleToMake);
+            // The scale on paper, when AutoCAD's number is another one: millimetres on a sheet in inches.
+            var annotationRatio = args.Number("annotation_ratio", ratio);
+            var annotationScale = Sheets.FindScaleOrName(db, annotation, annotationRatio, out var scaleToMake);
 
             Sheets.MakeCurrent(was.Sheet);
             // Someone working inside a viewport: AutoCAD writes its live view back into it on
@@ -115,7 +117,7 @@ namespace Heron.AutoCAD.Addin
             var scaleAdded = false;
             if (scaleToMake != null)
             {
-                annotationScale = Sheets.MakeScale(db, scaleToMake, ratio);
+                annotationScale = Sheets.MakeScale(db, scaleToMake, annotationRatio);
                 scaleAdded = annotationScale != null;
                 if (annotationScale == null) notes.Add(("annotation_scale_note", Sheets.ScaleNotAdded(scaleToMake)));
             }
