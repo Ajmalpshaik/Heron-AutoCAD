@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 188 decisions, D-01 to D-201, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 189 decisions, D-01 to D-202, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -282,6 +282,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-202](#d-202---one-autolisp-form-never-goes-to-autocad-as-a-line-over-2000-characters): One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 - [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
 - [D-198](#d-198---a-camera-view-is-sized-as-autocad-sizes-its-own-and-half-hour-time-zones-get-autocads-codes): A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
 - [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
@@ -371,6 +372,19 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-202 - One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
+
+**Decided:** 2026-12-27, from live row AW9 (#452). **Status:** in force; replaces the limit of 1,750 in D-129. Measured in AutoCAD 2027 and its
+console. The refusal is tested offline only.
+
+- **What was wrong:** AutoCAD 2027 runs one form on a line of 2,046 characters, and from 2,047 it works at full speed for ever. Heron puts about
+  500 characters round each piece, so its limit of 1,750 let such a line through. It froze two AutoCADs.
+- **One form may be 1,450 characters,** so that with Heron's part the line stays under 2,000. `autocad_send_command` refuses a longer form too.
+  Whole short forms and command words one after another are fine at any length, and go through.
+- **A line break inside the form is not used.** It worked in the console. In AutoCAD it was tried once, in a window that had been frozen before,
+  and AutoCAD showed its error box. It may come back when a fresh AutoCAD proves it.
+- Older AutoCADs are not measured. The limit is the same for all of them.
 
 ## D-201 - Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
 
