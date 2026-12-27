@@ -14,19 +14,29 @@ test can stand in for them.
 from __future__ import annotations
 
 import io
+import json
 import re
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
 import live_common as lc
-from live_check_early import _at, _folder, _lisp, closes_what_it_opens
+from live_check_early import (
+    _at,
+    _folder,
+    _lisp,
+    _pdf_sheets,
+    closes_what_it_opens,
+)
 from live_check_open_issues import (
     data,
     do,
     drawn,
     entity,
+    picture,
     props,
+    read,
     refused,
     sheet,
     viewport,
@@ -38,13 +48,20 @@ from autocad_mcp.tools import (
     between_drawings,
     blocks,
     dimensions_edit,
+    document,
     draw,
     drawing_tools,
     edit2d,
+    labels,
     layer_states,
     modify,
+    query,
+    resources,
+    settings,
+    sheets,
     tables,
     takeoff,
+    views,
 )
 
 _ADMIN = frozenset({"admin"})
@@ -164,6 +181,374 @@ async def _read_order(ctx: Context, space: str, handles: list[str]) -> list[str]
         '(if ls ls "none")))'))
     keys = {own.upper(): sort.upper() for own, sort in re.findall(r"\(([0-9A-Fa-f]+) ([0-9A-Fa-f]+)\)", said)}
     return sorted(handles, key=lambda h: int(keys.get(h.upper(), h), 16))
+
+
+async def _by_hand_turn_sheet(ctx: Context, sheet_name: str, turns: int) -> None:
+    """Page Setup > Drawing orientation of a sheet: 0 as it lies, 1 turned 90 degrees."""
+
+    def turn(doc: Any) -> None:
+        doc.Layouts.Item(sheet_name).PlotRotation = turns
+
+    await lc._by_hand(ctx, "turn a sheet's page setup", turn)
+
+
+async def _read_visible(ctx: Context, handles: list[str]) -> list[bool]:
+    """Properties > Visible of each object: No while it is hidden."""
+    return await lc._by_hand(ctx, "read which objects are visible", lambda doc: [bool(doc.HandleToObject(h).Visible) for h in handles])
+
+
+Box = tuple[float, float, float, float]
+
+
+def _span(points: list[tuple[float, float]]) -> Box:
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _pdf_drawing(path: Path) -> tuple[Box, list[Box]]:
+    """(the area the plot is clipped to, the box round each stroke), in points, of a one-page PDF from AutoCAD's own plotter.
+
+    It writes one scale (``0.12 0 0 0.12 0 0 cm``), one clip path (``W n``) and then plain moves and lines.
+    """
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise lc.Failed(f"there is no PDF at {path.name}") from exc
+    for packed in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
+        try:
+            text = zlib.decompress(packed)
+        except zlib.error:
+            continue
+        scale, clip, found, points = re.search(rb"([\d.]+) 0 0 ([\d.]+) 0 0 cm", text), None, [], []
+        if not scale:
+            continue
+        by = float(scale.group(1))
+        for x, y, step, cut in re.findall(rb"(-?[\d.]+) (-?[\d.]+) ([ml])\b|(\bW n)", text):
+            if cut:
+                clip, points = clip or _span(points), []
+                continue
+            if step == b"m" and points:
+                found.append(_span(points))
+                points = []
+            points.append((float(x) * by, float(y) * by))
+        if points:
+            found.append(_span(points))
+        if clip and found:
+            return clip, found
+    raise Refused("this PDF is not written the way the runner can read (one scale, one clip, plain lines): look at it instead")
+
+
+def _lean(picture: Any) -> tuple[float, float]:
+    """Where the weight of a drawing lies inside its own box in the picture: (0 left to 1 right, 0 top to 1 bottom)."""
+    box = lc.ink(picture)
+    expect(box is not None, "the picture is empty")
+    width, step, rows = lc._png_rows(picture if isinstance(picture, bytes) else picture.data)
+    paper = rows[0][:step]
+    spots = [(x, y) for y in range(box.top, box.bottom + 1) for x in range(box.left, box.right + 1)
+             if rows[y][x * step:(x + 1) * step] != paper]
+    return (sum(x - box.left for x, _ in spots) / len(spots) / max(box.right - box.left, 1),
+            sum(y - box.top for _, y in spots) / len(spots) / max(box.bottom - box.top, 1))
+
+
+# ---------------------------------------------------------------------------
+# A31, M1, M2, M8, N11 - reads, showing, diagnosing and an unasked erase
+# ---------------------------------------------------------------------------
+
+
+@closes_what_it_opens
+async def a31_reads_leave_no_undo_step(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    before = await lc.by_hand_line([0, -1000], [5000, -1000])
+    count, setup = await lc.objects(ctx), await lc.page_setups(ctx, ["Model"])
+    out = await data(ctx, labels.autocad_batch_labels(height=100, labels=[
+        {"text": f"PART {n + 1}", "arrow": [0, 300 * n], "position": [2000, 300 * n + 100]} for n in range(15)
+    ]))
+    expect(out.get("created") == 15 and await lc.objects(ctx) > count, f"the label column was not drawn: created {out.get('created')}")
+    told = len(lc.addin_log_lines())
+    await data(ctx, query.autocad_list_entities())
+    await data(ctx, document.autocad_get_variable(name="DIMSCALE"))
+    pictures, _ = await picture(ctx, area="extents", width_px=600)
+    expect(lc.ink(pictures[0]) is not None, "the preview is empty")
+    await lc.by_hand_undo(ctx)
+    left = await lc.objects(ctx)
+    said = lc.addin_log_lines()[told:]
+    expect(left == count, f"one U after three reads leaves {left} objects, not the {count} from before the label column")
+    expect(await lc.exists(before), "one U took the line drawn before the labels as well")
+    now = await lc.page_setups(ctx, ["Model"])
+    expect(now == setup, f"the page setup of the Model tab changed: {setup} to {now}")
+    await lc.by_hand_undo(ctx)
+    expect(not await lc.exists(before), "a second U did not take the line drawn before the labels: it undid a read")
+    paused = sum("undo paused for a read" in line for line in said)
+    ended = sum("undo resumed (end)" in line for line in said)
+    others = [line.split("undo resumed ")[-1] for line in said if "undo resumed (" in line and "(end)" not in line]
+    expect(paused >= 3 and ended == paused and not others,
+           f"the plug-in's log has 'undo paused for a read' {paused} times and 'undo resumed (end)' {ended} times, others {others}")
+    return (f"after a list, a variable and a preview, one U took the whole column of 15 labels (back to {count} objects) and a second U "
+            f"the line drawn before it; the page setup is unchanged; the log pairs all {paused} pauses with an end. The preview has "
+            "the drawing in it, and was not looked at closer")
+
+
+CIRCLES = tuple({"type": "circle", "center": [500 * n, 0], "radius": 100} for n in range(3))
+
+
+@closes_what_it_opens
+async def m1_three_circles_are_selected_and_zoomed_to(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    circles = await drawn(ctx, *CIRCLES)
+    line = await lc.by_hand_line([0, 5000], [1000, 5000])
+    await data(ctx, document.autocad_zoom(mode="window", corner1=[90000, 90000], corner2=[91000, 91000]))
+    away, count = await lc.view(ctx), await lc.objects(ctx)
+    out = await data(ctx, document.autocad_show(handles=circles))
+    expect(out.get("shown") == 3 and not out.get("not_found") and not out.get("not_selectable"), f"it answered {str(out)[:160]}")
+    seen, screen = await lc.view(ctx), await lc.variable("SCREENSIZE")
+    high = float(seen["VIEWSIZE"])
+    wide = high * float(screen[0]) / float(screen[1])
+    expect(near_point(seen["VIEWCTR"][:2], [500, 0], 1.0) and wide >= 1200 and high >= 200,
+           f"the view is {wide:.0f} x {high:.0f} round {seen['VIEWCTR']}, not over the three circles (it was round {away['VIEWCTR']})")
+    expect(wide <= 1700 or high <= 300, f"the view is {wide:.0f} x {high:.0f}: the circles are small in it, not zoomed to")
+    picked = await data(ctx, query.autocad_get_selection(include_geometry=False))
+    expect(sorted(picked.get("handles") or []) == sorted(circles), f"selected are {picked.get('handles')}, not the three circles")
+    expect(await lc.objects(ctx) == count and await lc.exists(line), "showing them changed the drawing")
+    again = await data(ctx, document.autocad_show(handles=circles))
+    expect(again.get("shown") == 3, f"shown again, it answered {str(again)[:120]}")
+    await lc.by_hand_undo(ctx)
+    expect(all([await lc.exists(h) for h in circles]), "one Ctrl+Z after showing them took a circle away")
+    taken = "took back the line drawn before (showing left no step)" if not await lc.exists(line) else "took back a step of the view or the selection, and no object"
+    return (f"the three circles are what AutoCAD has selected and the view went to them; the drawing has as many objects; one Ctrl+Z {taken}. "
+            "Changes was on: that it works with Changes off was not tried, and the grips were not looked at")
+
+
+@closes_what_it_opens
+async def m2_the_circles_alone_then_everything_again(ctx: Context) -> str:
+    name = await lc.fresh(ctx, "lc-m2.dwg")
+    circles = await drawn(ctx, *CIRCLES)
+    (other,) = await drawn(ctx, {"type": "rectangle", "corner1": [0, 1000], "corner2": [1000, 1500]})
+
+    async def shows() -> tuple[list[bool], bool]:
+        """Properties > Visible of the three circles and the rectangle, and whether a plot of the rectangle's place has it."""
+        pictures, _ = await picture(ctx, area="window", corner1=[-200, 800], corner2=[1200, 1700], width_px=400)
+        return await _read_visible(ctx, [*circles, other]), lc.ink(pictures[0]) is not None
+
+    async def hidden() -> str:
+        out = await data(ctx, document.autocad_show(handles=circles, isolate=True))
+        expect(out.get("shown") == 3 and out.get("isolated") is True, f"isolate answered {str(out)[:160]}")
+        visible, plotted = await shows()
+        expect(visible[:3] == [True] * 3, f"isolating the circles hid one of them: {visible[:3]}")
+        if visible[3] and plotted:
+            raise Refused("neither Properties > Visible nor a plot says that the rectangle is hidden: look at the screen for this row")
+        return "Properties > Visible is No" if not visible[3] else "a plot leaves it out"
+
+    try:
+        how = await hidden()
+    finally:
+        ended = await data(ctx, document.autocad_show(end_isolation=True))
+    expect(ended.get("isolation_ended") is True, f"ending the isolation answered {str(ended)[:120]}")
+    back = await shows()
+    expect(back == ([True] * 4, True), f"after end_isolation not everything is back: {back}")
+    await hidden()
+    await lc.save_active(ctx)
+    await lc.close_drawing(ctx, name)
+    await lc.open_drawing(ctx, _folder(ctx) / name)
+    await data(ctx, document.autocad_status())
+    back = await shows()
+    expect(back == ([True] * 4, True), f"saved while isolated and opened again, not everything shows: {back}")
+    return (f"with isolate the three circles stay visible and the rectangle is hidden ({how}); end_isolation brought it back; isolated "
+            "again, saved, closed and opened, everything shows. The screen itself was not looked at")
+
+
+async def m8_diagnose_says_healthy_while_connected(ctx: Context) -> str:
+    report = json.loads(await resources.diagnose_heron())
+    acads = report.get("autocads_connected") or []
+    ours = [a for a in acads if a.get("plugin_version") == ctx.padlocks.get("plugin")] if ctx.padlocks.get("plugin") else acads
+    expect(ours, f"no connected AutoCAD with the plug-in in front ({ctx.padlocks.get('plugin')}) is in the report: {acads}")
+    version = str(ours[0].get("acad_version") or "")
+    expect(version, "the report gives no AutoCAD version")
+    lines = [c.get("detail", "") for c in report.get("checks") or [] if c.get("check") == "AutoCAD connected" and c.get("state") == "PASS"]
+    expect(any(version in line and str(ours[0]["plugin_version"]) in line for line in lines),
+           f"no passed line names AutoCAD {version} and its plug-in: {lines}")
+    if report.get("health") != "HEALTHY":
+        raise Refused(f"this PC reads {report.get('health')} for something that has to be fixed first: {'; '.join(report.get('to_fix') or [])[:300]}")
+    return (f"connected: HEALTHY, AutoCAD {version} with plug-in {ours[0]['plugin_version']}, server {report.get('server_version')}. With "
+            "AutoCAD closed (WARNING, press the Heron button) it was not tried: the runner needs AutoCAD open")
+
+
+async def n11_a_line_is_erased_without_asking(ctx: Context) -> str:
+    o = lc.origin("N11")
+    line = await lc.by_hand_line(_at(o, 0, 0), _at(o, 1000, 0))
+    raw = await do(ctx, modify.autocad_delete_entities(handles=[line], confirm=True))
+    out, first = read(raw), lc.first_line(raw)
+    expect(out.get("deleted") == 1, f"deleted {out.get('deleted')}, not 1")
+    expect(not await lc.exists(line), "it says the line was deleted, and the line is still there")
+    expect(first.startswith("DONE - 0 added, 0 changed, 1 erased."), f"the first line is: {first[:200]}")
+    note = str(out.get("heron_note") or "")
+    expect("without asking" in note and "Settings" in note, f"the note does not say it was not asked, and why: {note[:240] or 'none'}")
+    await lc.by_hand_undo(ctx)
+    expect(await lc.exists(line), "one Ctrl+Z did not bring the line back")
+    return (f"the line stayed erased; '{first[:120]}'; the note says it stays erased without asking because the erase question is off in "
+            "Settings; one Ctrl+Z brought it back. That no box opened: the answer came with nobody at the PC to press one")
+
+
+# ---------------------------------------------------------------------------
+# D17, D19, D20, D22, J5, J6 - viewports, plots and page setups
+# ---------------------------------------------------------------------------
+
+
+@closes_what_it_opens
+async def d17_a_locked_viewport_keeps_its_scale(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    await drawn(ctx, {"type": "rectangle", "corner1": [0, 0], "corner2": [5000, 4000]})
+    await sheet(ctx, "LC-D17", "A3")
+    await _to_tab(ctx, "LC-D17")
+    port = await viewport(ctx, "LC-D17", [2500.0, 2000.0], [200.0, 150.0], (150.0, 100.0))
+
+    async def looks() -> tuple[dict[str, Any], list[float]]:
+        """The viewport's own scale and lock, and the view inside it."""
+        inside = await lc.view(ctx)
+        return await props(ctx, port, "CustomScale", "DisplayLocked"), [*inside["VIEWCTR"][:2], inside["VIEWSIZE"]]
+
+    async def zoom() -> str:
+        return str(await do(ctx, document.autocad_zoom(mode="window", corner1=[0, 0], corner2=[500, 400])))
+
+    await lc.by_hand_into_viewport(ctx, port)
+    own, seen = await looks()
+    expect(own.get("DisplayLocked") is True, "the viewport is not locked to begin with")
+    said = await zoom()
+    now, there = await looks()
+    expect(now == own, f"zoomed inside, the locked viewport went from {own} to {now}")
+    expect(near_point(there, seen, 0.01), f"zoomed inside, the locked viewport's view went from {seen} to {there}")
+    await lc.by_hand_set(port, "DisplayLocked", False)
+    await zoom()
+    free, _ = await looks()
+    if near(free.get("CustomScale"), own["CustomScale"], 1e-6):
+        raise Refused("the same zoom does not change the viewport unlocked either, so it says nothing about the lock")
+    how = "the zoom was refused" if said.startswith("Error:") else "the zoom was answered"
+    return (f"inside a locked 1:50 viewport {how} and changed nothing: the same scale, centre and height, still locked. Unlocked, the same "
+            f"zoom takes its scale from {own['CustomScale']:g} to {free['CustomScale']:g}. The mouse wheel was not tried")
+
+
+@closes_what_it_opens
+async def d19_a_plotted_view_and_a_viewport_show_the_same(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    low, high = [1000.0, 500.0], [3000.0, 1500.0]
+    # A frame well inside the view gives the scale of the plot; two lines far longer than the view show where it ends.
+    await drawn(ctx, {"type": "rectangle", "corner1": [1200, 700], "corner2": [2800, 1300]},
+                {"type": "line", "start": [-9000, 1000], "end": [13000, 1000]},
+                {"type": "line", "start": [2000, -9000], "end": [2000, 11000]})
+    await data(ctx, views.autocad_save_view(name="LC-D19", corner1=low, corner2=high))
+    pdf = _folder(ctx) / "lc-d19.pdf"
+    out = await data(ctx, document.autocad_export(path=str(pdf), paper_size="A3", area="view", view_name="LC-D19"))
+    expect(out.get("area") == "view", f"it plotted the {out.get('area')}")
+    clip, strokes = _pdf_drawing(pdf)
+    frame = next((s for s in strokes if s[3] - s[1] > 1 and near((s[2] - s[0]) / (s[3] - s[1]), 1600 / 600, 0.02)), None)
+    expect(frame is not None, "the frame inside the view is not in the PDF")
+    size = (frame[2] - frame[0]) / 1600
+    every = _span([(x, y) for s in strokes for x, y in ((s[0], s[1]), (s[2], s[3]))])
+    seen = [max(clip[0], every[0]), max(clip[1], every[1]), min(clip[2], every[2]), min(clip[3], every[3])]
+    corners = [1200 + (seen[0] - frame[0]) / size, 700 + (seen[1] - frame[1]) / size,
+               1200 + (seen[2] - frame[0]) / size, 700 + (seen[3] - frame[1]) / size]
+    expect(all(near(got, want, 10) for got, want in zip(corners, [*low, *high], strict=True)),
+           f"the PDF shows {[round(c) for c in corners]} of the drawing, not the saved view {[*low, *high]}")
+    await sheet(ctx, "LC-D19", "A3")
+    await _to_tab(ctx, "LC-D19")
+    made = await data(ctx, sheets.autocad_add_viewport(layout="LC-D19", view_name="LC-D19", scale="1:10", paper_centre=[200, 150],
+                                                       paper_width=200, paper_height=100))
+    shape = await props(ctx, str(made["handle"]), "Width", "Height")
+    await lc.by_hand_into_viewport(ctx, str(made["handle"]))
+    inside = await lc.view(ctx)
+    tall = float(inside["VIEWSIZE"])
+    wide = tall * float(shape["Width"]) / float(shape["Height"])
+    x, y = inside["VIEWCTR"][:2]
+    window = [x - wide / 2, y - tall / 2, x + wide / 2, y + tall / 2]
+    expect(all(near(got, want, 10) for got, want in zip(window, [*low, *high], strict=True)),
+           f"the viewport shows {[round(c) for c in window]} of the drawing, not the saved view {[*low, *high]}")
+    return (f"the saved view is 1000,500 to 3000,1500; the PDF shows {[round(c) for c in corners]} of the drawing (from the lines and the "
+            f"clip in it) and the viewport {[round(c) for c in window]}: the same area. Neither was looked at")
+
+
+@closes_what_it_opens
+async def d20_a_sheet_plots_at_full_size(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    await drawn(ctx, {"type": "rectangle", "corner1": [0, 0], "corner2": [20000, 15000]})
+    await sheet(ctx, "LC-D20", "A1")
+    await _to_tab(ctx, "LC-D20")
+    # A 760 x 520 border and a 180 x 60 title block in its corner, in the sheet's own millimetres.
+    await drawn(ctx, {"type": "rectangle", "corner1": [20, 20], "corner2": [780, 540]},
+                {"type": "rectangle", "corner1": [600, 20], "corner2": [780, 80]}, space="paper")
+    setup = await lc.page_setups(ctx, ["LC-D20"])
+    pdf = _folder(ctx) / "lc-d20.pdf"
+    out = await data(ctx, document.autocad_export(path=str(pdf), area="layout", scale="1:1"))
+    expect(out.get("layout") == "LC-D20" and out.get("area") == "layout", f"it plotted the {out.get('area')} of {out.get('layout')}")
+    pages, papers = _pdf_sheets(pdf)
+    a1 = [round(841 / 25.4 * 72), round(594 / 25.4 * 72)]
+    expect(pages == 1 and papers and near_point(sorted(papers[0]), sorted(a1), 2), f"the PDF has {pages} page(s) of {papers} points, not one A1 {a1}")
+    sizes = [((s[2] - s[0]) / 72 * 25.4, (s[3] - s[1]) / 72 * 25.4) for s in _pdf_drawing(pdf)[1]]
+    for what, want in (("border", (760, 520)), ("title block", (180, 60))):
+        expect(any(near_point(size, want, 0.3) for size in sizes),
+               f"no {want[0]} x {want[1]} mm {what} in the PDF: the biggest thing in it is {max(sizes)[0]:.1f} x {max(sizes)[1]:.1f} mm")
+    after = await lc.page_setups(ctx, ["LC-D20"])
+    expect(after == setup, f"the layout's page setup was not put back: {setup} to {after}")
+    return ("one A1 page, with the 760 x 520 mm border and the 180 x 60 mm title block of the sheet at full size in it, and the layout's "
+            "page setup as it was. The sheet is one the runner made, not the D-101 of the register; the page was not looked at")
+
+
+@closes_what_it_opens
+async def d22_one_refused_setting_leaves_the_rest_in(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    was = await lc.variable("CANNOSCALE")
+    # 1:33 is in no drawing's scale list, so AutoCAD refuses it for CANNOSCALE; DIMSCALE and LTSCALE take any number.
+    out = await data(ctx, settings.autocad_drawing_setup(scale="1:33", point_size=7, linear_precision=3))
+    failed = out.get("failed") or []
+    expect([row.get("variable") for row in failed] == ["CANNOSCALE"] and failed[0].get("reason"),
+           f"'failed' lists {failed}, not CANNOSCALE alone with AutoCAD's reason")
+    now = {name: await lc.variable(name) for name in ("DIMSCALE", "LTSCALE", "PDSIZE", "LUPREC", "CANNOSCALE")}
+    want = {"DIMSCALE": 33, "LTSCALE": 33, "PDSIZE": 7, "LUPREC": 3}
+    expect(all(near(float(now[name]), value, 1e-6) for name, value in want.items()), f"the rest did not land: {now}")
+    expect(now["CANNOSCALE"] == was, f"CANNOSCALE went from {was} to {now['CANNOSCALE']} though it is in 'failed'")
+    named = sorted(str(row.get("variable")) for row in out.get("changed") or [])
+    expect(set(want) <= set(named), f"'changed' lists {named}, not all of {sorted(want)}")
+    return (f"CANNOSCALE refused 1:33 and stands in 'failed' ('{str(failed[0]['reason'])[:80]}'), still {was}; DIMSCALE and LTSCALE 33, "
+            "PDSIZE 7 and LUPREC 3 landed. The refusal is of a scale that is not in the list, not of a variable a release has read-only")
+
+
+@closes_what_it_opens
+async def j5_an_a3_sheet_is_made_with_the_pdf_plotter(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    await sheet(ctx, "J5", "A3")
+    expect("J5" in await lc.tabs(ctx), "there is no tab J5")
+    setup = (await lc.page_setups(ctx, ["J5"]))["J5"]
+    media = str(setup.get("CanonicalMediaName"))
+    sides = sorted(float(v) for v in re.findall(r"\d+\.\d+", media))
+    expect(setup.get("ConfigName") == "DWG To PDF.pc3", f"its plotter is {setup.get('ConfigName')}")
+    expect(near_point(sides, [297, 420], 1), f"its paper is {media}, not A3")
+    return f"the tab J5 is there, on DWG To PDF.pc3 with the paper {media}. It did not fail here, so the words of a failure were not seen"
+
+
+@closes_what_it_opens
+async def j6_a_turned_page_setup_previews_upright(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    await sheet(ctx, "LC-J6", "A3")
+    await _to_tab(ctx, "LC-J6")
+    # Wide and low, with its weight in the top left corner: turned or upside down, the picture says so.
+    _, corner = await drawn(ctx, {"type": "rectangle", "corner1": [50, 50], "corner2": [350, 150]},
+                            {"type": "rectangle", "corner1": [50, 110], "corner2": [130, 150]}, space="paper")
+    await data(ctx, draw.autocad_add_hatch(boundary_handles=[corner], pattern="SOLID", space="paper"))
+
+    async def upright(when: str) -> None:
+        pictures, _ = await picture(ctx, area="window", corner1=[20, 20], corner2=[380, 180], width_px=600)
+        found = lc.ink(pictures[0])
+        expect(found is not None, f"{when}: the preview is empty")
+        across, down = _lean(pictures[0])
+        expect(near(found.shape, 3.0, 0.15), f"{when}: the 300 x 100 outline is {found.shape:.2f} times as wide as high in the picture")
+        expect(across < 0.4 and down < 0.45, f"{when}: the filled corner lies at {across:.2f} across and {down:.2f} down, not top left")
+
+    await _by_hand_turn_sheet(ctx, "LC-J6", 0)
+    await upright("with the page setup at 0")
+    await _by_hand_turn_sheet(ctx, "LC-J6", 1)
+    await upright("with the page setup at 90")
+    turns = (await lc.page_setups(ctx, ["LC-J6"]))["LC-J6"].get("PlotRotation")
+    expect(turns == 1, f"after the preview the page setup's rotation is {turns}, not 1 (90 degrees)")
+    return ("with PlotRotation at 90 the preview has the 300 x 100 outline three times as wide as high with its filled corner top left, "
+            "as with 0; the page setup still says 90 afterwards")
 
 
 # ---------------------------------------------------------------------------
@@ -533,6 +918,17 @@ async def ac16_sheet_objects_land_on_the_other_drawing_s_sheet(ctx: Context) -> 
 
 
 CHECKS: tuple[Check, ...] = (
+    Check("A31", "A", "Reads leave no undo step", a31_reads_leave_no_undo_step),
+    Check("D17", "D", "A locked viewport keeps its scale", d17_a_locked_viewport_keeps_its_scale),
+    Check("D19", "D", "A plotted view and a viewport show the same", d19_a_plotted_view_and_a_viewport_show_the_same, _PUBLISH),
+    Check("D20", "D", "A sheet plots at full size", d20_a_sheet_plots_at_full_size, _PUBLISH),
+    Check("D22", "D", "One refused setting leaves the rest in", d22_one_refused_setting_leaves_the_rest_in),
+    Check("J5", "J", "An A3 sheet is made with the PDF plotter", j5_an_a3_sheet_is_made_with_the_pdf_plotter),
+    Check("J6", "J", "A turned page setup previews upright", j6_a_turned_page_setup_previews_upright),
+    Check("M1", "M", "Three circles are selected and zoomed to", m1_three_circles_are_selected_and_zoomed_to),
+    Check("M2", "M", "The circles alone, then everything again", m2_the_circles_alone_then_everything_again),
+    Check("M8", "M", "Diagnose says HEALTHY while connected", m8_diagnose_says_healthy_while_connected),
+    Check("N11", "N", "A line is erased without asking", n11_a_line_is_erased_without_asking, _ERASES),
     Check("AA14", "AA", "A hatch goes behind the lines, in model space and on a sheet",
           aa14_a_hatch_goes_behind_the_lines_in_a_new_drawing, _ADMIN),
     Check("AB4", "AB", "Dimensions break where the pipes cross, and close again", ab4_dimensions_break_where_the_pipes_cross, _ADMIN),

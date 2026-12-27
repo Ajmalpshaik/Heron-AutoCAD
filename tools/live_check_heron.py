@@ -1005,12 +1005,9 @@ _RESTART = "needs AutoCAD closed and started again, which the runner cannot do"
 _REGISTRY = "needs the Windows policy key set in an administrator command prompt"
 
 BY_EYE: dict[str, str] = {
-    "M1": "needs Changes off, and the grips and the zoom are seen on screen",
-    "M2": "what stays visible is seen on screen, and the save and reopen is done by hand",
     "M4": "the AutoLISP must be typed by hand: Heron refuses to send QSAVE, and the 'Heron stopped QSAVE' line is read on screen",
     "M5": "Ctrl+S is pressed by hand right after M4",
     "M7": "whether Claude Code shows the progress notes is seen in the chat",
-    "M8": "the first half needs AutoCAD closed, which the runner cannot do",
     "N1": _TWO_AUTOCADS,
     "N2": _TWO_AUTOCADS,
     "N3": _TWO_AUTOCADS + ", then closed by hand",
@@ -1021,7 +1018,6 @@ BY_EYE: dict[str, str] = {
     "N8": _HERONSTOP,
     "N9": "the Settings window is opened by hand and read on screen",
     "N10": "needs a click in Settings and in its question, which the runner cannot give",
-    "N11": "needs the erase question turned off by a click in Settings (only a click can, D-59/D-123)",
     "N12": _RESTART,
     "N13": _REGISTRY + ", then AutoCAD restarted",
     "N14": _REGISTRY + ", a click in Settings and a restart",

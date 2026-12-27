@@ -1320,10 +1320,6 @@ OWN_CHECKS: tuple[Check, ...] = (
 # left looking un-run for no reason.
 OWN_BY_EYE: dict[str, str] = {
     "D12": "needs your own title block .dwg, and the corner has to be looked at",
-    "D22": "which variables are read-only depends on the AutoCAD release",
-    "D17": "zooming inside a locked viewport is a thing you do with the mouse",
-    "D19": "needs the Publish padlock and a look at the PDF",
-    "D20": "needs a look at the plotted sheet",
     "D31": "'the sheet looks right' is a judgement, not a measurement",
     "F20": "whether it looks like steel is a judgement, not a measurement",
     "F22": "autocad_render was removed on 2026-11-21 (D-87, #158), so there is nothing to run",
