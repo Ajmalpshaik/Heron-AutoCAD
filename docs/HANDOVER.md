@@ -9,26 +9,24 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 ## Now - 2026-12-27
 
-**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 444 rows have passed so far, 5 fail. AutoCAD ended
-by itself once: Heron's own fault, fixed and seen fixed ([#439](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/439)). Nothing of it is in
-a release. The next step needs the owner at the PC.
+**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 444 rows have passed so far, 5 fail. Nothing of it is in
+a release. The newest fixes in the plug-in (D-206, and a distant light's direction) are in `main` but not yet installed: AutoCAD has to be closed for that.
 
 | | |
 |---|---|
 | **Newest release** | [v1.10.0](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases/tag/v1.10.0) of 2026-12-13 (plug-in 1.10.0, server 1.12.0) |
-| **Only in `main`** | Everything under "Unreleased" in the [CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-204 in [DECISIONS](DECISIONS.md) |
+| **Only in `main`** | Everything under "Unreleased" in the [CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-206 in [DECISIONS](DECISIONS.md) |
 | **Checked in AutoCAD** | 2027 only, and only the rows marked PASS: [the count](NEEDS-CHECKING.md#the-count) |
-| **Trial of a release** | On 2026-12-26 GitHub's clean Windows built the package and passed all 61 checks of install, install again, refusals and uninstall. No AutoCAD there, nothing published. Not tried: the update from an older version |
+| **Trial of a release** | On 2026-12-26 GitHub's clean Windows built the package and passed all 61 checks of install, install again, refusals and uninstall. No AutoCAD there, nothing published. The update from v1.8.0, v1.9.2 and v1.10.0 was tried there too on 2026-12-27, and worked ([#441](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/441)) |
 
 ## What is left, in this order
 
 1. **At the PC:** save your own work and close AutoCAD.
-2. **Build the plug-in from `main` and install it again** ([SETUP](SETUP.md)). The one that is in has
-   D-191, but not the fixes for the rows that still fail.
+2. **Build the plug-in from `main` and install it again** ([SETUP](SETUP.md)).
 3. **Run the rows** in [the order below](#the-live-rows-to-run-first).
-4. **Close the issues** whose rows passed. Fix what failed, and look at the 8 in
-   [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437).
-5. **Make a release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Group CH can only be checked after it.
+4. **Close the issues** whose rows passed, and fix what failed.
+5. **Make a release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Both version numbers go up. The release notes say
+   plainly how many rows were never run, and that all of it was AutoCAD 2027. Group CH can only be checked after it.
 6. **Then the rest:** the small list in [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421), and the [ROADMAP](ROADMAP.md).
 
 ## What waits for the owner
@@ -44,18 +42,16 @@ a release. The next step needs the owner at the PC.
 
 ## The open issues
 
-`gh issue list` gives today's list. This is why each one was open after the night of 2026-12-26 (#303, #310, #321 and #338 passed and are closed):
+`gh issue list` gives today's list. This is why each one is still open. #437, #346, #457 and #459 were closed on 2026-12-27:
 
 | Issue | What | Waits for |
 |---|---|---|
-| [#319](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/319), [#344](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/344) | A slow preview | A choice. Nearly all the time is AutoCAD's own plotter. Small previews now plot twice, not five times (D-200). At the usual width Heron would need its own plotter files in the user's AutoCAD folder: the owner's yes. A detailed 3D view (#319) is as slow as before |
-| [#328](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/328) | "Lost the COM connection" while AutoCAD runs | Group CB |
-| [#346](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/346) | Several AutoCADs at once | Rows BS2 to BS4 |
+| [#319](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/319), [#344](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/344) | A slow preview | A choice. Nearly all the time is AutoCAD's own plotter. Small previews now plot twice, not five times: seen working (D-200, row BR9). At the usual width Heron would need its own plotter files in the user's AutoCAD folder: the owner's yes. A detailed 3D view (#319) is as slow as before |
+| [#328](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/328) | "Lost the COM connection" while AutoCAD runs | Rows CB6 and CB7, by hand. The rest of group CB passed |
 | [#358](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/358), [#369](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/369) | Bring back and undo in the right drawing | Rows CD1 to CD4, CF1 to CF3 |
 | [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360) | Saving over another drawing | The owner |
 | [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | Smaller things left for later. Done: unused values of a saved command, a step that only looked, public names of the gate, read steps of a played job ([#426](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/426)), the split catalogue ([#425](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/425)), and 35 new rows in the live script ([#427](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/427)) | Time |
-| [#263](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/263) | An empty undo step | T7 passed with Ask to Keep off. The same with it on |
-| [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437) | Old rows that failed on 2026-12-26 without a clear cause | Their cause, with AutoCAD open |
+| [#263](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/263) | An empty undo step | A refused fillet leaves one (row H4), most likely from the plug-in's lock on the drawing. Another kind of lock has to be tried in AutoCAD |
 | [#216](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/216) | Turned array grids, DWFx, coordinate systems in feet | Group AQ |
 | [#75](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/75) | Heron AI's AutoCAD side | Heron AI's own list of tools ([14](14-heron-ai-adapter.md)) |
 | [#70](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/70) | The office layer standard | The owner |
@@ -68,14 +64,14 @@ Which it does not: [groups to run by hand](../tools/README.md#groups-to-run-by-h
 
 **With the new plug-in.** Changes, Publish and Admin on; Ask to Keep and "Ask before keeping erased objects" off. By the script:
 
-1. What failed and is fixed since, one line:
+1. What needs that plug-in, in one line:
 
    ```powershell
-   .venv\Scripts\python.exe tools/live_check.py --row CL3 --row BT6 --row BW3 --row AE5 --row AE7 --row D18 --row D21 --row D32 --row D8 --row D9 --row D10 --row AB1 --row AB9 --row AB10 --row AB11 --write
+   .venv\Scripts\python.exe tools/live_check.py --row K1 --row K2 --row K3 --row K4 --row BW3 --write
    ```
 
-2. The groups that were not run yet: AE, AP, AM, AH, AN, AL, AQ, AD, AS, AF, AI, AR, AT, AV, AZ, BC, AW, BA, BF, BD, BH, M, O, P, T, U, V, W,
-   Z, AG, AJ. A few at a time: `--group AE,AP,AM --write`.
+   **Not K4 with the plug-in of 1.10.0 or older:** AutoCAD then waits until somebody presses OK.
+2. What has a script and was never run: compare `tools/live_check.py --list` with the rows that say NOT RUN.
 3. **CK18** once more with Ask to Keep on, without `--write`.
 
 **By hand, one at a time:**
@@ -86,7 +82,7 @@ Which it does not: [groups to run by hand](../tools/README.md#groups-to-run-by-h
    now be refused.
 3. **CK1, CK7, CK24 and CK25**: stop the chat while the Keep box is open, then press Discard; ask "undo that" twice after a line of your own;
    undo in a drawing you opened by hand, and after a click on a sheet tab.
-4. **BS2 to BS4** (several AutoCADs), then **CD1 to CD4** and **CF1 to CF3** (bring back and undo in the right drawing). Run
+4. **BS6, BS10** (several AutoCADs), then **CD1 to CD4** and **CF1 to CF3** (bring back and undo in the right drawing). Run
    **A8, A8b and A8c** again too: they passed in October, but the code behind Discard has changed since.
 5. **BU1** (a PDF replaced), **BW8** (render minutes), **BT7**, **CA7 to CA9** (delete by rule), **BY1** (label arrows), then groups **CB and CC**.
 6. **CG5 to CG8**, **CG10, CG11** (a job stays in its drawing, a step that only looked), then the rest of **CK**.
