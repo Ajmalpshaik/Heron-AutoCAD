@@ -29,6 +29,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from pathlib import PureWindowsPath
 from typing import Any, TypeVar
 
 import pythoncom
@@ -120,6 +121,48 @@ def check_member_gets(cls: Any) -> None:
 
 check_member_gets(win32com.client.CDispatch)
 
+def which_drawing(doc: Any) -> tuple[int, str] | None:
+    """An open drawing by its window's number (0: not given) and its full path or name; None when it says neither."""
+
+    def read(name: str) -> Any:
+        try:
+            return getattr(doc, name)
+        except Exception as exc:  # noqa: BLE001 - this one it will not say
+            raise_if_busy(exc)
+            return None
+
+    window = read("HWND")
+    found = (window if type(window) is int else 0, str(read("FullName") or read("Name") or ""))
+    return found if any(found) else None
+
+
+class Pin:
+    """The one drawing a job may work in: the one the gate checked (D-197). Used on the COM worker only.
+
+    The modeller, or another call of the chat, can bring another drawing to the front between that check and
+    the tool's own ``get_doc``: a circle of a played job was drawn there (rows CC6 and CG5). The window's number
+    says it is the same drawing after a Save As, the name after its window was pulled out or docked.
+    """
+
+    def __init__(self, name: str, window: int = 0) -> None:
+        self.name, self.window, self._writes = name, window, _writes
+
+    def check(self, doc: Any) -> None:
+        """Raise when ``doc`` is another drawing. One that will not say which it is passes, as before."""
+        found = which_drawing(doc)
+        if found is None:
+            return
+        window, name = found
+        if not (self.window and window == self.window) and name and name.casefold() != self.name.casefold():
+            sent = "Nothing was sent to AutoCAD." if _writes == self._writes else "What was not done yet was not sent to AutoCAD."
+            raise AutocadError(
+                f"Another drawing came to the front while this began: it is for {PureWindowsPath(self.name).name}, and "
+                f"{PureWindowsPath(name).name} is in front now. {sent} Bring {PureWindowsPath(self.name).name} to the front, "
+                "call autocad_status, and ask again."
+            )
+        self.window, self.name = window or self.window, name or self.name
+
+
 class Ticket:
     """One piece of work on the COM worker, and whether its chat still wants it.
 
@@ -131,6 +174,7 @@ class Ticket:
         self._lock = threading.Lock()
         self._puts_back = puts_back
         self._off = self._writing = False
+        self.pin: Pin | None = None  # the drawing its job may work in
 
     def call_off(self) -> None:
         with self._lock:
@@ -164,8 +208,10 @@ class Work:
 
     def __init__(self) -> None:
         self._open: dict[Ticket, asyncio.Future] = {}
+        self.pin: Pin | None = None  # set by the gate for a job that belongs to one drawing (D-197)
 
     def add(self, ticket: Ticket, over: asyncio.Future) -> None:
+        ticket.pin = self.pin
         self._open[ticket] = over
 
     def over(self, ticket: Ticket) -> None:
@@ -690,7 +736,11 @@ def get_app(launch_if_needed: bool = False) -> Any:
 
 
 def get_doc(launch_if_needed: bool = False) -> Any:
-    """The active document, with a guiding error when there is none."""
+    """The active document, with a guiding error when there is none.
+
+    In a job that belongs to one drawing it is that drawing, or a refusal: never another one that came to the
+    front since the gate looked (D-197).
+    """
     app = get_app(launch_if_needed=launch_if_needed)
     try:
         if app.Documents.Count == 0:
@@ -698,7 +748,11 @@ def get_doc(launch_if_needed: bool = False) -> Any:
                 "AutoCAD is running but has no drawing open. Open or create one "
                 "first — autocad_create_drawing will make a new one."
             )
-        return app.ActiveDocument
+        doc = app.ActiveDocument
+        pin = getattr(getattr(_attempt, "ticket", None), "pin", None)
+        if pin is not None:
+            pin.check(doc)
+        return doc
     except AutocadError:
         raise
     except BaseException as exc:  # noqa: BLE001
