@@ -44,6 +44,7 @@ from live_check_early import (
     _three_sheets,
     closes_what_it_opens,
 )
+from live_check_newer_tools import in_a_metric_drawing
 from live_check_open_issues import (
     _to_tab,
     data,
@@ -317,13 +318,14 @@ async def s7_a_turned_ucs_turns_directions_too(ctx: Context) -> str:
         expect(near(volume, want, want * 1e-4), f"the revolved ring holds {volume}, not {want:.0f}: it did not turn about the UCS X")
         run = await data(ctx, dimensions.autocad_dimension_run(
             points=[[0, 9000], [1000, 9200], [2500, 9000]], axis="horizontal", offset=300, coords="ucs"))
-        read = [await props(ctx, str(h), "Measurement", "Rotation") for h in run["handles"]]
+        read = [await props(ctx, str(h), "Measurement") for h in run["handles"]]
         expect(len(read) == 2 and near(read[0].get("Measurement"), 1000, 0.01) and near(read[1].get("Measurement"), 1500, 0.01),
                f"the dimensions measure {[r.get('Measurement') for r in read]}, not 1000 and 1500 along the UCS X")
-        turned = [math.degrees(float(r.get("Rotation") or 0)) % 180 for r in read]
-        expect(all(near(t, 23, 0.01) for t in turned), f"the dimension lines are turned {turned} degrees, not 23")
     finally:
         await data(ctx, coordinates.autocad_set_ucs(mode="world"))
+    # AutoCAD gives a dimension's Rotation as seen from the current UCS, so it is read with the world one back.
+    turned = [math.degrees(float((await props(ctx, str(h), "Rotation")).get("Rotation") or 0)) % 180 for h in run["handles"]]
+    expect(all(near(t, 23, 0.01) for t in turned), f"the dimension lines are turned {turned} degrees, not 23")
     return ("UCS turned 23 degrees: the box's 1000 side, the 1000 move, the cut (400 and 200 of the width), the revolved ring's "
             "volume and the 1000 and 1500 dimensions all follow the UCS X axis. The UCS is world again")
 
@@ -406,7 +408,7 @@ async def bc11_freezing_round_an_xref_layer_is_refused(ctx: Context) -> str:
 # ---------------------------------------------------------------------------
 
 
-@in_its_own_drawing
+@in_a_metric_drawing
 @ends_on_model
 async def bl1_a_batch_lands_in_the_space_asked_for(ctx: Context) -> str:
     await sheet(ctx, "BL-1", activate=True)
@@ -637,7 +639,7 @@ async def _looks_at(ctx: Context, window: str) -> list[float]:
     return [float(v) for v in seen[:2]]
 
 
-@in_its_own_drawing
+@in_a_metric_drawing
 @ends_on_model
 async def bt7_a_viewport_is_aimed_from_inside_and_from_afar(ctx: Context) -> str:
     await drawn(ctx, {"type": "rectangle", "corner1": [0, 0], "corner2": [20000, 9000]})
@@ -680,7 +682,7 @@ async def _wall_on(ctx: Context, name: str, paper: str, inches: bool) -> tuple[s
     return str(out["handle"]), out
 
 
-@in_its_own_drawing
+@in_a_metric_drawing
 @ends_on_model
 async def bt10_a_scale_on_a_sheet_in_inches(ctx: Context) -> str:
     window, out = await _wall_on(ctx, "LC-BT10", "ANSI D", inches=True)
@@ -701,7 +703,7 @@ async def bt10_a_scale_on_a_sheet_in_inches(ctx: Context) -> str:
             "out from the scale: nothing was plotted")
 
 
-@in_its_own_drawing
+@in_a_metric_drawing
 @ends_on_model
 async def bt11_a_scale_on_a_sheet_in_millimetres(ctx: Context) -> str:
     window, out = await _wall_on(ctx, "LC-BT11", "A1", inches=False)
