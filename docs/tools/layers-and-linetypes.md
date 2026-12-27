@@ -173,7 +173,7 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AT1, AT5, CH4).
+**Live proof.** **PARTLY**: rows AT5 passed in AutoCAD 2027; the rest are NOT RUN (rows AT1, AT5, CH4).
 
 ### `autocad_layer_states`
 
@@ -239,7 +239,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB5, BP1, BP3, CA1, CA2, CG11 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1). Do not rely on it.
 
 ### `autocad_merge_layers`
 
@@ -308,7 +308,7 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 - A locked or frozen target layer is reported per object in "failed"; the rest of the move still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D24 passed in AutoCAD 2027; the rest are NOT RUN (rows D24, AT6, AT7).
+**Live proof.** **PARTLY**: rows D24, AT7 passed in AutoCAD 2027; the rest are NOT RUN (rows D24, AT6, AT7).
 
 ### `autocad_set_current_layer`
 

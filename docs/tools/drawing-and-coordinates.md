@@ -38,7 +38,7 @@ For setting-out: grid and centre references, a line at an angle to work from. Th
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AP1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AP1).
 
 ### `autocad_add_donut`
 
@@ -71,7 +71,7 @@ Each is a closed polyline of two half circles with one width: the line runs midw
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AP5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AP5).
 
 ### `autocad_add_hatch`
 
@@ -138,7 +138,7 @@ A region is a flat face: its area and centre can be read, it can be extruded, an
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AP2, AP3, AP4, BG8).
+**Live proof.** **PARTLY**: rows AP2, AP4 passed in AutoCAD 2027; the rest are NOT RUN (rows AP2, AP3, AP4, BG8).
 
 ### `autocad_add_revision_cloud`
 
@@ -242,7 +242,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, CE1 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
+**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AI4, AI5, AI6, CE1 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
 
 ### `autocad_convert_points`
 
@@ -338,7 +338,7 @@ DIVIDE leaves the ends of an open run free (N parts give N - 1 marks); on a clos
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AP6, AP7, AP8, AP9, AP10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AP6, AP7, AP8, AP9, AP10).
 
 ### `autocad_draw_arc`
 
@@ -371,7 +371,7 @@ Angles are degrees counter-clockwise from East, matching how AutoCAD displays th
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI1, AI3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AI1, AI3).
 
 ### `autocad_draw_circle`
 
@@ -504,7 +504,7 @@ One object for a run of wall, a double-line duct or a road in plan, with its sty
 - The drawing's current multiline style is put back afterwards.
 - The plug-in does part of the work (`close_multiline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G3, AI8).
+**Live proof.** **PARTLY**: rows AI8 passed in AutoCAD 2027; the rest are NOT RUN (rows G3, AI8).
 
 ### `autocad_draw_point`
 
@@ -567,7 +567,7 @@ A polyline is one object, so it can be offset, filleted and area-measured as a u
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AI3).
 
 ### `autocad_draw_rectangle`
 
@@ -598,7 +598,7 @@ A polyline is one object, so it can be offset, filleted and area-measured as a u
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AI1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AI1).
 
 ### `autocad_draw_spline`
 
@@ -635,7 +635,7 @@ By fit points (the SPLINE command's default): the curve goes through every point
 - A closed spline AutoCAD will not close is drawn open and says so in "not_set".
 - The plug-in does part of the work (`add_cv_spline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G1, AI10).
+**Live proof.** **PARTLY**: rows AI10 passed in AutoCAD 2027; the rest are NOT RUN (rows G1, AI10).
 
 ### `autocad_drawing_setup`
 
@@ -776,7 +776,7 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - Dimensions that cannot make the shape are refused with the reason and the limit — a fillet bigger than half the side, a slot no longer than it is wide, a cone that opens past a full circle.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E1, E9, E10 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
+**Live proof.** **PARTLY**: rows E1, E9, E10, AH1, AH2 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
 
 ### `autocad_set_ucs`
 
@@ -810,7 +810,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - mode='3point' with three points in a line is refused: they define no plane.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D5, D6, E13, BO3, CE4 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
+**Live proof.** **PARTLY**: rows D5, D6, E13, AI3, BO3, CE4 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
 
 ### `autocad_super_hatch`
 
@@ -847,7 +847,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - More than 10,000 tiles (2,000 image tiles) is refused: make the spacing or scale bigger.
 - The plug-in does part of the work (`super_hatch`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
+**Live proof.** **PARTLY**: rows AH13, AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
 
 ### `autocad_trace_boundary`
 
