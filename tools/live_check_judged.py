@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import live_common as lc
-from live_check_early import closes_what_it_opens
+from live_check_early import _pdf_sheets, closes_what_it_opens
 from live_common import (
     Check,
     Context,
@@ -29,6 +29,7 @@ from live_common import (
     refusal,
 )
 
+from autocad_mcp.core.answers import body
 from autocad_mcp.tools import (
     annotate,
     batch,
@@ -919,8 +920,13 @@ def _listed(out: dict[str, Any]) -> list[tuple[str, str]]:
             for p in out.get("pages") or []]
 
 
-def _pdf_pages(path: Path) -> int:
-    return len(re.findall(rb"/Type\s*/Page(?![a-zA-Z])", path.read_bytes()))
+async def _publish(**asked: Any) -> dict[str, Any]:
+    """Publish. An error is a FAIL: lc.parse would read any that says "publish" as a padlock's refusal."""
+    raw = await publish.autocad_publish_pdf(**asked)
+    said = str(body(raw))
+    if said.startswith("Error:") and "publish is off" not in said.lower():
+        raise lc.Failed(said[7:].strip())
+    return parse(raw)
 
 
 @closes_what_it_opens
@@ -930,10 +936,10 @@ async def af12_a_folder_is_published_in_name_order(ctx: Context) -> str:
     await lc.activate(ctx)
     before = [lc.file_stamp(p) for p in made]
     pdf = _folder(ctx) / "af12-set.pdf"
-    out = parse(await publish.autocad_publish_pdf(path=str(pdf), folder=str(_folder(ctx) / "af12")))
+    out = await _publish(path=str(pdf), folder=str(_folder(ctx) / "af12"))
     want = [("m-1", "S1"), ("m-2", "S1"), ("m-2", "S2"), ("m-10", "S1")]
     expect(_listed(out) == want, f"pages are {_listed(out)}, not {want}")
-    expect(_pdf_pages(pdf) == 4, f"the PDF holds {_pdf_pages(pdf)} pages, not 4")
+    expect(_pdf_sheets(pdf)[0] == 4, f"the PDF holds {_pdf_sheets(pdf)[0]} pages, not 4")
     expect([lc.file_stamp(p) for p in made] == before, "a drawing file changed")
     return ("one PDF of 4 pages from 3 drawings: M-1, M-2 (S1, S2), M-10, as 'pages' lists them; no .dwg changed on disk. "
             "Whether a page is blank was not looked at (each sheet was given a word)")
@@ -946,10 +952,10 @@ async def af15_named_drawings_keep_their_order(ctx: Context) -> str:
     await lc.open_drawing(ctx, c)
     await lc.recheck()
     pdf = _folder(ctx) / "af15-set.pdf"
-    out = parse(await publish.autocad_publish_pdf(path=str(pdf), drawings=[str(c), str(a)]))
+    out = await _publish(path=str(pdf), drawings=[str(c), str(a)])
     want = [("c", "S1"), ("c", "S2"), ("a", "S1")]
     expect(_listed(out) == want, f"pages are {_listed(out)}, not {want}")
-    expect(_pdf_pages(pdf) == 3, f"the PDF holds {_pdf_pages(pdf)} pages, not 3")
+    expect(_pdf_sheets(pdf)[0] == 3, f"the PDF holds {_pdf_sheets(pdf)[0]} pages, not 3")
     return "drawings=[C (active, saved), A]: 3 pages, C's two sheets then A's, as 'pages' lists them. The PDF was not opened to look"
 
 
