@@ -152,9 +152,12 @@ job it cannot do says so.
   drawings in a row.
 - "Undo that" after setting the sun says that it is undone. It said OUTCOME UNKNOWN, though the sun was back **[plug-in]**. Seen working there.
 - A scale that cannot be set because a sheet is in front says so. Not run in AutoCAD.
-- The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Not seen in AutoCAD yet.
+- The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Seen working there.
 
 **Install, update and the palette**
+- A newer zip run over a setup install now also renews the setup's own `Install.ps1` and `CheckForUpdate.bat`, so the Start menu's update
+  check and the uninstaller are the new ones. Before, the old ones stayed, and after 1.8.0 uninstalling could leave the entry of the
+  Microsoft Store Claude app (#441).
 - **Run** in the Heron palette works in an installed Heron. Up to 1.10.0 it worked only from the source folder (#373).
 - **Check for a newer Heron** finds the newest release. 1.8.0 to 1.10.0 always say there is none: until you have updated
   once, look at the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself (#374).

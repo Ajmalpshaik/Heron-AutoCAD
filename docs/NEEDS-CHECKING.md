@@ -1357,6 +1357,11 @@ Heron and is **not** an administrator. AK12 to AK14 were run on the owner's PC o
 the v1.8.0 release; AK1 to AK11 are still NOT RUN. AK13 is NOT RUN again for 1.8.1, which fixes
 it (#233); AK15 and AK16 check the same fix on the owner's PC.
 
+On 2026-12-27 GitHub's Windows machine updated v1.10.0, v1.9.2 and v1.8.0 to this code, each installed with its zip and with its setup
+([run 52067478869](https://github.com/Ajmalpshaik/Heron-AutoCAD/actions/runs/52067478869), 861 checks, none failed, #441). That tries the
+files of AK4, AK5, CH7 and CH9, **not** AutoCAD, so those rows stay NOT RUN. Known: after a 1.9.2 or 1.8.0 setup, then the new zip, then
+Windows' uninstall, 22 files stay in `Contents\R23` of the plug-in's folder. AutoCAD should not load them; not looked at.
+
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
 | AK1 | Clean user account, AutoCAD and Claude closed: double-click the setup, Next to the end | No administrator (UAC) box at any point; the first page says NOT FINISHED; the last page lists the Claude Code and Claude Desktop lines; the bundle is in `%APPDATA%\Autodesk\ApplicationPlugins`, the server and `Install.ps1` in `%LOCALAPPDATA%\Heron\autocad`; Settings > Apps lists *Heron AI for AutoCAD* with its version and Ajmal PS; the Start menu has *Check for a newer Heron* and *Remove Heron AI for AutoCAD*. `claude mcp list` shows `autocad` at the installed server; AutoCAD starts with the Heron tab and Heron connects | NOT RUN |
@@ -1891,7 +1896,7 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BX1 | Press **Settings**, drag the window by its header to a corner, close it, press Settings again. Then restart AutoCAD and press it once more | It opens where it was left, both times; after the restart Changes, Admin, Publish and Ask to Keep are **OFF** | NOT RUN (2026-12-27: no place was saved after Settings was used. Whether it was dragged is not known. Run it with the plug-in of [D-191](DECISIONS.md)) |
+| BX1 | Press **Settings**, drag the window by its header to a corner, close it, press Settings again. Then restart AutoCAD and press it once more | It opens where it was left, both times; after the restart Changes, Admin, Publish and Ask to Keep are **OFF** | NOT RUN (part seen 2026-12-27, AutoCAD 26.0s: the owner dragged it to a corner, closed it and opened it; it came back there, 10 px higher, clear of the taskbar. Not seen: after a restart of AutoCAD, and the switches then) |
 | BX2 | Two screens with different scaling (100% and 150%): leave Settings on the second, close, open. Then unplug that screen and open again | First: on the second screen, whole and sharp. Then: in the middle of AutoCAD, whole | NOT RUN |
 | BX3 | Windows display scale 200% (or the largest offered), press Settings | The whole window is on the screen, **Close** in sight; the rows scroll if they do not fit | NOT RUN |
 | BX4 | Changes off, turn **Admin** on | The question opens over Settings, not behind it. Then Admin is an **amber ON** with "On, but it does nothing until Changes is on."; turn Changes on: Admin turns **red** and its line changes | NOT RUN |

@@ -208,6 +208,9 @@ them was raised ([D-175](../docs/DECISIONS.md), [D-181](../docs/DECISIONS.md)), 
 > [!WARNING]
 > **Do not run `installer/Check-Setup.ps1` on your own PC.** It installs and removes Heron to check the setup, and changes the
 > Windows profile it runs in. It is for GitHub's Windows machine, and refuses to run anywhere else.
+>
+> **The same for `installer/Check-Update.ps1`**, which updates older releases to the new build. It also deletes Heron's folders, saved
+> things too.
 
 ---
 
