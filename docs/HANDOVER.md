@@ -7,11 +7,12 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 > **"Read docs/HANDOVER.md in Heron-AutoCAD and carry on."**
 
-## Now - 2026-12-27
+## Now - 2026-12-28
 
-**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 753 rows have passed so far, 9 fail. Nothing of it is in
+**In short:** an earlier plug-in from `main` was run in AutoCAD 2027 on 2026-12-27. 753 rows have passed so far, 9 fail. Nothing of it is in
 a release. The newest fixes in the plug-in (D-206, a distant light's direction, #472, #477 and #478 of [D-211](DECISIONS.md), and the hatch's unused block) are in `main`
-but not yet installed: AutoCAD has to be closed for that. Eight of the nine failing rows wait for it; the ninth, CM12, is AutoCAD's own.
+and installed on the owner's PC on 2026-12-28, but **not run in AutoCAD yet**. Eight of the nine failing rows wait for that; the ninth, CM12, is AutoCAD's own.
+AutoCAD ended once during a check, inside its own publisher ([#487](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/487)): the cause is not known.
 
 | | |
 |---|---|
@@ -22,8 +23,8 @@ but not yet installed: AutoCAD has to be closed for that. Eight of the nine fail
 
 ## What is left, in this order
 
-1. **At the PC:** save your own work and close AutoCAD.
-2. **Build the plug-in from `main` and install it again** ([SETUP](SETUP.md)).
+1. **At the PC:** open AutoCAD, let it start, and press Heron.
+2. The newest plug-in is installed already. After a later change in `autocad/`: build and install it again, with AutoCAD closed ([SETUP](SETUP.md)).
 3. **Run the rows** in [the order below](#the-live-rows-to-run-first).
 4. **Close the issues** whose rows passed, and fix what failed.
 5. **Make a release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Both version numbers go up. The release notes say
@@ -34,7 +35,7 @@ but not yet installed: AutoCAD has to be closed for that. Eight of the nine fail
 
 | What | More |
 |---|---|
-| **The box in AutoCAD, then AutoCAD closed for the new plug-in**, then a look at the rows only an eye can judge | [The rows](#the-live-rows-to-run-first) |
+| **AutoCAD opened and Heron pressed**, then a look at the rows only an eye can judge | [The rows](#the-live-rows-to-run-first) |
 | **Heron's Settings back as you like them.** For the checks Changes, Publish and Admin are on; Ask to Keep and the question before erasing are off | The Heron tab |
 | **Should Heron refuse to save over another drawing**, unless you say "overwrite"? Today it replaces the file and says nothing. Recommended: yes | [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360) |
 | **Should a saved command stop at a step that only looked** (a delete without `confirm=true`)? Today the next steps still run, and the answer names that step | [D-186](DECISIONS.md), point 1 |
@@ -52,6 +53,8 @@ but not yet installed: AutoCAD has to be closed for that. Eight of the nine fail
 | [#358](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/358), [#369](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/369) | Bring back and undo in the right drawing | Rows CD1 to CD4, CF1 to CF3 |
 | [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360) | Saving over another drawing | The owner |
 | [#472](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/472), [#477](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/477), [#478](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/478) | A zoom in a locked viewport, a picture hatch in an L-shaped room, the paths in a pack with pictures | Fixed in `main`. The new plug-in, then rows D17, AH12, AD10 and AD14 |
+| [#486](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/486) | A PDF of the extents without what was drawn last | Fixed for the export and for sheets. Row CO40. Open: model space with `include_model` |
+| [#487](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/487) | AutoCAD ended once inside its own publisher | NEEDS_REVIEW: the same steps again, nothing else open |
 | [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421) | Smaller things left for later. Done: unused values of a saved command, a step that only looked, public names of the gate, read steps of a played job ([#426](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/426)), the split catalogue ([#425](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/425)), and 35 new rows in the live script ([#427](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/427)) | Time |
 | [#263](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/263) | An empty undo step | Measured: AutoCAD adds one for every lock for writing, and there is no way round it (D-209). Known limit 26 |
 | [#216](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/216) | Turned array grids, DWFx, coordinate systems in feet | Group AQ |
@@ -69,8 +72,10 @@ Which it does not: [groups to run by hand](../tools/README.md#groups-to-run-by-h
 1. What needs that plug-in, in one line:
 
    ```powershell
-   .venv\Scripts\python.exe tools/live_check.py --row K1 --row K2 --row K3 --row K4 --row BW3 --row BG7 --row AD10 --row AD14 --row AH12 --row AQ1 --row AQ2 --row AQ3 --row AQ4 --write
+   .venv\Scripts\python.exe tools/live_check.py --row K1 --row K2 --row K3 --row K4 --row BW3 --row BG7 --row AD10 --row AD14 --row AH12 --row AQ1 --row AQ2 --row AQ3 --row AQ4 --row CO35 --row CO36 --row CO37 --row CO38 --row CO39 --row CO40 --write
    ```
+
+   CO35 to CO40 are not in the recording yet: record them, and take them out of `NOT_RECORDED` in `tests/test_live_check_everyday.py`.
 
    **Not K4 with the plug-in of 1.10.0 or older:** AutoCAD then waits until somebody presses OK.
 2. **D17 and D18** once more: a zoom in a locked viewport, and a view saved from the screen.

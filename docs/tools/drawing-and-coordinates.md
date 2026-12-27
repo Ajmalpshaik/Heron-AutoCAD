@@ -670,7 +670,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 - A variable this AutoCAD will not accept is reported in "failed"; the rest of the plan still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows D21, D22, D32, G11, AB1, S5, BL3).
+**Live proof.** **PARTLY**: rows D21, D22, D32, G11, AB1, S5, BL3 passed in AutoCAD 2027; the rest are NOT RUN (rows D21, D22, D32, G11, AB1, S5, BL3, CO35).
 
 ### `autocad_get_ucs`
 

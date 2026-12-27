@@ -943,6 +943,20 @@ def _free_name(doc: Any, clean: str) -> None:
         )
 
 
+def _source_in_front(doc: Any, copy_from: str) -> Any | None:
+    """Show the sheet to be copied, and give back the one that was in front (None when nothing was changed).
+
+    AutoCAD's CopyLayout makes no sheet, and says nothing, when another sheet whose tab comes after the source is in
+    front (#485, measured in AutoCAD 2027). With Model or the source itself in front it always copies.
+    """
+    source = _pick_layout(doc, copy_from)
+    shown = _try(lambda: layout_on_screen(doc))
+    if shown is None or str(shown.Name) in ("Model", str(source.Name)):
+        return None
+    doc.ActiveLayout = source
+    return shown
+
+
 def make_layout(
     doc: Any,
     clean: str,
@@ -964,15 +978,20 @@ def make_layout(
     keeps its source's page setup except what is asked (#339), and its tab goes
     last unless a position is given (#340).
     """
-    report, why_not = by_plugin(
-        "create_layout",
-        {
-            "name": clean, "copy_from": copy_from, "plotter": plotter, "paper_size": paper_size,
-            "orientation": orientation if paper_size else None,
-            "plot_style_table": plot_style_table, "activate": bool(activate), "position": position,
-        },
-        "Making the sheet",
-    )  # fmt: skip
+    shown, report = _source_in_front(doc, copy_from) if copy_from else None, None
+    try:
+        report, why_not = by_plugin(
+            "create_layout",
+            {
+                "name": clean, "copy_from": copy_from, "plotter": plotter, "paper_size": paper_size,
+                "orientation": orientation if paper_size else None,
+                "plot_style_table": plot_style_table, "activate": bool(activate), "position": position,
+            },
+            "Making the sheet",
+        )  # fmt: skip
+    finally:
+        if shown is not None and not (report is not None and activate):
+            _try(lambda: setattr(doc, "ActiveLayout", shown))
     if report is not None:
         made = str(report.get("layout") or clean)
         page = dict(report.get("page_setup") or {})

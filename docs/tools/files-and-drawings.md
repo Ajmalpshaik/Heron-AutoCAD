@@ -106,7 +106,7 @@ The format comes from the file extension. DXF, WMF, SAT, BMP, EPS and STL are wr
 - An unknown paper_size lists the sizes the plotter does offer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows D19, D20, AF22, AQ10).
+**Live proof.** **PARTLY**: rows D19, D20, AF22, AQ10 passed in AutoCAD 2027; the rest are NOT RUN (rows D19, D20, AF22, AQ10, CO40).
 
 ### `autocad_list_drawings`
 

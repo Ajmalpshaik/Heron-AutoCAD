@@ -200,6 +200,12 @@ job it cannot do says so.
 - **Placing a drawing on the map no longer leaves the sun somewhere else.** AutoCAD moved it by itself, and the answer said so. Seen
   working there.
 
+- **A PDF of the extents holds what was drawn last** (`autocad_export`, and `autocad_save_drawing` before a publish, #486). AutoCAD plots the extents it worked out
+  last, so new objects could be left out with nothing said. Seen working in AutoCAD 2027 for a sheet, and for model space in the export. Not run in AutoCAD: the export when
+  model space is already set to its extents. **Not solved yet:** model space in `autocad_publish_pdf` with
+  `include_model`, when its own page setup plots the extents.
+- **Every sheet of a set is copied from its template** (`autocad_sheet_set`, `autocad_create_layout` with `copy_from`, #485). From the second copy on AutoCAD
+  could refuse it ("NullObjectId"). Seen working in AutoCAD 2027.
 - **Tidy takes lines without length too** (`autocad_tidy_entities`, `delete_empty`, #483). Only blank text went; a line or polyline of length 0 stayed. Seen
   working in AutoCAD 2027.
 - **An offset goes to the side you ask for** (`autocad_offset_entities`, #481). A plus distance goes to the left of the way a line or polyline was drawn, and

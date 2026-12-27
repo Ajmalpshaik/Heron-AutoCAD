@@ -9,6 +9,9 @@ itself: centres, radii, words, tab order. A tool's own answer is only compared w
 from __future__ import annotations
 
 import math
+import re
+import zlib
+from pathlib import Path
 from typing import Any
 
 import live_common as lc
@@ -54,12 +57,16 @@ from autocad_mcp.tools import (
     patterns,
     primitives,
     project_notes,
+    publish,
     query,
     sections,
+    settings,
+    sheet_set,
     sheets,
     solid_edits,
     solid_faces,
     solids,
+    surfaces,
     tables,
     text_tools,
     views,
@@ -1091,6 +1098,149 @@ async def co34_a_linetype_and_a_link_to_a_sheet(ctx: Context) -> str:
     return "a dash-dot linetype written to a folder of its own, loaded and on a line; the line's link opens the sheet LC-CO34-S"
 
 
+def pdf_lines(path: Path) -> int:
+    """How many lines a PDF of plain lines from AutoCAD's own plotter holds, over all its pages."""
+    if not path.exists():
+        raise lc.Failed(f"there is no PDF at {path.name}")
+    found = 0
+    for packed in re.findall(rb"stream\r?\n(.*?)\r?\nendstream", path.read_bytes(), re.S):
+        try:
+            found += len(re.findall(rb"\bl\s+S\b", zlib.decompress(packed)))
+        except zlib.error:
+            continue
+    return found
+
+
+@closes_what_it_opens
+async def co40_a_pdf_of_the_extents_holds_what_was_drawn_last(ctx: Context) -> str:
+    await lc.fresh(ctx, "lc-co40.dwg")
+    folder = _folder(ctx, "co40")
+    await data(ctx, sheets.autocad_create_layout(name="LC-CO40", paper_size="A3", orientation="landscape"))
+    await data(ctx, sheets.autocad_page_setup(layouts=["LC-CO40"], plot_area="extents", scale="fit"))
+    got: dict[str, list[int]] = {"published": [], "exported": [], "exported, set to extents": []}
+    for n in (1, 2, 3):
+        for space in ("paper", "model"):
+            await data(ctx, draw.autocad_draw_line(start=[n * 1000, n * 700], end=[n * 1000 + 100, n * 700 + 50], space=space))
+        await data(ctx, document.autocad_save_drawing())
+        pdf = folder / f"sheet-{n}.pdf"
+        await data(ctx, publish.autocad_publish_pdf(path=str(pdf), layouts=["LC-CO40"]))
+        got["published"].append(pdf_lines(pdf))
+
+    def model_in_front(doc: Any) -> None:
+        doc.ActiveLayout = doc.Layouts.Item("Model")
+
+    def model_set_to_extents(doc: Any) -> None:
+        doc.Layouts.Item("Model").PlotType = 1
+
+    await lc._by_hand(ctx, "put model space in front", model_in_front)
+    for n in (4, 5, 6, 7):
+        if n == 6:
+            await lc._by_hand(ctx, "set model space to plot its extents", model_set_to_extents)
+        await data(ctx, draw.autocad_draw_line(start=[n * 1000, n * 700], end=[n * 1000 + 100, n * 700 + 50]))
+        pdf = folder / f"model-{n}.pdf"
+        await data(ctx, document.autocad_export(path=str(pdf)))
+        got["exported" if n < 6 else "exported, set to extents"].append(pdf_lines(pdf))
+    want = {"published": [1, 2, 3], "exported": [4, 5], "exported, set to extents": [6, 7]}
+    expect(got == want, f"lines in the PDFs: {got}, not {want}")
+    return "a sheet in front, published after each of three lines, and model space, exported after each of four more: every PDF holds every line drawn so far"
+
+
+@in_a_metric_drawing
+async def co35_a_drawing_set_up(ctx: Context) -> str:
+    asked = {"scale": "1:50", "ltscale_from_scale": False, "paper_text_height": 2.5, "linear_format": "decimal", "linear_precision": 1, "angle_format": "dms",
+             "angle_precision": 2, "point_style": "circle_x", "point_size": 30, "psltscale": False, "msltscale": False, "associative_dimensions": True,
+             "lineweight_display": True, "limits": [[0, 0], [42000, 29700]], "mirror_text": True}
+    names = ("DIMSCALE", "LTSCALE", "TEXTSIZE", "LUNITS", "LUPREC", "AUNITS", "AUPREC", "PDMODE", "PDSIZE", "PSLTSCALE", "MSLTSCALE", "LWDISPLAY", "MIRRTEXT", "DIMASSOC")
+
+    async def held() -> list[float]:
+        return [float(await lc.by_hand_read(ctx, name)) for name in names]
+
+    before = await held()
+    await data(ctx, settings.autocad_drawing_setup(**asked, dry_run=True))
+    same = await held()
+    expect(same == before, f"a dry run changed {[n for n, a, b in zip(names, before, same, strict=True) if a != b]}")
+    await data(ctx, settings.autocad_drawing_setup(**asked))
+    got = dict(zip(names, await held(), strict=True))
+    want = {"DIMSCALE": 50, "LTSCALE": before[1], "TEXTSIZE": 125, "LUNITS": 2, "LUPREC": 1, "AUNITS": 1, "AUPREC": 2, "PDMODE": 35, "PDSIZE": 30, "PSLTSCALE": 0, "MSLTSCALE": 0,
+            "LWDISPLAY": 1, "MIRRTEXT": 1, "DIMASSOC": 2}
+    expect(got == want, f"the drawing holds {got}, not {want}")
+    corner = await lc.by_hand_read(ctx, "LIMMAX")
+    expect(near_point(corner[:2], [42000, 29700], 1e-6), f"the limits end at {corner}")
+    return "a dry run changed nothing; then scale 50, text 125, one decimal, degrees-minutes-seconds, the point style, the linetype switches and the limits, and LTSCALE left alone as asked"
+
+
+@in_a_metric_drawing
+async def co36_lofts_along_a_path_and_by_guides(ctx: Context) -> str:
+    low, high, one, two, a, b = await drawn(
+        ctx, {"type": "circle", "center": [0, 0], "radius": 100}, {"type": "circle", "center": [0, 0], "radius": 100}, {"type": "circle", "center": [5000, 0], "radius": 100},
+        {"type": "circle", "center": [5000, 0], "radius": 100}, _line([0, 0], [1, 0]), _line([0, 0], [1, 0]))
+    for handle in (high, two):
+        await data(ctx, modify.autocad_move_entities(handles=[handle], displacement=[0, 0, 500]))
+    path = str((await data(ctx, solids.autocad_draw_3d_path(points=[[0, 0, 0], [0, 0, 500]])))["handle"])
+    along = await data(ctx, solid_edits.autocad_loft(sections=[low, high], path=path))
+    volume = await _volume(ctx, along["handle"])
+    expect(near(volume, math.pi * 100**2 * 500, 200), f"two circles of 100 along 500: {volume}")
+    # Two guides that bow out to 150 halfway: the shape must be fatter than the straight one.
+    guides = []
+    for side in (1, -1):
+        guides.append(str((await data(ctx, drafting.autocad_draw_spline(points=[[5000 + side * 100, 0, 0], [5000 + side * 150, 0, 250], [5000 + side * 100, 0, 500]])))["handle"]))
+    bowed = await data(ctx, solid_edits.autocad_loft(sections=[one, two], guides=guides))
+    fat = await _volume(ctx, bowed["handle"])
+    expect(fat > volume * 1.15, f"with two guides bowing out it holds {fat}, straight it is {volume}")
+    return f"a straight loft along a path holds {volume:.0f}; with guides that bow out by half {fat:.0f}"
+
+
+@in_a_metric_drawing
+async def co37_meshes_with_their_own_faces(ctx: Context) -> str:
+    six = await data(ctx, surfaces.autocad_add_mesh(shape="pyramid", base=[0, 0], radius=100, height=300, sides=6))
+    base = 6 * 0.5 * 100**2 * math.sin(math.radians(60))
+    expect(near(six["volume"], base * 300 / 3, 1) and six["watertight"] is True, f"a pyramid of six sides: {six['volume']}, not {base * 100}")
+    cut = await data(ctx, surfaces.autocad_add_mesh(shape="pyramid", base=[1000, 0], radius=100, height=300, sides=4, top_radius=50))
+    want = 300 / 3 * (20000 + 5000 + math.sqrt(20000 * 5000))
+    expect(near(cut["volume"], want, 1), f"a pyramid cut off at half: {cut['volume']}, not {want}")
+    ring = await data(ctx, surfaces.autocad_add_mesh(shape="torus", base=[2000, 0], radius=500, tube_radius=100, divisions=48))
+    whole = 2 * math.pi**2 * 500 * 100**2
+    expect(0.9 * whole < ring["volume"] < whole and ring["watertight"] is True, f"a ring of flat faces: {ring['volume']} against {whole}")
+    kinds = [str((await props(ctx, m["handle"], "ObjectName"))["ObjectName"]) for m in (six, cut, ring)]
+    expect(kinds == ["AcDbSubDMesh"] * 3, f"they are {kinds}")
+    return f"a pyramid of six sides, one cut off at half its size, both to the volume worked out by hand; a ring with {ring['faces']} flat faces holds a little less than a round one"
+
+
+@in_a_metric_drawing
+async def co38_views_laid_out_the_european_way(ctx: Context) -> str:
+    slab = await _box(ctx, (1000, 600, 400), [0, 0, 0])
+    spots = {}
+    for way, at in (("first", 5000), ("third", 15000)):
+        out = await data(ctx, sections.autocad_flatten_views(handles=[slab], insert_at=[at, 0], projection=way, gap=300, name=f"LC-CO38-{way}", views=["front", "top", "right"]))
+        boxes = {v["view"]: [v["box"][0] - at, v["box"][1], v["box"][2] - at, v["box"][3]] for v in out["views"]}
+        spots[way] = {k: [round(x) for x in box] for k, box in boxes.items()}
+    want = {"first": {"front": [0, 0, 1000, 400], "top": [0, -900, 1000, -300], "right": [-900, 0, -300, 400]},
+            "third": {"front": [0, 0, 1000, 400], "top": [0, 700, 1000, 1300], "right": [1300, 0, 1900, 400]}}
+    expect(spots == want, f"the views are at {spots}")
+    return "first angle puts the plan below and the right side on the left, third angle above and on the right, 300 apart"
+
+
+@in_a_metric_drawing
+async def co39_a_set_copied_from_a_sheet(ctx: Context) -> str:
+    parts = await drawn(ctx, {"type": "circle", "center": [0, 0], "radius": 20})
+    await data(ctx, blocks.autocad_make_block(name="LC-TB", handles=parts, base_point=[0, 0], attributes=[
+        {"tag": t, "default": "-", "position": [0, 10 * n], "height": 3} for n, t in enumerate(("NO", "NAME", "SCALE", "REV"))]))
+    await data(ctx, sheets.autocad_create_layout(name="LC-CO39-T", paper_size="A3", orientation="landscape"))
+    await data(ctx, sheets.autocad_place_title_block(block="LC-TB", layouts=["LC-CO39-T"]))
+    out = await data(ctx, sheet_set.autocad_sheet_set(
+        sheets=[{"number": "M-1", "title": "PLAN", "scale": "1:50", "corner1": [0, 0], "corner2": [4000, 3000]}, {"number": "M-2", "title": "COVER"}],
+        template_layout="LC-CO39-T", title_block="LC-TB", number_tag="NO", title_tag="NAME", attributes={"REV": "P01"}, viewport_layer="LC-VP", locked=False, annotation_scale="none"))
+    expect(out["complete"] is True and [row["number"] for row in out["sheets"]] == ["M-1", "M-2"], f"the set is not whole: {str(out)[:900]}")
+    read = {}
+    for row in out["sheets"]:
+        read[row["number"]] = {str(a["tag"]): str(a["text"]) for a in await _attributes_of(row["title_block"])}
+    expect(read == {"M-1": {"NO": "M-1", "NAME": "PLAN", "SCALE": "1:50", "REV": "P01"}, "M-2": {"NO": "M-2", "NAME": "COVER", "SCALE": read["M-2"]["SCALE"], "REV": "P01"}}, f"filled in: {read}")
+    port = await props(ctx, out["sheets"][0]["viewport"], "CustomScale", "DisplayLocked", "Layer")
+    expect(near(port["CustomScale"], 0.02, 1e-9) and port["DisplayLocked"] is False and port["Layer"] == "LC-VP" and out["sheets"][1]["viewport"] is None, f"the viewport is {port}")
+    expect(await lc.tabs(ctx) == ["Layout1", "Layout2", "LC-CO39-T", "M-1", "M-2"], f"the tabs are {await lc.tabs(ctx)}")
+    return f"two sheets copied from one, their own title blocks filled by other tags than the usual ones; the viewport at 1:50, unlocked, on its layer; the cover without one (scale tag {read['M-2']['SCALE']!r})"
+
+
 CHECKS: tuple[Check, ...] = (
     Check("CN1", "CN", "a turned ellipse", cn1_a_turned_ellipse),
     Check("CN2", "CN", "a point in world and in the UCS", cn2_a_point_in_world_and_in_the_ucs),
@@ -1143,6 +1293,12 @@ CHECKS: tuple[Check, ...] = (
     Check("CO32", "CO", "a layer state that remembers only colour", co32_a_layer_state_that_remembers_only_colour),
     Check("CO33", "CO", "tags numbered filled and measured", co33_tags_numbered_filled_and_measured),
     Check("CO34", "CO", "a linetype and a link to a sheet", co34_a_linetype_and_a_link_to_a_sheet),
+    Check("CO35", "CO", "a drawing set up", co35_a_drawing_set_up),
+    Check("CO36", "CO", "lofts along a path and by guides", co36_lofts_along_a_path_and_by_guides),
+    Check("CO37", "CO", "meshes with their own faces", co37_meshes_with_their_own_faces),
+    Check("CO38", "CO", "views laid out the european way", co38_views_laid_out_the_european_way),
+    Check("CO39", "CO", "a set copied from a sheet", co39_a_set_copied_from_a_sheet),
+    Check("CO40", "CO", "a pdf of the extents holds what was drawn last", co40_a_pdf_of_the_extents_holds_what_was_drawn_last),
 )
 
 BY_EYE: dict[str, str] = {}

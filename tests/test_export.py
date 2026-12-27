@@ -8,6 +8,7 @@ down — along with putting the user's page setup back afterwards.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 
@@ -198,6 +199,84 @@ class FakeDoc:
         pass
 
 
+class Refreshed(FakeDoc):
+    """A drawing that notes a regen and every tab put in front, for the extents to be worked out again (#486)."""
+
+    def __init__(self, sheet=False, refuse=None):
+        self.__dict__["shown"] = None
+        self.__dict__["refuse"] = None
+        super().__init__()
+        self.MSpace = False
+        model = self.ActiveLayout
+        if sheet:
+            paper = FakeLayout(self.events)
+            paper.state.update(Name="S-01", ModelType=False)
+            self.__dict__["shown"] = paper
+        self.__dict__["tabs"] = {"Model": model, str(self.ActiveLayout.Name): self.ActiveLayout}
+        self.Layouts = self
+        self.__dict__["refuse"] = refuse
+
+    def Item(self, name):
+        return self.tabs[name]
+
+    @property
+    def ActiveLayout(self):
+        return self.shown
+
+    @ActiveLayout.setter
+    def ActiveLayout(self, layout):
+        if layout.Name == self.refuse:
+            raise RuntimeError("Exception occurred.")
+        self.__dict__["shown"] = layout
+        self.MSpace = False
+        self.events.append(("show", str(layout.Name)))
+
+    def Regen(self, which):
+        self.events.append(("call", "Regen"))
+
+    def steps(self):
+        """What bears on the extents, in order, up to the plot."""
+        kept = []
+        for event in self.events[1:]:
+            if event[:2] == ("set", "PlotType"):
+                kept.append(("PlotType", event[2]))
+            elif event[0] == "show":
+                kept.append(f"show {event[1]}")
+            elif event[1] in ("Regen", "PlotToFile"):
+                kept.append(event[1])
+            if event[1] == "PlotToFile":
+                break
+        return kept
+
+
+class TestSaveBeforeAPublish:
+    """autocad_publish_pdf plots a saved drawing with the extents it has: the save works them out again (#486)."""
+
+    def saved(self, monkeypatch, doc, area, name=None):
+        async def now(fn):
+            return fn()
+
+        doc.ActiveLayout.state["PlotType"] = area
+        doc.FullName, doc.Name = "C:\\job\\a.dwg", "a.dwg"
+        doc.Save = lambda: doc.events.append(("call", "PlotToFile"))  # where steps() stops
+        doc.SaveAs = lambda path: doc.Save()
+        monkeypatch.setattr(document, "get_doc", lambda: doc)
+        monkeypatch.setattr(document, "run", now)
+        asyncio.run(document.autocad_save_drawing(path=name))
+        return doc.steps()[:-1]
+
+    @pytest.mark.parametrize("save_as", [False, True])
+    def test_a_sheet_in_front_that_plots_its_extents(self, monkeypatch, tmp_path, save_as):
+        name = str(tmp_path / "b.dwg") if save_as else None
+        assert self.saved(monkeypatch, Refreshed(sheet=True), AC_EXTENTS, name) == ["show Model", "show S-01"]
+
+    def test_a_sheet_that_plots_the_layout_is_left_alone(self, monkeypatch):
+        assert self.saved(monkeypatch, Refreshed(sheet=True), PLOT_AREAS["layout"]) == []
+
+    def test_model_space_that_plots_its_extents(self, monkeypatch):
+        assert self.saved(monkeypatch, Refreshed(), AC_EXTENTS) == ["Regen"]
+
+
 @pytest.fixture
 def doc():
     return FakeDoc()
@@ -316,6 +395,37 @@ class TestPlotArea:
     def test_extents_is_still_the_default(self, doc, target):
         _plot_pdf(doc, target, None)
         assert doc.Plot.calls[0]["layout"]["PlotType"] == AC_EXTENTS
+
+    def test_model_space_is_regenerated_before_it_plots_its_extents(self, target):
+        # AutoCAD plots the extents it worked out last: what was drawn since was left out (#486).
+        doc = Refreshed()
+        _plot_pdf(doc, target, None)
+        assert doc.steps() == [("PlotType", AC_EXTENTS), "Regen", "PlotToFile"]
+
+    def test_model_space_already_on_extents_is_set_to_it_anew(self, target):
+        doc = Refreshed()
+        doc.ActiveLayout.state["PlotType"] = AC_EXTENTS
+        _plot_pdf(doc, target, None)
+        assert doc.steps() == [("PlotType", 0), ("PlotType", AC_EXTENTS), "Regen", "PlotToFile"]
+
+    @pytest.mark.parametrize("inside", [False, True])
+    def test_a_sheet_is_left_and_shown_again_before_it_plots_its_extents(self, target, inside):
+        # A regen is not enough for a sheet that was published while it was in front (#486).
+        doc = Refreshed(sheet=True)
+        doc.MSpace = inside
+        _plot_pdf(doc, target, None)
+        assert doc.steps() == [("PlotType", AC_EXTENTS), "show Model", "show S-01", "PlotToFile"]
+        assert doc.MSpace is inside  # a modeller working inside a viewport is put back in it
+
+    def test_the_sheet_is_shown_again_when_model_space_cannot_be(self, target):
+        doc = Refreshed(sheet=True, refuse="Model")
+        _plot_pdf(doc, target, None)
+        assert doc.steps()[-2:] == ["show S-01", "PlotToFile"]
+
+    def test_another_area_refreshes_nothing(self, target):
+        doc = Refreshed(sheet=True)
+        _plot_pdf(doc, target, None, "layout", None, None, "1:1")
+        assert doc.steps() == [("PlotType", PLOT_AREAS["layout"]), "PlotToFile"]
 
     def test_a_window_is_set_before_the_plot_type(self, doc, target):
         corners = []
