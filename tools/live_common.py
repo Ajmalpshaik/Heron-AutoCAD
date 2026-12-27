@@ -1382,3 +1382,48 @@ def ink(picture: Any) -> Ink | None:
         return None
     xs = [x for x, n in enumerate(columns) if n]
     return Ink(width, len(rows), xs[0], xs[-1], ys[0], ys[-1], max(columns), most)
+
+
+# ---------------------------------------------------------------------------
+# For the groups G, H and K: a block's inserts, an arc corner, a named view
+# ---------------------------------------------------------------------------
+
+
+async def block_inserts(ctx: Context, name: str) -> list[list[float]]:
+    """Where each block reference inside a block definition sits: [x, y, rotation in radians]."""
+
+    def read(doc: Any) -> list[list[float]]:
+        block, found = doc.Blocks.Item(name), []
+        for i in range(int(block.Count)):
+            part = block.Item(i)
+            if str(part.ObjectName) == "AcDbBlockReference":
+                at = part.InsertionPoint
+                found.append([float(at[0]), float(at[1]), float(part.Rotation)])
+        return found
+
+    return await _by_hand(ctx, "read a block's inserts", read)
+
+
+async def by_hand_bulge(ctx: Context, handle: str, vertex: int, bulge: float) -> None:
+    """Turn one segment of a polyline into an arc, as PEDIT does."""
+
+    def bend(doc: Any) -> None:
+        doc.HandleToObject(handle).SetBulge(vertex, bulge)
+
+    await _by_hand(ctx, "make a polyline segment an arc", bend)
+
+
+async def by_hand_restore_view(ctx: Context, name: str) -> None:
+    """-VIEW, Restore, a saved view by name (no spaces in it): the command-line VIEW, which opens no box."""
+    import time
+
+    def restore(doc: Any) -> None:
+        doc.SendCommand(f"_.-VIEW _R {name} ")
+        deadline = time.monotonic() + 10.0
+        while int(doc.GetVariable("CMDACTIVE") or 0):
+            if time.monotonic() >= deadline:
+                doc.SendCommand("\x1b\x1b")
+                raise Refused("AutoCAD was still in -VIEW 10 s after the name, and the runner pressed Esc")
+            time.sleep(0.1)
+
+    await _by_hand(ctx, "restore a saved view", restore)
