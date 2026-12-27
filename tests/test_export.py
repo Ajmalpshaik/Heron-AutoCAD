@@ -359,6 +359,13 @@ class TestPlotArea:
         assert "scale" not in result
 
 
+SCHEMA_MEDIA = [
+    "psk:ISOA3Extra", "psk:ISOA3Rotated", "psk:ISOA3", "psk:ISOA1", "psk:ISOA10", "psk:JISB4", "psk:ISOB4",
+    "psk:NorthAmericaLetterExtra", "psk:NorthAmericaLetter", "psk:NorthAmericaDSheet",
+    "psk:NorthAmericaArchitectureDSheet",
+]
+
+
 class TestMatchMedia:
     @pytest.mark.parametrize(
         ("wanted", "expected"),
@@ -398,6 +405,58 @@ class TestMatchMedia:
         assert _match_media(MEDIA, "ISO_A3_(297.00_x_420.00_MM) portrait") == "ISO_A3_(297.00_x_420.00_MM)"
         with pytest.raises(AutocadError):
             _match_media(MEDIA, "ISO_full_bleed_A0_(1189.00_x_841.00_MM)")
+
+    @pytest.mark.parametrize(
+        ("wanted", "expected"),
+        [
+            ("A3", "psk:ISOA3"),
+            ("iso a3 landscape", "psk:ISOA3"),
+            ("A10", "psk:ISOA10"),
+            ("ISO B4", "psk:ISOB4"),
+            ("JIS B4", "psk:JISB4"),
+            ("Letter", "psk:NorthAmericaLetter"),
+            ("ANSI A", "psk:NorthAmericaLetter"),
+            ("ANSI D", "psk:NorthAmericaDSheet"),
+            ("ARCH D portrait", "psk:NorthAmericaArchitectureDSheet"),
+            ("psk:ISOA3Extra", "psk:ISOA3Extra"),
+        ],
+    )
+    def test_a_print_schema_name_is_that_size(self, wanted, expected):
+        # Some Windows printer drivers name the sheet "psk:ISOA3": "A3" was refused there.
+        assert _match_media(SCHEMA_MEDIA, wanted) == expected
+
+    @pytest.mark.parametrize(
+        ("offered", "wanted"),
+        [
+            ("psk:ISOA3Extra", "A3"),
+            ("psk:ISOA3Rotated", "A3"),
+            ("psk:OtherMetricA3Plus", "A3"),
+            ("psk:ISOSRA3", "A3"),
+            ("psk:ISOA10", "A1"),
+            ("psk:ISOA1", "A10"),
+            ("psk:NorthAmericaSuperA", "A"),
+            ("psk:NorthAmericaLetterExtra", "Letter"),
+            ("psk:NorthAmericaDSheet", "ARCH D"),
+            ("psk:NorthAmericaArchitectureDSheet", "ANSI D"),
+            ("psk:JISB4", "ISO B4"),
+            ("psk:ISOB4", "B4"),  # two sheets are called B4: the standard must be said
+            ("ns0000:ISOA3", "A3"),  # a driver's own name is not the schema's
+            ("psk:ISOA3", "ISO_full_bleed_A3_(420.00_x_297.00_MM)"),
+            ("SuperA3", "A3"),
+            ("A3 Extra", "A3"),
+            ("Super_A3_(330.00_x_483.00_MM)", "A3"),
+            ("A3_Extra_(322.00_x_445.00_MM)", "A3"),
+            ("Oversize_ISO_A3_(329.00_x_452.00_MM)", "ISO A3"),
+        ],
+    )
+    def test_a_name_that_is_another_size_never_matches(self, offered, wanted):
+        with pytest.raises(AutocadError, match="is not a paper size"):
+            _match_media([offered], wanted)
+
+    def test_another_size_is_taken_when_it_is_asked_for(self):
+        assert _match_media(["ISO_A3_(420.00_x_297.00_MM)", "A3_Extra_(445.00_x_322.00_MM)"], "A3 Extra") == (
+            "A3_Extra_(445.00_x_322.00_MM)"
+        )
 
     def test_unknown_size_lists_the_sizes_on_offer(self):
         with pytest.raises(AutocadError) as exc:

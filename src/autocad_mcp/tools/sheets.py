@@ -338,7 +338,7 @@ def by_plugin(operation: str, args: dict[str, Any], what: str) -> tuple[dict[str
 def _size_label(media: str) -> str:
     """The size words of a canonical media name: 'iso full bleed a1' for ISO_full_bleed_A1_(841.00_x_594.00_MM)."""
     match = _MEDIA_NAME.match(_normalize_media(media)) if media else None
-    return str(match["label"]).strip() if match else ""
+    return str(match["label"]).strip() if match else plan.schema_size(media)
 
 
 def _same_label(names: tuple[str, ...], label: str, orientation: str) -> str | None:
