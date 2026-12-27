@@ -45,6 +45,10 @@ class FakeBridge:
         FakeBridge.calls.append(("ask_keep", job, tuple(handles)))
         return FakeBridge.answer
 
+    def send_quiet(self, job, lines):
+        FakeBridge.calls.append(("send_quiet", job, tuple(lines)))
+        return True
+
     counted: dict | None = None
     erase_answer: dict = {"answer": "restored", "restored": 0}
 

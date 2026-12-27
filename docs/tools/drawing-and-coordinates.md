@@ -106,7 +106,7 @@ The boundary must already exist and be closed — draw it first with autocad_dra
 - When AutoCAD refuses a loop, the hatch it had begun is erased and the refusal says nothing was kept: no empty hatch is left on layer 0.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G10, S4, BL2).
+**Live proof.** **PARTLY**: rows BL2 passed in AutoCAD 2027; the rest are NOT RUN (rows G10, S4, BL2).
 
 ### `autocad_add_region`
 
@@ -138,7 +138,7 @@ A region is a flat face: its area and centre can be read, it can be extruded, an
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AP2, AP4 passed in AutoCAD 2027; the rest are NOT RUN (rows AP2, AP3, AP4, BG8).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AP2, AP3, AP4, BG8).
 
 ### `autocad_add_revision_cloud`
 
@@ -242,7 +242,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AJ6, AJ7, AI4, AI5, AI6, CE1 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
+**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AJ6, AJ7, AI4, AI5, AI6, AI7, CE1, CI8, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
 
 ### `autocad_convert_points`
 
@@ -468,7 +468,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows RV3, BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
+**Live proof.** **PARTLY**: rows RV3, BL2, BQ6, CJ10 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
 
 ### `autocad_draw_multiline`
 
@@ -670,7 +670,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 - A variable this AutoCAD will not accept is reported in "failed"; the rest of the plan still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D21, D32, AB1 passed in AutoCAD 2027; the rest are NOT RUN (rows D21, D22, D32, G11, AB1, S5, BL3).
+**Live proof.** **PARTLY**: rows D21, D32, G11, AB1 passed in AutoCAD 2027; the rest are NOT RUN (rows D21, D22, D32, G11, AB1, S5, BL3).
 
 ### `autocad_get_ucs`
 
@@ -776,7 +776,7 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - Dimensions that cannot make the shape are refused with the reason and the limit — a fillet bigger than half the side, a slot no longer than it is wide, a cone that opens past a full circle.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E1, E9, E10, W3, AH1, AH2 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
+**Live proof.** **PARTLY**: rows E1, E9, E10, W3, AH1, AH2, AI14 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
 
 ### `autocad_set_ucs`
 
@@ -810,7 +810,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - mode='3point' with three points in a line is refused: they define no plane.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D5, D6, E13, AI3, BO3, CE4 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
+**Live proof.** **PARTLY**: rows D5, D6, E13, AI3, BO3, CE4, CI8 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
 
 ### `autocad_super_hatch`
 

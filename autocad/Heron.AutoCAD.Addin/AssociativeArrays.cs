@@ -13,6 +13,10 @@ namespace Heron.AutoCAD.Addin
     /// in a grid, a ring or a run along a path. COM has no call for them; its
     /// ArrayRectangular / ArrayPolar make loose copies (autocad_array_entities).
     ///
+    /// Measured in AutoCAD 2027 (D-208): CreateArray builds a grid or a ring round
+    /// 0,0 and a path array on its path; it copies the objects and leaves them where
+    /// they were, where ARRAY takes them in; and a divided path refuses a spacing.
+    ///
     /// Where AutoCAD puts the items is checked against ArrayPlan before the
     /// transaction commits: an array built somewhere else is refused, and the
     /// abort leaves the drawing as it was.
@@ -32,6 +36,8 @@ namespace Heron.AutoCAD.Addin
             {
                 var entity = RunDrawing.Open<Entity>(tr, db, handle, OpenMode.ForRead, "a drawn object");
                 if (sources.Contains(entity.ObjectId)) continue;
+                // They go into the array, so one on a locked layer is refused before anything is made.
+                entity.UpgradeOpen();
                 if (owner.IsNull) owner = entity.OwnerId;
                 else if (entity.OwnerId != owner)
                     throw new RunRefusal("The objects are in different spaces. Array the ones in model space, or the ones on one layout, at a time.");
@@ -51,7 +57,9 @@ namespace Heron.AutoCAD.Addin
 
             AssocArrayParameters parameters;
             Point3d basePoint;
-            VertexRef origin;
+            // Where the array's own 0,0 belongs; a path array is on its path already.
+            var home = Point3d.Origin;
+            double startTurn = 0;
             List<double[]> points;
             bool turns;
             string? why;
@@ -77,7 +85,7 @@ namespace Heron.AutoCAD.Addin
                     if (columns > 1) grid.ColumnSpacing = columnSpacing;
                     if (rows > 1) grid.RowSpacing = rowSpacing;
                     parameters = grid;
-                    origin = new VertexRef(basePoint);
+                    home = basePoint;
                     turns = false;
                     report.Add(w =>
                     {
@@ -114,7 +122,7 @@ namespace Heron.AutoCAD.Addin
                         RowCount = 1,
                         LevelCount = 1,
                     };
-                    origin = new VertexRef(center);
+                    home = center;
                     turns = rotate;
                     report.Add(w =>
                     {
@@ -153,16 +161,22 @@ namespace Heron.AutoCAD.Addin
                         var at = path.GetPointAtDist(Math.Min(i * step, length));
                         points.Add(new[] { at.X, at.Y });
                     }
+                    // The spacing is in the constructor. Setting it again on a divided path is
+                    // refused (NotApplicable): AutoCAD divides by the count.
                     var run = new AssocArrayPathParameters(step, 1, 1, items, 1, 1, 0)
                     {
                         Path = new EdgeRef(path),
                         Method = spacing > 0 ? AssocArrayPathParameters.MethodType.Measure : AssocArrayPathParameters.MethodType.Divide,
                         AlignItems = align,
                         ItemCount = items,
-                        ItemSpacing = step,
                     };
+                    if (spacing > 0) run.ItemSpacing = step;
+                    if (!align)
+                    {
+                        var along = path.GetFirstDerivative(path.StartParam);
+                        startTurn = Math.Atan2(along.Y, along.X);
+                    }
                     parameters = run;
-                    origin = new VertexRef(basePoint);
                     turns = align;
                     var method = spacing > 0 ? "measure" : "divide";
                     report.Add(w =>
@@ -181,10 +195,20 @@ namespace Heron.AutoCAD.Addin
                     throw new RunRefusal("The pattern must be 'rectangular', 'polar' or 'path'.");
             }
 
-            var array = AssocArray.CreateArray(sources, origin, parameters);
+            // Items that do not follow the path are all turned to its start (AutoCAD 2027), not left as
+            // drawn. Turned back by that much first, they come out as drawn.
+            if (startTurn != 0)
+                foreach (ObjectId id in sources)
+                    ((Entity)tr.GetObject(id, OpenMode.ForWrite)).TransformBy(Matrix3d.Rotation(-startTurn, Vector3d.ZAxis, basePoint));
+
+            // The base point is the objects' own point for all three; a ring's radius and start angle say where it is.
+            var array = AssocArray.CreateArray(sources, new VertexRef(basePoint), parameters);
+            var made = (Entity)tr.GetObject(array.EntityId, OpenMode.ForWrite);
+            if (home != Point3d.Origin) made.TransformBy(Matrix3d.Displacement(home - Point3d.Origin));
+            // The array holds its own copy: the originals go, as ARRAY takes them.
+            foreach (ObjectId id in sources) ((Entity)tr.GetObject(id, OpenMode.ForWrite)).Erase();
             // Have AutoCAD place the items now, so the array has its real extents.
             AssocManager.EvaluateTopLevelNetwork(db, null, 0);
-            var made = (Entity)tr.GetObject(array.EntityId, OpenMode.ForWrite);
             var built = made.Bounds;
             if (!built.HasValue) throw new RunRefusal("AutoCAD made the array but it has no extents yet, so where it went cannot be checked.");
             var actual = built.Value;

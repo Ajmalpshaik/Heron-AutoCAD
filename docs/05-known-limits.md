@@ -230,6 +230,8 @@ enlargement. A plain ratio of 1 or less, such as 0.02 for 1:50, still works.
 - **What you see:** `autocad_dimension_run(mode="ordinate")` refuses your datum.
 - **Why:** AutoCAD measures ordinates from the origin of the UCS ([D-37](DECISIONS.md)), so the datum must be there.
 - **What to do:** use the `autocad_set_ucs(mode="origin", ...)` call that the refusal gives. It moves the origin.
+- **Not checked for overlaps:** AutoCAD's size for an ordinate dimension reaches back to the origin, so the overlap check leaves it out, says how
+  many it left out, and never calls that a pass ([D-208](DECISIONS.md)). Look at those yourself.
 
 ## 18. The 2026-10-28 drafting tools have their own limits
 

@@ -278,6 +278,11 @@ def _reference_from_autocad(path: str) -> dict[str, Any]:
 DIMENSION = "Dimension"  # an object whose class name holds this is a dimension, to the overlap rule
 
 
+# AutoCAD's box for an ordinate dimension reaches back to the point it is measured from, mostly 0,0,
+# so it lay "on top of" every dimension in between (row BI3, AutoCAD 2027).
+ORDINATE = "AcDbOrdinateDimension"
+
+
 def entity_rows(entities: Any, rules: dict, max_entities: int) -> tuple[list[dict[str, Any]], bool]:
     """The facts the entity rules read, one row per object; and whether there were more than max_entities.
 
@@ -295,10 +300,13 @@ def entity_rows(entities: Any, rules: dict, max_entities: int) -> tuple[list[dic
             row["linetype"] = str(entity.Linetype)
         if DIMENSION in row["type"] and rules.get("forbid_overlapping_dimensions"):
             try:
+                if row["type"] == ORDINATE:
+                    raise _NoBox(row["handle"])
                 lo, hi = entity.GetBoundingBox()
                 row["box"] = (lo[0], lo[1], hi[0], hi[1])
-            except BaseException as exc:  # noqa: BLE001 - no box: left out of the overlap rule
+            except BaseException as exc:  # noqa: BLE001 - no box: left out of the overlap rule, and counted
                 raise_if_busy(exc)
+                row["no_box"] = True
         rows.append(row)
     return rows, False
 
@@ -432,7 +440,8 @@ async def autocad_check_standards(
     Returns:
         JSON: {"checked", "passed", "source", "pass_means", "summary" {rule: count},
                "findings" [...], "truncated", "unknown_rules" [names],
-               "warning" and "not_used" (a rule or a layer value that is not
+               "dimensions_not_checked" {"count", "why"} (ordinate dimensions, for
+               the overlap rule), "warning" and "not_used" (a rule or a layer value that is not
                checked: "passed" does not cover it), "reference" {"file", "read_by",
                "compared", "left_out"}, "layer_standard" {"source", "file",
                "example", "layers", "compared", "left_out"}}
@@ -553,6 +562,15 @@ async def autocad_check_standards(
                 )
                 if not set(report["summary"]) - set(layer_rules.RULES):
                     report["passed"] = None
+        no_box = sum(1 for row in entities if row.get("no_box"))
+        if no_box:
+            report["dimensions_not_checked"] = {
+                "count": no_box,
+                "why": "Their own size could not be read, so whether they lie on top of another dimension was not "
+                       "checked. Ordinate dimensions are always among them.",
+            }  # fmt: skip
+            if report["passed"]:
+                report["passed"] = None  # not a pass for what was not looked at (D-64)
         if capped:
             report["warning"] = f"Only the first {max_entities} objects were read; raise max_entities to read more."
             if report["passed"]:

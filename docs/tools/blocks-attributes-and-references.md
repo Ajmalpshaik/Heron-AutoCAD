@@ -41,7 +41,7 @@ Each row is matched to its block by the Handle column. A cell is written only wh
 - A cell AutoCAD would not take (a locked layer): listed in 'failed'. Through Heron's plug-in the writes are one transaction: such a cell refuses the whole sheet, and nothing is written.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows Y2 passed in AutoCAD 2027; the rest are NOT RUN (rows Y2, BE5, BK3, BK6, RV2).
+**Live proof.** **PARTLY**: rows Y2, BK6 passed in AutoCAD 2027; the rest are NOT RUN (rows Y2, BE5, BK3, BK6, RV2).
 
 ### `autocad_attach_underlay`
 
@@ -144,7 +144,7 @@ Uses each block's extents (square to the drawing), plus 'gap'. A polyline with a
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows CI5 passed in AutoCAD 2027; the rest are NOT RUN (rows AI7, CI5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AI7, CI5).
 
 ### `autocad_clip_reference`
 
@@ -245,7 +245,7 @@ Dynamic blocks are counted by their real name, not the *U names AutoCAD gives th
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26, W7, BV1 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, W7, AU1, AU2, AU3, AU6, AU7, BV1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows A26, W7, AU1, AU2, AU3, AU6, AU7, BV1).
 
 ### `autocad_export_attribute_sheet`
 
@@ -280,7 +280,7 @@ One row per block reference, one column per tag, with the block's handle, name a
 - No block with attributes: it says so and writes nothing.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows Y1, BE3, BE8, BK3, RV2).
+**Live proof.** **PARTLY**: rows BE3, BE8 passed in AutoCAD 2027; the rest are NOT RUN (rows Y1, BE3, BE8, BK3, RV2).
 
 ### `autocad_extract_attributes`
 
@@ -307,7 +307,7 @@ Use for "make a camera schedule", "list all equipment tags", or to check tag val
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows E19, BE1, BE2, BE6, BE7, BE8, BE9, BE10, S3).
+**Live proof.** **PARTLY**: rows E19, BE1, BE2, BE6, BE7, BE8, BE10 passed in AutoCAD 2027; the rest are NOT RUN (rows E19, BE1, BE2, BE6, BE7, BE8, BE9, BE10, S3).
 
 ### `autocad_get_dynamic_properties`
 
@@ -429,7 +429,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A28, AC2, BO10, CA4 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
 
 ### `autocad_make_block`
 
@@ -465,7 +465,7 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 - A tag with a space, a tag given twice, a constant attribute with no default, or constant and preset together are refused before anything is made.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A25, AC2 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
+**Live proof.** **PARTLY**: rows A25, AC1, AC2, BG6, CI2, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
 
 ### `autocad_manage_xref`
 
@@ -534,7 +534,7 @@ For sprinklers, lights, diffusers, supports and cameras along a corridor. Number
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CI4, CI12).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CI4, CI12).
 
 ### `autocad_place_from_csv`
 
@@ -594,7 +594,7 @@ Same values for all, or one row per block from a list or CSV, matched by a tag o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BE4, BE10, BK1, BK5, BK7, AZ4).
+**Live proof.** **PARTLY**: rows BE10, BK5 passed in AutoCAD 2027; the rest are NOT RUN (rows BE4, BE10, BK1, BK5, BK7, AZ4).
 
 ### `autocad_set_dynamic_properties`
 
@@ -694,4 +694,4 @@ For each xref: its name, the path saved in the drawing, the file it points to on
 - A nested xref that refers back up the tree is marked, not followed.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows I1). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows I1).

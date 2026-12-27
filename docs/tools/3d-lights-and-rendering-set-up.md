@@ -86,7 +86,7 @@ The lamp is set as a lighting designer would: brightness in lumens or candela, c
 - lux for a point, spot or web light, or cd / lm for a distant one, is refused: say which unit the number is in.
 - The plug-in does part of the work (`add_light`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows K1, K2, K3, K5, K6).
+**Live proof.** **PARTLY**: rows K1, K2, K3, K6 passed in AutoCAD 2027; the rest are NOT RUN (rows K1, K2, K3, K5, K6).
 
 ### `autocad_add_mesh`
 
@@ -303,7 +303,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F19, F21, CA3 passed in AutoCAD 2027; the rest are NOT RUN (rows F19, F20, F21, K8, CA3).
+**Live proof.** **PARTLY**: rows F19, F21, K8, CA3 passed in AutoCAD 2027; the rest are NOT RUN (rows F19, F20, F21, K8, CA3).
 
 ### `autocad_chamfer_solid_edges`
 
@@ -449,7 +449,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - texture_size without a texture or bump image, or texture_height without texture_size, is refused.
 - The plug-in does part of the work (`create_material`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows CC8 passed in AutoCAD 2027; the rest are NOT RUN (rows K8, K9, K10, K11, K12, K16, K15, CC8).
+**Live proof.** **PARTLY**: rows K8, K12, K16, K15, CC8 passed in AutoCAD 2027; the rest are NOT RUN (rows K8, K9, K10, K11, K12, K16, K15, CC8).
 
 ### `autocad_draw_3d_path`
 
@@ -482,7 +482,7 @@ One object, so it moves and selects as one thing, and it can be used as a path l
 - A path of fewer than two points is refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E32 passed in AutoCAD 2027; the rest are NOT RUN (rows E32, E33).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E32, E33).
 
 ### `autocad_edit_solid_faces`
 
@@ -559,7 +559,7 @@ This is how every real part gets modelled — draw the section flat, then give i
 - More than one region from the curves is reported, with the count: that means the profile closed more than one loop, which is rarely meant.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E24, E26, F4 passed in AutoCAD 2027; the rest are NOT RUN (rows E24, E26, E27, F4, S7).
+**Live proof.** **PARTLY**: rows E24, E26, E27, F4 passed in AutoCAD 2027; the rest are NOT RUN (rows E24, E26, E27, F4, S7).
 
 ### `autocad_fillet_solid_edges`
 
@@ -634,7 +634,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - No lines for any view is refused with nothing changed.
 - The plug-in does part of the work (`flat_views`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH4, AH17, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22).
+**Live proof.** **PARTLY**: rows AH4, AH17, AH18, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22).
 
 ### `autocad_geo_location`
 
@@ -798,7 +798,7 @@ Worth running before you try to apply one: only a material already in the drawin
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows CA1 passed in AutoCAD 2027; the rest are NOT RUN (rows F18, CA1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows F18, CA1).
 
 ### `autocad_list_solid_faces_and_edges`
 
@@ -975,7 +975,7 @@ The solid keeps one piece; each other piece becomes a new solid on the same laye
 - A solid that is one piece already is refused: there is nothing to separate.
 - The plug-in does part of the work (`separate_solid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AR12).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR12).
 
 ### `autocad_set_3d_view`
 
@@ -1007,7 +1007,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E34, AE1, AM6, AH1, BO1, BO14, BO15 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
+**Live proof.** **PARTLY**: rows E34, E35, K13, AE1, AM6, AH1, BO1, BO14, BO15 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
 
 ### `autocad_set_render_exposure`
 
@@ -1042,7 +1042,7 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 - When AutoCAD takes not one of the values, the answer is an error.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AE14, AV3, CJ11).
+**Live proof.** **PARTLY**: rows CJ11 passed in AutoCAD 2027; the rest are NOT RUN (rows AE14, AV3, CJ11).
 
 ### `autocad_set_render_quality`
 
@@ -1182,7 +1182,7 @@ This is how a 3D model becomes a section drawing: slice it at the level or on th
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F5, F8 passed in AutoCAD 2027; the rest are NOT RUN (rows F5, F7, F8, S7).
+**Live proof.** **PARTLY**: rows F5, F7, F8 passed in AutoCAD 2027; the rest are NOT RUN (rows F5, F7, F8, S7).
 
 ### `autocad_solid_boolean`
 
@@ -1217,7 +1217,7 @@ The first solid is the one that remains and is modified; the others are **consum
 - The volume before and after is reported: a subtract that removed nothing shows up as an unchanged volume.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E28, E29 passed in AutoCAD 2027; the rest are NOT RUN (rows E28, E29, E30, AR12, BG5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E28, E29, E30, AR12, BG5).
 
 ### `autocad_solid_properties`
 

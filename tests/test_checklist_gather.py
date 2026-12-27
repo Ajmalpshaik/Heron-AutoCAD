@@ -99,6 +99,12 @@ def test_a_dimension_box_that_cannot_be_read_is_no_data_not_pass():
     assert data["unread_boxes"] == 1 and row["state"] == "NO DATA"
 
 
+def test_an_ordinate_dimension_is_not_checked_its_box_reaches_back_to_zero():
+    row, data = run({"check": "no_overlapping_dimensions"},
+                    Doc([Entity("D1", "AcDbRotatedDimension"), Entity("D2", "AcDbOrdinateDimension")]), {"entities"})  # fmt: skip
+    assert data["unread_boxes"] == 1 and row["state"] == "NO DATA"
+
+
 def test_two_dimensions_on_top_of_each_other_fail():
     row, _ = run({"check": "no_overlapping_dimensions"},
                  Doc([Entity("D1", "AcDbRotatedDimension"), Entity("D2", "AcDbRotatedDimension")]), {"entities"})  # fmt: skip

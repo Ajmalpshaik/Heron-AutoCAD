@@ -620,6 +620,9 @@ async def ar12_a_union_of_two_boxes_separates_into_two_again(ctx: Context) -> st
             await undone(ctx, count, [one, two])
             await volume(ctx, one, BOX_VOLUME, "after one Ctrl+Z the first box")
             await volume(ctx, two, BOX_VOLUME, "after one Ctrl+Z the second box")
+    # A union moves the boxes' own colour onto the faces and leaves the solid ByLayer (AutoCAD 2027), so the
+    # pieces have to be what the joined solid is, not what the boxes were.
+    whole = await prop(ctx, one, "Layer", "Color")
     out = await data(ctx, solid_faces.autocad_separate_solid(handle=one))
     pieces = [str(p.get("handle")) for p in out.get("pieces") or []]
     expect(out.get("piece_count") == 2 and len(pieces) == 2 and one in pieces and two not in pieces,
@@ -628,12 +631,12 @@ async def ar12_a_union_of_two_boxes_separates_into_two_again(ctx: Context) -> st
     for handle in pieces:
         await volume(ctx, handle, BOX_VOLUME, f"piece {handle}")
         got = await prop(ctx, handle, "Layer", "Color")
-        expect(got.get("Layer") == "LC-AR12" and got.get("Color") == 3, f"piece {handle} is {got}, not LC-AR12 colour 3")
+        expect(got.get("Layer") == "LC-AR12" and got == whole, f"piece {handle} is {got}, not {whole} as the joined solid was")
     single = await _box(ctx, _at(o, 6000, 0), "LC-AR12")
     said = refused(await do(ctx, solid_faces.autocad_separate_solid(handle=single)), "one piece already", "a single box")
     await volume(ctx, single, BOX_VOLUME, "the refused box")
     return ("two boxes 2000 apart made one solid and one Ctrl+Z gave both back; separated, piece_count 2, each 300,000,000 "
-            f"on the same layer and colour; a single box refused ('{said[:70]}'). {_OFF}")
+            f"on the joined solid's layer and colour ({whole.get('Color')}); a single box refused ('{said[:70]}'). {_OFF}")
 
 
 # ---------------------------------------------------------------------------

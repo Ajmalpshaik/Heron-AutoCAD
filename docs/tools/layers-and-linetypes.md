@@ -39,7 +39,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype, lineweight or material AutoCAD does not have is refused before the layer is made. A later refusal takes back what was written, or says what it could not take back.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T2, T4, BF1, BF2, CA1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
+**Live proof.** **PARTLY**: rows T2, T4, BD2, BF1, BF2, BM1, CA1, CJ5, CK10 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10).
 
 ### `autocad_create_linetype`
 
@@ -73,7 +73,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype already in the drawing, or a text style it lacks, is refused before the file is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows G12 passed in AutoCAD 2027; the rest are NOT RUN (rows G11, G12, CK19).
+**Live proof.** **PASS** in AutoCAD 2027 (rows G11, G12, CK19).
 
 ### `autocad_delete_layer`
 
@@ -106,7 +106,7 @@ AutoCAD will not delete layer 0, the current layer, an xref's layer, or a layer 
 - If AutoCAD refuses after the contents were erased, the error says how many are erased, which would not go, and that the layer is still there.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows CJ14 passed in AutoCAD 2027; the rest are NOT RUN (rows BD2, CJ1, CJ14).
+**Live proof.** **PASS** in AutoCAD 2027 (rows BD2, CJ1, CJ14).
 
 ### `autocad_isolate_layers`
 
@@ -141,7 +141,7 @@ AutoCAD's LAYISO and LAYUNISO. Before the first isolate, Heron saves the layers 
 - others='freeze' with only xref layers kept, and the current layer among the ones to hide, is refused before anything is saved or changed: AutoCAD can neither make an xref layer current nor freeze the current layer.
 - The plug-in does part of the work (`layer_state`, `layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB6 passed in AutoCAD 2027; the rest are NOT RUN (rows AB6, BC10, BC11, BM1).
+**Live proof.** **PARTLY**: rows AB6, BM1 passed in AutoCAD 2027; the rest are NOT RUN (rows AB6, BC10, BC11, BM1).
 
 ### `autocad_layer_standard`
 
@@ -239,7 +239,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB5, AZ6, BP1, BP3, CA1, CA2, CG11 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
+**Live proof.** **PARTLY**: rows AB5, AZ6, BM1, BP1, BP3, CA1, CA2, CG11, CJ1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
 
 ### `autocad_merge_layers`
 
@@ -273,7 +273,7 @@ AutoCAD's LAYMERGE. Objects move from the old layers in model space, on every la
 - Layer 0, an xref's layer, a layer that is not there, or merging a layer into itself is refused before anything changes.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AB7, BJ1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB7, BJ1).
 
 ### `autocad_remap_layers`
 
@@ -370,4 +370,4 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 - A state AutoCAD refuses is in "failed" with its reason, one row per layer and state, and the rest are done. It will not freeze the current layer; the hint says so only when that was the one refused.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T6 passed in AutoCAD 2027; the rest are NOT RUN (rows T6, CJ12).
+**Live proof.** **PASS** in AutoCAD 2027 (rows T6, CJ12).

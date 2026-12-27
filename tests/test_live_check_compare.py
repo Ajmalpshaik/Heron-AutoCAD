@@ -488,7 +488,7 @@ GOOD = {
     "AS3": {"autocad_list_entities": {"total_matching": 2000, "by_type": {"line": 2000}, "by_layer": {"M-DUCT": 2000}}},
     "AS4": {"autocad_get_extents": EXTENTS},
     "AS6": {"autocad_list_entities": plan_summary, "autocad_get_extents": EXTENTS, **UNDO},
-    "AS10": {"autocad_drawing_report": {"drawing": "Drawing2.dwg", "model_space": {"total": 15, "by_type": TYPES}}},
+    "AS10": {"autocad_drawing_report": {"drawing": "Drawing2.dwg", "model_space": {"total": 15, "by_type": compare.REPORT_TYPES}}},
     "AU1": {"autocad_count_blocks": plan_blocks, "own._changed_dynamic_block": DYNAMIC},
     "AU2": {"autocad_count_blocks": sizes, "own._changed_dynamic_block": DYNAMIC},
     "AU3": {"autocad_count_blocks": blocks({"block": "LC-Desk", "count": 7}, {"block": "LC-Room", "count": 2})},
@@ -719,3 +719,9 @@ class TestWhatTheRowsDraw:
         for name, count in (("AddHatch", 3), ("AppendOuterLoop", 1), ("AddMInsertBlock", 10), ("AttachExternalReference", 8),
                             ("ArrayRectangular", 6), ("AddSpline", 3), ("SetWeight", 2), ("AddEllipse", 3)):
             assert (name, count) in log, (name, log)
+
+
+def test_the_sixteenth_digit_is_not_a_difference_and_the_sixth_is():
+    compare.same('{"area": 531415.9265358979}', '{"area": 531415.9265358980}', "it")
+    with pytest.raises(lc.Failed):
+        compare.same('{"area": 531415.9265358979}', '{"area": 531416.9265358979}', "it")

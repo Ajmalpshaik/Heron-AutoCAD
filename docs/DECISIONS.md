@@ -283,6 +283,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
 - [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
 - [D-206](#d-206---a-message-with-only-an-ok-button-is-closed-with-it-once-esc-has-failed): A message with only an OK button is closed with it, once Esc has failed
 - [D-205](#d-205---four-things-autocad-does-by-itself-measured-in-autocad-2027): Four things AutoCAD does by itself, measured in AutoCAD 2027
@@ -379,6 +380,22 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-208 - What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
+
+**Decided:** 2026-12-27, from live rows AQ1 to AQ4 and BG7 (#465), BI3 (#466), and the rows that compare the plug-in's answer with COM's (AS, AU, BB, BE, BI, BJ, BK).
+**Status:** in force; answers what D-110 left open. The array behaviour was measured with Heron's own code in AutoCAD 2027's console engine, not yet in an AutoCAD window.
+
+- **AutoCAD builds a grid or a ring round 0,0**, and a path array on its path. So Heron moves a grid to the objects and a ring to its centre. The base
+  point is the objects' own point for all three.
+- **`CreateArray` copies the objects and leaves them where they were.** The ARRAY command takes them in. Heron now takes the originals out in the same step,
+  so one Ctrl+Z brings them back. One on a locked layer is refused before anything is made.
+- **A path divided by a count refuses a spacing**, even its own (`NotApplicable`). Heron gives the spacing only when it was asked for.
+- **Items that must not follow the path were all turned to its start.** Heron turns the objects back by that much first, so they come out as drawn.
+- **An ordinate dimension's box reaches back to where it measures from**, mostly 0,0. So the overlap check found it on top of nearly every other
+  dimension. It is now left out of that check and counted. The answer is then "not decided", never a pass.
+- **For whoever writes a check.** A union moves a solid's own colour onto its faces, and the solid reads ByLayer. A selection over COM leaves an undo step, a
+  read by the plug-in none. Areas added up in another order differ in the 16th digit.
 
 ## D-207 - What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
 
@@ -3518,7 +3535,7 @@ Nothing was changed." Counts: at most 10,000 items; dividing an open path puts t
 items at its ends; measuring fits as many as the path holds, or refuses a count that does not fit
 and says how many do. Default base point: one block's insertion point, else the path's start
 (path) or the objects' middle. Grids run along the world X and Y (no turned grid yet). ARRAY takes
-the originals into the array; the answer lists any left loose. Live rows AQ1-AQ5, NOT RUN.
+the originals into the array; the answer lists any left loose. **Answered 2026-12-27:** the first live run refused every array; how AutoCAD really does it is in D-208.
 
 ## D-108 - Construction lines, regions, donuts, divide and measure: COM where it has a call, Heron's maths where not
 
