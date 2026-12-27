@@ -182,6 +182,19 @@ class TestTheSecondCallReallyGoesOverCom:
             _both()
 
 
+    def test_the_plugins_write_is_withheld_the_same_way(self, monkeypatch):
+        """faster_change (BK4, BK6) asks through the same door, and gets None when it is withheld."""
+        sent = []
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: lambda *args: sent.append(args) or {"written": 1})
+        monkeypatch.setattr(_shared, "plugin_version", lambda: "99.0.0")
+        with compare.the_way(True) as com:
+            assert _shared.faster_change("write_attributes", {"changes": []}, "Writing") is None
+        assert sent == [] and com.turned_away >= 1 and com.ran == []
+        with compare.the_way(False) as fast:
+            assert _shared.faster_change("write_attributes", {"changes": []}, "Writing") == {"written": 1}
+        assert len(sent) == 1 and [a.operation for a in fast.ran] == ["write_attributes"]
+
+
 class TestJudging:
     def test_another_drawings_operations_in_the_log_are_not_ours(self, monkeypatch):
         lines = ["x operation count_entities on C:\\his\\Tower.dwg", "x operation entity_texts on Drawing7.dwg"]
@@ -369,11 +382,11 @@ def tally(source="all", tag=None, pattern=None, normalise=True, sum_numeric=Fals
     return {"counts": {"DN50": 5, "DN80": 1, "LEVEL 1": 1, "V-1": 1, "V-2": 1, "V-3": 1}}
 
 
-def att(text="", field=False, insertion=(0.0, 0.0), alignment=None):
-    return {"text": text, "field": field, "insertion": list(insertion), "alignment": alignment and list(alignment)}
+def att(text="", field=False, insertion=(0.0, 0.0), alignment=None, multiline=False):
+    return {"text": text, "field": field, "multiline": multiline, "insertion": list(insertion), "alignment": alignment and list(alignment)}
 
 
-NOTES = {"has": True, "listed": {"NOTE": att("ONE")}, "constant": []}
+NOTES = {"has": True, "listed": {"NOTE": att("ONE", multiline=True)}, "constant": []}
 FIXED = {"has": True, "listed": {"TAG": att("F-1")}, "constant": ["FIXED"]}
 VALVE = {"has": True, "listed": {"TAG": att("V-1"), "SIZE": att("DN50")}, "constant": []}
 ONLY_FIXED = {"has": False, "listed": {}, "constant": ["FIXED"]}
@@ -585,6 +598,8 @@ BAD = [
     ("BK6", {"autocad_apply_attribute_sheet": seq({"changed": 1}, {"changed": 1})}, "expected a refusal"),
 ]
 NOT_RUN = [
+    ("BB8", {"own.attributes": series({**NOTES, "listed": {"NOTE": att("ONE")}}, FIXED)}, "could not make a block"),
+    ("BE6", {"own.attributes": series(NOTES, {**FIXED, "constant": []})}, "could not make a block"),
     ("AS1", {"unasked": ("count_entities",)}, "never asked the plug-in"),
     ("BB3", {"lc.read_props": seq(*[{"IsRational": False}] * 3)}, "rational"),
     ("BB9", {"own.strip": 0}, "could not delete"),

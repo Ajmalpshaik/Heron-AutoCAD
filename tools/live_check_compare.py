@@ -447,7 +447,7 @@ async def attributes(ctx: Context, handle: str) -> dict[str, Any]:
                 kept = one.GetExtensionDictionary()
                 fields = any(str(kept.GetName(kept.Item(i))) == "ACAD_FIELD" for i in range(int(kept.Count)))
             left = int(one.Alignment) == 0
-            return {"text": str(one.TextString), "field": fields,
+            return {"text": str(one.TextString), "field": fields, "multiline": bool(one.MTextAttribute),
                     "insertion": [float(a) - float(b) for a, b in zip(one.InsertionPoint, base, strict=True)][:2],
                     "alignment": None if left else [
                         float(a) - float(b) for a, b in zip(one.TextAlignmentPoint, base, strict=True)][:2]}
@@ -1037,7 +1037,8 @@ ODD_BLOCKS: list[dict[str, Any]] = [
 
 def _odd_facts(notes: dict[str, Any], fixed: dict[str, Any]) -> str:
     expect("NOTE" in notes["listed"], f"COM does not list the multiline attribute: {list(notes['listed'])}")
-    expect("FIXED" in [*fixed["listed"], *fixed["constant"]], "the block has no constant attribute")
+    if not notes["listed"]["NOTE"]["multiline"] or "FIXED" not in [*fixed["listed"], *fixed["constant"]]:
+        raise Refused("not run: the runner could not make a block with a multiline attribute and one with a constant attribute")
     return (f"COM's TextString of the multiline attribute is {notes['listed']['NOTE']['text']!r}; the constant one is "
             f"{'' if 'FIXED' in fixed['listed'] else 'NOT '}in GetAttributes ({len(fixed['constant'])} in GetConstantAttributes)")
 
@@ -1046,14 +1047,14 @@ def _odd_facts(notes: dict[str, Any], fixed: dict[str, Any]) -> str:
 async def bb8_odd_attributes_are_counted_over_com(ctx: Context) -> str:
     await lc.fresh(ctx)
     handles = await build(ctx, ODD_BLOCKS)
+    notes, fixed = await attributes(ctx, handles[-3]), await attributes(ctx, handles[-2])
+    said = _odd_facts(notes, fixed)
     both = await both_ways(ctx, "the count", lambda: text_tools.autocad_count_text(source="attributes"), "entity_texts", used=False)
     counts = both.data.get("counts") or {}
     expect(all(counts.get(word) == 1 for word in ("F-1", "V-1", "DN50")), f"three plain attributes were filled, and the counts are {counts}")
-    notes, fixed = await attributes(ctx, handles[-3]), await attributes(ctx, handles[-2])
     net = [a for group in both.fast.answer("entity_texts").get("groups") or [] for row in group for a in row[5] or [] if a[0] == "NOTE"]
     if not net:
         raise Refused("not run: the plug-in's own answer did not hold the multiline attribute, so the two could not be put side by side")
-    said = _odd_facts(notes, fixed)
     alike = "matches" if net[0][1] == notes["listed"]["NOTE"]["text"] else f"does not match .NET's {net[0][1]!r} in"
     return (f"the plug-in was asked, its answer not used, the tool read over COM: the same text. Written down: {said}; "
             f"COM's text {alike} the plug-in's answer. {how('entity_texts')}")
@@ -1161,12 +1162,12 @@ async def be3_two_exports_hold_the_same_rows(ctx: Context) -> str:
 async def be6_odd_attributes_are_listed_over_com(ctx: Context) -> str:
     await lc.fresh(ctx)
     handles = await build(ctx, ODD_BLOCKS)
+    said = _odd_facts(await attributes(ctx, handles[-3]), await attributes(ctx, handles[-2]))
     both = await both_ways(ctx, "the whole list", lambda: standards.autocad_extract_attributes(), "block_attributes", used=False)
     expect(both.data.get("count") == 3, f"3 blocks with attributes, and {both.data.get('count')} are listed")
     third = await both_ways(ctx, "the list of the third block", lambda: standards.autocad_extract_attributes(block_name="LC-Valve"),
                             "block_attributes")
     expect(third.data.get("count") == 1, f"1 valve, and {third.data.get('count')} are listed")
-    said = _odd_facts(await attributes(ctx, handles[-3]), await attributes(ctx, handles[-2]))
     return (f"all blocks: the plug-in was asked, its answer not used, read over COM, the same text; the third block alone: its answer was "
             f"used, the same text. Written down: {said}. {how('block_attributes')}")
 
