@@ -442,6 +442,8 @@ BAD += [
     ("D22", {"autocad_get_variable": lambda name: {"value": {**VALUES, "PDSIZE": 0.0}[name]}}, "the rest did not land"),
     ("D22", {"autocad_drawing_setup": {"changed": IN[:2], "failed": OUT}}, "'changed' lists"),
 ]
+NOT_RUN.append(("D22", {"autocad_drawing_setup": {"changed": IN, "failed": []},
+                        "autocad_get_variable": seq({"value": "1:1"}, {"value": "1:33"})}, "took 1:33"))
 
 A3 = {"J5": {"ConfigName": "DWG To PDF.pc3", "CanonicalMediaName": "ISO_full_bleed_A3_(420.00_x_297.00_MM)"}}
 GOOD["J5"] = {"autocad_create_layout": {"created": True}, "lc.tabs": ["Layout1", "Layout2", "J5"], "lc.page_setups": A3}
@@ -517,16 +519,20 @@ def exposed(exposure, balance):
     return {"exposure": {"exposure": exposure, "white_balance": balance}}
 
 
-SET = {"EXPVALUE": 7.0, "EXPWHITEBALANCE": 4500}
+def held_by(*values):
+    """EXPVALUE and EXPWHITEBALANCE as AutoCAD gives them: before the call, then after it."""
+    return seq(*({"value": v} for v in values))
+
+
 GOOD["AE14"] = {
-    "autocad_list_lights": seq(exposed(8.8, 6500.0), exposed(7.0, 4500.0)), "autocad_get_variable": lambda name: {"value": SET[name]},
+    "autocad_list_lights": seq(exposed(8.8, 6500.0), exposed(7.0, 4500.0)), "autocad_get_variable": held_by(8.8, 6500, 7.0, 4500),
     "autocad_set_render_exposure": {"exposure": {"from": 8.8, "to": 7.0}, "white_balance": {"from": 6500.0, "to": 4500.0}},
     "lc.by_hand_variable": 0,
 }
 NO_VARIABLE = NO + "This AutoCAD has no EXPVALUE: set it in the Render Environment & Exposure palette (RENDEREXPOSURE)."
 BAD += [
     ("AE14", {"autocad_list_lights": exposed(8.8, 6500.0)}, "the light list says"),
-    ("AE14", {"autocad_get_variable": lambda name: {"value": {**SET, "EXPWHITEBALANCE": 6500}[name]}}, "AutoCAD's own variables are"),
+    ("AE14", {"autocad_get_variable": held_by(8.8, 6500, 7.0, 6500)}, "AutoCAD's own variables are"),
     ("AE14", {"autocad_set_render_exposure": NO_VARIABLE}, "it was refused, and the exposure went from"),
     ("AE14", {"autocad_set_render_exposure": NO + "Something else."}, "not for RENDEREXPOSURE"),
 ]
@@ -536,6 +542,11 @@ def test_ae14_a_refusal_that_names_the_palette_passes_too(monkeypatch):
     nothing = {"autocad_set_render_exposure": NO_VARIABLE, "autocad_list_lights": exposed(None, None)}
     verdict = PLAYED.play(monkeypatch, "AE14", nothing)
     assert verdict.passed and "no variable for it" in verdict.evidence
+
+
+def test_ae14_puts_back_what_autocad_held(monkeypatch):
+    calls = PLAYED.play(monkeypatch, "AE14").called("lc.by_hand_variable")
+    assert calls == [{"name": "EXPVALUE", "value": 8.8}, {"name": "EXPWHITEBALANCE", "value": 6500}]
 
 
 def web_light(web_file, **light):

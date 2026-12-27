@@ -384,6 +384,7 @@ async def m8_diagnose_says_healthy_while_connected(ctx: Context) -> str:
 
 async def n11_a_line_is_erased_without_asking(ctx: Context) -> str:
     o = lc.origin("N11")
+    await lc.in_front(ctx)
     line = await lc.by_hand_line(_at(o, 0, 0), _at(o, 1000, 0))
     raw = await do(ctx, modify.autocad_delete_entities(handles=[line], confirm=True))
     out, first = read(raw), lc.first_line(raw)
@@ -508,6 +509,8 @@ async def d22_one_refused_setting_leaves_the_rest_in(ctx: Context) -> str:
     # 1:33 is in no drawing's scale list, so AutoCAD refuses it for CANNOSCALE; DIMSCALE and LTSCALE take any number.
     out = await data(ctx, settings.autocad_drawing_setup(scale="1:33", point_size=7, linear_precision=3))
     failed = out.get("failed") or []
+    if not failed and await lc.variable("CANNOSCALE") != was:
+        raise Refused("this AutoCAD took 1:33 for CANNOSCALE, so nothing was refused: the row needs another setting it refuses")
     expect([row.get("variable") for row in failed] == ["CANNOSCALE"] and failed[0].get("reason"),
            f"'failed' lists {failed}, not CANNOSCALE alone with AutoCAD's reason")
     now = {name: await lc.variable(name) for name in ("DIMSCALE", "LTSCALE", "PDSIZE", "LUPREC", "CANNOSCALE")}
@@ -646,6 +649,7 @@ async def ae14_exposure_and_white_balance_are_set(ctx: Context) -> str:
         return [exposure.get("exposure"), exposure.get("white_balance")]
 
     was = await held()
+    before = {} if None in was else {name: await lc.variable(name) for name in names}  # as AutoCAD keeps them: one may be a whole number
     raw = await do(ctx, lighting.autocad_set_render_exposure(exposure=7, white_balance=4500))
     if str(body(raw)).startswith("Error:"):
         said = refused(raw, "RENDEREXPOSURE", "setting the exposure")
@@ -659,7 +663,7 @@ async def ae14_exposure_and_white_balance_are_set(ctx: Context) -> str:
         for got, where in ((now, "the light list says"), (own, "AutoCAD's own variables are")):
             expect(near(got[0], 7, 1e-6) and near(got[1], 4500, 0.5), f"{where} {got}, not 7 and 4500")
     finally:
-        for name, value in zip(names, was, strict=True):
+        for name, value in before.items():
             await lc.by_hand_variable(ctx, name, value)
     return (f"exposure {was[0]:g} to 7 and white balance {was[1]:g} to 4500, in the light list and in EXPVALUE and EXPWHITEBALANCE; both put "
             "back. No render was made and the RENDEREXPOSURE palette was not looked at: brighter and cooler is for the eye")
