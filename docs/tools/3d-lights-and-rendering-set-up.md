@@ -121,7 +121,7 @@ A mesh is faces and vertices that can be smoothed, which a render, an export to 
 - from_handle that is not a solid, surface or region is named.
 - The plug-in does part of the work (`add_mesh`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AH11).
+**Live proof.** **PARTLY**: rows AH11 passed in AutoCAD 2027; the rest are NOT RUN (rows AH11, CO37).
 
 ### `autocad_add_polysolid`
 
@@ -634,7 +634,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - No lines for any view is refused with nothing changed.
 - The plug-in does part of the work (`flat_views`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows AH4, AH5, AH17, AH18, AH22).
+**Live proof.** **PARTLY**: rows AH4, AH5, AH17, AH18, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22, CO38).
 
 ### `autocad_geo_location`
 
@@ -868,7 +868,7 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 - Outlines AutoCAD cannot loft (crossing, out of order) are refused with nothing changed.
 - The plug-in does part of the work (`loft`, `loft_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PASS** in AutoCAD 2027 (rows H8, T5, AH9, CO20).
+**Live proof.** **PARTLY**: rows H8, T5, AH9, CO20 passed in AutoCAD 2027; the rest are NOT RUN (rows H8, T5, AH9, CO20, CO36).
 
 ### `autocad_press_pull_faces`
 

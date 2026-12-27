@@ -30,13 +30,13 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **1063** rows:
+On 2026-12-27 there are **1069** rows:
 
 | Result | Rows |
 |---|---|
 | **PASS**, all in AutoCAD 2027 | **753** |
 | **FAIL** | **9** |
-| **NOT RUN** | **292** |
+| **NOT RUN** | **298** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
@@ -146,7 +146,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [J](#group-j---fixes-from-the-cassette-and-bedroom-models-banner-fillet-open-commands-layout-preview-autocad-2027-this-pc) | Fixes: banner, fillet, open commands, layout, preview | 8 | 8 |
 | **[CN](#group-cn---the-everyday-tools-that-had-no-row-d-212-autocad-2027-this-pc)** | Offset, scale, ellipse, numbering, sheets in order and the other everyday tools | 17 | 17 |
 
-| **[CO](#group-co---options-no-row-had-used-autocad-2027-this-pc)** | Options of the everyday 2D, 3D, sheet and tag tools that no row had used | 34 | 34 |
+| **[CO](#group-co---options-no-row-had-used-autocad-2027-this-pc)** | Options of the everyday 2D, 3D, sheet and tag tools that no row had used | 40 | 34 |
 
 ### Layers, text, labels, tables and blocks
 
@@ -2260,3 +2260,9 @@ will do. Use a scratch drawing.
 | CO32 | `autocad_layer_states` that remembers only colour; the name again; `overwrite` | Only the colour comes back; the second save refused, then everything comes back | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): only the colour came back, a layer switched off stayed off; the name again refused: 'There is already a layer state called 'LC-CO32'. Pass overwrite=true to replace it, or giv'; written over, on and off come back too |
 | CO33 | `autocad_number_tags` along a path, `autocad_set_attributes` from a CSV with semicolons, `autocad_add_field_label` in a tag | In the order the run passes them, each row to its block, the length in the tag | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): numbered H-005A on by the run they stand along; rooms from a file with semicolons, the row without a block named; the run's length in a tag, 15.0 m |
 | CO34 | `autocad_create_linetype` in a folder of its own; `autocad_hyperlinks` to a sheet | The file is right, loaded and on a line; the link holds the sheet's name | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a dash-dot linetype written to a folder of its own, loaded and on a line; the line's link opens the sheet LC-CO34-S |
+| CO35 | `autocad_drawing_setup` with every option, dry run first | The dry run changes nothing; then each setting as asked, `LTSCALE` left alone | **NOT RUN** (ended well in a try on 2026-12-27, not written down: run it again) |
+| CO36 | `autocad_loft` along a path, and with two guides that bow out | The volume of a straight one; with guides it is fatter | **NOT RUN** (ended well in a try on 2026-12-27, not written down: run it again) |
+| CO37 | `autocad_add_mesh`: a pyramid of six sides, one cut off, a ring | The volumes worked out by hand, all watertight | **NOT RUN** (ended well in a try on 2026-12-27, not written down: run it again) |
+| CO38 | `autocad_flatten_views` in first and in third angle | The plan below and the right side on the left; then above and on the right | **NOT RUN** (ended well in a try on 2026-12-27, not written down: run it again) |
+| CO39 | `autocad_sheet_set` copied from a template sheet, two sheets, own tags | Both sheets made, the tags filled, the viewport on its layer and unlocked (#485) | **NOT RUN** (ended well in a try on 2026-12-27, not written down: run it again) |
+| CO40 | A sheet that plots its extents: draw, save, publish, three times. Model space: draw, `autocad_export`, four times | Every PDF holds every line drawn so far (#486) | **NOT RUN** |

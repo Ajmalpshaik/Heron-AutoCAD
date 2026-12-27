@@ -260,6 +260,9 @@ def _plot_pdf(
             layout.SetWindowToPlot(window[0], window[1])
         if area == "view":
             layout.ViewToPlot = str(view_name).strip()
+        if area == "extents" and int(layout.PlotType) == AC_EXTENTS:
+            # Set to what it is already, model space kept the extents of its last plot (#486).
+            layout.PlotType = PLOT_AREAS["display"]
         layout.PlotType = PLOT_AREAS[area]
         if scale is None:
             layout.UseStandardScale = True
@@ -271,6 +274,9 @@ def _plot_pdf(
             # A layout plot is the sheet itself: AutoCAD refuses to centre it.
             layout.CenterPlot = True
         paper = str(layout.GetLocaleMediaName(layout.CanonicalMediaName))
+
+        if area == "extents":
+            _fresh_extents(doc, layout)
 
         # Foreground, so the file is complete when PlotToFile returns; quiet,
         # so a plot error is logged instead of opening a dialog that would
@@ -934,6 +940,28 @@ def layout_on_screen(doc: Any) -> Any:
         if str(layout.Name).strip().lower() == tab.lower():
             return layout
     return active
+
+
+def _fresh_extents(doc: Any, layout: Any) -> None:
+    """Make AutoCAD work out the extents of the layout in front again, before they are plotted or saved.
+
+    AutoCAD plots the extents it worked out last, and what was drawn since was left out of the PDF with nothing
+    said (#486). A regen puts that right in model space. A sheet that was published while it was in front stays wrong
+    after a regen too; only leaving its tab and coming back does it (measured in AutoCAD 2027).
+    """
+    try:
+        if bool(layout.ModelType):
+            doc.Regen(AC_ALL_VIEWPORTS)
+            return
+        inside = bool(doc.MSpace)
+        try:
+            doc.ActiveLayout = doc.Layouts.Item("Model")
+        finally:
+            doc.ActiveLayout = layout
+        if inside and not bool(doc.MSpace):
+            doc.MSpace = True
+    except BaseException as exc:  # noqa: BLE001 - the plot or the save goes on with what AutoCAD has
+        raise_if_busy(exc)
 
 
 def _on_screen_for_plot(doc: Any) -> tuple[Any, str | None]:
@@ -1733,6 +1761,7 @@ async def autocad_save_drawing(
                     "choose an existing folder."
                 )
             with one_write():
+                _fresh_for_publish(doc)
                 doc.SaveAs(target)
             return {"saved": True, "path": str(doc.FullName)}
 
@@ -1744,10 +1773,28 @@ async def autocad_save_drawing(
                 "block every further command.)"
             )
         with one_write():
+            _fresh_for_publish(doc)
             doc.Save()
         return {"saved": True, "path": str(doc.FullName)}
 
     return dumps(await run(work))
+
+
+def _fresh_for_publish(doc: Any) -> None:
+    """Before a save: a layout in front that plots its extents gets them worked out again.
+
+    autocad_publish_pdf plots a saved drawing with the extents it has, and cannot refresh them itself: that would
+    leave the drawing unsaved, which it refuses (#486). Every other layout is worked out by AutoCAD as it plots.
+    """
+    try:
+        layout = layout_on_screen(doc)
+        if int(layout.PlotType) != AC_EXTENTS:
+            return
+    except BaseException as exc:  # noqa: BLE001 - not known: the save goes on
+        raise_if_busy(exc)
+        return
+    with undo_mark(doc):
+        _fresh_extents(doc, layout)
 
 
 @mcp.tool(

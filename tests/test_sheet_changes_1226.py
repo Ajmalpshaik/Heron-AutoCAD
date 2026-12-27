@@ -20,6 +20,7 @@ from test_sheets_plugin import (  # noqa: F401 - the fixture is used by name
 )
 
 from autocad_mcp.core.bridge import OLD_PLUGIN
+from autocad_mcp.core.errors import AutocadError
 from autocad_mcp.core.registry import mcp
 from autocad_mcp.core.risk import Risk, risk_of
 from autocad_mcp.tools import _shared, sheets
@@ -291,6 +292,36 @@ class TestACopiedSheet:
         out = call(sheets.autocad_create_layout(name="S-03", copy_from="S-01", activate=False))
         assert asked[0][1] == {"name": "S-03", "copy_from": "S-01", "activate": False}
         assert out["page_setup"]["plot_area"] == "extents" and out["page_setup"]["centred"] is True
+
+    @pytest.mark.parametrize(("front", "activate", "seen", "left"), [
+        ("S-02", False, "S-01", "S-02"),  # another sheet in front: AutoCAD copies nothing then (#485)
+        ("S-02", True, "S-01", "S-01"),  # the plug-in puts the new sheet in front itself
+        ("S-01", False, "S-01", "S-01"), ("Model", False, "Model", "Model"),
+    ])
+    def test_the_source_is_in_front_while_it_is_copied(self, source, monkeypatch, front, activate, seen, left):
+        doc, plugin = source
+        run, _ = copy_plugin(doc, plugin)
+        during = []
+
+        def watched(operation, args):
+            during.append(doc.ActiveLayout.Name)
+            return run(operation, args)
+
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: watched)
+        doc.ActiveLayout = next(x for x in doc.Layouts.items if x.Name == front)
+        call(sheets.autocad_create_layout(name="S-03", copy_from="S-01", activate=activate))
+        assert (during, doc.ActiveLayout.Name) == ([seen], left)
+
+    def test_a_copy_that_fails_puts_the_sheet_in_front_back(self, source, monkeypatch):
+        doc, _ = source
+
+        def refuses(_operation, _args):
+            raise AutocadError("no")
+
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: refuses)
+        doc.ActiveLayout = next(x for x in doc.Layouts.items if x.Name == "S-02")
+        assert "Error" in asyncio.run(sheets.autocad_create_layout(name="S-03", copy_from="S-01"))
+        assert doc.ActiveLayout.Name == "S-02"
 
     def test_a_plotter_the_call_names_is_sent_even_when_it_is_the_default_one(self, source, monkeypatch):
         doc, plugin = source

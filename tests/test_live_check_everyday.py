@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,9 @@ checks = load("live_check_everyday")
 lc = load("live_common")
 runner = load("live_check")
 
-CHECKS = {check.row: check for check in checks.CHECKS}
+# Written after the recording: AutoCAD ended before they could be recorded. They join it at their next run.
+NOT_RECORDED = {f"CO{n}" for n in range(35, 41)}
+CHECKS = {check.row: check for check in checks.CHECKS if check.row not in NOT_RECORDED}
 RECORDED = json.loads((Path(__file__).parent / "recordings" / "everyday.json").read_text(encoding="utf-8"))
 # What is read together with something the row looks at, and says nothing by itself.
 NOT_JUDGED = {("CN3", "EndPoint")}
@@ -113,6 +116,15 @@ def test_a_drawing_that_says_otherwise_fails(monkeypatch, tmp_path, row, name, n
     assert not verdict.passed, f"{row} passed with another {key or name}: {verdict.evidence}"
 
 
+def test_the_lines_of_a_pdf_are_counted_over_all_its_pages(tmp_path):
+    page = b"0.12 0 0 0.12 0 0 cm\nq\n0 0 m\n9921 0 l\n0 0 l W n\n0 0 m\n901 450 l\nS\n9019 6313 m\n9920 6763 l\nS\nQ"
+    pdf = tmp_path / "two.pdf"
+    pdf.write_bytes(b"".join(b"<<>>\nstream\r\n" + zlib.compress(p) + b"\r\nendstream\n" for p in (page, page.replace(b"\nS\n9019", b"\n9019"))))
+    assert checks.pdf_lines(pdf) == 3
+    with pytest.raises(lc.Failed):
+        checks.pdf_lines(tmp_path / "none.pdf")
+
+
 def test_the_recording_holds_nothing_of_a_pc():
     words = json.dumps(RECORDED).lower()
     assert "users" not in words and "appdata" not in words and "@" not in words
@@ -120,6 +132,7 @@ def test_the_recording_holds_nothing_of_a_pc():
 
 def test_the_runner_has_every_row_and_what_it_needs():
     assert set(CHECKS) == set(RECORDED) == {f"CN{n}" for n in range(1, 18)} | {f"CO{n}" for n in range(1, 35)} <= {check.row for check in runner.CHECKS}
+    assert {check.row for check in checks.CHECKS} == set(CHECKS) | NOT_RECORDED
     assert {check.row for check in checks.CHECKS if check.needs} == {"CN14"} and checks.BY_EYE == {}
     assert all(name[3:] in HELPERS for recorded in RECORDED.values() for name in recorded if name.startswith("lc."))
     assert isinstance(seq(1), Sequence)
