@@ -30,12 +30,60 @@ CHUNK_CHARS = 700
 # characters that went before, since a ~2,400-character call answered only after the wait
 # (known limit 3).
 FORM_MAX_CHARS = 1750
+# The longest run of one form typed on one line. Measured in AutoCAD 2027 (D-202): 2,046
+# characters run, and from 2,047 AutoCAD works for ever and never answers again. Whole
+# short forms and command words one after another are fine at any length.
+LINE_MAX_CHARS = 2000
 
 PROGN = "(progn "
 
 
 class LispTextError(ValueError):
     """The text is not whole AutoLISP forms; the message says what to fix."""
+
+
+def break_long_lines(text: str, limit: int = LINE_MAX_CHARS) -> str:
+    """``text`` with a line break inside every form that runs over ``limit`` characters on one line.
+
+    The break takes the place of a space inside a form, outside strings and comments, so the
+    code reads the same: AutoLISP goes on reading until the form closes. Between forms nothing
+    is put: a line break there is an Enter, which a command left open would take as its answer.
+    A text without a too long form comes back as it was. Raises LispTextError when a form has
+    no space to break at (one very long string).
+    """
+    out: list[str] = []
+    start = 0  # where the line now being built starts in text
+    space = -1  # the last space on it that may become a line break
+    depth = i = 0
+    size = len(text)
+    while i < size:
+        char = text[i]
+        end = i + 1
+        if char == '"' and depth:
+            end = _string_end(text, i) + 1
+        elif char == ";" and depth:
+            close = text.find("|;", i + 2) if text.startswith(";|", i) else text.find("\n", i)
+            end = size if close < 0 else close + (2 if text[close] == "|" else 0)
+        if depth and end - start > limit and space >= 0:
+            out.append(text[start:space] + "\n")
+            start, space = space + 1, -1
+        if depth and end - start > limit:
+            raise LispTextError(
+                f"One line of a form is over {limit} characters and has no space to break it at (a very long "
+                "string). AutoCAD stops answering on such a line. Make the string in parts with strcat."
+            )
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(depth - 1, 0)
+        elif char in "\r\n" or (char.isspace() and not depth):
+            out.append(text[start:end])
+            start, space = end, -1
+        elif char == " ":
+            space = i
+        i = end
+    out.append(text[start:])
+    return "".join(out)
 
 
 def split_forms(text: str) -> list[str]:
