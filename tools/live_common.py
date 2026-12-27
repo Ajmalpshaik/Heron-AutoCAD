@@ -996,6 +996,9 @@ async def by_hand_twist(ctx: Context) -> None:
     import time
 
     def turn(doc: Any) -> None:
+        # Where PLAN is turned down, its answer C would start CIRCLE instead: only where it works.
+        if str(doc.GetVariable("CTAB")).lower() != "model" or int(doc.GetVariable("PERSPECTIVE") or 0):
+            raise Refused("the runner types PLAN only on the Model tab with perspective off")
         doc.SendCommand("_.PLAN _C ")
         deadline = time.monotonic() + 5.0
         while int(doc.GetVariable("CMDACTIVE") or 0):
@@ -1272,6 +1275,10 @@ async def second_chat(ctx: Context, tool: str, arguments: dict[str, Any] | None 
     except asyncio.TimeoutError as exc:
         await end_second_chat()
         raise Refused(f"the second chat did not answer {tool} in {SecondChat.LONGEST:.0f} s, and was ended") from exc
+
+
+def second_chat_runs() -> bool:
+    return _second is not None
 
 
 async def end_second_chat() -> None:

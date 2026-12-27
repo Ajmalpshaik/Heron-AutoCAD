@@ -49,6 +49,7 @@ def material_steps(repeat):
     return {"ran": 5, "steps": [first, *[first if repeat else {"result": {"name": "b", "said_in_step": 1}}] * 4]}
 
 
+MATERIALS = ["ByLayer", "Global", *(f"LC-CC8-{n}" for n in range(5))]
 SHOW = {"steps": [{"tool": "autocad_draw_circle", "args": {"center": [0, 0], "radius": 11}}]}
 
 
@@ -77,6 +78,7 @@ def overwrites():
 PART_LINE = "DONE - 1 step did only part of its work (step 1); 2 added.\n\n"
 PART = {"ran": 2, "steps": [], "hint": "Not every step did all of its work: step 1 (move)."}
 SECOND = {
+    "lc.second_chat_runs": True,
     "autocad_use_autocad": lambda pid=None, release=False: {"in_use": 4242, "connected": [{"pid": 4242}]},
     "autocad_status": {"heron": {"connected": True}}, "lc.end_second_chat": None,
 }
@@ -136,7 +138,7 @@ GOOD = {
     "CC5": {"autocad_play_steps": CUT_OFF, "lc.job_reached": True, "lc.circles": places(6)},
     "CC6": {**BETWEEN, "autocad_play_steps": stopped(7, "another drawing is in front", None), "lc.circles": seq([], places(6))},
     "CC7": {"autocad_play_steps": seq(finished(3), ALREADY), "lc.circles": places(3)},
-    "CC8": {"autocad_sequence": material_steps(False)},
+    "CC8": {"autocad_sequence": material_steps(False), "lc.names_in": MATERIALS},
     "CD9": {"autocad_draw_line": {"handle": "L1"}, "autocad_sheet_set": {"count": 3, "complete": True}, "lc.by_hand_undo": None,
             "lc.tabs": seq(["Model", "Layout1"], ["Model", "Layout1", *SHEETS], ["Model", "Layout1"], ["Model", "Layout1"])},
     "CD10": {"autocad_draw_circle": seq(*({"handle": f"C{n}"} for n in range(5))), "lc.by_hand_undo": None,
@@ -185,6 +187,7 @@ BAD = [
     ("CC7", {"autocad_play_steps": finished(3)}, "expected a refusal"),
     ("CC7", {"lc.circles": [*places(3), *places(3)]}, "6 circles"),
     ("CC8", {"autocad_sequence": material_steps(True)}, "the sentence stands in steps"),
+    ("CC8", {"lc.names_in": MATERIALS[:4]}, "2 of the five materials"),
     ("CD9", {"lc.tabs": seq(["Model"], ["Model", *SHEETS], ["Model", *SHEETS[:2]], ["Model", *SHEETS[:2]])}, "one Ctrl+Z left"),
     ("CD9", {"autocad_sheet_set": {"count": 2, "complete": False}}, "count 2"),
     ("CD10", {"autocad_list_hyperlinks": links(SECOND_URL)}, "after one Ctrl+Z"),
@@ -210,6 +213,7 @@ BAD = [
     ("CG10", {"lc.names_in": []}, "the xref is gone"),
     ("CG10", {"autocad_sequence": {**ONLY_LOOKED, "ran": 2}}, "ran is 2"),
     ("CG11", {"autocad_play_steps": between("cg11", 5)}, "not a list"),
+    ("CG11", {"autocad_play_steps": finished(70)}, "though another drawing came to the front"),
     ("CG11", {"lc.circles": [[0.0, 0.0]]}, "in the other drawing"),
 ]
 NOT_RUN = [
@@ -217,7 +221,6 @@ NOT_RUN = [
     ("CC5", {"autocad_play_steps": "Error: This job was already played in this drawing (x): it got to step 5."}, "between two steps"),
     ("CC6", {"lc.job_reached": False}, "did not come to step"),
     ("CG5", {"lc.job_reached": False}, "did not come to step"),
-    ("CG11", {"autocad_play_steps": finished(70)}, "the lists were over"),
     ("CG2", {"autocad_saved_command": lambda action: {"commands": [{"name": checks.COMMAND}]}}, "already"),
     ("CG8", {"lc.second_chat": second_chat(status='{"heron": {"connected": true, "in_use_by_another_chat": true}}')}, "could not take"),
     ("CF4", {"lc.by_hand_old_curves": {**CURVES, "flat": [{"handle": "F1", "ObjectName": "AcDbPolyline"}]}}, "other objects"),
@@ -268,6 +271,27 @@ def test_a_job_that_was_over_too_soon_is_not_a_pass(monkeypatch):
 
 async def _at_once(ctx, path, **asked):
     return "{}"
+
+
+@pytest.mark.parametrize("status", ["finished", "stopped"])
+def test_a_job_that_ends_while_the_runner_acts(monkeypatch, status):
+    """Finished in that moment: it may have been too late to stop it, so not run. Stopped: that is the answer to judge."""
+
+    async def plays(ctx, path, **asked):
+        await asyncio.sleep(0.05)
+        return lc.json.dumps({"status": status})
+
+    async def reached(path, step, seconds=12.0):
+        return True
+
+    monkeypatch.setattr(checks, "_play_raw", plays)
+    monkeypatch.setattr(checks.lc, "job_reached", reached)
+    job = checks._during(lc.Context(), None, 5, lambda: asyncio.sleep(0.2))
+    if status == "stopped":
+        assert asyncio.run(job)["status"] == "stopped"
+    else:
+        with pytest.raises(lc.Refused, match="came to its end"):
+            asyncio.run(job)
 
 
 def test_the_saved_command_of_the_row_is_always_deleted(monkeypatch):

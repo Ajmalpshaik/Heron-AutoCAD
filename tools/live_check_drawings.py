@@ -127,7 +127,11 @@ async def _during(ctx: Context, path: Path, step: int, act: Callable[[], Awaitab
         if playing.done():
             raise Refused("the job was over before anything could be done while it ran; run the row again")
         await act()
-        return read(await asyncio.wait_for(playing, 25))
+        cut_in = not playing.done()
+        out = read(await asyncio.wait_for(playing, 25))
+        if out.get("status") == "finished" and not cut_in:
+            raise Refused("the job came to its end while the runner was still at it, which shows nothing; run the row again")
+        return out
     finally:
         if not playing.done():
             playing.cancel()
@@ -171,8 +175,9 @@ async def second_chat_in(ctx: Context) -> int:
 
 async def second_chat_out(ctx: Context) -> None:
     """End the second chat and take the AutoCAD back for the next row. It lets go first, so nothing has to wait."""
-    with suppress(Exception):
-        await lc.second_chat(ctx, "autocad_use_autocad", {"release": True})
+    if lc.second_chat_runs():
+        with suppress(Exception):
+            await lc.second_chat(ctx, "autocad_use_autocad", {"release": True})
     await lc.end_second_chat()
     await lc.recheck()
 
@@ -292,6 +297,8 @@ async def cc8_a_sentence_that_repeats_is_given_once(ctx: Context) -> str:
     steps = [{"tool": "autocad_create_material", "args": {"name": f"LC-CC8-{n}", "diffuse_rgb": [20 * n, 100, 100]}} for n in range(5)]
     out = await data(ctx, sequence.autocad_sequence(steps=steps, quiet=True))
     expect(out.get("ran") == 5, f"{out.get('ran')} of 5 steps ran")
+    made = [name for name in await lc.names_in(ctx, "Materials") if name.startswith("LC-CC8-")]
+    expect(len(made) == 5, f"the drawing has {len(made)} of the five materials")
     texts = [json.dumps(row.get("result")) for row in out["steps"]]
     full = [n for n, text in enumerate(texts) if "Apply it with" in text]
     short = [n for n, text in enumerate(texts) if "said_in_step" in text]
@@ -458,8 +465,6 @@ async def cg11_a_read_step_stays_in_its_drawing_too(ctx: Context) -> str:
     lists = [{"tool": "autocad_list_layers", "args": {"include_entity_counts": True}} for _ in range(60)]
     path = _write_job(ctx, "lc-cg11", [*_circles(10), *lists])
     out = await _during(ctx, path, 13, lambda: lc.bring_forward(ctx, other))
-    if out.get("status") == "finished":
-        raise Refused("the lists were over before the other drawing was in front; run the row again")
     step = _stopped_between(out, "lc-cg11.dwg", other)
     expect(step > 10, f"it stopped at step {step}, which is a circle, not a list")
     await _no_circle_in(ctx, other)

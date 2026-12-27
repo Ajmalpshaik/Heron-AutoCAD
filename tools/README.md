@@ -168,7 +168,7 @@ What the script cannot do, in the order to do it. Write what you saw in the row.
 1. **Before the newer plug-in is installed:** BQ9, BT9, BW9, BU7, BO9, BS11 and CH2's second half. They need the older one.
 2. **BP4:** one ordinary job from Claude Desktop, and one from Claude Code.
 3. **"Undo that" in a chat:** CK7, CK16, CK17, CK24 and CK25. You draw, zoom and click between the steps.
-4. **The Keep box** (Ask to Keep on): CK1, CK2, CK3, CK22, then CF1 to CF3.
+4. **The Keep box** (Ask to Keep on): CK1, CK2, CK3, CK22, then CF1 to CF3, and BO13.
 5. **The erase question** (its switch on): BQ1, BQ2 and BQ8, then CD1 to CD5.
 6. **Look at the picture or the sheet:** BR3, BR5, BR6 and BR7; BT7; CI2 and CI4.
 7. **You draw it or pick it first:** BV2 and CL5; CJ4 and CJ7; CI9 and CI13; CL1, then CL2.

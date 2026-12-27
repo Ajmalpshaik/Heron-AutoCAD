@@ -80,7 +80,7 @@ def second(circle='{"handle": "C1"}', released=(A,)):
     return answer
 
 
-CHAT = {"autocad_use_autocad": {"in_use": A, "connected": [{"pid": A}]}, "lc.second_chat": second(), "lc.end_second_chat": None,
+CHAT = {"lc.second_chat_runs": True, "autocad_use_autocad": {"in_use": A, "connected": [{"pid": A}]}, "lc.second_chat": second(), "lc.end_second_chat": None,
         "lc.circles": [[0.0, 0.0]], "autocad_draw_line": {"handle": "L1"}, "lc.exists": True}
 MATCH = {"heron": {"connected": True, "versions": "MATCH - plug-in 1.10.0 and server 1.12.0 were released together."}}
 OTHER = {"heron": {"versions": "DIFFERENT RELEASES - plug-in 1.9.2 and server 1.12.0 did not come in one release. The plug-in is the older part."}}
@@ -99,7 +99,7 @@ GOOD = {
     "BS9": {**CHAT, "autocad_status": seq(HELD, FREE, FREE)},
     "CB1": {"autocad_status": MATCH},
     "CB2": {**CHAT, "autocad_status": seq(HELD, FREE)},
-    "CD8": {**TWO, "lc.second_chat": second(), "lc.end_second_chat": None, "lc.addin_log_lines": seq(OLD_LINES, [*OLD_LINES, *WHOLE])},
+    "CD8": {**TWO, "lc.second_chat_runs": True, "lc.second_chat": second(), "lc.end_second_chat": None, "lc.addin_log_lines": seq(OLD_LINES, [*OLD_LINES, *WHOLE])},
 }
 BAD = [
     ("BP1", {"lc.as_chat": 'DONE\n\n{"layers": []}'}, "the first line is"),
@@ -119,6 +119,8 @@ BAD = [
     ("BS5", {"lc.exists": by_process(False, True)}, "circle in process 11 is gone"),
     ("BS5", {"lc.exists": by_process(True, False)}, "line in process 22 is gone"),
     ("BS7", {"autocad_status": FREE}, "does not say 'in use by another chat'"),
+    ("BS7", {"autocad_status": {"heron": {**HELD["heron"], "message": HELD["heron"]["message"].replace("2 s ago", "a while ago")}}},
+     "how long ago"),
     ("BS7", {"autocad_draw_line": {"handle": "L1"}}, "expected a refusal"),
     ("BS7", {"lc.objects": 2}, "has 2 objects"),
     ("BS8", {"autocad_status": seq(HELD, HELD, FREE)}, "still held after that chat ended"),
@@ -150,7 +152,8 @@ TWO_ROWS = ("BS1", "BS2", "BS3", "BS5", "CD8")
 
 
 @pytest.fixture(autouse=True)
-def _first_autocad():
+def _first_autocad(monkeypatch):
+    monkeypatch.setattr(checks, "QUIET", 0)
     _in["use"] = A
     yield
     assert _in["use"] == A, "the row left the run in the other AutoCAD"

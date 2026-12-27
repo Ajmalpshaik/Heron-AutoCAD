@@ -219,6 +219,9 @@ async def _second_chat_draws(ctx: Context) -> int:
     return pid
 
 
+QUIET = 2.5  # seconds: before two of them the plug-in says "just now", and the row wants the seconds
+
+
 async def _heron(ctx: Context) -> dict[str, Any]:
     return (await data(ctx, document.autocad_status())).get("heron") or {}
 
@@ -227,6 +230,7 @@ async def _heron(ctx: Context) -> dict[str, Any]:
 async def bs7_another_chats_autocad_is_refused(ctx: Context) -> str:
     try:
         await _second_chat_draws(ctx)
+        await asyncio.sleep(QUIET)
         said = str((await _heron(ctx)).get("message"))
         for words in ("in use by another chat", "3 quiet minutes", "HERONFREE"):
             expect(words in said, f"the status does not say '{words}': {said[:260]}")
@@ -336,8 +340,9 @@ async def cd8_two_autocads_write_whole_lines(ctx: Context, first: int, second: i
         await asyncio.gather(there_too(), here())
         new = lc.addin_log_lines()[before:]
     finally:
-        with suppress(Exception):
-            await lc.second_chat(ctx, "autocad_use_autocad", {"release": True, "pid": second}, drawing=theirs)
+        if lc.second_chat_runs():
+            with suppress(Exception):
+                await lc.second_chat(ctx, "autocad_use_autocad", {"release": True, "pid": second}, drawing=theirs)
         await lc.end_second_chat()
     faults = log_faults(new)
     expect(not faults, f"{len(faults)} line(s) are not whole: {faults[:2]}")
