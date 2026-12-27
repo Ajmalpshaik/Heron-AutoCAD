@@ -304,7 +304,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 
 **What it needs from you.**
 - Needs `expression`: AutoLISP to evaluate, e.g. '(getvar "DIMSCALE")' or '(length (vlax-safearray->list (vla-get-coordinates obj)))'.
-- Optional: `expect_box`, `press`.
+- Optional: `expect_box`, `press`, `wait_for_modeller`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
@@ -317,7 +317,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D30, F23, J1, V1, V7, Z2, Z8, AW1, AW3, AW4, AW14, BQ6, BQ7, CB5 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9).
+**Live proof.** **PARTLY**: rows D30, F23, J1, J7, V1, V7, Z2, Z8, AW1, AW3, AW4, AW14, BQ6, BQ7, CB5 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, J7, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9).
 
 ### `autocad_saved_command`
 
@@ -358,11 +358,12 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Saved commands** lists t
 ### `autocad_send_command`
 
 **What it does.** Run any AutoCAD command by sending it to the command line.
-This is the escape hatch for anything the typed tools do not cover — BOUNDARY, MEASUREGEOM, custom LISP commands, third-party add-in commands. TRIM, EXTEND, FILLET, CHAMFER, BREAK, JOIN and STRETCH have their own tools. The command runs as if the user typed it, so it needs every argument the interactive command would ask for, separated by \n. A command left waiting for input will block every later tool call until someone presses Esc in AutoCAD.
+This is the escape hatch for anything the typed tools do not cover — BOUNDARY, MEASUREGEOM, custom LISP commands, third-party add-in commands. TRIM, EXTEND, FILLET, CHAMFER, BREAK, JOIN and STRETCH have their own tools. The command runs as if the user typed it, so it needs every argument the interactive command would ask for, separated by \n. A command left waiting for input is ended with Esc after a few seconds, and the answer names it (D-210). One that is still working is left to finish.
 
 **The problem it solves.**
 - Running a custom LISP command the office has loaded.
 - A command asks a question in a box and the modeller has said the answer - expect_box='Purge - Confirm Purge', press='Yes'.
+- *Not for:* a view is to be saved or shown again — never type -VIEW: autocad_save_view and autocad_zoom(mode='view') do it.
 - *Not for:* a typed tool exists — autocad_draw_circle beats sending '_CIRCLE', and autocad_fillet_chamfer, autocad_trim_extend and autocad_join_curves beat typing FILLET, TRIM or JOIN.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** and **Admin** padlocks ON (Heron tab > Settings).
@@ -375,19 +376,19 @@ This is the escape hatch for anything the typed tools do not cover — BOUNDARY,
 
 **What it needs from you.**
 - Needs `command`: The command string, exactly as typed at AutoCAD's command line. Use \n for Enter between arguments, e.g. '_CIRCLE\n0,0\n50\n'.
-- Optional: `suppress_dialogs`, `expect_box`, `press`.
+- Optional: `suppress_dialogs`, `expect_box`, `press`, `wait_for_modeller`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.
-- Technical shape of the answer: `JSON: {"sent": str, "completed": bool, "command_active": bool, "note": str} "command_active" is true when AutoCAD is still waiting for input, which means the command string was incomplete.`
+- Technical shape of the answer: `JSON: {"sent": str, "completed": bool, "command_active": bool, "cancelled_command": str (only when one was left waiting), "note": str} "completed" is false when the command string was incomplete: Heron ended the command, and ...`
 
 **Limits and versions.**
 - Refuses commands known to open a modal dialog and names the command-line alternative, since a dialog would hang the connection.
 - expect_box without press (or the reverse), or a plug-in older than 1.7.0, is refused before anything is sent.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows V1, V4, V7 passed in AutoCAD 2027; the rest are NOT RUN (rows N4, V1, V4, V7, Z1, RV1, BA4).
+**Live proof.** **PARTLY**: rows J7, V1, V4, V7 passed in AutoCAD 2027; the rest are NOT RUN (rows J7, N4, V1, V4, V7, Z1, RV1, BA4).
 
 ### `autocad_sequence`
 
@@ -663,7 +664,7 @@ Worth calling after drawing something so the user can see the result, and before
 
 **The problem it solves.**
 - "show me that corner" before a preview, so the picture is of the right thing.
-- Zooming to a saved view or an object's extents.
+- "go back to the view LIVING-CAM-1" — mode='view', view_name='LIVING-CAM-1'. Never type -VIEW for it: AutoCAD can stop at a question there.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it changes only what is on your screen, never the drawing. Heron must be pressed (connected).
 
@@ -673,13 +674,15 @@ Worth calling after drawing something so the user can see the result, and before
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
-- Optional: `mode`, `corner1`, `corner2`.
+- Optional: `mode`, `corner1`, `corner2`, `view_name`.
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"zoomed": str}`
+- Technical shape of the answer: `JSON: {"zoomed": str, "view"?: {"name", "centre", "width", "height", "corner1", "corner2", "direction", "plan"}}`
 
 **Limits and versions.**
+- A view the drawing does not have is refused, with the ones it has.
+- mode='view' works on the Model tab.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows J1 passed in AutoCAD 2027; the rest are NOT RUN (rows J1, O7, BL5).
+**Live proof.** **PARTLY**: rows J1, J8 passed in AutoCAD 2027; the rest are NOT RUN (rows J1, J8, O7, BL5).

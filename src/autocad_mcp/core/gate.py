@@ -378,6 +378,14 @@ def quiet_sender() -> Callable[[list[str]], bool] | None:
     return lambda lines: job.bridge.send_quiet(job.id, lines)
 
 
+def job_with_plugin() -> tuple[Any, str] | None:
+    """(the bridge, the job's number) of the job running now, for the guard beside a typed command (D-210); else None."""
+    job = _current
+    if job is None or job.bridge is None or job.id is None:
+        return None
+    return job.bridge, job.id
+
+
 def quiet_limit() -> int | None:
     """While a job runs with the plug-in: the longest line its quiet input types (#45), or None.
 

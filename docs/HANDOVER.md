@@ -9,13 +9,13 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 ## Now - 2026-12-27
 
-**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 579 rows have passed so far, 8 fail. Nothing of it is in
+**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 582 rows have passed so far, 7 fail. Nothing of it is in
 a release. The newest fixes in the plug-in (D-206, and a distant light's direction) are in `main` but not yet installed: AutoCAD has to be closed for that.
 
 | | |
 |---|---|
 | **Newest release** | [v1.10.0](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases/tag/v1.10.0) of 2026-12-13 (plug-in 1.10.0, server 1.12.0) |
-| **Only in `main`** | Everything under "Unreleased" in the [CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-209 in [DECISIONS](DECISIONS.md) |
+| **Only in `main`** | Everything under "Unreleased" in the [CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-210 in [DECISIONS](DECISIONS.md) |
 | **Checked in AutoCAD** | 2027 only, and only the rows marked PASS: [the count](NEEDS-CHECKING.md#the-count) |
 | **Trial of a release** | On 2026-12-26 GitHub's clean Windows built the package and passed all 61 checks of install, install again, refusals and uninstall. No AutoCAD there, nothing published. The update from v1.8.0, v1.9.2 and v1.10.0 was tried there too on 2026-12-27, and worked ([#441](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/441)) |
 

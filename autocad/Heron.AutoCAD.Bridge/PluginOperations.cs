@@ -76,6 +76,8 @@ namespace Heron.AutoCAD.Bridge
             ["change_light"] = Risk.Change,
             ["set_sun"] = Risk.Change,
             ["add_camera_view"] = Risk.Change,
+            // The view on screen saved with no command typed (#468, D-210).
+            ["save_screen_view"] = Risk.Change,
             // ATTSYNC and the Excel data link: COM can add neither (D-82, D-83).
             ["sync_attributes"] = Risk.Change,
             ["excel_table"] = Risk.Change,

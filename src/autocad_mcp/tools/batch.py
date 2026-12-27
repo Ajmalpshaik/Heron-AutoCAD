@@ -39,6 +39,7 @@ from ..core import unused
 from ..core.connection import get_doc, mark_writing, require_idle, run
 from ..core.errors import AutocadError, is_busy, raise_if_busy
 from ..core.gate import quiet_limit, quiet_sender
+from ..core.left_open import type_in
 from ..core.quiet import QUIET_FIELD
 from ..core.quiet import quiet as quieted
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta
@@ -1052,7 +1053,7 @@ async def draw_operations(
         if typed and _sent_quietly(entities, return_handles, path, pieces):
             return True
         for chunk in pieces:
-            doc.SendCommand(chunk + "\n")
+            type_in(doc, chunk + "\n")
         return False
 
     def work() -> dict[str, Any]:

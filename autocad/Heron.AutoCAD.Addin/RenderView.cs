@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using Heron.AutoCAD.Bridge;
+using AcApp = Autodesk.AutoCAD.ApplicationServices.Core.Application;
 using AcException = Autodesk.AutoCAD.Runtime.Exception;
 using DbLight = Autodesk.AutoCAD.DatabaseServices.Light;
 using Gi = Autodesk.AutoCAD.GraphicsInterface;
@@ -137,6 +138,53 @@ namespace Heron.AutoCAD.Addin
                 w.WriteNumber("view_width", Math.Round(saved.Width, 6));
                 w.WriteNumber("view_height", Math.Round(saved.Height, 6));
                 w.WriteBoolean("on_screen", shown);
+            });
+        }
+
+        /// <summary>
+        /// Change: the view on screen as a named view, as it is: angle, twist, lens and perspective (D-210).
+        /// With no command typed, so nothing can be asked. The UCS is not kept with it.
+        /// </summary>
+        public static RunResult SaveScreenView(Document doc, Transaction tr, RunArgs args)
+        {
+            var db = doc.Database;
+            var name = args.Text("name").Trim();
+            if (name.Length == 0) throw new RunRefusal("A view needs a name.");
+            try
+            {
+                SymbolUtilityServices.ValidateSymbolName(name, false);
+            }
+            catch (AcException)
+            {
+                throw new RunRefusal("'" + name + "' cannot be a view name.");
+            }
+            // A sheet's own paper, not the model seen through a viewport on it.
+            var paper = !db.TileMode && Convert.ToInt32(AcApp.GetSystemVariable("CVPORT")) == 1;
+            var views = (ViewTable)tr.GetObject(db.ViewTableId, OpenMode.ForWrite);
+            var old = Saved(views, tr, name);
+            var replaced = old != null;
+            if (old != null)
+            {
+                if (!args.Flag("replace", false))
+                    throw new RunRefusal("This drawing already has a view called '" + old.Name + "'. Pass replace=true to replace it, or give another name.");
+                if (old.IsPaperspaceView != paper)
+                    throw new RunRefusal("'" + old.Name + "' is a view of " + (paper ? "the model" : "a layout (a sheet)") + ", so it is not replaced. Give the new view another name.");
+                old.UpgradeOpen();
+                old.Erase();
+            }
+
+            ViewTableRecord record;
+            using (var current = doc.Editor.GetCurrentView()) record = (ViewTableRecord)current.Clone();
+            record.Name = name;
+            record.IsPaperspaceView = paper;
+            views.Add(record);
+            tr.AddNewlyCreatedDBObject(record, true);
+            return RunResult.Done(w =>
+            {
+                w.WriteBoolean(replaced ? "replaced" : "created", true);
+                w.WriteString("name", record.Name);
+                w.WriteString("handle", record.Handle.ToString());
+                w.WriteBoolean("perspective", record.PerspectiveEnabled);
             });
         }
 

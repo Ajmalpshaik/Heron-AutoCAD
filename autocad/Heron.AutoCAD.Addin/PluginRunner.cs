@@ -237,6 +237,7 @@ namespace Heron.AutoCAD.Addin
                 case "change_light": return RenderView.ChangeLight(db, tr, args);
                 case "set_sun": return RenderView.SetSun(doc, tr, args);
                 case "add_camera_view": return RenderView.AddCameraView(doc, tr, args);
+                case "save_screen_view": return RenderView.SaveScreenView(doc, tr, args);
                 case "sync_attributes": return BlockAttributes.Sync(db, tr, args);
                 case "excel_table": return ExcelTables.Make(db, tr, args);
                 case "update_table_links": return ExcelTables.Update(db, tr, args);

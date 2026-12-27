@@ -24,6 +24,7 @@ import re
 import stat
 import struct
 import tempfile
+import time
 import zlib
 from collections.abc import Awaitable, Callable
 from functools import wraps
@@ -470,6 +471,62 @@ async def h3_upright_edges_are_rounded_and_one_undo_puts_them_back(ctx: Context)
     await lc.by_hand_undo(ctx)
     await _volume(ctx, box, BOX, "after one Ctrl+Z the box")
     return f"volume {rounded:,.0f} as four R50 upright corners give, and 240,000,000 again after one Ctrl+Z; not looked at"
+
+
+async def j7_a_command_left_waiting_is_ended(ctx: Context) -> str:
+    """Nobody presses Esc: Heron ends the command, and the next job runs. One that only works is left alone (D-210)."""
+    from autocad_mcp.tools import advanced
+
+    took = []
+    for label, call in (
+        ("CIRCLE", lambda: advanced.autocad_send_command(command="_CIRCLE\n0,0")),
+        ("AUTOLISP", lambda: advanced.autocad_run_lisp(expression='(getpoint "Pick")')),
+    ):
+        begun = time.monotonic()
+        said = await do(ctx, call())
+        took.append(time.monotonic() - begun)
+        expect(f'"cancelled_command": "{label}"' in said or "nobody did" in said, f"{label}: the answer names no ended command: {said[:260]}")
+        expect(took[-1] < 12, f"{label}: AutoCAD was held for {took[-1]:.0f} s")
+        o = lc.origin("J7")
+        await data(ctx, draw.autocad_draw_line(start=[o[0], o[1]], end=[o[0] + 100, o[1]]))
+    begun = time.monotonic()
+    works = '(progn (setq lc-j7 (getvar "MILLISECS")) (while (< (- (getvar "MILLISECS") lc-j7) 6000)) (setq lc-j7 nil) "WHOLE")'
+    said = await data(ctx, advanced.autocad_run_lisp(expression=works))
+    expect(said.get("result") == "WHOLE", f"code that only worked for 6 s was disturbed: {str(said)[:200]}")
+    return (f"CIRCLE ended after {took[0]:.1f} s, a (getpoint) after {took[1]:.1f} s, a line drawn after each; "
+            f"code that worked for {time.monotonic() - begun:.0f} s came to its end")
+
+
+_SEEN = ("VIEWDIR", "TARGET", "VIEWCTR", "VIEWSIZE", "VIEWTWIST", "PERSPECTIVE")
+
+
+async def _on_screen(ctx: Context) -> list[float]:
+    values = [await lc._by_hand(ctx, f"read {name}", lambda doc, v=name: doc.GetVariable(v)) for name in _SEEN]
+    return [float(v) for value in values for v in (value if isinstance(value, (list, tuple)) else [value])]
+
+
+async def j8_a_view_comes_back_with_nothing_typed(ctx: Context) -> str:
+    """A name with spaces, a plan and a 3D angle, and a camera view: saved or made, left, and gone back to."""
+    said = []
+    for direction in ("top", "sw_iso", "camera"):
+        name = f"LC J8 {direction} view"
+        if direction == "camera":
+            await data(ctx, views.autocad_add_camera_view(name=name, eye=[-5000, -5000, 8000], target=[5000, 5000, 0], lens=24))
+        else:
+            await data(ctx, solids.autocad_set_3d_view(direction=direction))
+            await data(ctx, views.autocad_save_view(name=name, from_screen=True))
+        before = await _on_screen(ctx)
+        await data(ctx, solids.autocad_set_3d_view(direction="ne_iso"))
+        away = await _on_screen(ctx)
+        expect(max(abs(a - b) for a, b in zip(before, away, strict=True)) > 0.5, "the view did not change in between, so nothing is proven")
+        await data(ctx, document.autocad_zoom(mode="view", view_name=name))
+        after = await _on_screen(ctx)
+        near_enough = 1e-3 * max(1.0, *(abs(v) for v in before))
+        off = max(abs(a - b) for a, b in zip(before, after, strict=True))
+        expect(off <= near_enough, f"{name} came back {off:g} off: {before} is now {after}")
+        said.append(f"{direction} within {off:.2g}")
+    await data(ctx, solids.autocad_set_3d_view(direction="top"))
+    return "; ".join(said) + "; every name has spaces"
 
 
 async def h4_a_radius_too_big_is_refused_and_leaves_the_box(ctx: Context) -> str:
@@ -1157,6 +1214,8 @@ CHECKS: tuple[Check, ...] = (
     Check("G12", "G", "a dash-dot linetype is loaded", g12_a_dash_dot_linetype_is_loaded_as_written, _PUBLISH | _ADMIN),
     Check("H2", "H", "faces and edges listed, no undo step", h2_the_listing_gives_the_box_and_leaves_no_undo_step),
     Check("H3", "H", "upright edges rounded, one undo back", h3_upright_edges_are_rounded_and_one_undo_puts_them_back),
+    Check("J7", "J", "a command left waiting is ended by Heron", j7_a_command_left_waiting_is_ended),
+    Check("J8", "J", "a view is saved and brought back with nothing typed", j8_a_view_comes_back_with_nothing_typed),
     Check("H4", "H", "a radius too big is refused", h4_a_radius_too_big_is_refused_and_leaves_the_box),
     Check("H5", "H", "the top edges bevelled", h5_the_top_edges_are_bevelled_and_the_bottom_stay_sharp),
     Check("H6", "H", "a shell 10 thick", h6_a_shell_is_ten_thick_inside_the_old_outline),

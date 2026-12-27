@@ -29,6 +29,7 @@ from ..acad.lisp_forms import (
 from ..core import answers, gate
 from ..core.connection import get_doc, mark_writing, note_busy, require_idle, run
 from ..core.errors import AutocadError, com_message, is_retryable, raise_if_busy
+from ..core.left_open import LeftWaiting, type_in
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 
 # Commands whose plain form opens a modal dialog. Each maps to the advice that
@@ -48,7 +49,8 @@ DIALOG_COMMANDS = {
     "ATTDEF": "use '-ATTDEF'",
     "ATTEDIT": "use '-ATTEDIT'",
     "TOOLBAR": "use '-TOOLBAR'",
-    "VIEW": "use '-VIEW'",
+    "VIEW": "use autocad_save_view to save a view, autocad_zoom(mode='view') to go back to one, "
+    "or autocad_set_3d_view for top, front or an isometric",
     "UNITS": "use '-UNITS', or set INSUNITS with autocad_set_variable",
     "OPTIONS": "change the setting with autocad_set_variable instead",
     "SAVEAS": "use autocad_save_drawing",
@@ -229,6 +231,13 @@ LISP_POLL_DELAY = 0.1
 LISP_RESTORE_TRIES = 5
 
 
+# Both raw tools: a command or a routine that asks for a click or an answer is ended (D-210) unless this is set.
+WAIT_FOR_MODELLER = Field(description=(
+    "true only when the modeller sits at AutoCAD and was asked to click or type there: Heron then waits "
+    "for them. Otherwise a command left waiting is ended with Esc after a few seconds."
+))
+
+
 def _set_patiently(doc: Any, name: str, value: Any) -> bool:
     """Set a system variable, asking again a few times while AutoCAD is busy. False if it never took."""
     for attempt in range(LISP_RESTORE_TRIES):
@@ -322,6 +331,7 @@ async def autocad_send_command(
     ] = True,
     expect_box: Annotated[str | None, EXPECT_BOX] = None,
     press: Annotated[str | None, PRESS] = None,
+    wait_for_modeller: Annotated[bool, WAIT_FOR_MODELLER] = False,
 ) -> str:
     """Run any AutoCAD command by sending it to the command line.
 
@@ -331,8 +341,8 @@ async def autocad_send_command(
 
     The command runs as if the user typed it, so it needs every argument the
     interactive command would ask for, separated by \\n. A command left waiting
-    for input will block every later tool call until someone presses Esc in
-    AutoCAD.
+    for input is ended with Esc after a few seconds, and the answer names it
+    (D-210). One that is still working is left to finish.
 
     Prefer a typed tool when one exists: those validate their inputs, return
     the handles of what they made, and cannot leave AutoCAD mid-command.
@@ -346,17 +356,21 @@ async def autocad_send_command(
     Args:
         command (str): Command string with \\n between arguments.
         suppress_dialogs (bool): Force command-line prompts for the call.
+        wait_for_modeller (bool): the modeller will click or type the rest.
 
     Returns:
         str: JSON: {"sent": str, "completed": bool, "command_active": bool,
+             "cancelled_command": str (only when one was left waiting),
              "note": str}
-             "command_active" is true when AutoCAD is still waiting for input,
-             which means the command string was incomplete.
+             "completed" is false when the command string was incomplete: Heron
+             ended the command, and "command_active" is true only if it could not.
 
     Examples:
         - Use when: running a custom LISP command the office has loaded.
         - Use when: a command asks a question in a box and the modeller has
           said the answer - expect_box='Purge - Confirm Purge', press='Yes'.
+        - Don't use when: a view is to be saved or shown again — never type
+          -VIEW: autocad_save_view and autocad_zoom(mode='view') do it.
         - Don't use when: a typed tool exists — autocad_draw_circle beats
           sending '_CIRCLE', and autocad_fillet_chamfer, autocad_trim_extend
           and autocad_join_curves beat typing FILLET, TRIM or JOIN.
@@ -369,8 +383,9 @@ async def autocad_send_command(
     """
     text = command.strip()
     # Look at the first token only; arguments after it are data, not commands.
-    first = text.split()[0].lstrip("_-.").upper() if text.split() else ""
-    if first in DIALOG_COMMANDS and not text.lstrip().startswith(("-", "_-")):
+    typed = text.split()[0] if text.split() else ""
+    first = typed.lstrip("_-.").upper()
+    if first in DIALOG_COMMANDS and "-" not in typed[: len(typed) - len(first)]:
         raise AutocadError(
             f"'{first}' opens a modal dialog, which would block AutoCAD's COM "
             "connection until someone closes it by hand. Instead, "
@@ -407,6 +422,7 @@ async def autocad_send_command(
                 except BaseException:  # noqa: BLE001 - variable may not exist
                     pass
 
+        cancelled = ""
         try:
             if manages_undo:
                 # No undo mark round these (see UNDO_STACK_COMMANDS), but the
@@ -416,7 +432,9 @@ async def autocad_send_command(
                 doc.SendCommand(payload)
             else:
                 with undo_mark(doc):
-                    doc.SendCommand(payload)
+                    type_in(doc, payload, for_the_modeller=wait_for_modeller)
+        except LeftWaiting as exc:
+            cancelled = exc.command
         finally:
             for var, value in saved.items():
                 try:
@@ -430,17 +448,23 @@ async def autocad_send_command(
             raise_if_busy(exc)
             still_active = False
 
-        result = {
+        result: dict[str, Any] = {
             "sent": text,
-            "completed": not still_active,
+            "completed": not still_active and not cancelled,
             "command_active": still_active,
         }
-        if still_active:
+        if cancelled:
+            result["cancelled_command"] = cancelled
+            result["note"] = (
+                f"AutoCAD waited in {cancelled} for an answer or a click, so the command string was incomplete. "
+                "Heron pressed Esc and AutoCAD is free. Look at the drawing, then send the command again with every "
+                "answer it asks for. If the modeller is to click or type, tell them and pass wait_for_modeller=true."
+            )
+        elif still_active:
             result["note"] = (
                 "AutoCAD is still waiting for input, so the command string was "
-                "incomplete. Send the remaining arguments, or send '\\x1b' to "
-                "cancel. Until it finishes, other tools will report AutoCAD as "
-                "busy."
+                "incomplete. Press Esc in AutoCAD. Until then, other tools will "
+                "report AutoCAD as busy."
             )
         else:
             result["note"] = (
@@ -478,6 +502,7 @@ async def autocad_run_lisp(
     ],
     expect_box: Annotated[str | None, EXPECT_BOX] = None,
     press: Annotated[str | None, PRESS] = None,
+    wait_for_modeller: Annotated[bool, WAIT_FOR_MODELLER] = False,
 ) -> str:
     """Evaluate AutoLISP and return the value of its last form.
 
@@ -501,6 +526,8 @@ async def autocad_run_lisp(
 
     Args:
         expression (str): AutoLISP: one form, or several top-level forms.
+        wait_for_modeller (bool): the code asks the modeller to click or type
+            ((getpoint), (getstring), (entsel)), and they know it.
 
     Returns:
         str: JSON: {"expression": str, "result": str, "timed_out": bool,
@@ -514,7 +541,8 @@ async def autocad_run_lisp(
     afterwards), so points typed into ``(command ...)`` land where given. A
     command the expression leaves waiting at a prompt is cancelled before the
     result is written, and named in "cancelled_command", so AutoCAD is never
-    left stuck in it.
+    left stuck in it. Code that waits for a click or an answer is ended with Esc
+    after a few seconds (D-210), unless wait_for_modeller is true.
 
     Examples:
         - Use when: "what's the current dimension scale?" ->
@@ -562,7 +590,7 @@ async def autocad_run_lisp(
         if not asked:
             expect(wanted)
             asked = True
-        runs, not_put_back = send_lisp_pieces(doc, chunks)
+        runs, not_put_back = send_lisp_pieces(doc, chunks, for_the_modeller=wait_for_modeller)
 
         restore_note = (
             f" AutoCAD stayed too busy to put back {', '.join(not_put_back)}: "
@@ -583,6 +611,10 @@ async def autocad_run_lisp(
                 answer["cancelled_command"] = last["cancelled"]
                 note += f" It also left AutoCAD inside {last['cancelled']}; that was cancelled."
             answer["note"] = note + _where(last["number"], total) + restore_note
+        elif last.get("waited"):
+            answer.update({"result": None if last["value"] == LISP_SENTINEL else last["value"], "timed_out": False})
+            answer["cancelled_command"] = last["waited"]
+            answer["note"] = _where(last["number"], total).strip() + restore_note
         elif last["value"] == LISP_SENTINEL:
             if not last["sent"]:
                 note = (
@@ -625,6 +657,12 @@ async def autocad_run_lisp(
                 )
             if restore_note:
                 answer["note"] = (answer.get("note", "") + restore_note).strip()
+        if last.get("waited"):
+            answer["note"] = (
+                "The code waited for somebody to click or type, and nobody did, so Heron pressed Esc and AutoCAD is "
+                "free. Put every point and answer in the code. If the modeller is to give them, tell them and pass "
+                f"wait_for_modeller=true. {answer['note']}"
+            ).strip()
         if total > 1:
             answer["chunks"] = total
             answer["chunks_finished"] = finished
@@ -633,7 +671,9 @@ async def autocad_run_lisp(
     return dumps(await run(work))
 
 
-def send_lisp_pieces(doc: Any, chunks: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
+def send_lisp_pieces(
+    doc: Any, chunks: list[str], *, for_the_modeller: bool = False
+) -> tuple[list[dict[str, Any]], list[str]]:
     """Send each piece in ``lisp_wrapper``, in order, inside one undo mark; (runs, variables not put back).
 
     What autocad_run_lisp does once its code is cut, kept here so another tool
@@ -642,7 +682,8 @@ def send_lisp_pieces(doc: Any, chunks: list[str]) -> tuple[list[dict[str, Any]],
     and OSMODE put back patiently. Each run is {"number", "value", "answered",
     "cancelled", "error", "sent"} ("error" is AutoCAD's message when the piece
     raised a LISP error, else ""); the pieces after one that fails, raises a
-    LISP error, times out or leaves a command open are not sent.
+    LISP error, times out or leaves a command open are not sent. "waited" is
+    there when the piece asked for a click or an answer and was ended (D-210).
     """
     total = len(chunks)
     previous: dict[str, str] = {}
@@ -681,16 +722,20 @@ def send_lisp_pieces(doc: Any, chunks: list[str]) -> tuple[list[dict[str, Any]],
                     break
                 if number > 1:
                     _set_patiently(doc, LISP_CANCELLED_VAR, "")
+                waited = ""
                 try:
-                    doc.SendCommand(lisp_wrapper(chunk))
+                    type_in(doc, lisp_wrapper(chunk), for_the_modeller=for_the_modeller)
+                except LeftWaiting as exc:
+                    waited = exc.command
                 except BaseException as exc:  # noqa: BLE001
                     raise AutocadError(_refused(exc, number, total)) from exc
                 value, answered = _wait_for_result(doc)
                 cancelled = _get_patiently(doc, LISP_CANCELLED_VAR) or ""
                 error = lisp_error_in(value)
                 runs.append({"number": number, "value": value, "answered": answered,
-                             "cancelled": cancelled, "error": error, "sent": True})
-                if value == LISP_SENTINEL or cancelled or error:
+                             "cancelled": cancelled, "error": error, "sent": True,
+                             **({"waited": waited} if waited else {})})
+                if value == LISP_SENTINEL or cancelled or error or waited:
                     break
     finally:
         if osmode is not None and not _set_patiently(doc, "OSMODE", osmode):
@@ -836,7 +881,7 @@ async def autocad_purge(
         before = {"layers": int(doc.Layers.Count), "blocks": int(doc.Blocks.Count)}
         with undo_mark(doc):
             # -PURGE is the command-line form; _N answers "verify each?" with No.
-            doc.SendCommand(f"_.-PURGE\n{keyword}\n*\n_N\n")
+            type_in(doc, f"_.-PURGE\n{keyword}\n*\n_N\n")
         return {
             "purged": target,
             "layers_before": before["layers"],
@@ -935,7 +980,7 @@ async def autocad_audit(
         doc = get_doc()
         require_idle(doc)
         mark_writing(AUDIT_UNKNOWN)  # a command is a step in AutoCAD's undo list, one that only checks too (D-184)
-        doc.SendCommand(f"_.AUDIT\n{'_Y' if fix_errors else '_N'}\n")
+        type_in(doc, f"_.AUDIT\n{'_Y' if fix_errors else '_N'}\n")
         return {
             "audited": True,
             "fixed": fix_errors,

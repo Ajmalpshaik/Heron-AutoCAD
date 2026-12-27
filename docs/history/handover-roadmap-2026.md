@@ -111,7 +111,7 @@ done looks like here.
 - [x] `autocad_run_lisp` left AutoCAD inside an interactive command (DVIEW, CAMERA): the plug-in's
   own result write was then typed into that prompt and every later call waited, until the COM
   link dropped. After evaluating, check CMDACTIVE and cancel what the expression left open, and
-  say so in the result ([05 §21](../05-known-limits.md#21-a-command-left-open-by-autolisp-blocks-everything)).
+  say so in the result ([05 §21](../05-known-limits.md#21-a-command-left-waiting-does-not-finish)).
   **Fixed:** the wrapper cancels it before writing the result and names it in
   `cancelled_command`; running snaps are off for the call. Live row J4.
 - [x] `autocad_create_layout` with the default plotter failed ("no plotter called 'DWG To

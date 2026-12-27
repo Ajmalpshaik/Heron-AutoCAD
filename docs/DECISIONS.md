@@ -283,6 +283,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-210](#d-210---heron-ends-a-command-that-was-left-waiting-and-types-no-command-for-a-view): Heron ends a command that was left waiting, and types no command for a view
 - [D-209](#d-209---a-refused-or-empty-change-job-leaves-one-empty-undo-step-it-is-autocads-own-and-there-is-no-lock-without-it): A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
 - [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
 - [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
@@ -381,6 +382,23 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-210 - Heron ends a command that was left waiting, and types no command for a view
+
+**Decided:** 2026-12-27, after the owner had to click in AutoCAD during the night's checks: "If you use like that, it will stuck. So autonomous will not
+work" (#468). **Status:** in force; changes D-129's answer for code that waits for a click. Measured in AutoCAD 2027.
+
+- **What was seen.** AutoCAD's `SendCommand` does not come back while the typed command waits. AutoCAD then refuses every other call, so the answer
+  `command_active: true` was never reached, and its advice ("send the rest, or Esc") could not work. A `(getpoint)` in AutoLISP waits the same way.
+- **What Heron does.** A thread beside each typed command looks at it after 3 s, then each second (`core/left_open.py`). It asks the plug-in for a small read.
+  The plug-in does one only when AutoCAD is idle, and inside a command that is so only while it waits for somebody. Two answers in a row, in the same
+  command: Heron types Esc through the plug-in, and says which command it ended. AutoLISP that worked for 6 s answered no look and ran to its end.
+- **After the Esc comes `(princ)`.** The plug-in types an Enter after each line, and a lone Enter would start the last command again.
+- **`wait_for_modeller=true`** on `autocad_send_command` and `autocad_run_lisp`: for a command where the modeller was asked to click or type. Then nothing is ended.
+- **No tool types `-VIEW` any more.** The plug-in saves the view on screen (`save_screen_view`). With a plug-in that does not have it, the view is made over COM, which
+  knows no perspective and no twist: those two are refused, never saved wrong. `autocad_zoom(mode='view')` goes back to a saved view, a camera too.
+  The advice for `VIEW` names these tools. A typed `-VIEW` still works, for what no tool does, such as deleting a view.
+- **Not covered:** without the plug-in (`--no-bridge`), and `VSCURRENT` in `autocad_set_3d_view`, a View job that may not type. Its answers are fixed words.
 
 ## D-209 - A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
 

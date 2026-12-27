@@ -30,17 +30,17 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **1010** rows:
+On 2026-12-27 there are **1012** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **579** |
-| **FAIL** | **8** |
+| **PASS**, all in AutoCAD 2027 | **582** |
+| **FAIL** | **7** |
 | **NOT RUN** | **414** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
-The FAIL rows were run on 2026-12-27. One is caused by AutoCAD itself (CM12). One is not understood: a refused fillet left an empty undo step (H4).
+The FAIL rows were run on 2026-12-27. One is caused by AutoCAD itself (CM12).
 The other six are fixed in the code since ([D-205](DECISIONS.md), [D-208](DECISIONS.md)) and wait for a newer plug-in: BW3, AQ1 to AQ4 and BG7. Three of the NOT RUN rows failed before and were not run again since their
 fix: D20, X25 and AK13.
 
@@ -143,7 +143,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [BH](#group-bh---lengthen-fillet-and-chamfer-between-a-line-and-an-arc-d-144-autocad-2027-this-pc) | Lengthen; fillet and chamfer with an arc | 11 | 9 |
 | [G](#group-g---splines-multilines-wipeouts-xrefs-pattern-and-linetype-files-autocad-2027-this-pc) | Splines, multilines, wipeouts, xrefs, patterns and linetypes | 12 | 11 |
 | **[CI](#group-ci---flatten-make-block-break-at-blocks-find-and-replace-batch-in-a-ucs-d-182-autocad-2027-this-pc)** | Flatten, make block, break at blocks, find and replace | 13 | 12 |
-| [J](#group-j---fixes-from-the-cassette-and-bedroom-models-banner-fillet-open-commands-layout-preview-autocad-2027-this-pc) | Fixes: banner, fillet, open commands, layout, preview | 6 | 3 |
+| [J](#group-j---fixes-from-the-cassette-and-bedroom-models-banner-fillet-open-commands-layout-preview-autocad-2027-this-pc) | Fixes: banner, fillet, open commands, layout, preview | 8 | 5 |
 
 ### Layers, text, labels, tables and blocks
 
@@ -197,7 +197,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 |---|---|---|---|
 | [E](#group-e---geometry-annotation-and-3d-autocad-2027-this-pc) | Shapes, dimension runs, tables, solids, 3D views | 36 | 36 |
 | [F](#group-f---the-rest-of-3d-oval-shapes-sweeps-slices-clashes-materials-autocad-2027-this-pc) | Oval shapes, sweeps, slices, clashes, materials | 22 | 21 |
-| [H](#group-h---plug-in-operations-loft-solid-edges-and-faces-thicken-super-hatch-autocad-2027-this-pc) | Loft, solid edges and faces, super hatch | 13 | 10 |
+| [H](#group-h---plug-in-operations-loft-solid-edges-and-faces-thicken-super-hatch-autocad-2027-this-pc) | Loft, solid edges and faces, super hatch | 13 | 11 |
 | [AR](#group-ar---pyramid-polysolid-offset--taper--move--delete-faces-imprint-separate-autocad-2027-this-pc) | Pyramid, polysolid, more solid faces | 14 | 12 |
 | [AH](#group-ah---3d-for-mep-duct-runs-pipe-spools-flat-views-sections-surfaces-meshes-super-hatch-tiles-autocad-2027-this-pc) | Duct runs, spools, flat views, sections, surfaces, meshes | 23 | 19 |
 | **[BO](#group-bo---a-window-preview-in-3d-large-section-faces-patterned-one-block-imported-d-160-autocad-2027-this-pc)** | A preview window in 3D, patterned section faces | 16 | 14 |
@@ -481,6 +481,8 @@ plug-in installed.
 | J4 | `autocad_run_lisp('(command "_.CAMERA" "0,0,0" "1,1,1")')` with running snaps on | Returns at once with `cancelled_command: "CAMERA"`; AutoCAD is free (no prompt left), the next call works, OSMODE is as it was | NOT RUN |
 | J5 | `autocad_create_layout(name="J5", paper_size="A3")` on this PC | The sheet made with the PDF plotter; if it fails, the error says the layout was not kept and the Layout tabs show no J5 | NOT RUN |
 | J6 | On a layout with PlotRotation 90, `autocad_preview` | The picture upright, as on screen; Page Setup still shows 90 afterwards | NOT RUN |
+| J7 | `autocad_send_command` with `_CIRCLE` and one point only, then `autocad_run_lisp('(getpoint "Pick")')`. Touch nothing. Draw a line with Heron after each. Then AutoLISP that only works for 6 s | Heron ends the waiting command by itself within a few seconds and names it; the line is drawn; the code that only works comes to its end (#468) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): CIRCLE ended after 4.2 s, a (getpoint) after 4.1 s, a line drawn after each; code that worked for 6 s came to its end |
+| J8 | Save the view on screen as a view whose name has spaces (plan, then south-west), and make a camera view with such a name. Look from elsewhere, then `autocad_zoom(mode="view", view_name=...)` | Each view comes back as it was, the camera in perspective, and nothing is typed (#468) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): top within 0.018; sw_iso within 0.022; camera within 0; every name has spaces |
 
 ## Group K - Lights, materials and a saved 3D view for a render (AutoCAD 2027, this PC)
 
