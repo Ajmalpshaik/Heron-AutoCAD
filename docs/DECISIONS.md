@@ -365,16 +365,18 @@ An entry can stand under more than one subject. Newest first.
 ## D-191 - A closed drawing is never read, and what the second live round showed
 
 **Decided:** 2026-12-27, from the first run of the plug-in with D-189 in AutoCAD 2027. **Status:** in force. The faults were seen in
-AutoCAD. **None of these fixes has run in AutoCAD yet.**
+AutoCAD. Points 1 and 2 were seen fixed there the same day, points 3 and 4 not yet.
 
 1. **After a save, only the drawing's address is kept, and it is compared with the drawings still open.** Before, the plug-in waited until
    AutoCAD was idle and then asked AutoCAD about the saved drawing. Closed by then, its memory was gone, and AutoCAD ended by itself
    ([#439](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/439)). .NET cannot catch that error, so a `try` does not help. In the plug-in since v1.8.0. The palette's undo watcher
    looks first whether its drawing is still open, too.
-2. **The plug-in says that its looks leave no undo step** (`looksLeaveNoStep`, true since [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock)).
-   "Undo that" after setting the sun did take it back, but answered OUTCOME UNKNOWN: AutoCAD does not count such a change, so Heron
-   suspected an empty step of its own. With this plug-in it says undone, and to read the setting to be sure. With an older one nothing
-   changes. Not chosen: looking at the plug-in's version, for a build from `main` has the number of the last release.
+2. **Heron counts only the looks that can leave an undo step.** "Undo that" after setting the sun did take it back, but answered OUTCOME
+   UNKNOWN: AutoCAD does not count such a change, so Heron suspected an empty step of its own. Since [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock)
+   a look of the plug-in leaves none, and the plug-in now says so (`looksLeaveNoStep`). **But a selection made over COM still leaves one** when
+   it finds something (listing objects one by one, for example), and a preview leaves two. All measured on 2026-12-27. So a look counts as
+   clean only when it is on the measured list and made no such selection. With an older plug-in nothing changes. Not chosen: looking at
+   the plug-in's version, for a build from `main` has the number of the last release.
 3. **A scale refused because a sheet is in front says that**, not that the scale is missing in the drawing's list.
 4. **The place of the Settings window is saved when the modeller lets go of it**, not only when it closes. A crash with the window open
    lost it. The log says so each time.

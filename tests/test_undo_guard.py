@@ -376,9 +376,21 @@ def test_a_change_that_never_shows_is_undone_when_looks_leave_no_step(at_work, m
     cad = at_work(NewPlugin)
     in_between("autocad_list_lights", writes=False)()
     gate._last_change["created"] = []
-    said = undo()
-    assert '"undone"' in said and "read the setting to be sure" in said
+    assert '"undone"' in undo()
     assert cad.sent == ["_.UNDO 1 "] and cad.of("heron") == []
+
+
+@pytest.mark.parametrize("look, selects", [("autocad_preview", False), ("autocad_list_entities", True)])
+def test_a_look_that_can_leave_a_step_is_still_no_reason_to_say_undone(at_work, monkeypatch, look, selects):
+    """Measured on 2026-12-27: a preview left two empty steps, and any selection made over COM left one."""
+    monkeypatch.setattr(test_gate.FakeBridge, "counted", {"added": 0, "modified": 0, "erased": 0})
+    monkeypatch.setattr(NewPlugin, "looks_leave_no_step", True, raising=False)
+    at_work(NewPlugin)
+    made = [0]
+    monkeypatch.setattr(gate.connection, "selections", lambda: made.append(1) or (len(made) if selects else 0))
+    in_between(look, writes=False)()
+    gate._last_change["created"] = []
+    assert undo().startswith("OUTCOME UNKNOWN")
 
 
 WORK = ["draws", "makes_a_layer", "makes_a_style", "sets_the_current_layer", "moves_the_ucs", "colours_a_layer"]

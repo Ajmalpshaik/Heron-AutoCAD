@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **17** tools PASS, **69** PARTLY, **91** NOT RUN, **10** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **17** tools PASS, **70** PARTLY, **91** NOT RUN, **9** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -259,7 +259,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_set_3d_view`](tools/3d-lights-and-rendering-set-up.md#autocad_set_3d_view) | Look at the model from a named direction, in a chosen visual style. | none | PARTLY |
 | [`autocad_set_render_exposure`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_exposure) | Set the render's Exposure and White balance, as in the Render Environment & Exposure palette. | Changes | NOT RUN |
 | [`autocad_set_render_quality`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_quality) | Set the render quality: draft, good or best, or a number of levels or minutes, and the light accuracy. | Changes | PASS |
-| [`autocad_set_sun`](tools/3d-lights-and-rendering-set-up.md#autocad_set_sun) | Set the sun for a daylight render: the date, the clock time and the place, then read them back. | Changes | FAIL |
+| [`autocad_set_sun`](tools/3d-lights-and-rendering-set-up.md#autocad_set_sun) | Set the sun for a daylight render: the date, the clock time and the place, then read them back. | Changes | PARTLY |
 | [`autocad_shell_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_shell_solid) | Hollow a 3D solid to a wall thickness, leaving chosen faces open (SOLIDEDIT Shell). | Changes | NOT RUN |
 | [`autocad_slice_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_slice_solid) | Cut a solid with a plane — a real section through a model. | Changes | PARTLY |
 | [`autocad_solid_boolean`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_boolean) | Join, cut or intersect 3D solids — the real modelling step. | Changes | PARTLY |

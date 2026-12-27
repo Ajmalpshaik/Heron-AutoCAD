@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from functools import lru_cache
 from typing import Any
 
+from ..core.connection import count_selection
 from ..core.errors import raise_if_busy
 from ..core.variants import int_array, variant_array
 from .entities import OBJECT_NAME_MAP, real_block_name
@@ -408,6 +409,7 @@ def make_selection_set(doc: Any, name: str = TEMP_SELSET_NAME) -> Any:
     AutoCAD also refuses to add a name that is already taken, which the reuse
     path handles for free.
     """
+    count_selection()
     try:
         existing = doc.SelectionSets.Item(name)
         existing.Clear()

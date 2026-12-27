@@ -34,14 +34,14 @@ On 2026-12-27 there are **998** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **179** |
-| **FAIL** | **10** |
-| **NOT RUN** | **800** |
+| **PASS**, all in AutoCAD 2027 | **182** |
+| **FAIL** | **9** |
+| **NOT RUN** | **798** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
-The 10 FAIL rows were run on 2026-12-26 or 2026-12-27. Each says which it is: fixed since and not run again yet (AE5, AE7), the cause
-known but not fixed (BW3), or not explained yet (D10, D29, AB10, AC7, AC13, AE2, AE3:
+The 9 FAIL rows were run on 2026-12-26 or 2026-12-27: one AutoCAD itself causes (CM12), and eight that wait for the fixes of the next
+pull request and a new plug-in (D10, D29, AB10, AC7, AC13, AE2, AE3, BW3:
 [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437)). Three of the NOT RUN rows failed before and were
 not run again since their fix: D20, X25 and AK13.
 
@@ -131,7 +131,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | - |
 | **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | - |
 | **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | 1 |
-| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 13 | - |
+| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 13 | 1 |
 | [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
 
 ### Drawing and editing in 2D
@@ -203,7 +203,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [AH](#group-ah---3d-for-mep-duct-runs-pipe-spools-flat-views-sections-surfaces-meshes-super-hatch-tiles-autocad-2027-this-pc) | Duct runs, spools, flat views, sections, surfaces, meshes | 23 | 3 |
 | **[BO](#group-bo---a-window-preview-in-3d-large-section-faces-patterned-one-block-imported-d-160-autocad-2027-this-pc)** | A preview window in 3D, patterned section faces | 16 | - |
 | [K](#group-k---lights-materials-and-a-saved-3d-view-for-a-render-autocad-2027-this-pc) | Lights and materials | 16 | - |
-| [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | 2 |
+| [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | 4 |
 | **[BW](#group-bw---the-suns-angle-where-lights-aim-changing-a-light-render-quality-d-169-autocad-2027-this-pc)** | The sun's angle, changing a light, render quality | 9 | 5 |
 
 ### Jobs, saved commands, installing
@@ -311,7 +311,7 @@ Nothing below may be called working until its row says PASS with a date and a ve
 | D26 | `autocad_tidy_entities(flatten_z=0, off_layer_0=..., dry_run=false)` on that import | Z is 0 throughout (check with LIST), layer 0 is empty of geometry, the plan now hatches and trims | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): moved off layer 0 to LC-REVIEW and set ByLayer (colour 256) |
 | D27 | `autocad_sequence` of layout + title block + viewport | All three land in order; each step's own answer comes back; Ctrl+Z backs them out one at a time | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): 3 steps ran in order, each handing back its own handle |
 | D28 | `autocad_sequence` with a bad argument in step 3 | Refused before step 1 runs; **the drawing is untouched** | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): step 3 refused before step 1 ran; entity count unchanged at 12 |
-| D29 | `autocad_sequence` with a step that fails at run time (a locked layer) | Steps 1-2 are in the drawing, that step reports the refusal, the rest are skipped, and the hint names the step | **FAIL** 2026-12-26, AutoCAD 2027 (26.0s): it ran 4 steps; the first two should have gone in. Not explained yet: #437 |
+| D29 | `autocad_sequence` with a step that fails at run time (a locked layer) | Steps 1-2 are in the drawing, that step reports the refusal, the rest are skipped, and the hint names the step | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): it ran 4 steps; the first two should have gone in |
 | D30 | `autocad_sequence` containing `autocad_save_drawing`, and one containing `autocad_run_lisp` | Both refused, naming the level; nothing ran. **This is the padlock ceiling (D-29) and must be re-run whenever a tool is added** | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): save_drawing refused (publish), run_lisp refused (admin), nested sequence refused |
 | D31 | After the whole set, `autocad_preview` and `autocad_check_standards` | The sheet looks right and the standard passes | NOT RUN |
 | D32 | `autocad_drawing_setup(scale="1:10")`, then `autocad_drawing_setup(scale=10)` | The first sets CANNOSCALE 1:10 and DIMSCALE 10 with nothing in `failed`; the second is **refused**, asking for '1:10' or '10:1', and DIMSCALE is still 10. On 2026-10-28 both failed with `could not convert string to float: ':'`; fixed, re-run NOT RUN | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): scale='1:10' set CANNOSCALE 1:10 and DIMSCALE 10; scale=10 was refused, asking for '1:10' or '10:1' |
@@ -805,9 +805,9 @@ Use a model with a room, a few lights and a light block (the villa or Luxury Sui
 | AE2 | Inside a room: `autocad_add_camera_view(name='LIVING-CAM-1', eye=[<corner>, 1600], target=[<far wall>, 1200], lens=24)` | The screen shows the room in perspective from the corner. In 2D Wireframe the answer warns instead, and AutoCAD may keep PERSPECTIVE 0 there: switching to `visual_style='realistic'` alone may not bring it back, so record PERSPECTIVE after the switch, and if it reads 0, `-VIEW _Restore LIVING-CAM-1` in Realistic shows the view in perspective; VIEW lists LIVING-CAM-1 as a perspective view; Properties of the view: lens 24 mm. Record AutoCAD's Field of view next to the answer's `field_of_view_degrees` (73.74). One Ctrl+Z removes the view | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): in 2D Wireframe the answer did not warn that perspective will not show: None |
 | AE3 | After AE2: zoom and orbit away, then VIEW, restore LIVING-CAM-1 | The same perspective comes back at **24 mm** (an `entmake` view came back at 50 mm on 2026-11-09); no DVIEW prompt, nothing hangs | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): after VIEW Restore LC-AE3-CAM-1: LENSLENGTH reads 50.0, not 24 |
 | AE4 | `autocad_add_camera_view` with the AE2 name again, then with `replace=true` and a new eye, then a new name with `look_through=false` | First refused naming replace; second moves LIVING-CAM-1; third saves the view and leaves the screen as it was. Ajmal renders LIVING-CAM-1 from the Render window's view list: the picture is the camera's | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): the same name was refused naming replace=true; replace=true moved LC-AE4-CAM-1 to the new eye with nothing erased; LC-AE4-CAM-2 was saved with the screen left as it was (VIEWDIR unchanged). Rendering it from the Render window was not tried: Heron does not render |
-| AE5 | `autocad_set_sun(date='2026-06-21', time='10:00', latitude=25.29, longitude=51.53, utc_offset=3, daylight_saving=false, on=true)` | Sun Properties: 21/06/2026, 10:00, no daylight saving; Geographic Location: 25.29 **N**, 51.53 **E**, UTC+3; `(entget (cdr (assoc 361 (entget (tblobjname "VPORT" "*Active")))))` shows groups 91 and 92 equal to the answer's `dxf` (2461213, 36000000). Record whether `azimuth` / `altitude` are in degrees as Sun Properties shows them. One Ctrl+Z takes back the date, the place and SUNSTATUS together | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): Outcome unknown: 1 UNDO step(s) were sent, but Heron saw nothing come back. Its own looks since that change can leave empty steps in AutoCAD's undo list, so 'Set The Sun's Date, Time And Place' is probably still there. Look at the drawing; if it is, press Ctrl+Z once more, one step at a time. Measured: one step did take the sun back, only the answer was wrong. Fixed since, needs the new plug-in ([D-191](DECISIONS.md)). |
+| AE5 | `autocad_set_sun(date='2026-06-21', time='10:00', latitude=25.29, longitude=51.53, utc_offset=3, daylight_saving=false, on=true)` | Sun Properties: 21/06/2026, 10:00, no daylight saving; Geographic Location: 25.29 **N**, 51.53 **E**, UTC+3; `(entget (cdr (assoc 361 (entget (tblobjname "VPORT" "*Active")))))` shows groups 91 and 92 equal to the answer's `dxf` (2461213, 36000000). Record whether `azimuth` / `altitude` are in degrees as Sun Properties shows them. One Ctrl+Z takes back the date, the place and SUNSTATUS together | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 21/06/2026 10:00, no daylight saving, LATITUDE 25.29, LONGITUDE 51.53, TIMEZONE 3000, SUNSTATUS 1, read back by AutoCAD and the plug-in; dxf 2461213 / 36000000; azimuth 89.8 and altitude 68.16 look like degrees; one undo step took back the date, the place and SUNSTATUS together; set again, (entget) of the viewport's sun gives 91 = 2461213, 92 = 36000000. Sun Properties was not looked at |
 | AE6 | Orbit the view, then `autocad_set_sun(time='16:30')` | Only the time changes (date and place stay); the view on screen does **not** jump back to an older angle; the shadows move in a realistic view with DEFAULTLIGHTING 0 | NOT RUN |
-| AE7 | In a new drawing that has never had a sun: `autocad_set_sun(date='2026-12-21', time='09:00')`, then one Ctrl+Z | `sun_made: true`; Sun Properties shows the date and time; one Ctrl+Z takes back the sun's date and any place set in the same call | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): Outcome unknown: 1 UNDO step(s) were sent, but Heron saw nothing come back. Its own looks since that change can leave empty steps in AutoCAD's undo list, so 'Set The Sun's Date, Time And Place' is probably still there. Look at the drawing; if it is, press Ctrl+Z once more, one step at a time. Measured: one step did take the sun back, only the answer was wrong. Fixed since, needs the new plug-in ([D-191](DECISIONS.md)). |
+| AE7 | In a new drawing that has never had a sun: `autocad_set_sun(date='2026-12-21', time='09:00')`, then one Ctrl+Z | `sun_made: true`; Sun Properties shows the date and time; one Ctrl+Z takes back the sun's date and any place set in the same call | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): in a new drawing with no sun: sun_made true, 21/12/2026 09:00 read back (dxf 2461396 / 32400000); one undo step took the date back (no sun). No place was set in that call. Sun Properties was not looked at |
 | AE8 | `autocad_set_sun(latitude=9.93, longitude=76.27, utc_offset=5.5)`; then `utc_offset=5.75` | TIMEZONE reads 5030 and Geographic Location shows the India time zone; 5045 is taken as Nepal. If AutoCAD refuses a code, it is in `not_set` | NOT RUN |
 | AE9 | `autocad_list_lights` in the villa (lights in model space and in a light block) | The list matches the Lights in Model palette: names, on / off, intensity and unit; the block's lights show its name and the right insert count; the sun part matches Sun Properties; DEFAULTLIGHTING 1 gives the warning | NOT RUN |
 | AE10 | `autocad_switch_lights(turn_off=['<a model space light>'])`; then `turn_on=['NO-SUCH-LIGHT', '<that light>']` | The palette shows it off and the room goes darker in a realistic view; one Ctrl+Z switches it back on (the plug-in's switch and the variables are one undo step); the second call is refused listing the light names, and the light stays off | NOT RUN |
@@ -2154,7 +2154,7 @@ as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
 
 ## Group CM - What the plug-in's windows say and do (D-187, D-189, D-191) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-187](DECISIONS.md); CM11 and CM12: D-189; CM13: D-191). Tested offline only. **Only a part of CM11 has been seen in AutoCAD.** CM8 needs the
+Added on 2026-12-26 ([D-187](DECISIONS.md); CM11 and CM12: D-189; CM13: D-191). **CM11 to CM13 have been run in AutoCAD, CM11 in part.** CM8 needs the
 new server only; the other rows need the new plug-in. Use a scratch drawing.
 
 | Row | Do | Pass looks like | Result |
@@ -2170,5 +2170,5 @@ new server only; the other rows need the new plug-in. Use a scratch drawing.
 | CM9 | AutoCAD on a second screen with another Windows scaling, if you have one. Heron draws something | The banner is at the top in the middle of that AutoCAD | NOT RUN |
 | CM10 | Ask to Keep on, the erase question on. A long job that also erases, such as `autocad_sequence` with many steps; turn Ask to Keep **off** in Settings while it runs | The Keep question still comes for that job. The next job is not asked | NOT RUN |
 | CM11 | Heron draws something. While its banner shows, move AutoCAD's window, then minimise it and bring it back | The banner is at the top of the window in its middle, 16 px down as in Revit. It goes along, and is gone while AutoCAD is minimised. A job that ends meanwhile leaves no card behind | NOT RUN (part seen 2026-12-27, AutoCAD 26.0s: in the middle, and along with a move and a resize; the owner: "banner is perfect now". Not seen: minimised) |
-| CM12 | Draw a line by hand. Ask Heron to count the objects, and to list the layers, the lights and the layer states. Press Ctrl+Z once | The count is right, not 0. Your line goes. The layer states of a drawing without any are an empty list | NOT RUN |
-| CM13 | A drawing with unsaved work stays open beside it. Save a scratch drawing and close it at once, ten times | AutoCAD stays open, and Heron still answers. The plug-in before D-191 ended AutoCAD here | NOT RUN |
+| CM12 | Draw a line by hand. Ask Heron to count the objects, and to list the layers, the lights and the layer states. Press Ctrl+Z once | The count is right, not 0. Your line goes. The layer states of a drawing without any are an empty list | **FAIL** 2026-12-27, AutoCAD 2027 (26.0s): the count was right, and after the layers, the lights or a count by type one Ctrl+Z took the line. After a list of the objects one by one it took two: AutoCAD keeps an empty step for a selection over COM ([D-191](DECISIONS.md)). The layer states were not looked at |
+| CM13 | A drawing with unsaved work stays open beside it. Save a scratch drawing and close it at once, ten times | AutoCAD stays open, and Heron still answers. The plug-in before D-191 ended AutoCAD here | **PASS** 2026-12-27, AutoCAD 2027 (26.0s): ten rounds, the unsaved line was still there, `autocad_status` answered |

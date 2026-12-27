@@ -9,9 +9,9 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 ## Now - 2026-12-27
 
-**In short:** the plug-in with D-189 was installed on 2026-12-27 and run in AutoCAD 2027. 179 rows have passed so far, 10 fail, 7 of those not
-explained yet. AutoCAD ended by itself once: Heron's own fault, fixed in the code, not run since
-([#439](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/439)). Nothing of it is in a release. The next step needs the owner at the PC.
+**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 182 rows have passed so far, 9 fail. AutoCAD ended
+by itself once: Heron's own fault, fixed and seen fixed ([#439](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/439)). Nothing of it is in
+a release. The next step needs the owner at the PC.
 
 | | |
 |---|---|
@@ -22,11 +22,11 @@ explained yet. AutoCAD ended by itself once: Heron's own fault, fixed in the cod
 
 ## What is left, in this order
 
-1. **At the PC:** save your own work and close AutoCAD. Until step 2 is done, wait a few seconds between saving a drawing and closing it.
-2. **Build the plug-in from `main` and install it again** ([SETUP](SETUP.md)). The one that is in can end AutoCAD
-   (D-191).
+1. **At the PC:** save your own work and close AutoCAD.
+2. **Build the plug-in from `main` and install it again** ([SETUP](SETUP.md)). The one that is in has
+   D-191, but not the fixes for the rows that still fail.
 3. **Run the rows** in [the order below](#the-live-rows-to-run-first).
-4. **Close the issues** whose rows passed. Fix what failed, and find the cause of the 7 in
+4. **Close the issues** whose rows passed. Fix what failed, and look at the 8 in
    [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437).
 5. **Make a release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Group CH can only be checked after it.
 6. **Then the rest:** the small list in [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421), and the [ROADMAP](ROADMAP.md).

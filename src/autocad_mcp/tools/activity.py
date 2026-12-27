@@ -173,7 +173,7 @@ async def autocad_undo_last() -> str:
         before = undo_trace.read(doc)
         # Further than one step only past Heron's own looks: when the plug-in would have said that he did
         # something since (his commands too), and when it counts what comes back, so the steps end there.
-        looks = 0 if last["marked"] else last.get("looks_since", 0)
+        looks = 0 if last["marked"] else gate.looks_with_a_step(last)
         shows = gate.as_it_stands(last, doc) if looks else last
         sure = looks and gate.sees_his_commands() and gate.can_see_it_undone(shows)
         most = min(1 + EMPTY_STEPS_A_LOOK * looks, MOST_STEPS_BACK) if sure else 1
@@ -190,10 +190,7 @@ async def autocad_undo_last() -> str:
                 left.append(handle)
             except Exception as exc:  # noqa: BLE001 - gone is what we want
                 raise_if_busy(exc)
-        # One step was the right one when nothing came after the change, also when Heron cannot see such a change
-        # (the sun, a setting) come back: that is no reason to say that it is probably still there (live row AE5).
-        unseen = back is None and steps == 1 and gate.looks_leave_no_step()
-        return {"left": left, "back": back, "steps": steps, "looks": looks, "unseen": unseen}
+        return {"left": left, "back": back, "steps": steps, "looks": looks}
 
     done = await run(undo)
     if done["left"]:
@@ -202,13 +199,10 @@ async def autocad_undo_last() -> str:
             + ", ".join(done["left"][:20])
             + ". Look at the drawing before doing anything else."
         )
-    if not last.get("created") and done["looks"] and not done["back"] and not done["unseen"]:
+    if not last.get("created") and done["looks"] and not done["back"]:
         raise OutcomeUnknown(
             f"Outcome unknown: {done['steps']} UNDO step(s) were sent, but Heron saw nothing come back. Its own looks since "
             f"that change can leave empty steps in AutoCAD's undo list, so '{last['what']}' is probably still there. Look at "
             "the drawing; if it is, press Ctrl+Z once more, one step at a time."
         )
-    answer = {"undone": last["what"], "drawing": drawing, "removed": last.get("created", [])}
-    if done["looks"] and done["unseen"]:
-        answer["note"] = "One undo step was taken back. AutoCAD does not count this kind of change, so read the setting to be sure."
-    return dumps(answer)
+    return dumps({"undone": last["what"], "drawing": drawing, "removed": last.get("created", [])})

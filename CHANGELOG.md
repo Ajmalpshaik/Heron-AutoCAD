@@ -147,11 +147,12 @@ job it cannot do says so.
 
 ### Fixed
 
-**From the second live run (2026-12-27); not run in AutoCAD since the fix**
-- **AutoCAD no longer ends by itself when a drawing is saved and closed at once** (#439) **[plug-in]**.
-- "Undo that" after setting the sun says that it is undone. It said OUTCOME UNKNOWN, though the sun was back **[plug-in]**.
-- A scale that cannot be set because a sheet is in front says so.
-- The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**.
+**From the second live run (AutoCAD 2027, 2026-12-27)**
+- **AutoCAD no longer ends by itself when a drawing is saved and closed at once** (#439) **[plug-in]**. Seen working there: ten
+  drawings in a row.
+- "Undo that" after setting the sun says that it is undone. It said OUTCOME UNKNOWN, though the sun was back **[plug-in]**. Seen working there.
+- A scale that cannot be set because a sheet is in front says so. Not run in AutoCAD.
+- The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Not seen in AutoCAD yet.
 
 **Install, update and the palette**
 - **Run** in the Heron palette works in an installed Heron. Up to 1.10.0 it worked only from the source folder (#373).
