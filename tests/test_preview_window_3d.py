@@ -12,6 +12,7 @@ than World, a twisted view) is refused in plain words, before anything changes.
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from test_preview_extents import PreviewDoc
@@ -21,17 +22,21 @@ from autocad_mcp.tools import document
 ISO = (-1.0, -1.0, 1.0)
 
 
+# What the screen shows: the numbers a view must have again after the picture.
+SCREEN = {"TARGET": (2500.0, 1200.0, 300.0), "VIEWCTR": (2550.0, 1250.0, 0.0), "VIEWSIZE": 5200.0}
+
+
 class Viewport:
-    """The active model viewport: its view, as COM gives it."""
+    """The active model viewport as COM gives it: the view from BEFORE the last zoom and orbit (seen live)."""
 
     def __init__(self, direction, events):
         self.events = events
         self.state = {
-            "Direction": direction,
-            "Target": (2500.0, 1200.0, 300.0),
+            "Direction": (0.0, 0.0, 1.0),
+            "Target": (0.0, 0.0, 0.0),
             "Center": (40.0, -15.0),
-            "Height": 5200.0,
-            "Width": 9100.0,
+            "Height": 700.0,
+            "Width": 1200.0,
         }
 
     def __getattr__(self, name):
@@ -50,13 +55,22 @@ class Viewport:
 
 
 class Doc3D(PreviewDoc):
-    """A drawing whose screen is a 3D view; VIEWDIR follows the viewport once it is made active again."""
+    """A drawing whose screen is a 3D view; the screen follows the viewport once it is made active again."""
 
     def __init__(self, view_dir=ISO, perspective=0, **kwargs):
         super().__init__(view_dir=view_dir, **kwargs)
         self.vars["PERSPECTIVE"] = perspective
+        self.vars.update(SCREEN)
+        self.Application = SimpleNamespace(ZoomCenter=self._zoom_centre)
+        self.refuse_zoom = False
         self.viewport = Viewport(view_dir, self.events)
         self.refuse_direction = False
+
+    def _zoom_centre(self, centre, height):
+        if self.refuse_zoom:
+            return
+        self.vars.update(VIEWCTR=tuple(centre.value), VIEWSIZE=height)
+        self.events.append(("call", "ZoomCenter"))
 
     @property
     def ActiveViewport(self):  # noqa: N802 - COM's name
@@ -66,7 +80,9 @@ class Doc3D(PreviewDoc):
     def ActiveViewport(self, viewport):  # noqa: N802 - COM's name
         if self.refuse_direction:
             return
-        self.vars["VIEWDIR"] = viewport.state["Direction"]
+        state = viewport.state
+        self.vars.update(VIEWDIR=state["Direction"], TARGET=state["Target"],
+                         VIEWCTR=(*state["Center"], 0.0), VIEWSIZE=state["Height"])
         self.events.append(("call", "ActiveViewport"))
 
     def SetVariable(self, name, value):
@@ -110,10 +126,10 @@ class TestAWindowIn3DIsTakenFromPlan:
 
     async def test_the_modellers_view_is_put_back_after(self, make_doc):
         doc = make_doc()
-        before = dict(doc.viewport.state)
         info = _info(await _window(detail=1))
-        assert doc.viewport.state == before
+        # What the screen showed, not what the viewport object said (rows BO1, BO15; D-196).
         assert doc.vars["VIEWDIR"] == ISO
+        assert {name: doc.vars[name] for name in SCREEN} == SCREEN
         plotted = doc.events.index(("call", "PlotToFile"))
         assert doc.events.index(("view", "Direction", ISO)) > plotted
         assert "plan view" in info["view_note"] and "put back" in info["view_note"]
@@ -124,6 +140,13 @@ class TestAWindowIn3DIsTakenFromPlan:
         await _window(detail=1)
         assert doc.events.index(("setvar", "PERSPECTIVE", 0)) < doc.events.index(("call", "PlotToFile"))
         assert doc.vars["PERSPECTIVE"] == 1
+        # Turned on before the zoom, AutoCAD moves the camera (row BO2).
+        assert doc.events.index(("call", "ZoomCenter")) < doc.events.index(("setvar", "PERSPECTIVE", 1))
+
+    async def test_a_zoom_that_does_not_come_back_is_said(self, make_doc):
+        doc = make_doc()
+        doc.refuse_zoom = True
+        assert "the view's zoom" in _info(await _window(detail=1))["warning"]
 
     async def test_close_ups_of_the_window_now_split_as_in_plan(self, make_doc):
         doc = make_doc()
@@ -155,7 +178,7 @@ class TestAWindowIn3DIsTakenFromPlan:
         assert isinstance(result, str) and result.startswith("Error:")
         assert "plan" in result and "Nothing was changed" in result
         assert not doc.Plot.calls
-        assert doc.viewport.state["Direction"] == ISO
+        assert doc.vars["VIEWDIR"] == ISO
 
 
 class TestWhatCannotBePutBackIsRefused:

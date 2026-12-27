@@ -367,7 +367,7 @@ Use to load company standard symbols and layers in one call. The source file is 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BO10, BO11, BO12).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows BO10, BO11, BO12). Do not rely on it.
 
 ### `autocad_insert_block`
 
@@ -429,7 +429,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A28, AC2 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
+**Live proof.** **PARTLY**: rows A28, AC2, BO10, CA4 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AC2, AU4, AU6, AU7, BO10, CA4).
 
 ### `autocad_make_block`
 

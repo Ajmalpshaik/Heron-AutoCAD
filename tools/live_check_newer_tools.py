@@ -271,6 +271,8 @@ async def _library(ctx: Context) -> Path:
     finally:
         await lc.close_drawing(ctx, name)
     assert ctx.folder is not None
+    # Made in the middle of a row, it closed the drawing Heron checked last: the row's own one is in front again.
+    await lc.recheck()
     ctx.store["BO-library"] = ctx.folder / "lc-bo-library.dwg"
     return ctx.store["BO-library"]
 

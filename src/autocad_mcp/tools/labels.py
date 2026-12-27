@@ -194,8 +194,8 @@ def _arrow_notes(
         )
     if annotative and "arrow_note" not in notes:
         notes["arrow_note"] = (
-            "The current dimension style is annotative: the arrowhead was judged without the annotation "
-            "scale, so look that it shows."
+            "The current dimension style is annotative: the annotation scale sizes the arrowhead, so no "
+            "arrow scale was written and the arrowhead was judged without one. Look that it shows."
         )
     return notes
 
@@ -248,11 +248,12 @@ def _place(
     )
     lead = space.AddLeader(double_array(_flat(pts)), None, AC_LINE_WITH_ARROW)
     lead.Layer = label.Layer  # TLD: the leader lives on the text's layer
-    lead.ScaleFactor = scale
+    if not annotative:  # AutoCAD refuses a scale here ("Invalid input"): the annotation scale sizes it (D-196)
+        lead.ScaleFactor = scale
     return {"created": True, "kind": "leader", "shape": spec["shape"],
             "handle": str(label.Handle), "text_handle": str(label.Handle),
             "leader_handle": str(lead.Handle), "handles": [str(label.Handle), str(lead.Handle)],
-            "points": [list(p) for p in pts], "arrow_scale": scale, **notes,
+            "points": [list(p) for p in pts], **({} if annotative else {"arrow_scale": scale}), **notes,
             **_arrow_notes(lead, pts, plain, dimasz, scale, annotative)}
 
 
@@ -391,7 +392,8 @@ async def autocad_batch_labels(
     mask: Annotated[bool, Field(description="Background mask behind every text.")] = False,
     arrow_scale: Annotated[
         float | None,
-        Field(gt=0, description="Arrow size factor, normally the view's scale (25 for 1:25). Omit to use DIMSCALE."),
+        Field(gt=0, description="Arrow size factor, normally the view's scale (25 for 1:25). Omit to use DIMSCALE. "
+                                "Not used while the dimension style is annotative."),
     ] = None,
     layer: Annotated[str | None, LAYER_OPT] = None,
     color: Annotated[str | StrictInt | None, COLOR_OPT] = None,
@@ -432,7 +434,7 @@ async def autocad_batch_labels(
             ready_properties(doc, spec["layer"])
         with undo_mark(doc):
             done = [_place(doc, space, spec, scale, settings) for spec in specs]
-        return {"created": len(done), "labels": done, "arrow_scale": scale,
+        return {"created": len(done), "labels": done, **({} if settings[1] else {"arrow_scale": scale}),
                 "no_arrow_labels": [i for i, d in enumerate(done) if "no_arrow" in d],
                 "crossing": leaders_crossing([[tuple(p) for p in d["points"]] for d in done])}
 

@@ -303,7 +303,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F19, F21 passed in AutoCAD 2027; the rest are NOT RUN (rows F19, F20, F21, K8, CA3).
+**Live proof.** **PARTLY**: rows F19, F21, CA3 passed in AutoCAD 2027; the rest are NOT RUN (rows F19, F20, F21, K8, CA3).
 
 ### `autocad_chamfer_solid_edges`
 
@@ -798,7 +798,7 @@ Worth running before you try to apply one: only a material already in the drawin
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows F18, CA1).
+**Live proof.** **PARTLY**: rows CA1 passed in AutoCAD 2027; the rest are NOT RUN (rows F18, CA1).
 
 ### `autocad_list_solid_faces_and_edges`
 
@@ -943,7 +943,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - A plane that cuts and sees none of the solids is refused with nothing changed.
 - The plug-in does part of the work (`section_plane`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH23 passed in AutoCAD 2027; the rest are NOT RUN (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6).
+**Live proof.** **PARTLY**: rows AH23, BO6 passed in AutoCAD 2027; the rest are NOT RUN (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6).
 
 ### `autocad_separate_solid`
 
@@ -1007,7 +1007,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E34, AE1 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15). Do not rely on it.
 
 ### `autocad_set_render_exposure`
 
