@@ -156,6 +156,27 @@ async def _no_circle_in(ctx: Context, name: str) -> None:
     expect(not stray, f"{len(stray)} circle(s) of the job are in the other drawing")
 
 
+async def second_chat_in(ctx: Context) -> int:
+    """This chat lets go of its AutoCAD, and a second chat picks it. The AutoCAD's process number."""
+    pid = (await data(ctx, document.autocad_use_autocad())).get("in_use")
+    if pid is None:
+        raise Refused("Heron does not say which AutoCAD this chat works in, so a second chat cannot be put there")
+    await data(ctx, document.autocad_use_autocad(release=True))
+    for tool, asked in (("autocad_use_autocad", {"pid": pid}), ("autocad_status", {})):
+        said = lc.body(await lc.second_chat(ctx, tool, asked))
+        if said.startswith("Error:") or "in_use_by_another_chat" in said:
+            raise Refused(f"the second chat could not take this AutoCAD: {said[:160]}")
+    return int(pid)
+
+
+async def second_chat_out(ctx: Context) -> None:
+    """End the second chat and take the AutoCAD back for the next row. It lets go first, so nothing has to wait."""
+    with suppress(Exception):
+        await lc.second_chat(ctx, "autocad_use_autocad", {"release": True})
+    await lc.end_second_chat()
+    await lc.recheck()
+
+
 async def _back_to(ctx: Context, name: str) -> list[list[float]]:
     await lc.activate(ctx, name)
     return await lc.circles(ctx)
@@ -181,7 +202,7 @@ async def cc1_a_job_is_checked_and_a_slip_named(ctx: Context) -> str:
     expect("11" in said, f"step 11 is not named: {said[:200]}")
     count = await lc.objects(ctx)
     expect(count == 0, f"a dry run drew {count} object(s)")
-    return f"12 steps checked, 11 need Changes and 1 Admin; with 'displacment' step 11 is named with the right spelling; nothing drawn. Not read: the same with AutoCAD closed"
+    return "12 steps checked, 11 need Changes and 1 Admin; with 'displacment' step 11 is named with the right spelling; nothing drawn. Not read: the same with AutoCAD closed"
 
 
 @forgets_its_jobs
@@ -397,15 +418,11 @@ async def cg8_a_new_chat_is_told_where_the_job_was_played(ctx: Context) -> str:
     path = _write_job(ctx, "lc-cg8", _circles(3))
     _finished(await _play(ctx, path), 3)
     await lc.save_as(ctx, _in_folder(ctx, "lc-cg8-new.dwg"))
-    await data(ctx, document.autocad_use_autocad(release=True))
     try:
-        status = await lc.second_chat(ctx, "autocad_status")
-        if "in_use_by_another_chat" in status or lc.body(status).startswith("Error:"):
-            raise Refused(f"the second chat could not take this AutoCAD: {status[:160]}")
+        await second_chat_in(ctx)
         said = refused(await lc.second_chat(ctx, "autocad_play_steps", {"path": str(path)}), "This job was played in lc-cg8.dwg", "the job in a new chat")
     finally:
-        await lc.end_second_chat()
-        await lc.recheck()
+        await second_chat_out(ctx)
     for words in ("lc-cg8-new.dwg", "same drawing under a new name", "start_at=1"):
         expect(words in said, f"the choices do not hold '{words}': {said[:260]}")
     got = await lc.circles(ctx)

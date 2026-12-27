@@ -25,7 +25,17 @@ from pathlib import Path
 from typing import Any
 
 import live_common as lc
-from live_check_open_issues import data, do, picture, props, read, refused, sheet, there, viewport
+from live_check_open_issues import (
+    data,
+    do,
+    picture,
+    props,
+    read,
+    refused,
+    sheet,
+    there,
+    viewport,
+)
 from live_common import Check, Context, Failed, Refused, expect, near, near_point
 
 from autocad_mcp.tools import (

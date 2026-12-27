@@ -1254,12 +1254,17 @@ class SecondChat:
 _second: SecondChat | None = None
 
 
-async def second_chat(ctx: Context, tool: str, arguments: dict[str, Any] | None = None) -> str:
-    """One call from the second chat, started by the first of them. The answer's text."""
+async def second_chat(ctx: Context, tool: str, arguments: dict[str, Any] | None = None, drawing: str | None = None) -> str:
+    """One call from the second chat, started by the first of them. The answer's text.
+
+    ``drawing`` is the runner's own drawing that chat works in, by its whole path; left out, the one
+    in front here. It is needed when that chat works in another AutoCAD than the runner.
+    """
     import asyncio
 
     global _second
-    drawing = await _by_hand(ctx, "read its own drawing's name", lambda doc: str(doc.FullName or "") or str(doc.Name))
+    if drawing is None:
+        drawing = await _by_hand(ctx, "read its own drawing's name", lambda doc: str(doc.FullName or "") or str(doc.Name))
     if _second is None:
         _second = await asyncio.to_thread(SecondChat)
     try:
