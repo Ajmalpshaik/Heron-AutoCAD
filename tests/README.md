@@ -197,7 +197,7 @@ entry in [DECISIONS](../docs/DECISIONS.md) and "#41" an issue. Click a subject t
 | `test_sheets.py`, `test_sheet_arithmetic.py`, `test_sheets_plugin.py` | Paper, scales, frames, viewport windows; sheets by the plug-in, the drawing list, one PDF from several drawings (D-90, D-91) |
 | `test_sheet_changes_1226.py`, `test_sheet_tab_bugs.py`, `test_create_layout_cleanup.py`, `test_layout_viewport_variable.py` | Page setup by window, true sheet copies, changing a viewport (D-166); a new sheet's page setup (D-141); no half-made sheet; the variable LAYOUTCREATEVIEWPORT |
 | `test_show_layout.py`, `test_save_view_layout.py` | A tab brought to the front (D-163); a saved view never deletes a layout's view (D-128) |
-| `test_preview_extents.py`, `test_preview_fresh_extents.py`, `test_preview_sheet_extents.py`, `test_preview_layout.py`, `test_preview_window_3d.py`, `test_preview_size.py`, `test_preview_honest.py` | The preview: a full sheet (D-102), extents that are not stale (D-151, D-154), a named tab, a window in 3D (D-160), the picture's shape, and what it says when it is blank (D-163) |
+| `test_preview_extents.py`, `test_preview_fresh_extents.py`, `test_preview_sheet_extents.py`, `test_preview_layout.py`, `test_preview_window_3d.py`, `test_preview_size.py`, `test_preview_honest.py`, `test_preview_one_plot.py` | The preview: a full sheet (D-102), its close-ups cut from one plot (#344), extents that are not stale (D-151, D-154), a named tab, a window in 3D (D-160), the picture's shape, and what it says when it is blank (D-163) |
 
 </details>
 

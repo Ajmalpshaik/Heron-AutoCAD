@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 192 decisions, D-01 to D-204, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 193 decisions, D-01 to D-204, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -286,6 +286,7 @@ An entry can stand under more than one subject. Newest first.
 - [D-204](#d-204---bind-a-double-line-and-the-wipeout-frame-as-autocad-2027-measured-them): Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
 - [D-202](#d-202---one-autolisp-form-never-goes-to-autocad-as-a-line-over-2000-characters): One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 - [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
+- [D-200](#d-200---close-ups-are-cut-from-one-plot-when-the-plotter-has-a-size-big-enough): Close-ups are cut from one plot when the plotter has a size big enough
 - [D-199](#d-199---a-viewports-scale-is-the-one-on-paper-also-on-a-sheet-measured-in-inches): A viewport's scale is the one on paper, also on a sheet measured in inches
 - [D-198](#d-198---a-camera-view-is-sized-as-autocad-sizes-its-own-and-half-hour-time-zones-get-autocads-codes): A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
 - [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
@@ -436,6 +437,22 @@ and the sections were run in AutoCAD 2027's console with the plug-in's own code.
 6. **Split screens.** The view on screen is read before the last split is deleted, because the tile on screen belongs to that split. AutoCAD's codes
    for "3 Left" and "3 Right" put the big one on the other side, so Heron gives the other code. Back to one is AutoCAD's own VPORTS Single: a
    configuration of one viewport left the split as it was.
+
+## D-200 - Close-ups are cut from one plot when the plotter has a size big enough
+
+**Decided:** 2026-12-27, for #344. **Status:** in force; changes how D-102 makes its close-ups, not what they show. Small previews were measured
+in AutoCAD 2027. A full-width preview is tested offline only.
+
+- **What was slow:** almost all the time of a preview is AutoCAD's own plotter, about 2.7 seconds a plot. `detail=2` plotted five times.
+- **Now:** the whole is plotted as before, and the close-ups are cut from one bigger plot. In AutoCAD 2027 five plots took 14.4 seconds and two
+  took 6.3, each measured once on a small drawing. Nothing is scaled, so a close-up has the plotter's own pixels and is at least as sharp.
+- **They show the right place.** In all four cut close-ups the frame, two lines and a circle were within one pixel of where they are drawn. In a
+  close-up AutoCAD plotted alone it was the same.
+- **Only when the PNG plotter has a size big enough.** Its own sizes are enough for `width_px=640`. The usual width needs about 3300 x 2480,
+  which a modeller can add in the Plotter Manager. Without it there are five plots, as before.
+- **Heron does not make that size itself.** The code is there and switched off (`OWN_PLOTTER`), because it would write two short-lived files
+  into the user's AutoCAD folder. That waits for the owner's yes and a live check.
+- **When the big plot fails or cannot be read,** the close-ups are plotted one by one, and the big plot is not tried again in that session.
 
 ## D-199 - A viewport's scale is the one on paper, also on a sheet measured in inches
 

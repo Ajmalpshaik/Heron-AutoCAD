@@ -221,7 +221,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 - Anything of the view that would not go back is in "warning".
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13, E34, AM2, AM4, AM5, AM6, AM8, AM9, AH1, AR1, BO1, BR1, BR2, BR8, CK18 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, CK18).
+**Live proof.** **PARTLY**: rows A13, E34, AM2, AM4, AM5, AM6, AM8, AM9, AH1, AR1, BO1, BR1, BR2, BR8, CK18 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, BR9, CK18).
 
 ### `autocad_project_notes`
 

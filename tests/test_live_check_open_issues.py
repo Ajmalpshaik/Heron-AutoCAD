@@ -171,6 +171,37 @@ OFF = lc.json.dumps({"size": "800 x 430", "window_warning": "The window is off t
 BR4 = {**BR_SHEET, "autocad_preview": Raw([BLANK, OFF])}
 BR8 = {**BR_SHEET, "autocad_preview": seq(shot((1200, 848)), Raw([PNG, PNG, lc.json.dumps({"plot_seconds": [1.0, 1.5]})]), shot((800, 600)))}
 
+def cut_close_ups(off=0, plots=(2.7, 2.7), close_ups=4):
+    """The preview BR9 asks for: its frame and two lines, drawn as pixels, ``off`` pixels to the right of their place."""
+    import numpy as np
+
+    from autocad_mcp.acad import pictures
+
+    def part(low, high, x, y):
+        size = (682, 512)
+        each = pictures.density((low, high), size)
+        left, top = (size[0] - (high[0] - low[0]) * each) / 2, (size[1] - (high[1] - low[1]) * each) / 2
+        paper = np.full((size[1], size[0], 3), 255, dtype=np.uint8)
+        for at in (x, x + 399, x + 800):
+            if low[0] < at < high[0]:
+                paper[:, int(left + (at - low[0]) * each) + off] = 0
+        for at in (y, y + 450, y + 600):
+            if low[1] < at < high[1]:
+                paper[int(top + (high[1] - at) * each)] = 0
+        return types.SimpleNamespace(data=pictures.write(paper))
+
+    def preview(corner1, corner2, **_):
+        x, y = corner1
+        corners = [((x + a, y + b), (x + a + 440, y + b + 330)) for b in (285, -15) for a in (-20, 380)][:close_ups]
+        detail = [{"picture": n, "corner1": list(low), "corner2": list(high)} for n, (low, high) in enumerate(corners, start=2)]
+        info = lc.json.dumps({"plot_seconds": list(plots), "detail": detail})
+        return Raw([PNG, *(part(low, high, x, y) for low, high in corners), info])
+
+    return preview
+
+
+BR9 = {**BR_SHEET, "autocad_preview": cut_close_ups()}
+
 # --- BT -----------------------------------------------------------------------------------------
 
 SETUP = {"ConfigName": "DWG To PDF.pc3", "CanonicalMediaName": "ISO_full_bleed_A1", "StyleSheet": "acad.ctb", "PlotType": 4, "CenterPlot": True,
@@ -482,6 +513,13 @@ ROWS = {
         ("no plot_seconds", {"autocad_preview": shot((1200, 848), plot_seconds=None)}),
         ("one time for two pictures", {"autocad_preview": seq(shot((1200, 848)), Raw([PNG, PNG, lc.json.dumps({"plot_seconds": [1.0]})]))}),
         ("no picture", {"autocad_preview": "Error: AutoCAD could not plot."}),
+    ]),
+    "BR9": (BR9, [
+        ("the lines three pixels off", {"autocad_preview": cut_close_ups(off=3)}),
+        ("each close-up plotted by itself", {"autocad_preview": cut_close_ups(plots=(2.7,) * 5)}),
+        ("a close-up is missing", {"autocad_preview": cut_close_ups(close_ups=3)}),
+        ("a close-up is not a picture", {"autocad_preview": Raw([PNG] * 5 + [lc.json.dumps({"plot_seconds": [1, 1], "detail": [
+            {"corner1": [0, 0], "corner2": [440, 330]}] * 4})])}),
     ]),
     "BT1": (BT1, [
         ("SafeArray", {"autocad_page_setup": "Error: SafeArray of rank 0."}),

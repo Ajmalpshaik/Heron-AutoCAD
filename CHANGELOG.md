@@ -136,6 +136,9 @@ job it cannot do says so.
 - **A chat that was closed or killed lets go of AutoCAD at once**, no longer after 3 minutes. The refusal says how to
   free it, and a long job is not interrupted by another chat (#316, #343) **[plug-in]**.
 - **The preview's size follows the shape of the drawing**, so a landscape sheet is no longer half blank (#315).
+- **Close-ups of a small preview come in less than half the time** (#344, D-200). They are cut from one plot instead of plotted one by one: about
+  6 seconds instead of 14. Seen in AutoCAD 2027. At the usual size it needs a bigger paper size in the PNG plotter
+  ([how to add it](docs/05-known-limits.md)).
 - **The Settings window** opens where you left it, always whole on the screen, and works from the keyboard. A
   padlock that is on but does nothing because Changes is off shows amber, not red. It remembers its place only:
   the padlocks still start off (#353) **[plug-in]**.
