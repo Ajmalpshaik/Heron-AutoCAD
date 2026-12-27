@@ -50,7 +50,7 @@ GitHub runs the first two for every pull request.
 | Script | Before you start it | What it does |
 |---|---|---|
 | `smoke_test.py` | A drawing open, Heron pressed, Changes and Admin on | A quick run through the main tools in a new drawing of its own. That drawing stays open: close it without saving |
-| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 423 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 511 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
+| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 461 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 478 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
 | `protocol_check.py` | AutoCAD open | Starts the server the way Claude does, and talks to it the same way |
 | `memory_check.py` | A drawing open, Heron pressed | Reads how much memory AutoCAD uses over 100 rounds of Heron reads (`--rounds` for more). PASS when the last reading is within 10 % of the first (row I7) |
 
@@ -62,7 +62,7 @@ They expect the server in `.venv`. To run `smoke_test.py` without the plug-in, s
 <details>
 <summary><b>The files that <code>live_check.py</code> uses (you never start these yourself)</b></summary>
 
-One file for each area of rows: `live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_drawing.py`,
+One file for each area of rows: `live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_compare.py`, `live_check_drawing.py`,
 `live_check_drawings.py`, `live_check_drawtools.py`, `live_check_early.py`, `live_check_edits.py`, `live_check_heron.py`, `live_check_keepbox.py`, `live_check_layers.py`,
 `live_check_lengthen.py`, `live_check_mep3d.py`, `live_check_newer_tools.py`, `live_check_open_issues.py`, `live_check_plugin_reads.py`,
 `live_check_reads.py`, `live_check_render.py`, `live_check_ribbon2.py`, `live_check_sessions.py`, `live_check_setup.py`, `live_check_sheets.py`,
@@ -161,8 +161,9 @@ works in the one you name and in the other, each time in a new drawing that it c
 | A, J, L, S, **CH** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
 | **BQ, BR, BT, BV, BW, CI, CJ, CK, CL** (the work made after 1.10.0) | It measures 35 rows of them. The rest are left to you: [the list below](#left-by-hand-after-the-open-issues-run) |
 | **BO, BP, BS, BY, CA, CB, CC, CD, CE, CF, CG** | It measures 75 rows of them. The other 22 are left to you: [the same list](#left-by-hand-after-the-open-issues-run) |
-| N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL, BX | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
+| N, Q, R, X, AK, AO, AX, AY, BG, BL, BX | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
 | **G, H, I, K, BM, BU, CM** (scripted 2026-12-27) | It measures 41 rows of them. For the other 30 it says why a person must do them |
+| **AS, AU, BB, BE, BI, BJ, BK** (the plug-in's answer against COM's) | It measures 38 rows of them, both ways in one process and in small drawings it makes itself, not on a real project. For the rest it says why a person must do them |
 | The other groups | It measures what it can; `--list` names the rows it leaves to you |
 | B, C, BN | They need a PC with AutoCAD 2021 to 2024, 2025 or 2026, or 2020 |
 

@@ -11,7 +11,8 @@ per later area: ``live_check_edits.py`` (AA), ``live_check_layers.py`` (AB),
 ``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH), ``live_check_open_issues.py`` (BQ, BR, BT, BV, BW,
 CI, CJ, CK, CL: the open issues of December 2026), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
 ``live_check_drawings.py`` (CC, CF, CG and parts of CB, CD: jobs, undo, two drawings open),
-``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD)
+``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD),
+``live_check_compare.py`` (rows of AS, AU, BB, BE, BI, BJ, BK: the plug-in's answer against the same call over COM)
 and ``live_check_heron.py`` (M to Z, AG, AJ, RV: Heron's own behaviour). Every check calls Heron's
 tools the way a chat does, through the gate, and **measures** the answer: a
 count, a size, a refusal's words, a value read back.
