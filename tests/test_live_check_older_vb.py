@@ -5,6 +5,7 @@ The recordings are written from the tools' own answer shapes; none of them was t
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import inspect
 import json
@@ -26,7 +27,7 @@ runner = load("live_check")
 CHECKS = {check.row: check for check in checks.CHECKS}
 # What the module itself or another file of the runner asks AutoCAD for: "own.name" in a recording stands in for it.
 OWN = ("model_objects", "layer_handle", "build", "_sheet", "_publish", "_drop_sheets", "_pdf_sheets", "small_plan", "attributes",
-       "on_layers", "one_way")
+       "on_layers", "one_way", "two_pages", "_paper_limits")
 
 
 def made(operations, **_):
@@ -40,8 +41,12 @@ def refused(words):
 def run(monkeypatch: Any, row: str, answers: Any, **padlocks: Any) -> Verdict:
     """One row against its recording; the drawings it opens have to be closed again."""
     ctx = ctx_with(**padlocks)
-    if callable(answers):
-        answers = answers(ctx)
+    with tempfile.TemporaryDirectory() as folder:
+        ctx.folder = Path(folder)
+        return _run(monkeypatch, row, answers(ctx) if callable(answers) else answers, ctx)
+
+
+def _run(monkeypatch: Any, row: str, answers: dict[str, Any], ctx: Any) -> Verdict:
     own = {key[4:]: value for key, value in answers.items() if key.startswith("own.")}
     answers = {key: value for key, value in answers.items() if not key.startswith("own.")}
     assert set(own) <= set(OWN), set(own) - set(OWN)
@@ -63,8 +68,7 @@ def run(monkeypatch: Any, row: str, answers: Any, **padlocks: Any) -> Verdict:
 
         return answer if name == "_pdf_sheets" else later
 
-    with tempfile.TemporaryDirectory() as folder, monkeypatch.context() as patch:
-        ctx.folder = Path(folder)
+    with monkeypatch.context() as patch:
 
         def fresh(name: str | None = None, check: bool = True) -> str:
             if name:
@@ -313,6 +317,89 @@ def numbers_written(out):
     return {**out, "excel_converted": [], "changes": [*out["changes"], *moved]}
 
 
+MARGIN = [5.0, 7.0]
+SETTINGS = {"PDFIMPORTFILTER": 0, "PDFIMPORTMODE": 6, "FILEDIA": 1, "OSMODE": 4133, "AUNITS": 1, "ANGBASE": 90, "ANGDIR": 1, "CMDACTIVE": 0}
+
+
+class Pdf:
+    """PDF Import into a drawing. ``unit``: what a millimetre of paper becomes; ``wrong`` spoils one thing."""
+
+    def __init__(self, ctx: Any, wrong: str = "", unit: float = 0.5) -> None:
+        self.ctx, self.wrong, self.unit = ctx, wrong, unit
+        self.variables, self.objects, self.layers = dict(SETTINGS), [], ["0"]
+        self.path = Path(ctx.folder) / "two pages.pdf"
+
+    def imported(self, path, page=1, insertion=(0, 0), scale=1.0, rotation=0.0, layer=None, what=("lines", "text", "hatches")):
+        if "scan" in str(path):
+            found = [] if self.wrong != "picture" else [{"type": "AcDbRasterImage", "layer": "0", "box": [0, 0, 1, 1]}]
+            return {"imported": len(found), "note": "The page is most likely a scan (a picture)" if self.wrong != "note" else ""}
+        k, on = self.unit * scale * (0.5 if self.wrong == "scale" and scale != 1 else 1), layer or "PDF_Geometry"
+        if "1to100" in str(path):
+            k *= 500 / 200  # the 50000 line is 500 on this paper
+        x, y = (insertion[i] + (50 + MARGIN[i]) * k for i in (0, 1))
+        if self.wrong == "corner":
+            x += 40
+        lines = [{"type": "AcDbLine", "box": [x, y, x + 200 * k, y]},
+                 {"type": "AcDbPolyline", "box": [x + 250 * k, y, x + 250 * k, y + 60 * k]}]
+        if "1to100" in str(path):
+            lines = [{"type": "AcDbLine", "box": [x, y, x + 200 * k, y]}, {"type": "AcDbLine", "box": [x, y, x, y + 80 * k]},
+                     {"type": "AcDbLine", "box": [x - 40 * k, y - 40 * k, x + 240 * k, y - 40 * k]}]  # the viewport's border
+        if self.wrong == "turned":
+            lines[0]["box"][3] += 100 * k
+        kinds = {"lines": lines, "hatches": [{"type": "AcDbHatch", "box": [x, y + 50 * k, x + 80 * k, y + 90 * k]}],
+                 "text": [{"type": "AcDbMText", "text": "{\\fArial|b0;PAGE TWO}" if page == 2 and self.wrong != "page" else "PAGE ONE",
+                           "box": [x, y + 130 * k, x + 90 * k, y + 160 * k]}]}
+        if self.wrong == "filter":
+            what = ("lines", "text")
+        came = [{"layer": on, "handle": "9", **one} for kind in what for one in kinds[kind]]
+        if self.wrong == "block":
+            came = [{"type": "AcDbBlockReference", "layer": on, "handle": "9", "box": [0, 0, 9, 9]}]
+        if self.wrong == "settings":
+            self.variables["OSMODE"] = 0
+        if self.wrong == "mode":
+            self.variables["PDFIMPORTMODE"] &= ~1
+        self.objects = [*self.objects, *came]
+        self.layers = [*self.layers, on]
+        types = {}
+        for one in came:
+            name = {"AcDbLine": "LINE", "AcDbPolyline": "LWPOLYLINE", "AcDbHatch": "HATCH"}.get(one["type"], "MTEXT")
+            types[name] = types.get(name, 0) + 1
+        boxes = [one["box"] for one in came]
+        return {"imported": len(came) + (self.wrong == "count"), "by_type": types, "release": 2027,
+                "box": {"min": [min(b[i] for b in boxes) for i in (0, 1)], "max": [max(b[i] for b in boxes) for i in (2, 3)]}}
+
+    def undo(self) -> None:
+        self.objects, self.layers = ([] if self.wrong != "undo" else self.objects), ["0"]
+
+    def fresh(self, name: str | None = None) -> str:
+        self.objects, self.layers = [], ["0"]
+        if name:
+            (self.ctx.folder / name).write_bytes(b"dwg")
+        self.ctx.extra.append(name or f"Drawing{len(self.ctx.extra) + 2}.dwg")
+        return self.ctx.extra[-1]
+
+    def set(self, name: str, value: Any) -> Any:
+        was, self.variables[name] = self.variables.get(name), value
+        return was
+
+    def answers(self) -> dict[str, Any]:
+        self.path.write_bytes(b"%PDF")
+        return {
+            **FOLDER, "own.two_pages": (self.path, MARGIN), "lc.fresh": self.fresh, "autocad_import_pdf": self.imported,
+            "autocad_get_variable": lambda name: {"value": self.variables[name]}, "lc.by_hand_variable": self.set,
+            "own.model_objects": lambda: self.objects, "lc.by_hand_undo": self.undo, "lc.names_in": lambda table: list(self.layers),
+            "autocad_set_ucs": {"mode": "origin"}, "autocad_add_viewport": {"handle": "V"}, "own._publish": {"pages": [1]},
+        }
+
+
+def pdf(wrong="", unit=0.5, **change):
+    return lambda ctx: {**Pdf(ctx, wrong, unit).answers(), **change}
+
+
+def past(words="'ao4.pdf' has 2 pages; there is no page 3. Nothing was sent.", count=0):
+    return {"autocad_import_pdf": refused(words), "lc.names_in": ["0"], "lc.objects": count}
+
+
 GOOD: dict[str, Any] = {
     "BD3": bd3(),
     "BD5": bd5(),
@@ -323,6 +410,8 @@ GOOD: dict[str, Any] = {
     "AF13": af13(),
     "AF14": missing("ARCH-PLAN", autocad_manage_xref={"action": "unload"}),
     "AF18": missing("ARCH-PLAN|SURVEY"),
+    **{row: pdf() for row in ("AO2", "AO3", "AO5", "AO6", "AO7", "AO8", "AO9")},
+    "AO4": past(),
     "BE4": plan(),
     "BE5": plan(),
     "BJ2": merged(),
@@ -376,6 +465,23 @@ BAD: list[tuple[str, Any, str]] = [
     ("Y7", titles(numbers_written), "excel_converted"),
     ("Y7", titles(lambda out: {**out, "other_block": []}), "other_block"),
     ("Y7", titles(lambda out: {**out, "changed": 3}), "written"),
+    ("AO2", pdf("corner"), "the page's corner is not at 1000,1000"),
+    ("AO2", pdf("page"), "not page 2's"),
+    ("AO2", pdf("settings"), "not put back"),
+    ("AO2", pdf("count"), "model space holds"),
+    ("AO2", pdf("undo"), "after one Ctrl+Z"),
+    ("AO3", pdf("filter"), "what=['lines'] brought in"),
+    ("AO4", past("Outcome unknown: AutoCAD was still asking"), "the refusal says"),
+    ("AO4", past(count=4), "came in all the same"),
+    ("AO5", pdf("block"), "not loose"),
+    ("AO5", pdf("mode"), "not put back"),
+    ("AO6", pdf("note"), "does not say it is a scan"),
+    ("AO6", pdf("picture"), "it says 1 came in"),
+    ("AO7", pdf("turned"), "lies along world X"),
+    ("AO7", pdf("corner"), "not at 0,5000"),
+    ("AO8", pdf("corner"), "not at 0,0"),
+    ("AO8", pdf(autocad_import_pdf=refused("No file exists at 'AHU'")), "No file exists"),
+    ("AO9", pdf("scale"), "the 50000 line measures"),
 ]
 
 NOT_RUN: list[tuple[str, Any, str]] = [
@@ -420,3 +526,24 @@ def test_ink_inside_leaves_the_frame_out():
     assert checks.ink_inside(outline(9, 5, 20, 12)) == 0  # wherever the frame is in the picture
     assert checks.ink_inside(BLANK) == 0
     assert checks.ink_inside(FULL) > 100
+
+
+def test_the_pdfs_the_runner_writes_are_counted_as_heron_counts_them(tmp_path):
+    count = checks.pdf_import.pdf.page_count
+    checks.tiny_pdf(tmp_path / "two.pdf", 2)
+    checks.tiny_pdf(tmp_path / "scan.pdf", 1, scan=True)
+    assert (count(str(tmp_path / "two.pdf")), count(str(tmp_path / "scan.pdf"))) == (2, 1)
+    raw = (tmp_path / "scan.pdf").read_bytes()
+    table = int(raw.split(b"startxref\n")[1].split()[0])
+    assert raw[table:].startswith(b"xref")
+    for number, at in enumerate(re.findall(rb"(\d{10}) 00000 n", raw), 1):
+        assert raw[int(at):].startswith(b"%d 0 obj" % number)
+
+
+def test_the_two_page_pdf_is_made_once_a_run(monkeypatch, tmp_path):
+    ctx = ctx_with()
+    ctx.folder = tmp_path
+    kept = tmp_path / "two pages.pdf"
+    kept.write_bytes(b"%PDF")
+    ctx.store["older_vb two pages"] = (kept, MARGIN)
+    assert asyncio.run(checks.two_pages(ctx)) == (kept, MARGIN)

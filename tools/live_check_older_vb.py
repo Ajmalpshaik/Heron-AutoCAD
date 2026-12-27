@@ -11,6 +11,7 @@ sees nothing (no reader for a file, a picture that cannot be read) it says "not 
 from __future__ import annotations
 
 import re
+import shutil
 import zipfile
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -34,7 +35,7 @@ from live_check_compare import (
     small_plan,
 )
 from live_check_early import _pdf_sheets
-from live_check_judged import _drop_sheets, _folder, _publish, _sheet
+from live_check_judged import _drop_sheets, _folder, _paper_limits, _publish, _sheet
 from live_check_open_issues import data, do, drawn, picture
 from live_common import Check, Context, Refused, expect, near
 
@@ -42,9 +43,11 @@ from autocad_mcp.tools import (
     attribute_sheet,
     between_drawings,
     blocks,
+    coordinates,
     draw,
     layer_states,
     layers,
+    pdf_import,
     publish,
     sheets,
     solids,
@@ -686,6 +689,258 @@ async def bj3_one_undo_brings_the_old_layers_back(ctx: Context) -> str:
             "both old layers are back, LC-OLD-A locked, LC-OLD-B current")
 
 
+# ---------------------------------------------------------------------------
+# AO - a PDF page as lines
+# ---------------------------------------------------------------------------
+
+LINE_LONG, LINE_UP, LINE_AT = 200.0, 60.0, 50.0  # on page 2, in millimetres: along, upright, from the sheet's 0,0
+PDF_SETTINGS = ("PDFIMPORTFILTER", "PDFIMPORTMODE", "FILEDIA", "OSMODE", "AUNITS", "ANGBASE", "ANGDIR")
+DXF_NAMES = {"AcDbLine": "LINE", "AcDbPolyline": "LWPOLYLINE", "AcDb2dPolyline": "POLYLINE", "AcDbText": "TEXT", "AcDbMText": "MTEXT",
+             "AcDbHatch": "HATCH", "AcDbCircle": "CIRCLE", "AcDbArc": "ARC", "AcDbEllipse": "ELLIPSE", "AcDbSpline": "SPLINE",
+             "AcDbSolid": "SOLID", "AcDbTrace": "SOLID", "AcDbBlockReference": "INSERT"}
+WORDS = ("AcDbText", "AcDbMText")
+
+
+async def two_pages(ctx: Context) -> tuple[Path, list[float]]:
+    """A two-page PDF Heron published from the runner's own A3 sheets, made once a run, and page 2's margin [x, y] in millimetres.
+
+    Page 2: a line 200 long along the sheet from 50,50, one 60 long upright from 300,50, a filled 80 x 40 and PAGE TWO in Arial.
+    """
+    kept = ctx.store.get("older_vb two pages")
+    if kept and kept[0].is_file():
+        return kept
+    name = await lc.fresh(ctx, "LC-PDF-source.dwg")
+    for sheet in ("S1", "S2"):
+        await _sheet(sheet)
+    await lc.by_hand_variable(ctx, "CTAB", "Model")
+    await _drop_sheets(ctx, ["Layout1", "Layout2"])
+    fill = [(50, 100), (130, 100), (130, 140), (50, 140)]
+    await build(ctx, [
+        {"kind": "line", "at": (50, 50), "to": (170, 50), "sheet": 1}, {"kind": "text", "text": "PAGE ONE", "at": (50, 180), "sheet": 1},
+        {"kind": "line", "at": (LINE_AT, LINE_AT), "to": (LINE_AT + LINE_LONG, LINE_AT), "sheet": 2},
+        {"kind": "line", "at": (300, LINE_AT), "to": (300, LINE_AT + LINE_UP), "sheet": 2},
+        {"kind": "hatch", "points": fill, "edge_on": "LC-EDGE", "sheet": 2},
+        {"kind": "text", "text": "PAGE TWO", "at": (50, 180), "sheet": 2}])
+    margin = (await _paper_limits(ctx, "S2"))["low"]
+    await _save_and_close(ctx, name)
+    path = _folder(ctx) / "two pages.pdf"
+    await _publish(path=str(path), drawings=[str(_folder(ctx) / name)])
+    ctx.store["older_vb two pages"] = (path, margin)
+    return path, margin
+
+
+async def _import(ctx: Context, path: Path, **asked: Any) -> dict[str, Any]:
+    return await data(ctx, pdf_import.autocad_import_pdf(path=str(path), **asked))
+
+
+def _long_line(found: list[dict[str, Any]]) -> list[float]:
+    """The box of the longest thing in the page that lies flat along X: page 2's 200 line."""
+    flat = [o["box"] for o in found if o["box"] and o["type"] in ("AcDbLine", "AcDbPolyline")
+            and o["box"][2] - o["box"][0] > 50 * (o["box"][3] - o["box"][1])]
+    expect(flat, "no line of the page lies along world X")
+    return max(flat, key=lambda b: b[2] - b[0])
+
+
+def _page_two(found: list[dict[str, Any]], at: tuple[float, float], margin: list[float]) -> float:
+    """Page 2 is there with its lower-left corner on that point. How many drawing units its one millimetre has become."""
+    line = _long_line(found)
+    unit = (line[2] - line[0]) / LINE_LONG
+    expect(unit > 0, "the 200 line has no length")
+    want = [at[i] + (LINE_AT + margin[i]) * unit for i in (0, 1)]
+    expect(near(line[0], want[0], unit) and near(line[1], want[1], unit),
+           f"the 200 line starts at {line[0]:.1f},{line[1]:.1f}, not {want[0]:.1f},{want[1]:.1f}: the page's corner is not at {at[0]:g},{at[1]:g}")
+    upright = [o["box"] for o in found if o["box"] and near(o["box"][3] - o["box"][1], LINE_UP * unit, unit)
+               and o["box"][2] - o["box"][0] < unit]
+    expect(any(near(b[0] - line[0], 250 * unit, unit) for b in upright), "the 60 line is not upright, 250 to the right of the long one's start")
+    return unit
+
+
+def _said(found: list[dict[str, Any]]) -> str:
+    return " ".join(re.sub(r"\\[A-Za-z][^;]*;|[{}]", "", o["text"]) for o in found if o.get("text"))
+
+
+@in_its_own_drawing
+async def ao2_page_two_comes_in_where_asked(ctx: Context) -> str:
+    path, margin = await two_pages(ctx)
+    await lc.fresh(ctx)
+    settings = {name: await lc.variable(name) for name in PDF_SETTINGS}
+    out = await _import(ctx, path, page=2, insertion=[1000, 1000], scale=1, layer="M-PDF")
+    now = {name: await lc.variable(name) for name in PDF_SETTINGS}
+    expect(now == settings, f"not put back: {[f'{n} {settings[n]} is {now[n]}' for n in PDF_SETTINGS if now[n] != settings[n]]}")
+    expect(int(await lc.variable("CMDACTIVE")) == 0, "a command is still open")
+    found = await model_objects(ctx)
+    expect(found and out.get("imported") == len(found), f"it says {out.get('imported')} came in, and model space holds {len(found)}")
+    types: dict[str, int] = {}
+    for one in found:
+        name = DXF_NAMES.get(one["type"], one["type"])
+        types[name] = types.get(name, 0) + 1
+    expect(out.get("by_type") == types, f"by_type is {out.get('by_type')}, and the drawing has {types}")
+    expect({o["layer"] for o in found} == {"M-PDF"}, f"what came in is on {sorted({o['layer'] for o in found})}, not only M-PDF")
+    unit = _page_two(found, (1000, 1000), margin)
+    boxes = [o["box"] for o in found if o["box"]]
+    whole = [min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)]
+    box = [*(out.get("box") or {}).get("min", ()), *(out.get("box") or {}).get("max", ())]
+    expect(len(box) == 4 and all(near(g, w, 0.01) for g, w in zip(box, whole, strict=True)), f"box is {box}, and what came in fills {whole}")
+    expect(any(o["type"] == "AcDbHatch" for o in found), "the filled rectangle did not come in as a hatch")
+    expect("TWO" in _said(found) and "ONE" not in _said(found), f"the words are {_said(found)!r}, not page 2's PAGE TWO as text")
+    await lc.by_hand_undo(ctx)
+    left, there = await model_objects(ctx), "M-PDF" in await lc.names_in(ctx, "Layers")
+    expect(not left and not there, f"after one Ctrl+Z {len(left)} objects are left, and M-PDF is {'still there' if there else 'gone'}")
+    return (f"page 2 at 1000,1000 on M-PDF, {len(found)} objects ({', '.join(f'{n} {k}' for k, n in types.items())}), as imported, by_type and "
+            f"box say; one millimetre of the sheet became {unit:.4g} units; {len(PDF_SETTINGS)} settings as before, no command open; one Ctrl+Z "
+            "took all of it, M-PDF too. A PDF Heron published from two A3 sheets of the runner's")
+
+
+@in_its_own_drawing
+async def ao3_only_lines_or_only_text(ctx: Context) -> str:
+    path, _ = await two_pages(ctx)
+    await lc.fresh(ctx)
+    for what in ("lines", "text"):
+        await _import(ctx, path, page=2, what=[what], layer=f"M-{what.upper()}")
+    found = await model_objects(ctx)
+    lines, text = ({o["type"] for o in found if o["layer"] == f"M-{what}"} for what in ("LINES", "TEXT"))
+    expect(lines and not lines & {*WORDS, "AcDbHatch"}, f"what=['lines'] brought in {sorted(lines) or 'nothing'}")
+    expect(text and text <= set(WORDS), f"what=['text'] brought in {sorted(text) or 'nothing'}")
+    return f"what=['lines']: {', '.join(sorted(lines))}, no text and no hatch; what=['text']: only {', '.join(sorted(text))}"
+
+
+def tiny_pdf(path: Path, pages: int, scan: bool = False) -> None:
+    """A small whole PDF of A4 pages: a line on each, or with ``scan`` only a grey picture, as a scanner makes one."""
+    parts = [b"<< /Type /Catalog /Pages 2 0 R >>",
+             f"<< /Type /Pages /Kids [{' '.join(f'{3 + 2 * n} 0 R' for n in range(pages))}] /Count {pages} >>".encode()]
+    drawn_on = b"q 400 0 0 600 90 120 cm /Im0 Do Q" if scan else b"1 w 100 100 m 400 100 l S"
+    picture = 3 + 2 * pages
+    uses = f"<< /XObject << /Im0 {picture} 0 R >> >>" if scan else "<< >>"
+    for n in range(pages):
+        parts.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources {uses} /Contents {4 + 2 * n} 0 R >>".encode())
+        parts.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(drawn_on), drawn_on))
+    if scan:
+        grey = bytes(90 + 20 * ((x // 4 + y // 4) % 2) for y in range(24) for x in range(16))
+        parts.append(b"<< /Type /XObject /Subtype /Image /Width 16 /Height 24 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length %d >>\n"
+                     b"stream\n%s\nendstream" % (len(grey), grey))
+    out, places = b"%PDF-1.4\n", []
+    for number, part in enumerate(parts, 1):
+        places.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (number, part)
+    table = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(parts) + 1) + b"".join(b"%010d 00000 n \n" % at for at in places)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(parts) + 1, table)
+    path.write_bytes(out)
+
+
+@in_its_own_drawing
+async def ao4_a_page_past_the_last_is_refused(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    path = _folder(ctx) / "ao4.pdf"
+    tiny_pdf(path, 2)
+    layers_before = await lc.names_in(ctx, "Layers")
+    said = lc.refusal(await do(ctx, pdf_import.autocad_import_pdf(path=str(path), page=3, layer="M-PDF")))
+    expect("has 2 pages" in said and "Nothing was sent" in said, f"the refusal says {said[:200]}")
+    expect(await lc.objects(ctx) == 0 and await lc.names_in(ctx, "Layers") == layers_before, "something came in all the same")
+    return "page 3 of a two-page PDF: refused with 'has 2 pages' and 'Nothing was sent'; no object, no new layer. The PDF was written by the runner"
+
+
+@in_its_own_drawing
+async def ao5_import_as_block_stays_the_modellers_choice(ctx: Context) -> str:
+    path, margin = await two_pages(ctx)
+    await lc.fresh(ctx)
+    before = int(await lc.variable("PDFIMPORTMODE"))
+    try:
+        await lc.by_hand_variable(ctx, "PDFIMPORTMODE", before | 1)
+        out = await _import(ctx, path, page=2, insertion=[1000, 1000], layer="M-PDF")
+        after = int(await lc.variable("PDFIMPORTMODE"))
+        found = await model_objects(ctx)
+    finally:
+        await lc.by_hand_variable(ctx, "PDFIMPORTMODE", before)
+    expect(after == before | 1, f"PDFIMPORTMODE was {before | 1} and is {after}: his choice was not put back")
+    expect(len(found) > 1 and not any(o["type"] == "AcDbBlockReference" for o in found),
+           f"the page came in as {len(found)} object(s), {sorted({o['type'] for o in found})}: not loose")
+    _page_two(found, (1000, 1000), margin)
+    expect(out.get("release") == 2027, f"release is {out.get('release')}")
+    return (f"with Import as block on (PDFIMPORTMODE {before | 1}): {len(found)} loose objects, no block, release 2027, PDFIMPORTMODE still "
+            f"{before | 1} after it (then put back to {before}). The setting was typed, not ticked in the dialog")
+
+
+@in_its_own_drawing
+async def ao6_a_scan_brings_nothing_in(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    path = _folder(ctx) / "ao6 scan.pdf"
+    tiny_pdf(path, 1, scan=True)
+    out = await _import(ctx, path, layer="M-PDF")
+    found = await model_objects(ctx)
+    expect(out.get("imported") == 0 and not found, f"it says {out.get('imported')} came in, and model space holds {len(found)}")
+    expect("most likely a scan" in str(out.get("note")), f"the note does not say it is a scan: {str(out.get('note'))[:160]}")
+    expect(int(await lc.variable("CMDACTIVE")) == 0, "a command is still open")
+    return "a PDF with only a picture on its page (written by the runner, as a scanner makes one): nothing came in, 'most likely a scan', no command open"
+
+
+@in_its_own_drawing
+async def ao7_a_turned_ucs_does_not_turn_the_page(ctx: Context) -> str:
+    path, margin = await two_pages(ctx)
+    await lc.fresh(ctx)
+    await data(ctx, coordinates.autocad_set_ucs(mode="origin", origin=[700, 300], rotation=30))
+    await _import(ctx, path, page=2, insertion=[0, 5000], rotation=0)
+    unit = _page_two(await model_objects(ctx), (0, 5000), margin)
+    return (f"with the UCS moved to 700,300 and turned 30: the page's corner is at world 0,5000 and its 200 line runs along world X "
+            f"({LINE_LONG * unit:.4g} units long), its 60 line upright")
+
+
+@in_its_own_drawing
+async def ao8_spaces_and_accents_in_the_path(ctx: Context) -> str:
+    path, margin = await two_pages(ctx)
+    folder = _folder(ctx) / "Données du vendeur 01"
+    folder.mkdir(exist_ok=True)
+    copy = folder / "AHU 01 مخطط é.pdf"
+    shutil.copyfile(path, copy)
+    await lc.fresh(ctx)
+    out = await _import(ctx, copy, page=2)
+    found = await model_objects(ctx)
+    expect(found and out.get("imported") == len(found), f"it says {out.get('imported')} came in, and model space holds {len(found)}")
+    _page_two(found, (0, 0), margin)
+    return f"a PDF in a folder and with a name that have spaces, accented and Arabic letters: page 2 came in whole, {len(found)} objects"
+
+
+@in_its_own_drawing
+async def ao9_the_scale_that_makes_a_page_true(ctx: Context) -> str:
+    true = 50000.0
+    name = await lc.fresh(ctx, "LC-PDF-1to100.dwg")
+    await drawn(ctx, {"type": "line", "start": [0, 0], "end": [true, 0]}, {"type": "line", "start": [0, 0], "end": [0, 20000]})
+    await _sheet("PLAN", "A1")
+    await data(ctx, sheets.autocad_add_viewport(layout="PLAN", scale="1:100", centre=[true / 2, 10000], paper_centre=[420, 300],
+                                                paper_width=700, paper_height=400))
+    await lc.by_hand_variable(ctx, "CTAB", "Model")
+    await _drop_sheets(ctx, ["Layout1", "Layout2"])
+    await _save_and_close(ctx, name)
+    pdf = _folder(ctx) / "ao9 1to100.pdf"
+    await _publish(path=str(pdf), drawings=[str(_folder(ctx) / name)])
+    lengths = []
+    scale = 1.0
+    for _ in range(2):
+        await lc.fresh(ctx)
+        await _import(ctx, pdf, scale=scale)
+        found = [o for o in await model_objects(ctx) if o["box"]]
+        along = _dimension_line(found)
+        lengths.append(along)
+        scale = scale * true / along if len(lengths) == 1 else scale
+    expect(near(lengths[1], true, true * 0.002), f"with scale {scale:.6g} the 50000 line measures {lengths[1]:.1f}")
+    return (f"a 1:100 A1 PDF: at scale=1 the 50000 line comes in {lengths[0]:.6g} long, so the scale that is right here is {scale:.6g} "
+            f"(one millimetre of paper comes in as {lengths[0] / 500:.4g} units); imported again with it the line is {lengths[1]:.1f}. "
+            "Measured on the object itself, not with autocad_measure")
+
+
+def _dimension_line(found: list[dict[str, Any]]) -> float:
+    """AO9's 50000 line: it starts where the upright 20000 one does, so the viewport's border is not taken for it."""
+    flat = [o["box"] for o in found if o["box"][2] - o["box"][0] > 50 * (o["box"][3] - o["box"][1])]
+    upright = [o["box"] for o in found if o["box"][3] - o["box"][1] > 50 * (o["box"][2] - o["box"][0])]
+    for one in flat:
+        long = one[2] - one[0]
+        if any(near(u[0], one[0], long * 0.002) and near(u[3] - u[1], long * 0.4, long * 0.002) for u in upright):
+            return long
+    corner = [o["box"] for o in found if o["type"] == "AcDbPolyline" and near((o["box"][3] - o["box"][1]) / max(o["box"][2] - o["box"][0], 1e-9), 0.4, 0.002)]
+    expect(corner, "the 50000 line and the 20000 line from its start are not in the page")
+    return corner[0][2] - corner[0][0]
+
+
 _PUBLISH = frozenset({"publish"})
 _ERASES = frozenset({"no_erase_question"})
 
@@ -697,6 +952,14 @@ CHECKS: tuple[Check, ...] = (
     Check("AF24", "AF", "a block's parts keep layer and colour", af24_a_blocks_parts_keep_their_layer_and_colour, _ERASES),
     Check("AM1", "AM", "a whole sheet preview shows its contents", am1_a_whole_sheet_preview_shows_what_is_in_it),
     Check("AM7", "AM", "a whole sheet gets its close-ups", am7_a_whole_sheet_gets_its_close_ups_by_itself),
+    Check("AO2", "AO", "page two comes in where asked", ao2_page_two_comes_in_where_asked, _PUBLISH),
+    Check("AO3", "AO", "only lines, or only text", ao3_only_lines_or_only_text, _PUBLISH),
+    Check("AO4", "AO", "a page past the last is refused", ao4_a_page_past_the_last_is_refused),
+    Check("AO5", "AO", "Import as block stays his choice", ao5_import_as_block_stays_the_modellers_choice, _PUBLISH),
+    Check("AO6", "AO", "a scan brings nothing in", ao6_a_scan_brings_nothing_in),
+    Check("AO7", "AO", "a turned UCS does not turn the page", ao7_a_turned_ucs_does_not_turn_the_page, _PUBLISH),
+    Check("AO8", "AO", "spaces and accents in the path", ao8_spaces_and_accents_in_the_path, _PUBLISH),
+    Check("AO9", "AO", "the scale that makes a page true", ao9_the_scale_that_makes_a_page_true, _PUBLISH),
     Check("BD3", "BD", "a window in a 3D view is taken from plan", bd3_a_window_in_a_3d_view_is_taken_from_plan),
     Check("BD5", "BD", "a layer's handle is not a drawn object", bd5_a_layers_handle_is_not_a_drawn_object),
     Check("BE4", "BE", "a revision is read and written the same", be4_a_revision_is_read_and_written_the_same),
