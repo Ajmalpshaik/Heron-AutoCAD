@@ -44,7 +44,7 @@ icon PNGs were copied once, read only).
 **Safety**
 
 - **Never bypass the gate.** Every tool goes through `tool_errors` -> `core/gate.py`. Never call COM from a tool without it, never
-  default a padlock to on, never add a tool without a level in `core/risk.py` (a test and `tools/check_structure.py` both fail).
+  default a padlock to on (only the modeller's own press saves a default, [D-193](docs/DECISIONS.md)), never add a tool without a level in `core/risk.py` (a test and `tools/check_structure.py` both fail).
 - **Never drive AutoCAD from two sessions at once.**
 - **Never draw before `autocad_status` on that drawing.** It gives the units; the gate refuses changes until it has run
   ([D-19](docs/DECISIONS.md)).

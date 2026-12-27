@@ -49,6 +49,11 @@ job it cannot do says so.
 
 ### Added
 
+**Make this my default (Settings)**
+- The five switches can start as you set them, at every AutoCAD start and without asking (#444) **[plug-in]**. Windows asks once for
+  permission when you save it. Without a saved default the safe start stays: the padlocks off. How to:
+  [Keep your switches for every start](docs/guides/buttons-and-padlocks.md#keep-your-switches-for-every-start).
+
 **New tools (4; Heron now has 204)**
 - `autocad_play_steps`: plays a long prepared job from a file, in parts, and carries on where it stopped. It
   stops at the first step that did not go right, and says which one (#313).

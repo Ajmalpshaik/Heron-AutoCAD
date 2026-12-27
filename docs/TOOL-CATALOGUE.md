@@ -10,7 +10,7 @@ Every one of Heron's **204** tools, in plain words, grouped by the job it does. 
 
 - **You do not click a tool.** There is no ribbon button per tool. You describe the job to Claude in the chat; Claude picks the tool. The Heron tab only holds the connection and the padlocks ([06 - the plug-in](06-heron-plugin.md)).
 - **Heron must be pressed first.** AutoCAD starts disconnected. Press **Heron** on the Heron tab (or type `HERON`): the heron turns orange. Until then every tool is refused with the sentence that says so.
-- **Padlocks decide what is allowed, and all start OFF** (in **Settings**; each asks before it turns on):
+- **Padlocks decide what is allowed, and all start OFF** unless you saved your own default (in **Settings**; each asks before it turns on):
 
 | Level | Padlocks that must be ON | What it covers |
 |---|---|---|

@@ -96,6 +96,17 @@ def test_settings_remembers_its_place_and_no_switch():
     assert "shell.Window, false)" in SETTINGS
 
 
+def test_only_the_button_saves_a_default_and_windows_asks_first():
+    """D-193: a default for the switches is written in one place, with an administrator's yes."""
+    writers = [path.name for path in AUTOCAD.rglob("*.cs")
+               if "RegArguments(" in path.read_text(encoding="utf-8") and ".Tests" not in str(path)]
+    assert sorted(writers) == ["HeronActions.cs", "StartSwitches.cs"]
+    actions = (ADDIN / "HeronActions.cs").read_text(encoding="utf-8")
+    assert 'Verb = "runas"' in actions and "Environment.SystemDirectory" in actions
+    callers = [path.name for path in ADDIN.rglob("*.cs") if "HeronActions.MakeDefault(" in path.read_text(encoding="utf-8")]
+    assert callers == ["HeronSettingsWindow.cs"]
+
+
 def test_every_padlock_picture_is_there():
     pictures = set(re.findall(r'new Setting\(Padlock\.\w+, "(\w+)", "(\w+)"', SETTINGS))
     assert len(pictures) == 4  # the two questions share theirs

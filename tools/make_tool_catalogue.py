@@ -397,7 +397,7 @@ def build(manifest: dict[str, Any], descriptions: dict[str, str]) -> dict[str, s
         "([06 - the plug-in](06-heron-plugin.md)).",
         "- **Heron must be pressed first.** AutoCAD starts disconnected. Press **Heron** on the Heron tab (or type "
         "`HERON`): the heron turns orange. Until then every tool is refused with the sentence that says so.",
-        "- **Padlocks decide what is allowed, and all start OFF** (in **Settings**; each asks before it turns on):",
+        "- **Padlocks decide what is allowed, and all start OFF** unless you saved your own default (in **Settings**; each asks before it turns on):",
         "",
         "| Level | Padlocks that must be ON | What it covers |",
         "|---|---|---|",

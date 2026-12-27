@@ -27,7 +27,11 @@ leaves your PC like everything else you give to Claude. Heron has no online serv
 
 - **AutoCAD starts disconnected.** No chat finds it until you press Heron. Stop at any moment: press Heron again, or type
   `HERONSTOP`.
-- **All padlocks are off at every AutoCAD start.** Only your click turns one on. No file and no chat can do it.
+- **All padlocks are off at every AutoCAD start**, unless you saved another start yourself. Only your click turns one on. No file and no
+  chat can do it.
+- **Next release: your own default.** "Make this my default" in Settings keeps your switches for every start. Windows asks for an
+  administrator's yes first, so no chat can save one for you. With Admin and Publish in it, a connected chat may do everything from the
+  first minute. Do not run AutoCAD as administrator: Windows then no longer asks.
 - **Your office can hold a padlock off** with a Windows policy. No chat can lift that.
 - **Only your own Windows user can reach Heron's connection**, and only one chat at a time.
 - **Heron refuses to change a drawing it has not looked at.** Switch drawings, and it must look again first.
@@ -35,7 +39,7 @@ leaves your PC like everything else you give to Claude. Heron has no online serv
   Heron asks after each change.
 - **Erasing is not silent.** Before it deletes objects or a layer, Heron says what would go. After a job that erased something,
   AutoCAD asks you whether to bring it back. That question is on at every start,
-  unless your office's IT set it off. You can switch it off yourself in Settings, until AutoCAD closes.
+  unless your office's IT or your own default set it off. You can switch it off yourself in Settings, until AutoCAD closes.
 - **A change that AutoCAD broke off is never run again by itself.** Heron says "Outcome unknown", and you look first.
 - **Every call is written down** in `%LOCALAPPDATA%\Heron\autocad\audit\`, and Heron never deletes those files.
 
@@ -74,6 +78,7 @@ Folders: **B** = `autocad/Heron.AutoCAD.Bridge/`, **A** = `autocad/Heron.AutoCAD
 | AutoCAD starts disconnected, and no file can change that (D-73) | A `HeronApplication.cs`, B `HeronConfig.cs` |
 | The connection is open to the current Windows user only. A new random session token at every connect, compared in constant time | B `BridgeServer.cs`, `BridgeIdentity.cs` |
 | Padlocks are off at every start and live in that AutoCAD's memory only (D-59) | B `HeronPadlocks.cs`, `Permissions.cs` |
+| The modeller's own default for the switches, which only an administrator's yes can save (D-193) | B `StartSwitches.cs`, A `HeronActions.cs` |
 | A Windows policy can hold a padlock off (D-60) | B `HeronPolicy.cs` |
 | Each tool's level is written in the code, never taken from the request | S `core/risk.py` |
 | One chat at a time for each AutoCAD | B `HeronHold.cs` |

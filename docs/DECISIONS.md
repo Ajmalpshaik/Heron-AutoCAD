@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 180 decisions, D-01 to D-191, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 181 decisions, D-01 to D-193, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -62,6 +62,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The padlocks, Settings and the Windows policy
 
+- [D-193](#d-193---the-modeller-can-save-their-own-start-for-the-switches-and-windows-asks-for-an-administrators-yes): The modeller can save their own start for the switches, and Windows asks for an administrator's yes
 - [D-170](#d-170---the-settings-window-remembers-its-place-and-nothing-else-and-each-row-says-what-its-switch-really-does): The Settings window remembers its place and nothing else, and each row says what its switch really does
 - [D-73](#d-73---autocad-always-starts-disconnected-no-file-can-make-it-connect): AutoCAD always starts disconnected; no file can make it connect
 - [D-60](#d-60---a-windows-policy-can-hold-a-padlock-off): A Windows policy can hold a padlock off
@@ -361,6 +362,30 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-193 - The modeller can save their own start for the switches, and Windows asks for an administrator's yes
+
+**Decided:** 2026-12-27, by the owner: his switches should stand as he set them at every AutoCAD start, without a question each time
+([#444](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/444)). **Status:** in force. It adds one exception to
+[D-59](#d-59---the-padlocks-live-in-autocads-memory-no-file-can-turn-one-on) (every start with the padlocks off) and to
+[D-123](#d-123---the-erase-question-can-be-switched-off-in-settings-it-is-on-at-every-autocad-start) (the erase question on at every start).
+Tested offline only; not tested in AutoCAD.
+
+1. **Nothing changes until the modeller presses "Make this my default" in Settings.** Whoever does not press it starts as before: the
+   padlocks and Ask to Keep off, the erase question on. No update and no setup saves a default.
+2. **The default is kept in `HKLM\SOFTWARE\Heron\AutoCAD\StartSwitches`, one value for each Windows user.** Only an administrator can write
+   there, so Windows asks when it is saved. That box is the question; Heron adds none of its own. A file, or the user's own part of the
+   registry, was not chosen: any program the modeller runs can write those, a chat included, and Admin on lets a chat type any command.
+3. **It is read once, when AutoCAD starts, and silently.** A click in Settings changes only the AutoCAD that is open. The log names the default.
+4. **What does not read exactly as Heron writes it counts as nothing saved**, and AutoCAD starts the safe way.
+5. **An office policy ([D-60](#d-60---a-windows-policy-can-hold-a-padlock-off)) is stronger.** A padlock that it holds stays off, also with a default that
+   turns it on.
+6. **Saving the normal start takes the value away.** So the way back is: set the switches as they were, and press the button again.
+7. **AutoCAD still starts disconnected** ([D-73](#d-73---autocad-always-starts-disconnected-no-file-can-make-it-connect)). No chat reaches it before the press on Heron.
+
+What it costs: with Changes, Admin and Publish in the default, a connected chat may do everything from the first minute. And an AutoCAD that
+was itself started as administrator can write the value without Windows asking, so a chat with Admin on could, too. Do not run AutoCAD as
+administrator. An uninstall leaves the value; Heron's setup has no administrator rights to remove it.
 
 ## D-191 - A closed drawing is never read, and what the second live round showed
 

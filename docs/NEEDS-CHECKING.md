@@ -30,13 +30,13 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **999** rows:
+On 2026-12-27 there are **1002** rows:
 
 | Result | Rows |
 |---|---|
 | **PASS**, all in AutoCAD 2027 | **191** |
 | **FAIL** | **9** |
-| **NOT RUN** | **790** |
+| **NOT RUN** | **793** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
@@ -107,7 +107,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [X](#group-x---the-docked-heron-palette-activity-and-saved-commands-d-68-autocad-2027-this-pc) | The docked palette: Activity and Saved commands | 28 | - |
 | [AX](#group-ax---the-palettes-undo-and-the-undo-mark-answers-after-a-restore-d-130-autocad-2027-this-pc) | The palette's Undo | 8 | - |
 | [AZ](#group-az---select-zoom-show-and-the-keep-question-only-drawing-objects-in-the-space-in-front-d-132-autocad-2027-this-pc) | Select, Zoom and what the Keep question shows | 6 | - |
-| **[BX](#group-bx---the-settings-window-its-place-amber-on-keyboard-d-170-autocad-2027-this-pc)** | The Settings window: its place, amber ON, keyboard | 9 | - |
+| **[BX](#group-bx---the-settings-window-its-place-amber-on-keyboard-d-170-autocad-2027-this-pc)** | The Settings window: its place, amber ON, keyboard | 12 | - |
 
 ### What Heron answers, undo, and a busy AutoCAD
 
@@ -1897,7 +1897,7 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
 | BX1 | Press **Settings**, drag the window by its header to a corner, close it, press Settings again. Then restart AutoCAD and press it once more | It opens where it was left, both times; after the restart Changes, Admin, Publish and Ask to Keep are **OFF** | NOT RUN (part seen 2026-12-27, AutoCAD 26.0s: the owner dragged it to a corner, closed it and opened it; it came back there, 10 px higher, clear of the taskbar. Not seen: after a restart of AutoCAD, and the switches then) |
-| BX2 | Two screens with different scaling (100% and 150%): leave Settings on the second, close, open. Then unplug that screen and open again | First: on the second screen, whole and sharp. Then: in the middle of AutoCAD, whole | NOT RUN |
+| BX2 | Two screens with different scaling (100% and 150%): leave Settings on the second, close, open. Then unplug that screen and open again. Then plug it in and open once more | First: on the second screen, whole and sharp. Then: in the middle of AutoCAD, whole. Last: on the second screen again | NOT RUN |
 | BX3 | Windows display scale 200% (or the largest offered), press Settings | The whole window is on the screen, **Close** in sight; the rows scroll if they do not fit | NOT RUN |
 | BX4 | Changes off, turn **Admin** on | The question opens over Settings, not behind it. Then Admin is an **amber ON** with "On, but it does nothing until Changes is on."; turn Changes on: Admin turns **red** and its line changes | NOT RUN |
 | BX5 | Without the mouse: open Settings, press Tab, Space, Esc, Tab, Alt+K, Esc | An orange ring shows where the keyboard is, first on Changes; Space opens its question; Esc leaves it off and the ring is on Changes again; Tab goes to Admin; Alt+K turns Ask to Keep on; Esc closes Settings. Nothing is typed on AutoCAD's command line | NOT RUN |
@@ -1905,6 +1905,9 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 | BX7 | Leave Settings open and have the PC's administrator hold Publish off, then lift it (as rows R5 and R6 do for Changes, with the value AllowPublish) | Within about a second Publish shows a readable **HELD**, then **OFF** again, without closing the window | NOT RUN |
 | BX8 | Close Settings; write `hello` into `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json`; press Settings | It opens in the middle of AutoCAD; every switch is as it was | NOT RUN |
 | BX9 | Open **Bridge Status** and the Keep box (Ask to Keep on) | Both look as before, in the middle of AutoCAD | NOT RUN |
+| BX10 | Settings: Changes, Admin and Publish on, both questions off. Press **Make this my default**, **Yes** in Windows' box. Close AutoCAD, start it, open Settings ([D-193](DECISIONS.md), #444) | One Windows box. The last line in Settings then says "At every AutoCAD start: Changes, Admin and Publish ON; Ask to Keep and the erase question OFF." After the start the switches stand so, nothing asked, and Heron is **not** connected | NOT RUN |
+| BX11 | Turn Admin off, press **Make this my default**, **No** in Windows' box | "Your default was not changed: Windows did not get a yes." The last line still names the old default; Admin stays off in this AutoCAD | NOT RUN |
+| BX12 | With a default saved: the padlocks and Ask to Keep off, the erase question on, press **Make this my default**, **Yes**. Restart AutoCAD | The last line says again that the switches go back to OFF; after the start they are. The button is grey: nothing to save | NOT RUN |
 
 ## Group BY - Label arrows, and table alignment and margins (D-171) (AutoCAD 2027, this PC)
 
