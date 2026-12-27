@@ -307,7 +307,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - A layout name that is not in the drawing(s) is named.
 - The plug-in does part of the work (`active_sheet`, `publish_pdf`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BQ4 passed in AutoCAD 2027; the rest are NOT RUN (rows I3, I4, I5, I8, M7, AF12, BQ4, BU1, CK14).
+**Live proof.** **PARTLY**: rows I3, I4, BQ4 passed in AutoCAD 2027; the rest are NOT RUN (rows I3, I4, I5, I8, M7, AF12, BQ4, BU1, CK14).
 
 ### `autocad_save_view`
 
@@ -343,7 +343,7 @@ Give two corners, or the objects the area should cover, and it is saved as an Au
 - Objects that report no extents are named rather than silently skipped.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows D18, K13, AV5, AV6, AV7, BA1, BA2). Do not rely on it.
+**Live proof.** **PARTLY**: rows D18, AV6, BA1, BA2 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, AV6, AV7, BA1, BA2).
 
 ### `autocad_sheet_set`
 

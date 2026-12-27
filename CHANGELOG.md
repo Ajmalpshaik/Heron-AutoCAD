@@ -168,25 +168,38 @@ job it cannot do says so.
 - **One Ctrl+Z takes back new text inside blocks, a draw order or a light change.** It took two, and the first seemed to do nothing. Seen working
   there for text in blocks.
 - The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Seen working there.
-
-**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-199, D-201 to D-204)
-- **Binding an xref keeps its layers apart, inserting it merges them** (#456). Up to 1.10.0 it was the wrong way round: `bind` merged them.
+- **Binding an xref keeps its layers apart, inserting it merges them** (#456). Up to 1.10.0 it was the wrong way round: `bind` merged
+  them. Seen working there.
 - **A double line has the width you ask for** (`autocad_draw_multiline`, #456). It was drawn 1 wide until AutoCAD updated it, and `top` or
-  `bottom` stayed on the centre line.
-- `autocad_add_wipeout` with `frames` really sets the frames (#456). AutoCAD refused it, and the answer said so.
-- **A box AutoCAD opens during a job no longer stays open until you press OK** (#454) **[plug-in]**. Heron closes such boxes, but missed about
-  one in five, and the job waited. Now it also looks for the box itself.
+  `bottom` stayed on the centre line. Seen working there.
+- `autocad_add_wipeout` with `frames` really sets the frames (#456). AutoCAD refused it, and the answer said so. Seen working there.
+- **A box AutoCAD opens during a job no longer stays open until you press OK** (#454) **[plug-in]**. Heron closes such boxes, but missed
+  about one in five, and the job waited. Now it also looks for the box itself. Seen working there.
 - **One long AutoLISP form no longer freezes AutoCAD** (#452). From about 1,540 characters, AutoCAD 2027 never came back. Heron now
-  refuses a form over 1,450 and says to split it. It allowed 1,750.
-- **A camera view has the lens you ask for, as AutoCAD measures it** **[plug-in]**. 24 mm came out as 21.5 to 26 mm, depending on the shape of
-  the window. A view you saved before keeps its size: make it again with `replace=true`.
-- **The sun can be set for India, Nepal, Iran and every other place on a half hour.** AutoCAD refused the time zone Heron gave, and nothing changed.
-- **Walls can be made** (`autocad_add_polysolid`) **[plug-in]**. AutoCAD refused every path but a single LINE. An arc
-  too tight for the wall is refused with the radius it needs.
-- **The drawing can be placed on the map** (`autocad_geo_location`) **[plug-in]**. Every placement was refused. Without a coordinate system it now
-  takes the UTM zone of the place, where a metre drawn is a metre on the ground.
-- **A jogged section shows every leg** **[plug-in]**. Only the first cut was drawn, and an angled leg would have come out too short.
-- **`autocad_save_view` with `replace=true` replaces a model view** **[plug-in]**. It was always refused.
+  refuses a form over 1,450 and says to split it. It allowed 1,750. Seen working there.
+- **A camera view has the lens you ask for, as AutoCAD measures it** **[plug-in]**. 24 mm came out as 21.5 to 26 mm, depending on the
+  shape of the window. A view you saved before keeps its size: make it again with `replace=true`. Seen working there.
+- **The sun can be set for India, Nepal, Iran and every other place on a half hour.** AutoCAD refused the time zone Heron gave, and
+  nothing changed. Seen working there.
+- **Walls can be made** (`autocad_add_polysolid`) **[plug-in]**. AutoCAD refused every path but a single LINE. An arc too tight for the
+  wall is refused with the radius it needs. Seen working there.
+- **The drawing can be placed on the map** (`autocad_geo_location`) **[plug-in]**. Every placement was refused. Without a coordinate
+  system it now takes the UTM zone of the place, where a metre drawn is a metre on the ground. Seen working there.
+- **A jogged section shows every leg** **[plug-in]**. Only the first cut was drawn, and an angled leg would have come out too short. Seen
+  working there.
+- **`autocad_save_view` with `replace=true` replaces a model view** **[plug-in]**. It was always refused. Seen working there.
+- **A table can be linked to a cell range in Excel** **[plug-in]**. AutoCAD refused the link's name for its colon. The link is now called
+  "Heron pumps Sheet1 A1-D6". Seen working there.
+- **AutoCAD goes on answering after a boundary trace** (`autocad_trace_boundary`, #457). After a second trace it answered no program until
+  somebody typed or clicked. Seen working there.
+- **Placing a drawing on the map no longer leaves the sun somewhere else.** AutoCAD moved it by itself, and the answer said so. Seen
+  working there.
+
+**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-199, D-201, D-205, D-206)
+- **A message with only an OK button no longer holds a job up** **[plug-in]** (#459, D-206). Heron could not close it, nor press Cancel or No on
+  the newer Windows boxes.
+- A refused table cell names the Excel sheet too: AutoCAD calls the cells of a linked table "locked".
+- One Ctrl+Z after turning a distant light takes the direction back too, as Heron reads it **[plug-in]**.
 - **Splitting the screen** (`autocad_tiled_viewports`): `one` really goes back to one, `three_left` and `three_right` are no longer the wrong way
   round, and a second split starts from the view you were looking at.
 - **A sheet measured in inches gets its frame, title block and viewport in the right size.** Heron took the paper's millimetres for inches.
@@ -196,8 +209,6 @@ job it cannot do says so.
 - A job whose start was never answered no longer stays in AutoCAD for up to 20 minutes (#421) **[plug-in]**.
 - **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. A style
   with its sizes in the model (DIMSCALE 1) keeps them, as before. One you made too small before with `annotative=true` stays small: draw it again.
-- **A table can be linked to a cell range in Excel** **[plug-in]**. AutoCAD refused the link's name for its colon. The link is now called
-  "Heron pumps Sheet1 A1-D6".
 - A table without a title no longer has its first row merged into one cell.
 - A distant light keeps its place, target and direction the same, so that undo can take the whole change back **[plug-in]**.
 - A paper size that is refused names the printer the sheet really has, and how to change it.

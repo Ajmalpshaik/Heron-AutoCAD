@@ -584,6 +584,22 @@ class TestGeoLocation:
         assert args["point"] == [1000.0, 2000.0, 0.0]
         assert plugin.doc.set == [] and out["sun_place"]["moved"] is False
 
+    def test_the_sun_is_put_back_when_placing_the_drawing_moved_it(self, plugin, monkeypatch):
+        # Row AQ12, seen in AutoCAD 2027: the plug-in placed Kochi, and AutoCAD put the sun at 40.8, 75 by itself.
+        plugin.doc.vars.update(LATITUDE=9.93, LONGITUDE=76.27)
+        plugin.reply = dict(GEO_REPLY, latitude=9.93, longitude=76.27)
+
+        def placed(operation, args, timeout=None):
+            plugin.calls.append((operation, args))
+            plugin.doc.vars.update(LATITUDE=40.8, LONGITUDE=75.0)
+            return dict(plugin.reply)
+
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: placed)
+        out = call(geo_location.autocad_geo_location(point=[1000, 2000]))
+        assert ("LATITUDE", 9.93) in plugin.doc.set and ("LONGITUDE", 76.27) in plugin.doc.set
+        assert out["sun_place"] == {"latitude": 9.93, "longitude": 76.27, "moved": False}
+        assert "not_set" not in out
+
     def test_autocads_san_francisco_default_is_not_taken_for_the_site(self, plugin):
         text = error(geo_location.autocad_geo_location())
         assert "San Francisco" in text and plugin.calls == []

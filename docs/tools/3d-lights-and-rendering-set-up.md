@@ -46,7 +46,7 @@ The view for a render, as AutoCAD's CAMERA command makes one: perspective on, th
 - It works on the Model tab only: a layout is refused.
 - The plug-in does part of the work (`add_camera_view`, `current_view`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AE2, AE4). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AE2, AE4).
 
 ### `autocad_add_light`
 
@@ -159,7 +159,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 - A path that turns tighter than the wall is wide, or crosses itself, is refused with nothing changed.
 - The plug-in does part of the work (`add_polysolid`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AR4, AR6). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR4, AR6).
 
 ### `autocad_add_pyramid`
 
@@ -233,7 +233,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows E22, E23, F1, J3, AH19, AH22, AL2, S7). Do not rely on it.
+**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH19, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
 
 ### `autocad_add_surface`
 
@@ -669,7 +669,7 @@ AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows 
 - A drawing with no units, an unknown coordinate system, or a place AutoCAD reads back wrong is refused, and nothing is changed.
 - The plug-in does part of the work (`set_geo_location`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AQ11, AQ12, AQ13, AQ15). Do not rely on it.
+**Live proof.** **PARTLY**: rows AQ11, AQ12, AQ13 passed in AutoCAD 2027; the rest are NOT RUN (rows AQ11, AQ12, AQ13, AQ15).
 
 ### `autocad_get_geo_location`
 
@@ -700,7 +700,7 @@ The drawing point that is placed, its latitude, longitude and height, the north 
 - Without the plug-in it still gives the sun's place, and says why the location could not be read.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AQ11). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AQ11).
 
 ### `autocad_imprint_solid`
 
@@ -943,7 +943,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 - A plane that cuts and sees none of the solids is refused with nothing changed.
 - The plug-in does part of the work (`section_plane`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AH6, AH7, AH8, AH19, AH20, AH21, AH23, BO6).
 
 ### `autocad_separate_solid`
 
@@ -1115,7 +1115,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - If the sun's date is refused after the place was set, the place is put back as it was, so nothing is changed; if it will not go back, the answer is "Outcome unknown" and names what stayed.
 - The plug-in does part of the work (`list_lights`, `set_sun`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9). Do not rely on it.
+**Live proof.** **PARTLY**: rows AE5, AE6, AE7, AE8, AQ12, BW1 passed in AutoCAD 2027; the rest are NOT RUN (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
 
 ### `autocad_shell_solid`
 

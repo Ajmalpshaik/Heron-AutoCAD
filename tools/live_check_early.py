@@ -645,15 +645,20 @@ async def i1_the_tree_shows_a_nested_xref_and_a_renamed_one(ctx: Context) -> str
     await lc.save_active(ctx)
     await lc.close_drawing(ctx, parent)
     lost = await _ref_file(ctx, "lc-i1-lost.dwg", _square("LC-I1"))
-    await lc.fresh(ctx)
+    host = await lc.fresh(ctx, "lc-i1-host.dwg")
     await data(ctx, xrefs.autocad_attach_xref(path=str(_folder(ctx) / "lc-i1-parent.dwg"), insertion=[0, 0]))
     await data(ctx, xrefs.autocad_attach_xref(path=str(lost), insertion=[3000, 0]))
+    # Closed, renamed, opened again: AutoCAD keeps an xref it has read, so in the same sitting it stays loaded.
+    await lc.save_active(ctx)
+    await lc.close_drawing(ctx, host)
     if lost.exists():
         try:
             lost.replace(lost.with_name("lc-i1-moved.dwg"))
         except OSError as exc:
             raise Refused(f"Windows would not rename the attached file ({exc.strerror}): rename it with the drawing "
                           "closed and run autocad_xref_tree by hand") from exc
+    await lc.open_drawing(ctx, _folder(ctx) / "lc-i1-host.dwg")
+    await data(ctx, document.autocad_status())
     tree = await _tree(ctx)
     top = _walk(tree.get("xrefs") or [])
     holder, missing = top.get("lc-i1-parent") or {}, top.get("lc-i1-lost") or {}
@@ -856,7 +861,9 @@ async def k3_a_distant_light_travels_from_position_to_target(ctx: Context) -> st
 
 @closes_what_it_opens
 async def k4_lightingunits_0_is_warned_about(ctx: Context) -> str:
-    await _for_lights(ctx, 0)
+    # Through Heron, not by hand: AutoCAD shows a message with only OK here, which held the runner up (D-206).
+    await _for_lights(ctx)
+    await data(ctx, document.autocad_set_variable(name="LIGHTINGUNITS", value=0))
     made = await data(ctx, lighting.autocad_add_light(position=[0, 0, 3000], intensity=1500))
     warning = str(made.get("warning") or "")
     expect("LIGHTINGUNITS is 0" in warning and "to 2" in warning, f"the warning is: {warning[:200] or 'none'}")

@@ -7,7 +7,10 @@ namespace Heron.AutoCAD.Bridge
     /// <summary>A button on a box AutoCAD showed, as the add-in read it.</summary>
     public sealed class DialogButton
     {
+        /// <summary>Its control id; 0 on every button of a Windows task dialog.</summary>
         public int Id { get; set; }
+        /// <summary>The button's own window: what a button without an id is pressed by (D-206).</summary>
+        public long Handle { get; set; }
         public string Text { get; set; } = "";
         public bool Enabled { get; set; } = true;
     }
@@ -29,7 +32,7 @@ namespace Heron.AutoCAD.Bridge
         public DialogButton[] Buttons { get; set; } = new DialogButton[0];
     }
 
-    /// <summary>How a box is closed. Never OK or Yes, unless the job named that button for that box (#101).</summary>
+    /// <summary>How a box is closed. Never Yes, and OK only where it is the one way out (<see cref="Only"/>), unless the job named that button for that box (#101).</summary>
     public enum DialogPress
     {
         /// <summary>Its Cancel button.</summary>
@@ -38,6 +41,8 @@ namespace Heron.AutoCAD.Bridge
         No,
         /// <summary>No Cancel or No: what Esc does (for a standard box) or its ✕ (for any other).</summary>
         Escape,
+        /// <summary>The OK or Close of a message that has no other button and that Esc left open: nothing is asked there (D-206).</summary>
+        Only,
         /// <summary>The one button an Admin job named for a box with exactly this title (#101).</summary>
         Named,
     }
@@ -48,11 +53,13 @@ namespace Heron.AutoCAD.Bridge
         public long Handle { get; set; }
         public string Title { get; set; } = "";
         public DialogPress Press { get; set; }
-        /// <summary>The button's control id; 0 for Escape.</summary>
+        /// <summary>The button's control id; 0 for Escape, and for a button that has none.</summary>
         public int ButtonId { get; set; }
+        /// <summary>The button's own window, 0 for Escape: the press goes there when it has no control id.</summary>
+        public long ButtonHandle { get; set; }
         /// <summary>A standard Windows box (#32770): Esc is sent as its Cancel command, not as ✕.</summary>
         public bool StandardBox { get; set; }
-        /// <summary>For <see cref="DialogPress.Named"/>: the button's text, as the box shows it.</summary>
+        /// <summary>For <see cref="DialogPress.Named"/> and <see cref="DialogPress.Only"/>: the button's text, as the box shows it.</summary>
         public string ButtonText { get; set; } = "";
     }
 
@@ -60,7 +67,7 @@ namespace Heron.AutoCAD.Bridge
     public sealed class DialogNote
     {
         public string Title { get; set; } = "";
-        /// <summary>Cancel | No | Esc | none (too many boxes: left alone).</summary>
+        /// <summary>Cancel | No | Esc | OK or Close (a message with only that) | none (too many boxes: left alone).</summary>
         public string Pressed { get; set; } = "";
         /// <summary>True: gone after the press. False: still open. Null: not known yet.</summary>
         public bool? Closed { get; set; }
@@ -80,8 +87,12 @@ namespace Heron.AutoCAD.Bridge
     /// job began (the modeller's own); never a Heron window; only a modal box
     /// (AutoCAD's main window disabled) that can take input, and only after
     /// it has stood for <see cref="Settle"/> so its buttons exist. Cancel,
-    /// else No, else Esc - never OK or Yes. One press per box; after
+    /// else No, else Esc - never Yes. One press per box; after
     /// <see cref="MostPresses"/> boxes in one job Heron stops answering them.
+    ///
+    /// A message whose only button is OK or Close asks nothing, and a Windows task
+    /// dialog of that kind takes neither Esc nor its cross. When Esc left such a box
+    /// open for <see cref="GiveUp"/>, that one button is pressed, once (D-206).
     ///
     /// One exception (#101): an Admin job may name one button for one box it
     /// expects (<see cref="Expect"/>). That button is pressed only on a box
@@ -240,7 +251,7 @@ namespace Heron.AutoCAD.Bridge
                     _seen = 0;
                     return null;
                 }
-                if (_pressed.ContainsKey(front.Handle)) return null; // one press per box
+                if (_pressed.TryGetValue(front.Handle, out var before)) return Again(front, before, now); // one press per box
                 if (_seen != front.Handle)
                 {
                     _seen = front.Handle;
@@ -265,10 +276,36 @@ namespace Heron.AutoCAD.Bridge
                 var asked = plan.Press == DialogPress.Named;
                 var note = new DialogNote { Title = Clean(front.Title), Pressed = asked ? plan.ButtonText : Name(plan.Press), Asked = asked };
                 Note(note);
-                _pressed[front.Handle] = new Pressed(now, note);
+                _pressed[front.Handle] = new Pressed(now, note, plan.Press == DialogPress.Escape);
                 _presses++;
                 return plan;
             }
+        }
+
+        /// <summary>A box that was pressed and still stands: only a message that Esc did not close gets one more press.</summary>
+        private DialogPlan? Again(DialogSeen front, Pressed before, DateTime now)
+        {
+            if (!before.MayPressOnly || before.Note == null || before.Note.Closed != false) return null;
+            var only = OnlyButton(front);
+            if (only == null) return null;
+            var text = (only.Text ?? "").Replace("&", "").Trim();
+            before.Note.Pressed = text;
+            before.Note.Closed = null;
+            _pressed[front.Handle] = new Pressed(now, before.Note, false);
+            return new DialogPlan
+            {
+                Handle = front.Handle, Title = Clean(front.Title), Press = DialogPress.Only, ButtonId = only.Id, ButtonHandle = only.Handle,
+                StandardBox = Standard(front), ButtonText = text,
+            };
+        }
+
+        /// <summary>The OK or Close of a box that has no other button of any kind, not even a tick box; else null.</summary>
+        private static DialogButton? OnlyButton(DialogSeen box)
+        {
+            var buttons = (box.Buttons ?? new DialogButton[0]).Where(b => b != null).ToList();
+            if (buttons.Count != 1 || !buttons[0].Enabled) return null;
+            var word = Word(buttons[0].Text);
+            return word == "ok" || word == "close" ? buttons[0] : null;
         }
 
         /// <summary>
@@ -303,25 +340,25 @@ namespace Heron.AutoCAD.Bridge
             return text.StartsWith("Heron - ", StringComparison.Ordinal) || text.StartsWith("Heron AI", StringComparison.Ordinal);
         }
 
-        /// <summary>Cancel, else No, else Esc. A Yes or OK button is never chosen.</summary>
+        /// <summary>Cancel, else No, else Esc. A Yes or OK button is never chosen here.</summary>
         public static DialogPlan Choose(DialogSeen box)
         {
             var standard = Standard(box);
             var buttons = (box.Buttons ?? new DialogButton[0]).Where(b => b != null && b.Enabled).ToList();
             var cancel = buttons.FirstOrDefault(b => b.Id == IdCancel || Word(b.Text) == "cancel");
             if (cancel != null)
-                return new DialogPlan { Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.Cancel, ButtonId = cancel.Id, StandardBox = standard };
+                return new DialogPlan { Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.Cancel, ButtonId = cancel.Id, ButtonHandle = cancel.Handle, StandardBox = standard };
             var no = buttons.FirstOrDefault(b => b.Id == IdNo || Word(b.Text) == "no");
             if (no != null)
-                return new DialogPlan { Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.No, ButtonId = no.Id, StandardBox = standard };
+                return new DialogPlan { Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.No, ButtonId = no.Id, ButtonHandle = no.Handle, StandardBox = standard };
             return new DialogPlan { Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.Escape, ButtonId = 0, StandardBox = standard };
         }
 
         public static string Name(DialogPress press) =>
-            press == DialogPress.Cancel ? "Cancel" : press == DialogPress.No ? "No" : press == DialogPress.Named ? "the named button" : "Esc";
+            press == DialogPress.Only ? "its only button" : press == DialogPress.Cancel ? "Cancel" : press == DialogPress.No ? "No" : press == DialogPress.Named ? "the named button" : "Esc";
 
-        /// <summary>What the log and the chat call this press: the button's own text for a named one.</summary>
-        public static string Label(DialogPlan plan) => plan.Press == DialogPress.Named ? plan.ButtonText : Name(plan.Press);
+        /// <summary>What the log and the chat call this press: the button's own text for a named or an only one.</summary>
+        public static string Label(DialogPlan plan) => plan.Press == DialogPress.Named || plan.Press == DialogPress.Only ? plan.ButtonText : Name(plan.Press);
 
         /// <summary>
         /// A job's named answer for this box, or null: the title must be exactly
@@ -339,7 +376,7 @@ namespace Heron.AutoCAD.Bridge
                 expected.Used = true;
                 return new DialogPlan
                 {
-                    Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.Named, ButtonId = button.Id,
+                    Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.Named, ButtonId = button.Id, ButtonHandle = button.Handle,
                     StandardBox = Standard(box),
                     ButtonText = (button.Text ?? "").Replace("&", "").Trim(),
                 };
@@ -398,14 +435,17 @@ namespace Heron.AutoCAD.Bridge
 
         private sealed class Pressed
         {
-            public Pressed(DateTime at, DialogNote? note)
+            public Pressed(DateTime at, DialogNote? note, bool mayPressOnly = false)
             {
                 At = at;
                 Note = note;
+                MayPressOnly = mayPressOnly;
             }
 
             public DateTime At { get; }
             public DialogNote? Note { get; }
+            /// <summary>It was Esc, so a message's only button may still be pressed, once.</summary>
+            public bool MayPressOnly { get; }
         }
     }
 }

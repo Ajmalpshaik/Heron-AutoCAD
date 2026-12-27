@@ -139,7 +139,8 @@ A dark card slides down near the top of the AutoCAD window the moment a job is a
 ### 3a. A box AutoCAD opens during a job
 
 While a Heron job runs, the plug-in watches for a box AutoCAD opens: a file dialog, "Save changes?", an error message. It closes the box the safe
-way: **Cancel**, else **No**, else **Esc**. Never OK or Yes ([D-66](DECISIONS.md)). The chat is told: "AutoCAD showed 'Select File'; Heron closed it
+way: **Cancel**, else **No**, else **Esc**. Never Yes, and OK or Close only on a message that has no other button and that
+Esc did not close ([D-66](DECISIONS.md), [D-206](DECISIONS.md)). The chat is told: "AutoCAD showed 'Select File'; Heron closed it
 with Cancel, nothing was kept from that step."
 
 - **It never touches** a window that was open before the job began, a Heron window, or anything outside a job.

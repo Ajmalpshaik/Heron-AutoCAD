@@ -387,6 +387,41 @@ class TestBoundaryTool:
         assert args["layer"] == "A-AREA" and args["islands"] is True and args["make"] == "polyline"
         assert out["handle"] == "3F" and out["area"] == 12.0e6 and out["verified"] is True
 
+    def test_after_the_trace_one_harmless_line_is_typed(self, monkeypatch):
+        # Row AD8 (#457): without it AutoCAD answered nothing over COM once a second trace had run.
+        doc = patch(monkeypatch, cleanup, Doc())
+        Ent(doc, "3F", "AcDbPolyline")
+        plugin = with_plugin(monkeypatch, Plugin({"handle": "3F"}))
+        typed = []
+        monkeypatch.setattr(cleanup, "quiet_sender", lambda: lambda lines: typed.append((len(plugin.calls), lines)) or True)
+        assert call(cleanup.autocad_trace_boundary(point_inside=[5, 5]))["handle"] == "3F"
+        assert typed == [(1, ["(princ)"])]
+
+    def test_a_refused_trace_types_it_too_and_keeps_its_own_words(self, monkeypatch):
+        patch(monkeypatch, cleanup, Doc())
+        with_plugin(monkeypatch, Plugin(error=AutocadError("AutoCAD found no closed outline round that point. Nothing was changed.")))
+        typed = []
+        monkeypatch.setattr(cleanup, "quiet_sender", lambda: lambda lines: typed.append(lines) or True)
+        assert "no closed outline" in refused(cleanup.autocad_trace_boundary(point_inside=[5, 5]))
+        assert typed == [["(princ)"]]
+
+    def test_a_trace_that_may_still_run_gets_nothing_typed(self, monkeypatch):
+        patch(monkeypatch, cleanup, Doc())
+        with_plugin(monkeypatch, Plugin(error=AutocadError("Outcome unknown: no answer")))
+        monkeypatch.setattr(cleanup, "quiet_sender", lambda: pytest.fail("a line was typed behind a trace that may still run"))
+        assert "longer than 10 s" in refused(cleanup.autocad_trace_boundary(point_inside=[5, 5], timeout=10))
+
+    def test_a_line_that_cannot_be_typed_does_not_spoil_the_trace(self, monkeypatch):
+        doc = patch(monkeypatch, cleanup, Doc())
+        Ent(doc, "3F", "AcDbPolyline")
+        with_plugin(monkeypatch, Plugin({"handle": "3F"}))
+
+        def stopped(lines):
+            raise BridgeRefused("Stopped by the modeller.")
+
+        monkeypatch.setattr(cleanup, "quiet_sender", lambda: stopped)
+        assert call(cleanup.autocad_trace_boundary(point_inside=[5, 5]))["handle"] == "3F"
+
     def test_a_window_in_a_turned_ucs_is_checked_there_and_sent_as_four_world_corners(self, monkeypatch):
         doc = patch(monkeypatch, cleanup, Doc())
         turned = {"UCSORG": (0.0, 0.0, 0.0), "UCSXDIR": (math.cos(math.pi / 6), math.sin(math.pi / 6), 0.0),

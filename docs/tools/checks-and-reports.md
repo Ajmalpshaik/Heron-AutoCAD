@@ -204,7 +204,7 @@ The check before working on a consultant's or client's DWG: which units it is in
 - Model space is counted up to 50,000 objects; past that the answer says so and gives the total.
 - Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I2, I8, AS10, AS11).
+**Live proof.** **PARTLY**: rows I2 passed in AutoCAD 2027; the rest are NOT RUN (rows I2, I8, AS10, AS11).
 
 ### `autocad_purge`
 

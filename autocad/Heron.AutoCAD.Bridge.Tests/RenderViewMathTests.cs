@@ -281,6 +281,23 @@ public class LightPickTests
     }
 
     [Fact]
+    public void A_distant_light_travels_from_its_place_to_its_target()
+    {
+        // Row BW3: AutoCAD's undo brings the target back and not Direction, and a copy of the light holds no Direction at all.
+        Assert.Equal(new[] { 0.0, 0.0, -1.0 }, LightAim.Way(new[] { 0.0, 0.0, 10000.0 }, new[] { 0.0, 0.0, 5000.0 }, new[] { 0.0, -0.1, 1.0 }));
+    }
+
+    [Theory]
+    [InlineData(5.0)]
+    [InlineData(double.NaN)]
+    public void A_distant_light_whose_target_says_nothing_keeps_the_way_it_is_held(double x)
+    {
+        Assert.Equal(new[] { 0.0, 0.0, -1.0 }, LightAim.Way(new[] { 5.0, 5.0, 5.0 }, new[] { x, 5.0, 5.0 }, new[] { 0.0, 0.0, -3.0 }));
+        Assert.Null(LightAim.Way(new[] { 5.0, 5.0, 5.0 }, new[] { x, 5.0, 5.0 }, null));
+        Assert.Null(LightAim.Way(new[] { 5.0, 5.0, 5.0 }, new[] { x, 5.0, 5.0 }, new[] { 0.0, 0.0, 0.0 }));
+    }
+
+    [Fact]
     public void A_light_that_points_nowhere_has_no_target()
     {
         Assert.Throws<ArgumentException>(() => LightAim.Target(new[] { 0.0, 0, 0 }, new[] { 0.0, 0, 0 }, 1));

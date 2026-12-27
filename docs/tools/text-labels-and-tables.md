@@ -593,7 +593,7 @@ For a schedule on the sheet that needs a few values corrected or a row added, wi
 - A handle that is not a table, a cell given twice, or a cell outside the table without grow is refused before anything changes.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AC11, CE6 passed in AutoCAD 2027; the rest are NOT RUN (rows AC11, AC12, AV2, CE6).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AC11, AC12, AV2, CE6). Do not rely on it.
 
 ### `autocad_table_from_excel`
 
@@ -628,7 +628,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 - A file, sheet or range that is not there, or a range bigger than 500 rows, 40 columns or 5,000 cells, is refused before anything is made.
 - The plug-in does part of the work (`excel_table`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AC5b, AC7, AC9, BD4, AV2). Do not rely on it.
+**Live proof.** **PARTLY**: rows AC7, AC9, BD4 passed in AutoCAD 2027; the rest are NOT RUN (rows AC5b, AC7, AC9, BD4, AV2).
 
 ### `autocad_text_clean`
 
@@ -688,4 +688,4 @@ After the workbook behind a linked table was edited and saved, this reads it aga
 **Limits and versions.**
 - The plug-in does part of the work (`update_table_links`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AC8, AQ17).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AC8, AC12, AQ17). Do not rely on it.

@@ -863,7 +863,7 @@ An import from Revit or IFC often draws every wall line twice, or in pieces lyin
 - confirm=true without the listing's plan_id, or after the drawing changed, does nothing and says to list again.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AD13 passed in AutoCAD 2027; the rest are NOT RUN (rows AD1, AD13).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AD1, AD13).
 
 ### `autocad_polyline_info`
 

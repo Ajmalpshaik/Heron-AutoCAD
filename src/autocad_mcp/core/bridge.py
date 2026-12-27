@@ -688,7 +688,7 @@ class Bridge:
     def dialogs(self, job: str) -> list[dict]:
         """The boxes AutoCAD showed during this job that the plug-in closed (D-66).
 
-        Each is {"title", "pressed" ("Cancel" | "No" | "Esc" | "none"), "closed"
+        Each is {"title", "pressed" ("Cancel" | "No" | "Esc" | "OK" | "Close" | "none"), "closed"
         (True, False, or None when not known yet)}. Empty when there were none,
         the plug-in is older, or it could not be asked. Never raises.
         """

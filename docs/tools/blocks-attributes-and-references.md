@@ -502,7 +502,7 @@ Reload after the other consultant issues a new revision; unload to hide one with
 - Without confirm, detach, bind and insert change nothing and say so.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows G8, G9). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows G8, G9).
 
 ### `autocad_place_along`
 
@@ -694,4 +694,4 @@ For each xref: its name, the path saved in the drawing, the file it points to on
 - A nested xref that refers back up the tree is marked, not followed.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows I1).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows I1). Do not rely on it.

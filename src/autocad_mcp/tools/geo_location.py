@@ -47,6 +47,10 @@ def _sun_place(doc: Any) -> tuple[float | None, float | None]:
     return _number(_read_var(doc, "LATITUDE")), _number(_read_var(doc, "LONGITUDE"))
 
 
+def _same_place(sun: tuple[float | None, float | None], site: tuple[float, float]) -> bool:
+    return all(s is not None and abs(s - w) <= SAME_PLACE for s, w in zip(sun, site, strict=True))
+
+
 def _plain(report: dict[str, Any]) -> dict[str, Any]:
     """The plug-in's answer with the north angle in degrees, as the chat reads it."""
     out = dict(report)
@@ -185,12 +189,13 @@ async def autocad_geo_location(
         moved = False
         with undo_mark(doc):
             report = in_plugin("set_geo_location", args, "Setting the geographic location")
-            # One place: the sun follows the site (D-111).
-            if sun_lat is None or abs(sun_lat - lat) > SAME_PLACE or sun_lon is None or abs(sun_lon - lon) > SAME_PLACE:
+            # One place: the sun follows the site (D-111). Read again after placing the drawing:
+            # AutoCAD can move the sun's place then by itself (Kochi became 40.8, 75; D-205).
+            if not _same_place(_sun_place(doc), (lat, lon)):
                 done: list[str] = []
                 _set_var(doc, "LATITUDE", float(lat), done, not_set)
                 _set_var(doc, "LONGITUDE", float(lon), done, not_set)
-                moved = bool(done)
+                moved = bool(done) and not _same_place((sun_lat, sun_lon), (lat, lon))
         now_lat, now_lon = _sun_place(doc)
         payload = _plain(report)
         payload["sun_place"] = {"latitude": now_lat, "longitude": now_lon, "moved": moved}
