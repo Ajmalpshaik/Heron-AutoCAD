@@ -202,7 +202,7 @@ HELPERS = (
     "view", "by_hand_view", "by_hand_twist", "by_hand_into_viewport", "by_hand_block", "block_parts", "stored_block",
     "by_hand_text", "circles", "table_facts", "by_hand_old_curves", "is_open_for_reading_only",
     "as_chat", "job_reached", "no_autocad_picked", "second_chat", "second_chat_runs", "end_second_chat",
-    "block_inserts", "by_hand_bulge", "by_hand_restore_view", "by_hand_read",
+    "block_inserts", "by_hand_bulge", "by_hand_restore_view", "by_hand_read", "by_hand_out_of_viewport",
 )
 
 

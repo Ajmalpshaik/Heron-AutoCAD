@@ -31,6 +31,7 @@ from ..core.connection import get_doc, mark_writing, note_busy, require_idle, ru
 from ..core.errors import AutocadError, com_message, is_retryable, raise_if_busy
 from ..core.left_open import LeftWaiting, type_in
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
+from ..core.variants import set_variable
 
 # Commands whose plain form opens a modal dialog. Each maps to the advice that
 # gets the caller to a form that will not block AutoCAD.
@@ -242,7 +243,7 @@ def _set_patiently(doc: Any, name: str, value: Any) -> bool:
     """Set a system variable, asking again a few times while AutoCAD is busy. False if it never took."""
     for attempt in range(LISP_RESTORE_TRIES):
         try:
-            doc.SetVariable(name, value)
+            set_variable(doc, name, value)
             return True
         except BaseException:  # noqa: BLE001 - busy for a moment: ask again
             if attempt + 1 < LISP_RESTORE_TRIES:

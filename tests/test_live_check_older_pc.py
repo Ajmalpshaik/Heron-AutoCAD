@@ -213,7 +213,7 @@ def bl1(spaces=None, note="The sheet 'BL-1' was in front; the Model tab was put 
         return {"created": 1, "handles": [papers.pop(0)], "space": "paper", "layout": "BL-1"}
 
     return {**out, "autocad_create_layout": make_sheet, "autocad_batch_draw": draw, "autocad_add_viewport": {"handle": "VP"},
-            "lc.by_hand_into_viewport": lambda handle: now.update(CVPORT=2), "autocad_make_shape": {"handles": ["SLOT"]},
+            "lc.by_hand_into_viewport": lambda handle: now.update(CVPORT=2), "lc.by_hand_out_of_viewport": lambda: now.update(CVPORT=1), "autocad_make_shape": {"handles": ["SLOT"]},
             "autocad_add_revision_cloud": {"handles": ["CLOUD"]}, "own": {"owner_of": lambda handle: where[handle]}}
 
 
@@ -344,7 +344,7 @@ def bt7(looks=((12000.0, 4000.0), (7000.0, 6000.0)), note="You were working insi
         return {"changed": True, **({"space_note": said} if said else {})}
 
     return {**out, "autocad_batch_draw": made, "autocad_create_layout": {"created": True}, "autocad_add_viewport": {"handle": "VP"},
-            "lc.by_hand_into_viewport": lambda handle: now.update(CVPORT=2), "autocad_change_viewport": change,
+            "lc.by_hand_into_viewport": lambda handle: now.update(CVPORT=2), "lc.by_hand_out_of_viewport": lambda: now.update(CVPORT=1), "autocad_change_viewport": change,
             "lc.view": seq(*[{"VIEWCTR": [*at, 0.0]} for at in looks])}
 
 
@@ -440,7 +440,7 @@ GONE_BUT_KEPT = ("Error: AutoCAD would not delete the layer 'LC-CJ4' (object is 
 
 def cj4(answer=None, layer=False, array=False):
     return {"autocad_batch_draw": made, "autocad_associative_array": {"handle": "ARR"},
-            "autocad_delete_layer": answer or {"deleted": True, "entities_deleted": 1}, "lc.has_layer": layer, "lc.exists": array}
+            "autocad_delete_layer": answer or {"deleted": True, "entities_deleted": 1}, "lc.has_layer": layer, "lc.exists": array, "lc.objects": seq(3, 2)}
 
 
 def on_sheet(*handles: str) -> list[dict[str, str]]:

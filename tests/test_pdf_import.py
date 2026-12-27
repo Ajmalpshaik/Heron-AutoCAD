@@ -201,7 +201,8 @@ class Doc:
 
     def __init__(self, acadver="26.0s (LMS Tech)", leave_open=False, imported="n=3;moved=3;failed=0",
                  box="0,0,420,297", types="LINE=2,MTEXT=1,", ucs_x=(1.0, 0.0, 0.0), ucs_y=(0.0, 1.0, 0.0),
-                 no_pdf=False):
+                 no_pdf=False, only_short=False):
+        self.only_short = only_short
         self.variables = {
             "ACADVER": acadver, "PDFIMPORTMODE": 6, "PDFIMPORTFILTER": 5, "FILEDIA": 1, "AUNITS": 0,
             "ANGBASE": 0.5, "ANGDIR": 1, "OSMODE": 4133, LISP_RESULT_VAR: "his", LISP_CANCELLED_VAR: "",
@@ -223,6 +224,10 @@ class Doc:
         return self.variables[name]
 
     def SetVariable(self, name, value):  # noqa: N802 - COM name
+        if name == "PDFIMPORTMODE" and self.only_short:
+            if type(value) is int:
+                raise RuntimeError("Error setting system variable")
+            value = value.value
         self.variables[name] = value
 
     def SendCommand(self, text):  # noqa: N802 - COM name
@@ -315,6 +320,13 @@ class TestTool:
         for name, value in {"FILEDIA": 1, "ANGBASE": 0.5, "ANGDIR": 1, "PDFIMPORTFILTER": 5,
                             "PDFIMPORTMODE": 6, "OSMODE": 4133, LISP_RESULT_VAR: "his"}.items():
             assert doc.variables[name] == value, name
+
+    def test_a_mode_that_takes_only_a_short_number_is_set_and_put_back(self, acad, tmp_path):
+        """AutoCAD 2027 refused PDFIMPORTMODE as a 32-bit number, so no page came in at all (#471)."""
+        doc = acad(only_short=True)
+        call(path=write_pdf(tmp_path))
+        assert doc.during_command["PDFIMPORTMODE"] == 14
+        assert doc.variables["PDFIMPORTMODE"] == 6
 
     def test_a_command_left_asking_is_cancelled_and_nothing_after_it_is_sent(self, acad, tmp_path):
         doc = acad(leave_open=True)

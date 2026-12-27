@@ -113,7 +113,7 @@ The message says which one it is:
 
 | It says | What to do |
 |---|---|
-| **it is no longer running** | AutoCAD closed or crashed. Start it, open the drawing, press **Heron** |
+| **it is no longer running** | AutoCAD closed or crashed. Start it, open the drawing, press **Heron**. Was the Render Environment & Exposure palette open? Close it: it can end AutoCAD ([known limit 22](05-known-limits.md#22-lights-materials-the-saved-3d-view-and-the-render-set-up-have-their-own-limits)) |
 | **still running ... but did not answer Heron** | Nothing is lost. Let the command finish, or close the box that is open. Then ask again |
 | **cannot tell whether AutoCAD is still running** | Look at AutoCAD, then do one of the two above |
 

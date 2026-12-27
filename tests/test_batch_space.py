@@ -30,12 +30,34 @@ class TabDoc:
         self.set_calls: list[tuple[str, object]] = []
         self.space_when_drawn: list[tuple[int, str, int]] = []
         self.out = None
+        self.port = f"viewport {cvport}"
+        self.stuck_inside = False
+
+    @property
+    def MSpace(self):  # noqa: N802 - COM name
+        return self.vars["CVPORT"] > 1
+
+    @MSpace.setter
+    def MSpace(self, inside):  # noqa: N802
+        self.set_calls.append(("MSpace", inside))
+        if not self.stuck_inside:
+            self.vars["CVPORT"] = 2 if inside else 1  # AutoCAD goes into the last one used, not always the same
+
+    @property
+    def ActivePViewport(self):  # noqa: N802
+        return self.port
+
+    @ActivePViewport.setter
+    def ActivePViewport(self, port):  # noqa: N802
+        self.vars["CVPORT"] = int(port.split()[1])
 
     def GetVariable(self, name):
         return self.vars.get(name, 0)
 
     def SetVariable(self, name, value):
         self.set_calls.append((name, value))
+        if name == "CVPORT":
+            raise RuntimeError("Error setting system variable")  # AutoCAD 2027, over COM (D-211)
         if name == "TILEMODE" and self.refuse_model:
             return  # AutoCAD stays on the sheet
         if name == "CTAB" and self.refuse_back:
@@ -111,8 +133,16 @@ def test_paper_with_a_viewport_active_draws_on_the_sheet_then_gives_the_viewport
     doc = TabDoc(tilemode=0, ctab="E-101", cvport=3)
     result = _draw(monkeypatch, doc, space="paper")
     assert all(cv == 1 for _, _, cv in doc.space_when_drawn)
-    assert doc.set_calls == [("CVPORT", 1), ("CVPORT", 3)]
-    assert result["space"] == "paper" and result["layout"] == "E-101"
+    assert doc.set_calls == [("MSpace", False), ("MSpace", True)] and doc.vars["CVPORT"] == 3
+    assert result["space"] == "paper" and result["layout"] == "E-101" and "made active again" in result["space_note"]
+
+
+def test_a_viewport_that_will_not_be_left_draws_nothing(monkeypatch):
+    doc = TabDoc(tilemode=0, ctab="E-101", cvport=3)
+    doc.stuck_inside = True
+    with pytest.raises(AutocadError, match="nothing was drawn"):
+        _draw(monkeypatch, doc, space="paper")
+    assert doc.space_when_drawn == []
 
 
 def test_paper_with_the_model_tab_in_front_is_refused_before_anything_is_sent(monkeypatch):

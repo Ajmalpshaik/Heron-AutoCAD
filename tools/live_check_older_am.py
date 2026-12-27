@@ -774,7 +774,7 @@ async def aj8_another_drawing_in_front_stops_a_sequence(ctx: Context) -> str:
     if ran == 6:
         raise Refused("all six steps had been sent before the other drawing came to the front; run the row again")
     between, inside = "drawing in front changed after step" in words, "none of this input" in words
-    expect(between or inside, f"it stopped after {ran} steps and does not say the drawing in front changed: {str(out.get('hint'))[:240]}")
+    expect(between or inside, f"it stopped after {ran} steps and does not say the drawing in front changed: {words[-600:]}")
     stray = [await lc.objects(ctx), [name for name in await lc.names_in(ctx, "Layers") if name.startswith("LC-AJ8")]]
     expect(stray == [0, []], f"the other drawing has {stray[0]} objects and the layers {stray[1]}")
     await lc.bring_forward(ctx, ours)
@@ -1006,10 +1006,15 @@ async def _all_found(ctx: Context, project: Project, pack: Path) -> None:
 
 async def _move_away(folder: Path, to: Path) -> None:
     """The project's folder under another name, all its drawings closed. AutoCAD holding a file in it is not Heron's failure."""
-    try:
-        await asyncio.to_thread(folder.rename, to)
-    except OSError as exc:
-        raise Refused(f"Windows would not rename the project's folder ({type(exc).__name__}): something still has a file in it open") from exc
+    for tries_left in range(9, -1, -1):  # AutoCAD lets go of a picture or a PDF a moment after its drawing is closed
+        try:
+            await asyncio.to_thread(folder.rename, to)
+            return
+        except OSError as exc:
+            if tries_left:
+                await asyncio.sleep(0.5)
+                continue
+            raise Refused(f"Windows would not rename the project's folder ({type(exc).__name__}): something still has a file in it open") from exc
 
 
 @closes_what_it_opens

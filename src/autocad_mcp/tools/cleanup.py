@@ -538,10 +538,13 @@ def _drawing_file(doc: Any) -> str:
     return full
 
 
+def _windows_fonts_folder() -> str:
+    return os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts")
+
+
 def _windows_font(path: str) -> bool:
     """True for a font in Windows' own Fonts folder: every PC has those, and they are not Heron's to hand out."""
-    fonts = os.path.join(os.environ.get("WINDIR", "C:\\Windows"), "Fonts")
-    return os.path.normcase(os.path.dirname(os.path.abspath(path))) == os.path.normcase(os.path.abspath(fonts))
+    return os.path.normcase(os.path.dirname(os.path.abspath(path))) == os.path.normcase(os.path.abspath(_windows_fonts_folder()))
 
 
 def gather(doc: Any, full: str, deps: dict[str, Any], plot_style_folders: list[str]) -> tuple[list[transmittal.Need], list[str], list[str]]:
@@ -569,7 +572,8 @@ def gather(doc: Any, full: str, deps: dict[str, Any], plot_style_folders: list[s
             name = str(row.get("name", ""))
             found = str(row.get("found", "") or "")
             if not found or not os.path.isfile(found):
-                found = transmittal.find_file(name, [folder])
+                # AutoCAD does not say where a Windows font lies (arial.ttf, live row AD10), so it is looked for there too.
+                found = transmittal.find_file(name, [folder, _windows_fonts_folder()] if kind == "font" else [folder])
             if kind == "font" and found and _windows_font(found):
                 windows_fonts.append(os.path.basename(found))
                 continue

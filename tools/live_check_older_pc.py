@@ -430,7 +430,7 @@ async def bl1_a_batch_lands_in_the_space_asked_for(ctx: Context) -> str:
     expect(await owner_of(ctx, str(third["handles"][0])) == "BL-1", "from inside a viewport the rectangle is not on the sheet")
     back = int(await _value(ctx, "CVPORT") or 0)
     expect(back == inside, f"the viewport is not active again: CVPORT {inside} before and {back} after")
-    await lc.by_hand_variable(ctx, "CVPORT", 1)
+    await lc.by_hand_out_of_viewport(ctx)
     shape = await data(ctx, shapes.autocad_make_shape(shape="slot", settings={"length": 120, "width": 40, "origin": [300000, 2000]}))
     cloud = await data(ctx, annotate.autocad_add_revision_cloud(corner1=[300000, 3000], corner2=[301000, 3600], arc_length=100))
     for what, made in (("the slot", shape), ("the revision cloud", cloud)):
@@ -660,7 +660,7 @@ async def bt7_a_viewport_is_aimed_from_inside_and_from_afar(ctx: Context) -> str
     expect(front == "LC-BT7-A", f"aimed from another sheet's tab, {front} is on screen, not the viewport's own sheet")
     seen = await _looks_at(ctx, window)
     expect(near_point(seen, [7000, 6000], 1.0), f"aimed at 7000,6000 it looks at {seen}")
-    await lc.by_hand_variable(ctx, "CVPORT", 1)
+    await lc.by_hand_out_of_viewport(ctx)
     return (f"both times the viewport looks where asked, read from inside it; the first says '{str(first['space_note'])[:110]}'; "
             "after the second its own sheet is on screen. Not done: panning in it before")
 
@@ -818,6 +818,7 @@ async def cj4_deleting_the_layer_of_an_array(ctx: Context) -> str:
     (circle,) = await drawn(ctx, {"type": "circle", "center": [0, 0], "radius": 50, "layer": "LC-CJ4"})
     array = str((await data(ctx, arrays.autocad_associative_array(
         handles=[circle], pattern="rectangular", rows=2, columns=3, row_spacing=300, column_spacing=300, layer="LC-CJ4")))["handle"])
+    before = await lc.objects(ctx)
     raw = await do(ctx, layers.autocad_delete_layer(name="LC-CJ4", delete_contents=True, confirm=True))
     said, layer, there = _said(raw), await lc.has_layer(ctx, "LC-CJ4"), await lc.exists(array)
     if not said:
@@ -829,7 +830,8 @@ async def cj4_deleting_the_layer_of_an_array(ctx: Context) -> str:
     if there:
         expect("nothing was changed" in said.lower(), f"the array is still there and the refusal does not say nothing changed: {said[:220]}")
         return f"refused before anything was erased, the layer and the array still there: '{said[:220]}'"
-    expect("still there" in said and re.search(r"\b1 object\(s\) that were on it are erased", said),
+    gone = before - await lc.objects(ctx)
+    expect("still there" in said and f" {gone} object(s) that were on it are erased" in said,
            f"the array is erased and the answer does not say so: {said[:260]}")
     return f"the array was erased and the layer stayed, and the answer says both: '{said[:260]}'"
 

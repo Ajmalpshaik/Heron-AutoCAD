@@ -41,6 +41,7 @@ from ._shared import (
     COORDS_OPT,
     LAYER_OPT,
     created_payload,
+    locked_viewport,
     plugin_read,
     ucs_for,
     world_coords,
@@ -1033,6 +1034,9 @@ async def autocad_set_3d_view(
     def work() -> dict[str, Any]:
         doc = get_doc()
         require_idle(doc)
+        held = locked_viewport(doc) if aim is not None or zoom_extents else ""
+        if held:
+            raise AutocadError(f"{held} Nothing was changed.")
         not_set: list[str] = []
         result: dict[str, Any] = {"named": named, "visual_style": style, "zoomed": False}
 

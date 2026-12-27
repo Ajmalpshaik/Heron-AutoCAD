@@ -103,8 +103,9 @@ def bring_space_forward(doc: Any, space: str) -> tuple[dict[str, Any], Any]:
       batch (TILEMODE 1) and the sheet put back afterwards (CTAB). With a
       viewport active on the sheet nothing moves: it draws into model space.
     - ``paper`` with a viewport active on the sheet: the sheet itself is made
-      current (CVPORT 1) and the viewport made active again afterwards. With the
-      Model tab in front it is refused: there is no sheet to draw on.
+      current and the viewport made active again afterwards. With the
+      Model tab in front it is refused: there is no sheet to draw on. Through
+      MSpace, not CVPORT: AutoCAD 2027 refuses CVPORT 1 over COM (D-211).
 
     Returns where it will draw (``space``, ``layout``) and a function that puts
     the tab back, or None when nothing was moved. Nothing is drawn here.
@@ -146,11 +147,17 @@ def bring_space_forward(doc: Any, space: str) -> tuple[dict[str, Any], Any]:
             "nothing was drawn. Put the sheet's tab in front first (click it in AutoCAD, "
             "or make it with autocad_create_layout activate=true), or use space='model'."
         )
-    viewport = now["cvport"]
-    doc.SetVariable("CVPORT", 1)
+    viewport = doc.ActivePViewport
+    doc.MSpace = False
+    if int(_variable(doc, "CVPORT", 0) or 0) != 1:
+        raise AutocadError(
+            f"A viewport on '{now['tab']}' is active and AutoCAD would not go back to the sheet, so nothing was "
+            "drawn (it would have landed in model space). Double-click outside the viewport, then call again."
+        )
 
     def back_into_viewport() -> None:
-        doc.SetVariable("CVPORT", viewport)
+        doc.MSpace = True
+        doc.ActivePViewport = viewport
 
     return {
         "space": "paper",

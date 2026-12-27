@@ -586,18 +586,26 @@ async def _lamps(ctx: Context, block: str, lamp: str) -> list[dict[str, Any]]:
     return (await data(ctx, lighting.autocad_list_lights())).get("lights") or []
 
 
+def _name_in(rows: Any, block: str) -> str:
+    """The name of the light in this block. AutoCAD numbers it ('LC-LAMP 1') when the light goes into the block."""
+    names = [str(row.get("name")) for row in rows if row.get("block") == block]
+    expect(len(names) == 1 and names[0].startswith("LC-LAMP"), f"the block {block} has the lights {names} in the list, not its one lamp")
+    return names[0]
+
+
 @closes_what_it_opens
 async def ae9_the_light_list_is_what_the_drawing_holds(ctx: Context) -> str:
     rows = {str(row.get("name")): row for row in await _lamps(ctx, "LC-AE9-LAMP", "LC-LAMP")}
-    expect(sorted(rows) == ["LC-LAMP", "LC-POINT", "LC-SPOT"], f"the list has {sorted(rows)}, not the three lights drawn")
-    want = {"LC-POINT": (True, 1500, "cd", None, None), "LC-SPOT": (False, 800, "lm", None, None), "LC-LAMP": (True, 600, "cd", "LC-AE9-LAMP", 3)}
+    lamp = _name_in(rows.values(), "LC-AE9-LAMP")
+    expect(sorted(rows) == sorted([lamp, "LC-POINT", "LC-SPOT"]), f"the list has {sorted(rows)}, not the three lights drawn")
+    want = {"LC-POINT": (True, 1500, "cd", None, None), "LC-SPOT": (False, 800, "lm", None, None), lamp: (True, 600, "cd", "LC-AE9-LAMP", 3)}
     for name, (on, strong, unit, block, inserts) in want.items():
         row = rows[name]
         got = (row.get("on"), row.get("intensity"), row.get("intensity_unit"), row.get("block"), row.get("inserts"))
         expect(got[0] is on and near(got[1], strong, 0.01) and got[2:] == (unit, block, inserts),
                f"{name} is listed as {got}, not {(on, strong, unit, block, inserts)}")
         held = await _light_facts(ctx, str(row["handle"]))
-        expect(held.strip("()").split() == [name, "1" if on else "0"], f"{name} is {held} in the drawing itself (name, 1 for on)")
+        expect(held.strip("()") == f"{name} {int(on)}", f"{name} is {held} in the drawing itself (name, 1 for on)")
     listed = await data(ctx, lighting.autocad_list_lights())
     sun = listed.get("sun") or {}
     own = {name: await lc.variable(name) for name in ("SUNSTATUS", "LATITUDE", "LONGITUDE", "TIMEZONE")}
@@ -618,25 +626,25 @@ async def ae9_the_light_list_is_what_the_drawing_holds(ctx: Context) -> str:
 
 @closes_what_it_opens
 async def ae11_a_light_in_a_block_goes_off_in_every_insert(ctx: Context) -> str:
-    await _lamps(ctx, "LC-AE11-LAMP", "LC-LAMP")
+    lamp = _name_in(await _lamps(ctx, "LC-AE11-LAMP", "LC-LAMP"), "LC-AE11-LAMP")
 
     async def states() -> dict[str, Any]:
         rows = (await data(ctx, lighting.autocad_list_lights())).get("lights") or []
         return {str(row.get("name")): (row.get("on"), row.get("inserts"), str(row.get("handle"))) for row in rows}
 
     before = await states()
-    expect(before["LC-LAMP"][:2] == (True, 3), f"the light in the block starts as {before['LC-LAMP']}")
-    out = await data(ctx, lighting.autocad_switch_lights(turn_off=["LC-LAMP"]))
+    expect(before[lamp][:2] == (True, 3), f"the light in the block starts as {before[lamp]}")
+    out = await data(ctx, lighting.autocad_switch_lights(turn_off=[lamp]))
     after = await states()
     await lc.by_hand_undo(ctx)
     back = await states()
     expect(out.get("changed") == 1, f"switching one light changed {out.get('changed')}")
-    expect(after["LC-LAMP"] == (False, *before["LC-LAMP"][1:]), f"after turn_off the light in the block is {after['LC-LAMP']}")
-    expect({n: s for n, s in after.items() if n != "LC-LAMP"} == {n: s for n, s in before.items() if n != "LC-LAMP"}, f"another light changed: {after}")
+    expect(after[lamp] == (False, *before[lamp][1:]), f"after turn_off the light in the block is {after[lamp]}")
+    expect({n: s for n, s in after.items() if n != lamp} == {n: s for n, s in before.items() if n != lamp}, f"another light changed: {after}")
     expect(back == before, f"after one Ctrl+Z the lights are {back}, not {before}")
-    await data(ctx, lighting.autocad_switch_lights(turn_off=["LC-LAMP"]))
-    held = await _light_facts(ctx, after["LC-LAMP"][2])
-    expect(held.strip("()").split() == ["LC-LAMP", "0"], f"the light in the block's definition reads {held} (name, 1 for on)")
+    await data(ctx, lighting.autocad_switch_lights(turn_off=[lamp]))
+    held = await _light_facts(ctx, after[lamp][2])
+    expect(held.strip("()") == f"{lamp} 0", f"the light in the block's definition reads {held} (name, 1 for on)")
     return ("switched off by its name, the light is off in the block's definition itself, which all 3 inserts show, and no other light "
             "changed; one Ctrl+Z switched it on again. The view was not looked at: that the inserts go dark on screen is not measured")
 

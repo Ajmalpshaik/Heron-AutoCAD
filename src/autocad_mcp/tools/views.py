@@ -38,6 +38,7 @@ from ._shared import (
     COORDS_OPT,
     faster_change,
     in_plugin,
+    locked_viewport,
     plugin_read,
     ucs_for,
     world_coords,
@@ -356,7 +357,7 @@ async def autocad_save_view(
                 except BaseException as exc:  # noqa: BLE001 - said in the warning below
                     raise_if_busy(exc)
                     refused.append(f"{prop} ({com_message(exc)})")
-            if zoom_to:
+            if zoom_to and not locked_viewport(doc):
                 try:
                     doc.Application.ZoomWindow(
                         apoint(box[0], box[1], 0.0), apoint(box[2], box[3], 0.0)

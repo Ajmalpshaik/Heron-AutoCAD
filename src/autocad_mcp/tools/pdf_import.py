@@ -22,6 +22,7 @@ from ..acad.tables import validate_name
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, is_retryable, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
+from ..core.variants import set_variable
 from . import advanced
 from ._shared import COORDS_OPT, current_ucs
 
@@ -74,7 +75,7 @@ def _set_for_call(doc: Any, wanted: dict[str, Any]) -> dict[str, Any]:
     try:
         for name, value in wanted.items():
             if old[name] != value:
-                doc.SetVariable(name, value)
+                set_variable(doc, name, value)  # PDFIMPORTMODE takes only a 16-bit number (D-211)
                 changed[name] = old[name]
     except BaseException as exc:  # noqa: BLE001
         left = _put_back(doc, changed)

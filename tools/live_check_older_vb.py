@@ -1063,9 +1063,13 @@ async def af23_a_tab_switch_is_not_an_erase(ctx: Context) -> str:
     said, gone = await lisp(f'(progn (setvar "CTAB" "LC-23B") (entdel (handent "{line}")) (princ))')
     expect(gone == 1 and not await lc.exists(line), f"a tab switch with one line erased counted {gone}: {said}")
     said, gone = await lisp(f'(progn (entdel (handent "{ports[1]}")) (princ))')
-    expect(gone == 1 and not await lc.exists(ports[1]), f"one floating viewport erased, and {gone} counted: {said}")
+    # AutoCAD erases its own hidden record of the viewport with it. It is counted and named, because
+    # "Bring them back" needs it too.
+    both = gone == 2 and "1 viewport, 1 VX_TABLE_RECORD object" in said
+    expect((gone == 1 or both) and not await lc.exists(ports[1]), f"one floating viewport erased, and {gone} counted: {said}")
     expect(await lc.exists(other) and await lc.exists(ports[0]), "something else went too")
-    return ("switching the tab by LISP: 0 erased; switching it and erasing one line: 1; erasing one floating viewport: 1. The erase question "
+    return ("switching the tab by LISP: 0 erased; switching it and erasing one line: 1; erasing one floating viewport: "
+            f"{'2, itself and the hidden record AutoCAD keeps for it, both named' if both else '1'}. The erase question "
             "is off for this run, so the count it is asked for was read, not the question itself")
 
 
@@ -1143,16 +1147,18 @@ async def af21_a_sheet_reads_the_way_round_it_is(ctx: Context) -> str:
     setup = (await lc.page_setups(ctx, ["AF-201"]))["AF-201"]
     expect(not made.get("warning"), f"it warns: {made.get('warning')}")
     expect(setup.get("PlotRotation") == 0, f"Page Setup's plot rotation is {setup.get('PlotRotation')}, not 0")
-    expect(sheet["orientation"] == "landscape" and all(near(g, w, 0.5) for g, w in zip(sheet["paper"], (841, 594), strict=True)),
+    # acad.dwt works in inches, and the paper is told in the sheet's own unit.
+    unit = 25.4 if sheet["paper"][0] < 100 else 1.0
+    expect(sheet["orientation"] == "landscape" and all(near(g * unit, w, 0.5) for g, w in zip(sheet["paper"], (841, 594), strict=True)),
            f"the answer has {sheet['orientation']} {sheet['paper']}, not landscape 841 x 594")
-    expect(all(near(g, w, 0.5) for g, w in zip(sheet["frame"], (20, 10, 831, 584), strict=True)), f"the frame is {sheet['frame']}")
+    expect(all(near(g * unit, w, 0.5) for g, w in zip(sheet["frame"], (20, 10, 831, 584), strict=True)), f"the frame is {sheet['frame']}")
     looks = [await seen("landscape")]
     expect(looks == ["wide"], "the answer says landscape, and the paper is tall")
     for orientation, want, look in (("portrait", (594, 841), "tall"), ("landscape", (841, 594), "wide")):
         done = await data(ctx, sheets.autocad_page_setup(layouts=["AF-201"], orientation=orientation))
         paper = done["layouts"][0]["paper"]["paper"]
         looks.append(await seen(f"{orientation} again"))
-        expect(all(near(g, w, 0.5) for g, w in zip(paper, want, strict=True)), f"after {orientation} the paper reads {paper}, not {want}")
+        expect(all(near(g * unit, w, 0.5) for g, w in zip(paper, want, strict=True)), f"after {orientation} the paper reads {paper}, not {want}")
         expect(looks[-1] == look, f"after {orientation} the answer says {paper}, and the paper is {looks[-1]}")
     return (f"a drawing from acad.dwt: A1 landscape reads 841 x 594, frame 20,10 to 831,584, plot rotation 0, no warning; portrait 594 x 841, "
             f"landscape 841 x 594 again. The paper is {', '.join(looks)} by its limits in AutoCAD and by a PDF of it; the screen was not looked at")

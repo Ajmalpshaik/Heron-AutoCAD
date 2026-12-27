@@ -484,7 +484,7 @@ PLACE = {"SUNSTATUS": 0, "LATITUDE": 37.795, "LONGITUDE": -122.394, "TIMEZONE": 
 def lights(lamp=True, block="LC-AE9-LAMP", inserts=3, spot=False, warning="", **sun):
     rows = [{"handle": "P1", "name": "LC-POINT", "on": True, "intensity": 1500.0, "intensity_unit": "cd"},
             {"handle": "S1", "name": "LC-SPOT", "on": spot, "intensity": 800.0, "intensity_unit": "lm"},
-            {"handle": "B1", "name": "LC-LAMP", "on": lamp, "intensity": 600.0, "intensity_unit": "cd", "block": block, "inserts": inserts}]
+            {"handle": "B1", "name": "LC-LAMP 1", "on": lamp, "intensity": 600.0, "intensity_unit": "cd", "block": block, "inserts": inserts}]
     return {"lights": rows, "default_lighting": bool(warning), "warning": warning,
             "sun": {"on": False, "latitude": 37.795, "longitude": -122.394, "timezone": -8000, **sun}}
 
@@ -494,11 +494,11 @@ DRAWN_LAMPS = {"lc.by_hand_variable": 2, "autocad_make_block": {"created": True}
                "autocad_add_light": seq({"handle": "P1"}, {"handle": "S1"}, {"handle": "B1"})}
 GOOD["AE9"] = {
     **DRAWN_LAMPS, "autocad_list_lights": seq(lights(), lights(), DEFAULT_ON, lights()),
-    TYPED: seq(lisp("(LC-POINT 1)"), lisp("(LC-SPOT 0)"), lisp("(LC-LAMP 1)")), "autocad_get_variable": lambda name: {"value": PLACE[name]},
+    TYPED: seq(lisp("(LC-POINT 1)"), lisp("(LC-SPOT 0)"), lisp("(LC-LAMP 1 1)")), "autocad_get_variable": lambda name: {"value": PLACE[name]},
 }
 BAD += [
     ("AE9", {"autocad_list_lights": lights(spot=True)}, "LC-SPOT is listed as"),
-    ("AE9", {"autocad_list_lights": lights(inserts=2)}, "LC-LAMP is listed as"),
+    ("AE9", {"autocad_list_lights": lights(inserts=2)}, "LC-LAMP 1 is listed as"),
     ("AE9", {TYPED: lisp("(LC-POINT 0)")}, "in the drawing itself"),
     ("AE9", {"autocad_list_lights": lights(latitude=0.0)}, "the sun is listed as"),
     ("AE9", {"autocad_list_lights": seq(lights(), lights(), {**DEFAULT_ON, "warning": ""}, lights())}, "warning comes with 1: False"),
@@ -506,12 +506,12 @@ BAD += [
 
 ON, DARK = lights(block="LC-AE11-LAMP"), lights(lamp=False, block="LC-AE11-LAMP")
 GOOD["AE11"] = {**DRAWN_LAMPS, "autocad_list_lights": seq(ON, ON, DARK, ON), "autocad_switch_lights": {"changed": 1}, "lc.by_hand_undo": None,
-                TYPED: lisp("(LC-LAMP 0)")}
+                TYPED: lisp("(LC-LAMP 1 0)")}
 BAD += [
     ("AE11", {"autocad_list_lights": ON}, "after turn_off the light in the block is"),
     ("AE11", {"autocad_list_lights": seq(ON, ON, {"lights": [{**row, "on": False} for row in DARK["lights"]]}, ON)}, "another light changed"),
     ("AE11", {"autocad_list_lights": seq(ON, ON, DARK, DARK)}, "after one Ctrl+Z"),
-    ("AE11", {TYPED: lisp("(LC-LAMP 1)")}, "definition reads"),
+    ("AE11", {TYPED: lisp("(LC-LAMP 1 1)")}, "definition reads"),
 ]
 
 

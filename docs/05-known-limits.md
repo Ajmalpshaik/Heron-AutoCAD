@@ -403,6 +403,10 @@ The lights, the camera view, the sun's date and time, and making a material need
 - Exposure is written to EXPVALUE and EXPWHITEBALANCE, documented for AutoCAD 2016 to 2023 and not proven in 2027
   (AE14). If an AutoCAD does not answer for one, nothing is changed and the tool names the palette to use,
   RENDEREXPOSURE.
+- **Close the Render Environment & Exposure palette when you are done with it.** Seen on 2026-12-27 in AutoCAD 2027: with that
+  palette open, AutoCAD ended itself ("FATAL ERROR: Unhandled e0434352h") while drawings were opened and closed one after another. The
+  crash file names the palette's own code (`RenderEnvironment.ViewportChanged`, `ePermanentlyErased`), not Heron's. Heron cannot catch
+  it and never opens that palette. Seen once.
 
 ## 23. Sheets with a heavy 3D xref, and a paper space that will not answer
 

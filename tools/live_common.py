@@ -1028,6 +1028,15 @@ async def by_hand_into_viewport(ctx: Context, handle: str) -> None:
     await _by_hand(ctx, "go into a viewport", enter)
 
 
+async def by_hand_out_of_viewport(ctx: Context) -> None:
+    """Double-click outside the viewport: back on the sheet. CVPORT 1 is refused over COM (D-211)."""
+
+    def leave(doc: Any) -> None:
+        doc.MSpace = False
+
+    await _by_hand(ctx, "leave a viewport", leave)
+
+
 async def by_hand_block(ctx: Context, name: str, parts: list[dict[str, Any]]) -> None:
     """A block definition, as BEDIT makes one, with nothing placed. An existing one gets the parts added.
 

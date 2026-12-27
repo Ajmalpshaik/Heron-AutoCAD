@@ -769,18 +769,22 @@ class TestETransmitTool:
         out = call(cleanup.autocad_etransmit(list_only=True))
         assert out["not_looked_inside"] == ["ARCH"] and any(r["to"] == "A-101.dwg" for r in out["packed"])
 
-    def test_a_windows_font_is_listed_not_packed(self, monkeypatch, tmp_path):
+    @pytest.mark.parametrize("autocad_says_where", [True, False])
+    def test_a_windows_font_is_listed_not_packed(self, monkeypatch, tmp_path, autocad_says_where):
+        """AutoCAD 2027 does not say where arial.ttf lies: it was then called missing on a PC that has it (AD10)."""
         doc, deps = self.project(tmp_path)
         windows = tmp_path / "Windows"
         (windows / "Fonts").mkdir(parents=True)
         (windows / "Fonts" / "arial.ttf").write_bytes(b"ttf")
         monkeypatch.setenv("WINDIR", str(windows))
-        deps["fonts"].append({"name": "arial.ttf", "found": str(windows / "Fonts" / "arial.ttf"), "used_by": "text style NOTES"})
+        found = str(windows / "Fonts" / "arial.ttf") if autocad_says_where else ""
+        deps["fonts"].append({"name": "arial.ttf", "found": found, "used_by": "text style NOTES"})
         monkeypatch.setattr(cleanup, "run", _now)
         monkeypatch.setattr(cleanup, "get_doc", lambda: doc)
         with_plugin(monkeypatch, Plugin(deps))
         out = call(cleanup.autocad_etransmit(list_only=True))
         assert "arial.ttf" in out["system_fonts"] and not any(r["to"] == "arial.ttf" for r in out["packed"])
+        assert not any(m["name"] == "arial.ttf" for m in out["missing"])
 
     def test_list_only_writes_nothing(self, monkeypatch, tmp_path):
         doc, deps = self.project(tmp_path)

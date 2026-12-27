@@ -229,3 +229,42 @@ def test_no_tool_types_the_view_command():
 
     for path in Path(views.__file__).parent.glob("*.py"):
         assert '"_.-VIEW' not in path.read_text(encoding="utf-8"), path.name
+
+# -- a locked viewport is never zoomed in (D17, D-211) --------------------------
+
+
+class SheetDoc:
+    """A sheet in front, with a viewport active or not."""
+
+    def __init__(self, cvport=2, locked=True, tilemode=0):
+        self.vars = {"TILEMODE": tilemode, "CVPORT": cvport}
+        self.ActivePViewport = type("Port", (), {"DisplayLocked": locked})()
+
+    def GetVariable(self, name):  # noqa: N802 - COM name
+        return self.vars[name]
+
+
+class ZoomApp:
+    def __init__(self, doc):
+        self.ActiveDocument, self.zooms = doc, []
+
+    def __getattr__(self, name):
+        if name.startswith("Zoom"):
+            return lambda *a: self.zooms.append(name)
+        raise AttributeError(name)
+
+
+WINDOW = {"mode": "window", "corner1": [0, 0], "corner2": [500, 400]}
+
+
+@pytest.mark.parametrize("how", [{}, {"mode": "all"}, WINDOW], ids=["extents", "all", "window"])
+@pytest.mark.parametrize("doc,zooms", [
+    (SheetDoc(), 0), (SheetDoc(locked=False), 1), (SheetDoc(cvport=1), 1), (SheetDoc(tilemode=1), 1),
+], ids=["inside a locked one", "unlocked", "on the sheet itself", "the Model tab"])
+def test_a_locked_viewport_is_never_zoomed_in(monkeypatch, how, doc, zooms):
+    app = ZoomApp(doc)
+    monkeypatch.setattr(document, "run", _now)
+    monkeypatch.setattr(document, "get_app", lambda: app)
+    said = asyncio.run(document.autocad_zoom(**how))
+    assert len(app.zooms) == zooms
+    assert ("locked viewport" in said and "Nothing was changed" in said) is (zooms == 0)
