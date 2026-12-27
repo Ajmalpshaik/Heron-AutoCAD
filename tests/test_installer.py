@@ -393,6 +393,19 @@ def test_the_release_tries_the_setup_before_anything_is_published():
     assert order == sorted(order)
 
 
+def test_the_update_from_older_releases_is_tried_by_hand_only_and_publishes_nothing():
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    job = workflow[workflow.index("\n  update-trial:\n"):workflow.index("\n  signing-dry-run:\n")]
+    assert "if: github.event_name == 'workflow_dispatch'" in job and "needs: build" in job
+    assert "contents: write" not in job and "secrets." not in job
+    assert set(re.findall(r"gh release (\w+)", job)) == {"list", "download"}, "it only reads the releases"
+    assert "v1.9.2" in job and "newest" in job and "route: [zip, setup]" in job
+    check = (TOOLS / "installer" / "Check-Update.ps1").read_text(encoding="ascii")
+    guard = check.index("if (-not $env:GITHUB_ACTIONS)")
+    assert guard < check.index("Install-Old 'install-old'"), "it must refuse before it installs anything"
+    assert "exit 1" in check and check.rstrip().endswith("\nexit 0")
+
+
 def test_the_setup_check_runs_only_on_a_throwaway_machine_and_checks_each_promise():
     check = (TOOLS / "installer" / "Check-Setup.ps1").read_text(encoding="ascii")
     guard = check.index("if (-not $env:GITHUB_ACTIONS -and -not $env:HERON_CHECK_SETUP_HERE)")
