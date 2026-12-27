@@ -835,6 +835,4 @@ BY_EYE: dict[str, str] = {
             "screen; it also needs an image file on disk",
     "AH15": "needs Ask to Keep on and Discard pressed each time, which the runner cannot do",
     "AH16": "needs AutoCAD 2025 / 2026 and 2021-2024 machines, which are not here",
-    "AH18": "freezing and thawing a layer and seeing the dashes go and come back is seen on screen, and it "
-            "needs a layer made by hand with linetype Continuous first",
 }

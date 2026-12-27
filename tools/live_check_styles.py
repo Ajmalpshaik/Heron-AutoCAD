@@ -236,7 +236,6 @@ CHECKS: tuple[Check, ...] = (
 _BUSY = "needs AutoCAD kept busy by hand (the Options dialog open, or a heavy REGEN) while it runs"
 
 BY_EYE: dict[str, str] = {
-    "AN4": "whether one Ctrl+Z takes the text style, the multileader style and the _DOT block together is read in the dialogs",
     "AN11": "needs Changes off; the runner works with Changes on",
     "AN12": "needs a plug-in built before this change installed",
     **{f"AL{n}": _BUSY for n in range(1, 8)},

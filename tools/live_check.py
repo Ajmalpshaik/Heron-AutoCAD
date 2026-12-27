@@ -51,6 +51,7 @@ import live_check_drawtools  # noqa: E402
 import live_check_early  # noqa: E402
 import live_check_edits  # noqa: E402
 import live_check_heron  # noqa: E402
+import live_check_judged  # noqa: E402
 import live_check_keepbox  # noqa: E402
 import live_check_layers  # noqa: E402
 import live_check_lengthen  # noqa: E402
@@ -1308,37 +1309,17 @@ OWN_CHECKS: tuple[Check, ...] = (
 # Rows the register holds that only an eye can answer, said plainly rather than
 # left looking un-run for no reason.
 OWN_BY_EYE: dict[str, str] = {
-    "D11": "which sheet sizes a plotter offers depends on the plotter installed",
     "D12": "needs your own title block .dwg, and the corner has to be looked at",
-    "D15": "the twist direction has to be looked at, not measured",
     "D22": "which variables are read-only depends on the AutoCAD release",
     "D17": "zooming inside a locked viewport is a thing you do with the mouse",
     "D19": "needs the Publish padlock and a look at the PDF",
     "D20": "needs a look at the plotted sheet",
     "D31": "'the sheet looks right' is a judgement, not a measurement",
-    "D33": "the fault needs a sheet tab made active by hand after a Save As; not yet reproduced",
-    "E5": "the stair profile is better judged by eye",
-    "E6": "the steel section outlines are better judged by eye",
-    "E8": "the scale bar's look is a judgement",
-    "E12": "the baseline spacing is clearest by eye once E11 passes",
-    "E14": "an aligned run is clearest by eye once E11 passes",
-    "E17": "needs a block of your own to carry",
-    "E19": "needs a drawing with real attribute blocks in it",
-    "E21": "a clockwise boundary is easiest to make by picking points",
-    "E25": "the taper is better judged by eye",
-    "E27": "needs curves with a deliberate gap, easiest drawn by hand",
-    "E30": "two solids that do not touch, easiest placed by hand",
-    "E33": "a route through a building needs a building",
-    "E35": "going back to plan is clearest by eye",
-    "F7": "a diagonal cut is judged by looking at the face it leaves",
-    "F18": "needs a drawing with materials already in it, and a look at the counts",
     "F20": "whether it looks like steel is a judgement, not a measurement",
     "F22": "autocad_render was removed on 2026-11-21 (D-87, #158), so there is nothing to run",
     # The fixes from the live run of 2026-12-02 (D-157): played by hand first, as they were found.
     "BL1": "which tab is in front, and back, after each batch is clearest watched on screen",
-    "BL2": "the islands and the separate pieces are judged by looking at the fills",
     "BL3": "a sheet made by hand (right-click a layout tab) is a click, not a call",
-    "BL4": "which sheet sizes a plotter offers depends on the plotter installed",
     "BL5": "the fault needs a fresh drawing right after a zoom; whether it still happens is watched",
     "BL6": "a blank picture and the tab put back are judged by eye",
     "BL7": "where the table's bottom edge is against the line is judged in the picture",
@@ -1354,7 +1335,7 @@ MODULES = (
     live_check_reads, live_check_sheets, live_check_drawtools, live_check_solids, live_check_standards,
     live_check_setup, live_check_plugin_reads, live_check_keepbox, live_check_textsafety,
     live_check_bugfixes, live_check_lengthen, live_check_open_issues,
-    live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_early, live_check_heron,
+    live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_early, live_check_heron, live_check_judged,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)

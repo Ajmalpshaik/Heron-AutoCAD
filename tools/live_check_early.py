@@ -1189,8 +1189,6 @@ CHECKS: tuple[Check, ...] = (
 BY_EYE: dict[str, str] = {
     "G10": ("it writes into Heron's support folder and AutoCAD's support file search path, which are the person's own; "
             "make HX-45, hatch with it and look in OPTIONS > Files"),
-    "G11": ("the words along the line, their clearance and their size on a plot are judged by looking; make CHWS "
-            "at 1:50, draw a long line with it and plot"),
     "H1": ("needs a plug-in older than the fillet tools, long superseded; with one installed, ask for a fillet and "
            "read the refusal"),
     "H12": ("Discard is a button a person presses in Ask to Keep; turn it on, fillet the box and super hatch, "
