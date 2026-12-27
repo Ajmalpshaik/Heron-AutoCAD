@@ -484,7 +484,10 @@ class TestASheetInInches:
 
 
 class TestThePaperRefusalNamesTheRealPlotter:
-    """Row D10: a new drawing's Layout1 is on the Windows printer; the message blamed DWG To PDF."""
+    """Row D10: a new drawing's Layout1 is on the Windows printer; the message blamed DWG To PDF.
+
+    Asked for A2, which this printer lacks: "A3" is found there as psk:ISOA3 since 2026-12-27.
+    """
 
     PRINTER = ("psk:NorthAmericaLetter", "psk:ISOA3", "psk:ISOA4")
 
@@ -495,7 +498,7 @@ class TestThePaperRefusalNamesTheRealPlotter:
         return layout
 
     def page(self, layout, plotter=None):
-        return sheets._set_page(layout, plotter, "A3", None, None, None, None, None, None, None, None, None, None)
+        return sheets._set_page(layout, plotter, "A2", None, None, None, None, None, None, None, None, None, None)
 
     def test_a_windows_printer_is_named_with_the_way_out(self):
         with pytest.raises(sheets.AutocadError) as refused:
