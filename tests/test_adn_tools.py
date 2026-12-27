@@ -110,6 +110,14 @@ class TestXrefTree:
         top = {node["name"]: node for node in out["xrefs"]}
         assert out["count"] == 2 and top["GRID"]["also_inside"] == ["ARCH"] and "also_inside" not in top["ARCH"]
 
+    def test_a_nested_xref_with_a_relative_path_is_counted_once_too(self, project, monkeypatch):
+        # The path is saved from its carrier's folder, so from this drawing's folder it leads nowhere.
+        saved = "..\\Arch\\Rooms.dwg"
+        (project / "Arch" / "Rooms.dwg").write_bytes(b"AC1032")
+        arch = XBlock("ARCH", str(project / "Arch" / "A-101.dwg"), XDb(XBlock("ROOMS", saved, XDb())))
+        out = tree_of(monkeypatch, XDoc(project, arch, XBlock("ROOMS", saved, XDb())))
+        assert out["count"] == 2 and {n["name"]: n.get("also_inside") for n in out["xrefs"]}["ROOMS"] == ["ARCH"]
+
     def test_a_path_that_leads_nowhere_is_broken(self, project, monkeypatch):
         out = tree_of(monkeypatch, XDoc(project, XBlock("SURVEY", "D:\\Gone\\Survey.dwg")))
         assert out["broken"] == ["SURVEY"] and out["xrefs"][0]["status"] == "not found"

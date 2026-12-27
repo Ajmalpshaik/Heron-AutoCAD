@@ -34,15 +34,15 @@ On 2026-12-27 there are **1012** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **582** |
-| **FAIL** | **7** |
-| **NOT RUN** | **414** |
+| **PASS**, all in AutoCAD 2027 | **692** |
+| **FAIL** | **9** |
+| **NOT RUN** | **302** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
 The FAIL rows were run on 2026-12-27. One is caused by AutoCAD itself (CM12).
-The other six are fixed in the code since ([D-205](DECISIONS.md), [D-208](DECISIONS.md)) and wait for a newer plug-in: BW3, AQ1 to AQ4 and BG7. Three of the NOT RUN rows failed before and were not run again since their
-fix: D20, X25 and AK13.
+The other eight are fixed in the code since ([D-205](DECISIONS.md), [D-208](DECISIONS.md), [D-211](DECISIONS.md)) and wait for a newer plug-in: BW3, AQ1 to AQ4, BG7, AD10 and AD14. Two of the NOT RUN rows failed before and were not run again since their
+fix: X25 and AK13.
 
 <details><summary><b>How this was counted, and how to count again</b></summary>
 
@@ -99,12 +99,12 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
-| [A](#group-a---autocad-2027-this-pc) | Connect, padlocks, Keep or Discard, the banner, the first tools | 35 | 33 |
+| [A](#group-a---autocad-2027-this-pc) | Connect, padlocks, Keep or Discard, the banner, the first tools | 35 | 34 |
 | [L](#group-l---ribbon-settings-window-icons-and-brand-colours-autocad-2027-this-pc) | Ribbon, Settings window, icons, colours | 12 | 4 |
 | [R](#group-r---padlocks-in-memory-the-windows-policy-the-claude-code-guard-autocad-2027-this-pc) | The padlocks in memory, the Windows policy, the guard | 10 | - |
 | [V](#group-v---the-dialog-watch-autocad-2027-this-pc) | Boxes AutoCAD opens while Heron works | 9 | 5 |
 | [X](#group-x---the-docked-heron-palette-activity-and-saved-commands-d-68-autocad-2027-this-pc) | The docked palette: Activity and Saved commands | 28 | - |
-| [AX](#group-ax---the-palettes-undo-and-the-undo-mark-answers-after-a-restore-d-130-autocad-2027-this-pc) | The palette's Undo | 8 | - |
+| [AX](#group-ax---the-palettes-undo-and-the-undo-mark-answers-after-a-restore-d-130-autocad-2027-this-pc) | The palette's Undo | 8 | 1 |
 | [AZ](#group-az---select-zoom-show-and-the-keep-question-only-drawing-objects-in-the-space-in-front-d-132-autocad-2027-this-pc) | Select, Zoom and what the Keep question shows | 6 | 1 |
 | **[BX](#group-bx---the-settings-window-its-place-amber-on-keyboard-d-170-autocad-2027-this-pc)** | The Settings window: its place, amber ON, keyboard | 12 | - |
 
@@ -114,47 +114,47 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 |---|---|---|---|
 | [T](#group-t---how-a-change-job-answers-and-what-it-keeps-this-pc) | How a change answers, a dry run, what is kept | 7 | 5 |
 | [Z](#group-z---undo-commands-long-autolisp-quiet-answers-busy-answers-autocad-2027-this-pc) | Undo commands, long AutoLISP, short answers | 10 | 5 |
-| [Q](#group-q---a-busy-autocad-from-the-luxury-suite-3-rehearsal-autocad-2027-this-pc) | A busy AutoCAD, first part | 5 | - |
+| [Q](#group-q---a-busy-autocad-from-the-luxury-suite-3-rehearsal-autocad-2027-this-pc) | A busy AutoCAD, first part | 5 | 1 |
 | [AL](#group-al---a-busy-autocad-past-the-message-filter-never-a-false-failure-autocad-2027-this-pc) | A busy AutoCAD, second part | 11 | 2 |
-| [AV](#group-av---busy-refusals-in-block-table-light-and-copy-tools-save_view-and-a-sheets-view-d-128-autocad-2027-this-pc) | Busy refusals in the block, table, light and copy tools | 7 | 1 |
-| [AW](#group-aw---run-lisp-control-characters-in-text-and-a-lisp-error-answered-at-once-autocad-2027-this-pc) | AutoLISP: odd characters, errors told at once | 14 | 9 |
+| [AV](#group-av---busy-refusals-in-block-table-light-and-copy-tools-save_view-and-a-sheets-view-d-128-autocad-2027-this-pc) | Busy refusals in the block, table, light and copy tools | 7 | 2 |
+| [AW](#group-aw---run-lisp-control-characters-in-text-and-a-lisp-error-answered-at-once-autocad-2027-this-pc) | AutoLISP: odd characters, errors told at once | 14 | 14 |
 | [BA](#group-ba---typed-text-refuses-control-characters-run_lisps-named-box-on-a-busy-retry-a-stopped-job-and-expect_dialog-d-133-autocad-2027-this-pc) | Typed text with control characters, a named box | 4 | 2 |
-| [BC](#group-bc---replace-edits-undo-the-whole-change-isolate-an-xref-layer-the-keep-questions-zoom-d-136-autocad-2027-this-pc) | "Undo the whole change" for join, explode, trim, break | 13 | 6 |
+| [BC](#group-bc---replace-edits-undo-the-whole-change-isolate-an-xref-layer-the-keep-questions-zoom-d-136-autocad-2027-this-pc) | "Undo the whole change" for join, explode, trim, break | 13 | 9 |
 | [BG](#group-bg---replace-shaped-edits-d-136-did-not-cover-steps-of-a-sequence-and-four-more-tools-d-140-autocad-2027-this-pc) | The same inside a sequence, and four more tools | 8 | 5 |
 | [BM](#group-bm---a-new-layer-says-done-not-nothing-changed-d-158-autocad-2027-this-pc) | A new layer says DONE | 1 | 1 |
 | **[BP](#group-bp---a-parameter-the-tool-does-not-have-is-refused-d-161-autocad-2027-this-pc)** | A wrong option is refused | 4 | 3 |
-| **[BQ](#group-bq---honest-change-counts-and-one-undo-instruction-d-162-autocad-2027-this-pc)** | Honest change counts, one undo instruction | 9 | 5 |
+| **[BQ](#group-bq---honest-change-counts-and-one-undo-instruction-d-162-autocad-2027-this-pc)** | Honest change counts, one undo instruction | 9 | 6 |
 | **[BS](#group-bs---several-autocads-at-once-and-freeing-the-one-chat-hold-d-164-d-165-autocad-2027-this-pc)** | Several AutoCADs at once, one chat at a time | 11 | 8 |
 | **[CB](#group-cb---status-an-opened-drawing-the-log-a-silent-autocad-d-175-autocad-2027-this-pc)** | Status, an opened drawing, the log, a silent AutoCAD | 8 | 6 |
 | **[CD](#group-cd---bring-back-in-the-right-drawing-disconnect-in-a-job-the-shared-log-d-177-autocad-2027-this-pc)** | Bring back in the right drawing, disconnect, the shared log | 10 | 2 |
 | **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | 6 |
 | **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | 2 |
-| **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | 6 |
-| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 14 | 3 |
+| **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | 10 |
+| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 14 | 4 |
 | [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
 
 ### Drawing and editing in 2D
 
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
-| [AA](#group-aa---the-everyday-2d-edits-autocad-2027-this-pc) | Trim, extend, fillet, break, join, stretch and the other everyday edits | 20 | 18 |
+| [AA](#group-aa---the-everyday-2d-edits-autocad-2027-this-pc) | Trim, extend, fillet, break, join, stretch and the other everyday edits | 20 | 19 |
 | [AI](#group-ai---the-drawing-tools-ucs-on-every-draw-and-modify-tool-batch-fills-arc-breaks-closed-multilines-control-point-splines-autocad-2027-this-pc) | Draw and modify in a UCS, fills in a batch, splines | 14 | 13 |
 | [AP](#group-ap---the-smaller-draw-gaps-construction-line-and-ray-region-donut-divide--measure-autocad-2027-this-pc) | Construction lines, regions, donuts, divide | 11 | 10 |
 | [BH](#group-bh---lengthen-fillet-and-chamfer-between-a-line-and-an-arc-d-144-autocad-2027-this-pc) | Lengthen; fillet and chamfer with an arc | 11 | 9 |
 | [G](#group-g---splines-multilines-wipeouts-xrefs-pattern-and-linetype-files-autocad-2027-this-pc) | Splines, multilines, wipeouts, xrefs, patterns and linetypes | 12 | 11 |
-| **[CI](#group-ci---flatten-make-block-break-at-blocks-find-and-replace-batch-in-a-ucs-d-182-autocad-2027-this-pc)** | Flatten, make block, break at blocks, find and replace | 13 | 12 |
-| [J](#group-j---fixes-from-the-cassette-and-bedroom-models-banner-fillet-open-commands-layout-preview-autocad-2027-this-pc) | Fixes: banner, fillet, open commands, layout, preview | 8 | 5 |
+| **[CI](#group-ci---flatten-make-block-break-at-blocks-find-and-replace-batch-in-a-ucs-d-182-autocad-2027-this-pc)** | Flatten, make block, break at blocks, find and replace | 13 | 13 |
+| [J](#group-j---fixes-from-the-cassette-and-bedroom-models-banner-fillet-open-commands-layout-preview-autocad-2027-this-pc) | Fixes: banner, fillet, open commands, layout, preview | 8 | 7 |
 
 ### Layers, text, labels, tables and blocks
 
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
 | [AB](#group-ab---layers-and-annotation-layer-states-isolate-merge-dimension-style-space-break-annotative-autocad-2027-this-pc) | Layer states, isolate, merge, dimension spacing and breaks, annotative | 11 | 9 |
-| **[CJ](#group-cj---deleting-a-layer-refusals-and-their-reasons-d-183-autocad-2027-this-pc)** | Deleting a layer | 15 | 10 |
-| [AT](#group-at---the-office-layer-standard-the-csv-the-import-the-check-and-the-remap-autocad-2027-this-pc) | The office layer standard | 8 | 4 |
+| **[CJ](#group-cj---deleting-a-layer-refusals-and-their-reasons-d-183-autocad-2027-this-pc)** | Deleting a layer | 15 | 14 |
+| [AT](#group-at---the-office-layer-standard-the-csv-the-import-the-check-and-the-remap-autocad-2027-this-pc) | The office layer standard | 8 | 7 |
 | [AN](#group-an---multileader-and-table-styles-made-by-the-plug-in-autocad-2027-this-pc) | Multileader and table styles | 13 | 11 |
 | **[BY](#group-by---label-arrows-and-table-alignment-and-margins-d-171-autocad-2027-this-pc)** | Label arrows, table alignment and margins | 8 | 8 |
-| [AC](#group-ac---blocks-attributes-and-tables-attdef-attsync-excel-tables-cell-edits-copy-between-drawings-autocad-2027-this-pc) | Attributes, tables from Excel, copy between drawings | 18 | 12 |
+| [AC](#group-ac---blocks-attributes-and-tables-attdef-attsync-excel-tables-cell-edits-copy-between-drawings-autocad-2027-this-pc) | Attributes, tables from Excel, copy between drawings | 18 | 14 |
 | **[CA](#group-ca---inside-blocks-layer-materials-erasing-by-a-rule-d-173-d-174-autocad-2027-this-pc)** | Inside blocks, layer materials, erase by a rule | 10 | 10 |
 | [BF](#group-bf---names-refuse-control-characters-d-139-autocad-2027-this-pc) | Names with control characters | 2 | 2 |
 
@@ -163,33 +163,33 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
 | **[BV](#group-bv---finding-and-listing-real-block-names-leaders-short-answers-extents-d-168-autocad-2027-this-pc)** | Real block names, leaders, short answers, extents | 8 | 6 |
-| **[CL](#group-cl---find-text-everywhere-a-class-name-as-a-type-what-measure-leaves-out-d-185-autocad-2027-this-pc)** | Find text everywhere, measure | 10 | 6 |
+| **[CL](#group-cl---find-text-everywhere-a-class-name-as-a-type-what-measure-leaves-out-d-185-autocad-2027-this-pc)** | Find text everywhere, measure | 10 | 7 |
 | [W](#group-w---finding-and-explaining-why-gaps-question-mode-autocad-2027-this-pc) | Why, gaps, questions | 8 | 4 |
 | [U](#group-u---check-lists-for-qa-no-data-office-and-project-lists-reports-wording-autocad-2027-this-pc) | Check lists and their reports | 10 | 7 |
 | [AS](#group-as---reads-the-plug-in-does-in-one-go-the-entity-summary-and-a-layers-extents-autocad-2027-this-pc) | Fast reads: the summary and a layer's extents | 11 | 7 |
 | [AU](#group-au---block-counts-the-plug-in-reads-in-one-go-count_blocks-and-list_blocks-autocad-2027-this-pc) | Fast reads: block counts | 8 | 7 |
 | [BB](#group-bb---lengths-and-texts-the-plug-in-reads-in-one-go-total_length-measure-count_text-find_text-d-134-autocad-2027-this-pc) | Fast reads: lengths and texts | 10 | 9 |
-| [BE](#group-be---block-attributes-the-plug-in-reads-in-one-go-extract-export-sheet-set-apply-sheet-d-138-autocad-2027-this-pc) | Fast reads: block attributes | 10 | 7 |
+| [BE](#group-be---block-attributes-the-plug-in-reads-in-one-go-extract-export-sheet-set-apply-sheet-d-138-autocad-2027-this-pc) | Fast reads: block attributes | 10 | 9 |
 | [BI](#group-bi---the-standards-checks-object-facts-the-plug-in-reads-in-one-go-d-145-autocad-2027-this-pc) | Fast reads: the standards check | 5 | 4 |
-| [BK](#group-bk---attribute-writes-made-by-the-plug-in-in-one-transaction-set-attributes-apply-sheet-d-148-autocad-2027-this-pc) | Attributes written in one step | 7 | 3 |
-| [BJ](#group-bj---the-layer-merge-read-and-made-by-the-plug-in-one-transaction-all-or-none-d-147-autocad-2027-this-pc) | Layers merged in one step | 7 | 2 |
+| [BK](#group-bk---attribute-writes-made-by-the-plug-in-in-one-transaction-set-attributes-apply-sheet-d-148-autocad-2027-this-pc) | Attributes written in one step | 7 | 5 |
+| [BJ](#group-bj---the-layer-merge-read-and-made-by-the-plug-in-one-transaction-all-or-none-d-147-autocad-2027-this-pc) | Layers merged in one step | 7 | 4 |
 
 ### Sheets, previews, PDF and files
 
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
-| [D](#group-d---sheets-coordinates-and-shop-drawings-autocad-2027-this-pc) | The UCS, sheets, title blocks, viewports, drawing settings | 33 | 28 |
-| [AF](#group-af---sheets-by-the-plug-in-layouts-viewports-clip-annotation-scale-drawing-list-pdf-of-many-drawings-autocad-2027-this-pc) | Sheets made by the plug-in, a drawing list, a PDF of many drawings | 24 | 10 |
-| **[BT](#group-bt---window-plot-area-true-sheet-copies-tab-order-change-a-viewport-d-166-autocad-2027-this-pc)** | Window plot area, true sheet copies, change a viewport | 14 | 7 |
+| [D](#group-d---sheets-coordinates-and-shop-drawings-autocad-2027-this-pc) | The UCS, sheets, title blocks, viewports, drawing settings | 33 | 32 |
+| [AF](#group-af---sheets-by-the-plug-in-layouts-viewports-clip-annotation-scale-drawing-list-pdf-of-many-drawings-autocad-2027-this-pc) | Sheets made by the plug-in, a drawing list, a PDF of many drawings | 24 | 20 |
+| **[BT](#group-bt---window-plot-area-true-sheet-copies-tab-order-change-a-viewport-d-166-autocad-2027-this-pc)** | Window plot area, true sheet copies, change a viewport | 14 | 10 |
 | **[BU](#group-bu---a-pdf-published-again-is-really-replaced-d-167-autocad-2027-this-pc)** | A PDF published again | 7 | 2 |
-| [AM](#group-am---a-preview-of-a-full-sheet-what-it-covered-and-close-ups-autocad-2027-this-pc) | A preview of a whole sheet | 9 | 7 |
-| **[BR](#group-br---the-preview-fits-the-drawing-and-a-sheet-tab-opens-with-no-padlock-d-163-autocad-2027-this-pc)** | The preview's shape and time, a sheet tab in front | 10 | 6 |
+| [AM](#group-am---a-preview-of-a-full-sheet-what-it-covered-and-close-ups-autocad-2027-this-pc) | A preview of a whole sheet | 9 | 9 |
+| **[BR](#group-br---the-preview-fits-the-drawing-and-a-sheet-tab-opens-with-no-padlock-d-163-autocad-2027-this-pc)** | The preview's shape and time, a sheet tab in front | 10 | 9 |
 | [I](#group-i---from-the-adn-devtech-study-xref-tree-drawing-report-multi-sheet-pdf-busy-command-autocad-2027-this-pc) | Xref tree, drawing report, several sheets in one PDF | 8 | 4 |
-| [AO](#group-ao---pdf-import-a-pdf-page-as-lines-autocad-2027-this-pc) | PDF Import | 10 | - |
-| [AD](#group-ad---overkill-boundary-etransmit-underlays-and-clips-autocad-2027-this-pc) | Overkill, boundary, eTransmit, underlays and clips | 15 | 5 |
-| [AG](#group-ag---files-with-autocad-closed-standards-against-a-reference-drawing-shared-check-lists-autocad-2027-this-pc) | Files read with AutoCAD closed, a reference drawing, shared check lists | 15 | 3 |
-| [Y](#group-y---attribute-sheets-folder-checks-the-companion-page-autocad-2027-this-pc) | Attribute sheets, folder checks, the Companion page | 7 | 3 |
-| [AQ](#group-aq---associative-and-path-arrays-tiled-viewports-hyperlinks-dwf-geographic-location-autocad-2027-this-pc) | Arrays along a path, tiled viewports, hyperlinks, DWF, geographic location | 17 | 6 |
+| [AO](#group-ao---pdf-import-a-pdf-page-as-lines-autocad-2027-this-pc) | PDF Import | 10 | 8 |
+| [AD](#group-ad---overkill-boundary-etransmit-underlays-and-clips-autocad-2027-this-pc) | Overkill, boundary, eTransmit, underlays and clips | 15 | 9 |
+| [AG](#group-ag---files-with-autocad-closed-standards-against-a-reference-drawing-shared-check-lists-autocad-2027-this-pc) | Files read with AutoCAD closed, a reference drawing, shared check lists | 15 | 7 |
+| [Y](#group-y---attribute-sheets-folder-checks-the-companion-page-autocad-2027-this-pc) | Attribute sheets, folder checks, the Companion page | 7 | 6 |
+| [AQ](#group-aq---associative-and-path-arrays-tiled-viewports-hyperlinks-dwf-geographic-location-autocad-2027-this-pc) | Arrays along a path, tiled viewports, hyperlinks, DWF, geographic location | 17 | 12 |
 
 ### 3D, lights and the render set-up
 
@@ -199,23 +199,23 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [F](#group-f---the-rest-of-3d-oval-shapes-sweeps-slices-clashes-materials-autocad-2027-this-pc) | Oval shapes, sweeps, slices, clashes, materials | 22 | 21 |
 | [H](#group-h---plug-in-operations-loft-solid-edges-and-faces-thicken-super-hatch-autocad-2027-this-pc) | Loft, solid edges and faces, super hatch | 13 | 11 |
 | [AR](#group-ar---pyramid-polysolid-offset--taper--move--delete-faces-imprint-separate-autocad-2027-this-pc) | Pyramid, polysolid, more solid faces | 14 | 12 |
-| [AH](#group-ah---3d-for-mep-duct-runs-pipe-spools-flat-views-sections-surfaces-meshes-super-hatch-tiles-autocad-2027-this-pc) | Duct runs, spools, flat views, sections, surfaces, meshes | 23 | 19 |
+| [AH](#group-ah---3d-for-mep-duct-runs-pipe-spools-flat-views-sections-surfaces-meshes-super-hatch-tiles-autocad-2027-this-pc) | Duct runs, spools, flat views, sections, surfaces, meshes | 23 | 21 |
 | **[BO](#group-bo---a-window-preview-in-3d-large-section-faces-patterned-one-block-imported-d-160-autocad-2027-this-pc)** | A preview window in 3D, patterned section faces | 16 | 14 |
-| [K](#group-k---lights-materials-and-a-saved-3d-view-for-a-render-autocad-2027-this-pc) | Lights and materials | 16 | 9 |
-| [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | 10 |
+| [K](#group-k---lights-materials-and-a-saved-3d-view-for-a-render-autocad-2027-this-pc) | Lights and materials | 16 | 11 |
+| [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | 13 |
 | **[BW](#group-bw---the-suns-angle-where-lights-aim-changing-a-light-render-quality-d-169-autocad-2027-this-pc)** | The sun's angle, changing a light, render quality | 9 | 6 |
 
 ### Jobs, saved commands, installing
 
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
-| [M](#group-m---ideas-from-heron-ai-for-revit-batch-1-autocad-2027-this-pc) | Ideas from Heron AI for Revit, batch 1: show, save guard, progress | 8 | - |
-| [N](#group-n---ideas-from-heron-ai-for-revit-batch-2-autocad-2027-this-pc) | Batch 2: which AutoCAD, the erase question, stop | 14 | - |
+| [M](#group-m---ideas-from-heron-ai-for-revit-batch-1-autocad-2027-this-pc) | Ideas from Heron AI for Revit, batch 1: show, save guard, progress | 8 | 3 |
+| [N](#group-n---ideas-from-heron-ai-for-revit-batch-2-autocad-2027-this-pc) | Batch 2: which AutoCAD, the erase question, stop | 14 | 1 |
 | [O](#group-o---ideas-from-heron-ai-for-revit-batch-3-autocad-2027-this-pc) | Batch 3: check lists, project notes, undo last | 7 | 6 |
 | [P](#group-p---ideas-from-heron-ai-for-revit-batch-4-this-pc) | Batch 4: saved commands, update and go back | 5 | 1 |
-| [AJ](#group-aj---drawing-events-from-the-plug-in-fewer-batch-pieces-autocad-2027-this-pc) | Drawing events, fewer pieces in a batch | 11 | 5 |
-| [BD](#group-bd---tool-bugs-found-by-the-live-check-runner-d-137-autocad-2027-this-pc) | Tool faults the live script found | 6 | 3 |
-| [BL](#group-bl---fixes-from-the-live-run-of-2026-12-02-d-157-autocad-2027-this-pc) | Fixes from the live run of 2026-12-02 | 8 | 2 |
+| [AJ](#group-aj---drawing-events-from-the-plug-in-fewer-batch-pieces-autocad-2027-this-pc) | Drawing events, fewer pieces in a batch | 11 | 6 |
+| [BD](#group-bd---tool-bugs-found-by-the-live-check-runner-d-137-autocad-2027-this-pc) | Tool faults the live script found | 6 | 6 |
+| [BL](#group-bl---fixes-from-the-live-run-of-2026-12-02-d-157-autocad-2027-this-pc) | Fixes from the live run of 2026-12-02 | 8 | 7 |
 | [RV](#group-rv---fixes-from-the-review-of-the-2026-11-21-merges-d-116-autocad-2027-this-pc) | Fixes from a review of the code | 3 | 1 |
 | **[CC](#group-cc---a-long-prepared-job-played-from-a-file-d-176-autocad-2027-this-pc)** | A long prepared job played from a file | 8 | 6 |
 | **[CG](#group-cg---what-steps-did-not-use-or-finish-and-a-job-that-stays-in-its-drawing-d-180-autocad-2027-this-pc)** | What steps did not use or finish | 11 | 9 |
@@ -1193,14 +1193,14 @@ with AutoCAD's own command. AQ15-AQ17 were added on 2026-11-23 ([D-143](DECISION
 | AQ7 | On a layout tab: `autocad_tiled_viewports(layout='two_vertical')` | Refused, "switch to the Model tab", pointing at autocad_add_viewport; nothing changed. The Changes padlock off makes no difference on the Model tab (a View tool) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused: 'Tiled viewports are on the Model tab, and this is a layout. Switch to the Model tab and ask again; for a viewport on this sheet use autocad_add_viewpo'; the sheet stayed in front with its 1 object(s), the Model tab has one viewport. Changes off was not tried |
 | AQ8 | A block on the drawing: `autocad_hyperlinks(handles=[it], url='C:\\Temp\\test.pdf', description='Data sheet')`; hover, then Ctrl+click | The hover shows "Data sheet"; Ctrl+click opens the PDF; HYPERLINK on the object shows the same address. Then `url='https://www.autodesk.com'`: the old link is replaced, one link only. One Ctrl+Z takes it back | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the block carried C:\Temp\test.pdf with 'Data sheet', then only https://www.autodesk.com, and one Ctrl+Z put the first back, all read from the object. The hover text and Ctrl+click opening the PDF were not looked at |
 | AQ9 | `autocad_list_hyperlinks()` with three linked objects and many without; then `action='remove'` on one; then list again | Exactly the three, with their links (the PE_URL selection works); after remove, two. An object on a locked layer: in `failed`, the rest done | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the whole-drawing listing (PE_URL) found exactly the three new links of six lines (0 linked before), with their addresses; after remove, two; the locked-layer line in failed ('On locked layer (source: AutoCAD.Application)'), the other done and read back |
-| AQ10 | A sheet with a title block: `autocad_export(path='C:\\Temp\\sheet.dwf', area='layout', scale='1:1')`, Publish padlock on; then with it off | A .dwf that opens in Autodesk Viewer / Design Review and looks like the PDF of the same sheet; the layout's page setup unchanged afterwards (PAGESETUP). Padlock off: refused | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a DWF 6 file of 5,160 bytes; attached in AutoCAD its frame and title block lie where the PDF's do (within 0.0% of the sheet); the page setup is unchanged. Not looked at: Autodesk Viewer or Design Review, and Publish off |
+| AQ10 | A sheet with a title block: `autocad_export(path='C:\\Temp\\sheet.dwf', area='layout', scale='1:1')`, Publish padlock on; then with it off | A .dwf that opens in Autodesk Viewer / Design Review and looks like the PDF of the same sheet; the layout's page setup unchanged afterwards (PAGESETUP). Padlock off: refused | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a DWF 6 file of 5,165 bytes; attached in AutoCAD its frame and title block lie where the PDF's do (within 0.0% of the sheet); the page setup is unchanged. Not looked at: Autodesk Viewer or Design Review, and Publish off |
 | AQ11 | Drawing units mm. `autocad_geo_location(latitude=25.29, longitude=51.53, point=[0,0], north_angle=12)` | `located: true`, `reference_form` grid; `coordinate_system` UTM84-39N; GEOGRAPHICLOCATION shows the marker at Doha, north 12 degrees to the right of up; `autocad_get_geo_location` reads 25.29, 51.53 and `agrees: true`; LATITUDE / LONGITUDE read 25.29 / 51.53. GEOMAP AERIAL (signed in): the map sits under the drawing at the right size (a 10 m line is 10 m on the map) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): located, reference_form 'grid', system UTM84-39N; read back at 25.29, 51.53, point 0,0, north 12 degrees, agrees true; LATITUDE / LONGITUDE 25.29 / 51.53. Not tried: the GEOGRAPHICLOCATION marker, GEOMAP AERIAL (sign-in) and a 10 m line measured on the map |
 | AQ12 | A new drawing never placed: `autocad_geo_location()` with no place; then `autocad_set_sun(latitude=9.93, longitude=76.27)` and `autocad_geo_location(point=[1000,2000])` | First refused, San Francisco named; then the location is Kochi at 1000,2000 and the sun's place did not move (`moved: false`) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a new drawing (at San Francisco, not located): refused, San Francisco named, still not located; after set_sun Kochi, located at 9.93, 76.27 with 1000,2000 placed, agrees true, the sun not moved (LATITUDE / LONGITUDE 9.93 / 76.27) |
 | AQ13 | INSUNITS 0: `autocad_geo_location(latitude=25.29, longitude=51.53)`; then units mm and `coordinate_system='UTM84-39N'`; then `'NOT-A-SYSTEM'`; then `action='remove'` | No units: refused; UTM84-39N: located at the same place; the unknown code: refused, nothing changed; remove: GEOGRAPHICLOCATION shows no location; one Ctrl+Z brings it back | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): INSUNITS 0 refused 'no units'; mm with UTM84-39N located at 25.29, 51.53 (form grid); 'NOT-A-SYSTEM' refused with the location unchanged; remove left it not located. Not tried: the GEOGRAPHICLOCATION dialog and the one Ctrl+Z that brings it back |
 | AQ14 | AutoCAD 2025 / 2026 and 2021-2024 builds: AQ1, AQ4, AQ6, AQ8, AQ11 | As in AutoCAD 2027 | NO MACHINE |
 | AQ15 | ([D-143](DECISIONS.md), #258) A drawing in mm with no location: draw a line by hand, then `autocad_geo_location(latitude=25.29, longitude=51.53)`. Press Ctrl+Z once, then once more | `made: true`. The first Ctrl+Z takes the location off (GEOGRAPHICLOCATION shows none; LATITUDE / LONGITUDE back to what they were); the line is still there. The second Ctrl+Z removes the line. **Record if the location needed two Ctrl+Z** | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): made true; the location went with one Ctrl+Z, LATITUDE and LONGITUDE are back to 37.795, -122.394 and the line was still there; the line then went with one Ctrl+Z |
 | AQ16 | ([D-143](DECISIONS.md), #258) Draw a line with `autocad_draw_line`, then `autocad_tiled_viewports(layout='two_vertical')`; ask "undo your last change" (`autocad_undo_last`), then the palette's Undo on the line's row | The split stays a View job: no padlock asked. Both Undos either remove the line and leave the split, or refuse plainly because a view step came after it; **neither undoes only the split**. Record which. Ctrl+Z by hand does not put back one viewport: AutoCAD keeps no undo step for the split (D-211) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): by hand 2 Ctrl+Z (1 of them on an empty step) after a split took the line drawn before it, as the answer says; layout='one' puts one viewport back. After a line and a split autocad_undo_last refused, with the line and the split both there: 'Heron zoomed or showed objects since its last change (the Keep or Discard question zooms too), and Heron put no UNDO mark down before it, so one step back would undo the '. The palette's Undo was not pressed |
-| AQ17 | ([D-143](DECISIONS.md), #80) Ask to Keep off. Draw a line by hand. Then a plug-in job that has nothing to do and opens no server group: `autocad_update_table_links()` on a drawing with no Excel link. Open the Undo drop-down on the Quick Access toolbar | The plug-in's log says "touched nothing: aborted, no undo step". The list shows the hand-drawn line on top, no blank entry; one Ctrl+Z removes the line. **Record what the list shows on top** | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the log says '18:57:34.301 [7348:2] operation update_table_links touched nothing: aborted, no undo step'; the line drawn by hand then went with 2 Ctrl+Z (1 of them on an empty step). The Undo drop-down was not looked at |
+| AQ17 | ([D-143](DECISIONS.md), #80) Ask to Keep off. Draw a line by hand. Then a plug-in job that has nothing to do and opens no server group: `autocad_update_table_links()` on a drawing with no Excel link. Open the Undo drop-down on the Quick Access toolbar | The plug-in's log says "touched nothing: aborted, no undo step". The list shows the hand-drawn line on top, no blank entry; one Ctrl+Z removes the line. **Record what the list shows on top** | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the log says '19:41:23.181 [7348:2] operation update_table_links touched nothing: aborted, no undo step'; the line drawn by hand then went with 2 Ctrl+Z (1 of them on an empty step). The Undo drop-down was not looked at |
 
 ## Group AM - A preview of a full sheet: what it covered, and close-ups (AutoCAD 2027, this PC)
 
@@ -1465,7 +1465,7 @@ scratch metric drawing. **Every row below is NOT RUN.**
 ## Group AX - The palette's Undo and the UNDO mark, answers after a restore (D-130) (AutoCAD 2027, this PC)
 
 Added on 2026-11-23 ([D-130](DECISIONS.md); issues #206, #209, #244). Built and tested offline only
-(bridge tests and Python tests). **Nothing here has run in AutoCAD.** The plug-in changed: build and
+(bridge tests and Python tests). The last column says which rows have run in AutoCAD. The plug-in changed: build and
 install it first. Changes on. Use a scratch drawing with UNDO on (UNDOCTL 5). **Every row below is NOT RUN.**
 
 | Row | Do | Pass looks like | Result |
@@ -1570,11 +1570,11 @@ the server restarted. **Every row below is NOT RUN.**
 | AD7 | On the big plan that hung -BOUNDARY: `autocad_trace_boundary` inside one room with a `window` round it. Time it. Then the same with no window, zoomed to extents | With the window: the outline in a few seconds, area as LIST gives, the view back where it was, no BOUNDARY on the command line. Zoomed out with no window: refused over most_objects, nothing traced. Also write whether a room outside the window but on screen before the zoom changed the result | NOT RUN |
 | AD8 | A room with a column inside: trace with `islands=true`, then `make='region'` | Polyline: outline + one island, `net_area` = outline - column. Region: one region with the hole, its area = `net_area` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): outline 12,000,000, one island 160,000, net_area 11,840,000; the region read back has the hole, area = net_area |
 | AD9 | On the big plan, trace with `timeout=1` and a window round the whole floor (raise `most_objects`) | Heron says it stopped waiting after 1 s; when AutoCAD finishes, at most one outline is made; a second call is not run twice | NOT RUN |
-| AD10 | A saved drawing with a nested xref, a JPG, a PDF underlay, an SHX text style and a .ctb: `autocad_etransmit`. Unzip it on another PC (or rename the project folder) and open the drawing | The zip holds the drawing, both xrefs, the image, the PDF, the .shx, PlotStyles/x.ctb and the report; on the other PC every xref, image, underlay and font is found from the drawing's folder | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): the packed drawing has 3 xrefs, not the drawing and the one inside it |
+| AD10 | A saved drawing with a nested xref, a JPG, a PDF underlay, an SHX text style and a .ctb: `autocad_etransmit`. Unzip it on another PC (or rename the project folder) and open the drawing | The zip holds the drawing, both xrefs, the image, the PDF, the .shx, PlotStyles/x.ctb and the report; on the other PC every xref, image, underlay and font is found from the drawing's folder | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): the xref does not show: 0% of it is dark |
 | AD11 | `autocad_etransmit` on an unsaved drawing; on a saved one with Publish off; with `list_only=true` | Unsaved: refused, "save it first". Publish off: refused naming Publish, no file. list_only: the list, no file written | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): unsaved: refused, 'Save it first'; list_only: the list (the drawing in it), nothing written. The Publish-off refusal was not tried: it needs Publish off, this row Publish on |
 | AD12 | With the 1.7.0 plug-in still installed: attach a PDF, clip an xref, trace a boundary, eTransmit | Each says the plug-in does not have the operation and to update it; nothing changes in the drawing | NOT RUN |
 | AD13 | Draw a polyline 0,500 > 0,0 > 1000,0 > 400,0 (its tail goes back along the last segment) and one with a spike part way along (0,0 > 10,0 > 10,5 > 10,0 > 20,0). `autocad_overkill(tidy_polylines=true)`, then the same with `confirm=true` and its `plan_id`; then Ctrl+Z once. Also a polyline whose width changes along it, doubled the same way | Dry run: the first under `rebuild` with segment 2 going, the spike and the varying-width one under `left` with why; nothing changed. Confirm: the same handle now 0,500 > 0,0 > 1000,0 (3 vertices, length 1500), no erase question; the spike one unchanged. Ctrl+Z once brings back all 4 vertices | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the dry run listed segment 2 of 2D8 going and left it at 4 vertices; the confirm rebuilt the same handle to 3 vertices, length 1500, nothing erased. Ctrl+Z (one step back) was not tried by the runner |
-| AD14 | With the new plug-in: a saved drawing with an xref saved as a full path in another folder (one with its own image), a JPG and a PDF underlay saved as full paths. `autocad_etransmit(as_zip=false)`. Open the packed drawing (from the pack folder) and its XREF palette; then the original's | `paths.rewritten` true; in the packed drawing the xref, image and PDF show their bare file name as saved path and load from the pack folder; the packed xref's own image too; the original drawing (and its file date) unchanged, its paths as before; no `heron-etransmit-` folder left in %TEMP%; the DWG version of the packed copy is the original's | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): these saved paths in the pack are not bare file names: {'lc-child': 'C:\\Users\\ajmal\\AppData\\Local\\Temp\\heron-live-check-8nzgdezv\\ad14\\elsewhere\\lc-child.dwg', 'lc-grandchild': 'C:\\Users\\ajmal\\AppData\\Local\\Temp\\heron-live-check-8nzgdezv\\ad14\\elsewhere\\lc-grandchild.dwg', 'picture': 'C:\\Users\\ajmal\\AppData\\Local\\Temp\\heron-live-check-8nzgdezv\\ad14\\elsewhere\\lc-photo.png', 'PDF': 'C:\\Users\\ajmal\\AppData\\Local\\Temp\\heron-live-check-8nzgdezv\\ad14\\elsewhere\\lc-page.pdf'} |
+| AD14 | With the new plug-in: a saved drawing with an xref saved as a full path in another folder (one with its own image), a JPG and a PDF underlay saved as full paths. `autocad_etransmit(as_zip=false)`. Open the packed drawing (from the pack folder) and its XREF palette; then the original's | `paths.rewritten` true; in the packed drawing the xref, image and PDF show their bare file name as saved path and load from the pack folder; the packed xref's own image too; the original drawing (and its file date) unchanged, its paths as before; no `heron-etransmit-` folder left in %TEMP%; the DWG version of the packed copy is the original's | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): paths.rewritten is False: None |
 | AD15 | With the plug-in from before #160 installed: `autocad_etransmit` | The pack is made as before (paths as saved), `paths.rewritten` false with the reason (update the plug-in) | NOT RUN |
 
 ## Group B - AutoCAD 2025 / 2026 (.NET 8 build)
@@ -2183,7 +2183,7 @@ new server only; the other rows need the new plug-in. Use a scratch drawing.
 | CM5 | Pick a saved command on the palette and type a value. In the chat, save the command again with another default | The form is new, with the new default, and a line under it says so | NOT RUN |
 | CM6 | CM5, but save it again with another step only | What you typed is still there | NOT RUN |
 | CM7 | A viewport on a locked layer, Model on screen: `autocad_change_viewport` on it | Refused, naming the layer. Model is still on screen | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused naming the layer ('2E3 is on the locked layer 'LC-CM7-VP'. Unlock the layer first. Nothing was changed.'), Model still in front |
-| CM8 | Give a saved drawing the read-only mark in Windows, open it, `autocad_etransmit` | The pack holds it with its paths rewritten. No `heron-etransmit-` folder is left in `%TEMP%`. Your own file is still read-only | NOT RUN |
+| CM8 | Give a saved drawing the read-only mark in Windows, open it, `autocad_etransmit` | The pack holds it with its paths rewritten. No `heron-etransmit-` folder is left in `%TEMP%`. Your own file is still read-only | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the pack holds the read-only drawing and its xref, and opened, the packed drawing points at 'lc-cm8-ref.dwg' beside it; no heron-etransmit- folder left in TEMP; the drawing itself unchanged and still read-only. It was opened read-only, by Heron |
 | CM9 | AutoCAD on a second screen with another Windows scaling, if you have one. Heron draws something | The banner is at the top in the middle of that AutoCAD | NOT RUN |
 | CM10 | Ask to Keep on, the erase question on. A long job that also erases, such as `autocad_sequence` with many steps; turn Ask to Keep **off** in Settings while it runs | The Keep question still comes for that job. The next job is not asked | NOT RUN |
 | CM11 | Heron draws something. While its banner shows, move AutoCAD's window, then minimise it and bring it back | The banner is at the top of the window in its middle, 16 px down as in Revit. It goes along, and is gone while AutoCAD is minimised. A job that ends meanwhile leaves no card behind | NOT RUN (part seen 2026-12-27, AutoCAD 26.0s: in the middle, and along with a move and a resize; the owner: "banner is perfect now". Not seen: minimised) |

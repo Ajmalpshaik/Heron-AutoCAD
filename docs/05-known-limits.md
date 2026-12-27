@@ -282,10 +282,10 @@ Pyramid, polysolid and the face edits: [D-112](DECISIONS.md), [D-113](DECISIONS.
 **Super hatch.** The outline must lie flat in plan (world XY). At most 10,000 tiles. They are placed over the
 outline's whole box and clipped, so a thin L shape carries hidden tiles too. Arcs in the outline become short straight
 steps, as XCLIP stores any boundary: within 1/10,000 of the outline's size (2 mm in a 20 m room) for a circle and a
-polyline's arcs, 16 steps for each segment of an old-style 2D polyline, 128 round a spline. **Pictures** (`image=`, or
-an xref with pictures in it) are clipped to the rectangle round the outline only, by AutoCAD's own rule: in an L-shaped
-room they show in the missing corner too. Use one super hatch for each rectangle
-([#477](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/477)).
+polyline's arcs, 16 steps for each segment of an old-style 2D polyline, 128 round a spline. AutoCAD clips
+a **picture** inside a block to the rectangle round the outline only, so Heron gives each picture the outline crosses a
+clip of its own. Up to 1.10.0 the pictures show in the missing corner of an L-shaped room too, and so do the pictures of
+an xref used as the tile in every version ([#477](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/477)).
 
 **Undo and disconnect.** That one Ctrl+Z takes back a whole plug-in operation is not proven yet (H3). An operation
 keeps the AutoCAD for its chat as long as it runs, and checks the padlock again when it starts. It may wait up to 30

@@ -778,7 +778,9 @@ async def autocad_page_setup(
                     if page is not None:
                         _write_delete(page)
             # AutoCAD goes on showing the old paper until a regen (AF21).
-            if str(doc.ActiveLayout.Name) in {row["name"] for row in rows}:
+            # The setup is written by now, so a busy answer here must not make it an unknown outcome.
+            # CTAB, the tab he sees: COM's ActiveLayout can lag it (D-125).
+            if _try(lambda: str(doc.GetVariable("CTAB")), busy_ok=True) in {row["name"] for row in rows}:
                 _try(lambda: doc.Regen(AC_ALL_VIEWPORTS), busy_ok=True)
         return {"count": len(rows), "layouts": rows}
 

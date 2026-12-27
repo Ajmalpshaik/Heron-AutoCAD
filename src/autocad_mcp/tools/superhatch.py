@@ -16,6 +16,7 @@ from typing import Annotated, Any
 from pydantic import Field, StrictInt
 
 from ..acad.tables import validate_name
+from ..core import releases
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta
@@ -31,10 +32,12 @@ from ._shared import (
     world_coords,
 )
 
-# AutoCAD's own rule for a picture in a clipped block, seen in AutoCAD 2027 (AH12, #477).
+# AutoCAD's own rule for a picture in a clipped block, seen in AutoCAD 2027 (AH12, #477). A plug-in after
+# 1.10.0 clips each picture by itself and answers 'pictures_clipped'.
 PICTURES_SHOW = (
-    "AutoCAD clips the pictures to the rectangle round the outline. If the outline is not an upright rectangle, "
-    "they show outside it too: fill it with one super hatch for each rectangle of it."
+    "This plug-in leaves it to AutoCAD to clip the pictures, and AutoCAD clips them to the rectangle round the outline. "
+    "If the outline is not an upright rectangle, they show outside it too: fill it with one super hatch for each "
+    f"rectangle of it, or {releases.NEWEST}, then start AutoCAD again."
 )
 
 
@@ -108,7 +111,7 @@ async def autocad_super_hatch(
     Returns:
         str: JSON: {"created": true, "handle": str, "block": str, "tile": str,
              "tile_kind": "block" | "image" | "xref" | "wipeout",
-             "tiles": int, "spacing": [float, float], "boundary": str,
+             "pictures_clipped": bool, "tiles": int, "spacing": [float, float], "boundary": str,
              "tile_block_made": bool, "xref_attached": bool, "verified": bool}
 
     Examples:
@@ -123,9 +126,6 @@ async def autocad_super_hatch(
           CT-600.dwg" — xref='C:/Standards/CT-600.dwg'.
         - Use when: "mask a grid of openings with this wipeout" — wipeout=the
           wipeout's handle, spacing=[...].
-        - Don't use when: the outline is not an upright rectangle and the tile
-          is an image: AutoCAD clips pictures to the rectangle round it. Fill
-          it rectangle by rectangle.
         - Don't use when: a normal hatch pattern does it - autocad_add_hatch,
           or make the pattern with autocad_create_hatch_pattern.
 
@@ -183,6 +183,6 @@ async def autocad_super_hatch(
             "color": to_aci(color),
         }
         made = plugin_created(doc, in_plugin("super_hatch", args, "Super hatch"))
-        return {**made, "note": PICTURES_SHOW} if kind == "image" else made
+        return {**made, "note": PICTURES_SHOW} if kind == "image" and not made.get("pictures_clipped") else made
 
     return dumps(await run(work))

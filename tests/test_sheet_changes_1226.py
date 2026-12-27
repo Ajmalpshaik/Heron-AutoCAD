@@ -137,11 +137,17 @@ class TestThePaperOnScreen:
         doc, _ = sheet
         done = []
         doc.Regen = done.append
+        doc.GetVariable = lambda name: {"CTAB": "S-01", "CMDACTIVE": 0}[name]
         return done
 
     def test_the_sheet_in_front_is_drawn_again(self, sheet, regens):
         call(sheets.autocad_page_setup(layouts=["S-01"], scale="fit"))
         assert regens == [sheets.AC_ALL_VIEWPORTS]
+
+    def test_a_tab_that_cannot_be_read_leaves_the_setup_done(self, sheet, regens):
+        doc, _ = sheet
+        doc.GetVariable = lambda name: {"CMDACTIVE": 0}[name]
+        assert call(sheets.autocad_page_setup(layouts=["S-01"], scale="fit"))["count"] == 1 and regens == []
 
     def test_another_tab_in_front_is_left_alone(self, sheet, regens):
         call(sheets.autocad_page_setup(layouts=["S-02"], scale="fit"))

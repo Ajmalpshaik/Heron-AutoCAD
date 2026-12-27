@@ -371,7 +371,7 @@ class undo_mark:
 
     def __init__(self, doc: Any, writes: bool = True) -> None:
         self.doc = doc
-        self.joined = False
+        self.opened = False
         self.writes = writes  # False: only the group, opened before the first write; the work marks that itself
 
     def __enter__(self) -> Any:
@@ -380,20 +380,20 @@ class undo_mark:
         if self.writes:
             mark_writing()
         docs = self._open.__dict__.setdefault("docs", [])
-        self.joined = any(doc is self.doc for doc in docs)
-        docs.append(self.doc)
-        if self.joined:
+        if any(doc is self.doc for doc in docs):
             return self.doc
         try:
             self.doc.StartUndoMark()
         except BaseException:  # noqa: BLE001 - grouping is a nicety, not a gate
-            pass
+            return self.doc  # not open, so a mark inside this one opens its own
+        docs.append(self.doc)
+        self.opened = True
         return self.doc
 
     def __exit__(self, *exc_info: Any) -> None:
-        self._open.docs.pop()
-        if self.joined:
+        if not self.opened:
             return
+        self._open.docs.pop()
         try:
             self.doc.EndUndoMark()
         except BaseException:  # noqa: BLE001

@@ -822,7 +822,6 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - "super hatch the ceiling with the 600 tile set out from the room centre" — origin at the centre.
 - "lay the grating panels at 45 degrees in this pit".
 - "fill the plaza with this stone photo, 600 wide" — image='C:/Textures/stone.jpg', image_size=[600].
-- *Not for:* the outline is not an upright rectangle and the tile is an image: AutoCAD clips pictures to the rectangle round it. Fill it rectangle by rectangle.
 - *Not for:* a normal hatch pattern does it - autocad_add_hatch, or make the pattern with autocad_create_hatch_pattern.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -840,7 +839,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "block": str, "tile": str, "tile_kind": "block" | "image" | "xref" | "wipeout", "tiles": int, "spacing": [float, float], "boundary": str, "tile_block_made": bool, "xref_attached": bool, "verified" ...`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "block": str, "tile": str, "tile_kind": "block" | "image" | "xref" | "wipeout", "pictures_clipped": bool, "tiles": int, "spacing": [float, float], "boundary": str, "tile_block_made": bool ...`
 
 **Limits and versions.**
 - An open, tilted or non-curve outline is refused before anything is made.

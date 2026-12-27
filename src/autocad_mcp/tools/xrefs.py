@@ -289,7 +289,9 @@ def _xref_nodes(blocks: Any, drawing_folder: str, depth: int, seen: set[str]) ->
     # AutoCAD keeps a nested xref in this drawing's own block list too, and COM does not say whether it is
     # attached here as well (#478). So its row says where else it is, and it is counted once.
     for node in nodes:
-        carriers = [n["name"] for n in nodes if n is not node and _same_file(node) in map(_same_file, _walk(n["children"]))]
+        # By name: a block list has each name once, and a relative path leads elsewhere from the carrier's folder.
+        carriers = [n["name"] for n in nodes if n is not node
+                    and node["name"].lower() in {inner["name"].lower() for inner in _walk(n["children"])}]
         if carriers:
             node["also_inside"] = carriers
     return sorted(nodes, key=lambda n: n["name"].lower())
@@ -348,7 +350,7 @@ async def autocad_xref_tree() -> str:
         broken = sorted({n["name"] for n in every if n["status"] == "not found"}, key=str.lower)
         result: dict[str, Any] = {
             "drawing": str(_try(lambda: doc.Name, "")),
-            "count": len({_same_file(node) for node in every}),
+            "count": len({_same_file(node) for node in every if "also_inside" not in node}),
             "broken": broken,
             "xrefs": tree,
         }

@@ -83,6 +83,27 @@ def test_a_group_after_a_failed_one_is_opened_again():
     assert doc.steps == [[], ["drawn"]] and not doc.open
 
 
+def test_a_group_that_did_not_open_is_not_joined():
+    """AutoCAD busy at the outer mark and free a moment later: the inner one opens its own."""
+    doc = Doc()
+    real, asked = doc.StartUndoMark, []
+
+    def start():
+        asked.append(1)
+        if len(asked) == 1:
+            raise RuntimeError("busy")
+        real()
+
+    doc.StartUndoMark = start
+    with undo_mark(doc, writes=False), undo_mark(doc):
+        doc.note("one")
+        doc.note("two")
+    assert doc.steps == [["one", "two"]] and not doc.open
+    with undo_mark(doc):
+        doc.note("three")
+    assert doc.steps[-1] == ["three"]
+
+
 def test_another_drawing_has_its_own_group():
     here, there = Doc(), Doc()
     with undo_mark(here), undo_mark(there):

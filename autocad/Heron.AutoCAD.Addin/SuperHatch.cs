@@ -29,6 +29,8 @@ namespace Heron.AutoCAD.Addin
         // An arc is followed to within this share of the outline's size (2 mm in a 20 m room).
         private const double ArcTolerance = 1e-4;
         private const string NamePrefix = "SUPERHATCH-";
+        // The share of a picture below which a piece of it is not worth an object.
+        private const double NothingShows = 1e-6;
 
         public static RunResult Make(Database db, Transaction tr, RunArgs args)
         {
@@ -77,6 +79,8 @@ namespace Heron.AutoCAD.Addin
                 areaMax[0] = Math.Max(areaMax[0], p.X);
                 areaMax[1] = Math.Max(areaMax[1], p.Y);
             }
+            var ring = new List<double[]>();
+            foreach (var p in outline) ring.Add(new[] { p.X, p.Y });
             var origin = args.Numbers("origin");
             var gridOrigin = origin.Length >= 2 ? new[] { origin[0], origin[1] } : new[] { areaMin[0], areaMin[1] };
             var error = TileGrid.Positions(areaMin, areaMax, gridOrigin, stepX, stepY, angle, tileMin, tileMax, out var positions,
@@ -89,8 +93,24 @@ namespace Heron.AutoCAD.Addin
             var holder = new BlockTableRecord { Name = name, Origin = Point3d.Origin };
             var holderId = blocks.Add(holder);
             tr.AddNewlyCreatedDBObject(holder, true);
+            var laid = 0;
             foreach (var p in positions)
             {
+                if (!tile.Picture.IsNull)
+                {
+                    // AutoCAD clips a picture in a clipped block to the rectangle round the outline only.
+                    var corners = OutlineClip.Tile(p, tile.Width * scale, tile.Height * scale, angle);
+                    var inside = OutlineClip.Inside(ring, corners);
+                    var share = Math.Abs(OutlineClip.Area(inside)) / OutlineClip.Area(corners);
+                    if (share < NothingShows) continue;
+                    if (share < 1 - NothingShows)
+                    {
+                        ClippedPicture(db, tr, holder, tile, new Point3d(p[0], p[1], elevation), scale, angle, inside);
+                        laid++;
+                        continue;
+                    }
+                }
+                laid++;
                 var piece = new BlockReference(new Point3d(p[0], p[1], elevation), tileId)
                 {
                     ScaleFactors = new Scale3d(scale),
@@ -102,12 +122,15 @@ namespace Heron.AutoCAD.Addin
                 piece.ColorIndex = 0;
             }
 
+            if (laid == 0) tile.Fail(db, "No tile shows inside the outline. Nothing was made.");
+
             var owner = (BlockTableRecord)tr.GetObject(boundary.OwnerId, OpenMode.ForWrite);
             var reference = new BlockReference(Point3d.Origin, holderId);
             reference.SetDatabaseDefaults(db);
             owner.AppendEntity(reference);
             tr.AddNewlyCreatedDBObject(reference, true);
-            Clip(reference, outline, elevation, tr);
+            // Pictures have their own clips. A clip on the block besides made AutoCAD plot the ones along its left edge black (#477).
+            if (tile.Picture.IsNull) Clip(reference, outline, elevation, tr);
 
             return RunResult.Done(w =>
             {
@@ -118,7 +141,8 @@ namespace Heron.AutoCAD.Addin
                 w.WriteString("tile_kind", kind);
                 if (tile.Made) w.WriteBoolean("tile_block_made", true);
                 if (tile.Attached) w.WriteBoolean("xref_attached", true);
-                w.WriteNumber("tiles", positions.Count);
+                w.WriteNumber("tiles", laid);
+                if (!tile.Picture.IsNull) w.WriteBoolean("pictures_clipped", true);
                 w.WriteStartArray("spacing");
                 w.WriteNumberValue(Math.Round(stepX, 9));
                 w.WriteNumberValue(Math.Round(stepY, 9));
@@ -140,6 +164,10 @@ namespace Heron.AutoCAD.Addin
             public bool Made;
             /// <summary>An xref this call attached, taken off again if the hatch is refused.</summary>
             public bool Attached;
+            // A picture tile, so one can be put in with a clip of its own (#477).
+            public ObjectId Picture;
+            public double Width;
+            public double Height;
 
             /// <summary>Refuse, first detaching an xref this call attached (attaching is not undone by the transaction alone).</summary>
             public void Fail(Database db, string message)
@@ -300,10 +328,37 @@ namespace Heron.AutoCAD.Addin
             RasterImage.EnableReactors(true);
             image.AssociateRasterDef(definition);
             image.LayerId = db.LayerZero;
-            return new Tile { Id = holder.ObjectId, Name = tileName, Min = new[] { 0.0, 0.0 }, Max = new[] { width * scale, height * scale }, Made = true };
+            return new Tile { Id = holder.ObjectId, Name = tileName, Min = new[] { 0.0, 0.0 }, Max = new[] { width * scale, height * scale }, Made = true,
+                Picture = definitionId, Width = width, Height = height };
         }
 
         /// <summary>A tile block holding a copy of a wipeout, its box's lower-left corner on the block's base point.</summary>
+        /// <summary>One picture of the hatch that the outline crosses, straight in the holder with its own clip (#477).</summary>
+        private static void ClippedPicture(
+            Database db, Transaction tr, BlockTableRecord holder, Tile tile, Point3d at, double scale, double angle, List<double[]> inside)
+        {
+            var definition = (RasterImageDef)tr.GetObject(tile.Picture, OpenMode.ForRead);
+            var image = new RasterImage { ImageDefId = tile.Picture };
+            image.SetDatabaseDefaults(db);
+            var along = new Vector3d(Math.Cos(angle), Math.Sin(angle), 0);
+            image.Orientation = new CoordinateSystem3d(at, along * (tile.Width * scale), new Vector3d(-along.Y, along.X, 0) * (tile.Height * scale));
+            image.ShowImage = true;
+            holder.AppendEntity(image);
+            tr.AddNewlyCreatedDBObject(image, true);
+            image.AssociateRasterDef(definition);
+            image.LayerId = db.LayerZero;
+            var toPixel = image.PixelToModelTransform.Inverse();
+            var clip = new Point2dCollection();
+            foreach (var p in inside)
+            {
+                var pixel = new Point3d(p[0], p[1], at.Z).TransformBy(toPixel);
+                clip.Add(new Point2d(pixel.X, pixel.Y));
+            }
+            clip.Add(clip[0]);
+            image.SetClipBoundary(ClipBoundaryType.Poly, clip);
+            image.IsClipped = true;
+        }
+
         private static Tile FromWipeout(Database db, Transaction tr, BlockTable blocks, string handle, string tileName, double scale)
         {
             if (handle.Length == 0) throw new RunRefusal("Give the wipeout to repeat, by handle (autocad_add_wipeout makes one).");

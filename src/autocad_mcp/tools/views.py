@@ -357,7 +357,8 @@ async def autocad_save_view(
                 except BaseException as exc:  # noqa: BLE001 - said in the warning below
                     raise_if_busy(exc)
                     refused.append(f"{prop} ({com_message(exc)})")
-            if zoom_to and not locked_viewport(doc):
+            locked = locked_viewport(doc) if zoom_to else ""
+            if zoom_to and not locked:
                 try:
                     doc.Application.ZoomWindow(
                         apoint(box[0], box[1], 0.0), apoint(box[2], box[3], 0.0)
@@ -372,6 +373,8 @@ async def autocad_save_view(
             "from": source,
             "view": written,
         }
+        if locked:
+            result["zoom_note"] = f"The view is saved, and the screen was not moved to it. {locked}"
         if written["width"] <= 0.0 or written["height"] <= 0.0:
             result["warning"] = (
                 f"The view '{clean}' was created but AutoCAD did not keep its size, so it "

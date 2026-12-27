@@ -403,7 +403,9 @@ An entry can stand under more than one subject. Newest first.
 - **AutoCAD takes a picture's new path and raises an error all the same,** when there is no picture at it yet. A pack's drawings kept their old paths by that.
   The plug-in reads the path back and goes on when it is right (#478).
 - **A nested xref is in the drawing's own list too,** and COM does not say whether it is attached there. The tree counts it once and names what carries it (#478).
-- **A picture in a clipped block is clipped to the rectangle round the outline,** AutoCAD's own rule. A super hatch with a picture says so (#477).
+- **A picture in a clipped block is clipped to the rectangle round the outline,** AutoCAD's own rule. So a super hatch gives each picture
+  the outline crosses a clip of its own, leaves out the ones wholly outside, and puts no clip on the block: with one, AutoCAD plotted the pictures along its
+  left edge black. Seen in a plot of what the plug-in's code made in the console engine. With an older plug-in the answer says what shows (#477).
 - **AutoCAD puts no undo step down for a split of the Model tab** made over COM. The answer says so, and names `layout='one'`. The split was not changed to a
   typed command, since typed commands can wait (D-210).
 - **An erased array leaves its hidden block, and that keeps the layer.** Heron says that a purge of blocks frees it, and does not purge by itself: a purge takes

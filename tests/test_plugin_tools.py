@@ -293,6 +293,8 @@ class TestSuperHatch:
         plugin.reply = {"created": True, "handle": "5D", "block": "SUPERHATCH-1", "tiles": 40}
         out = call(superhatch.autocad_super_hatch(boundary="2A", image=str(photo), image_size=[600]))
         assert "show outside it" in out["note"]
+        plugin.reply["pictures_clipped"] = True  # a plug-in that clips each picture by itself
+        assert "note" not in call(superhatch.autocad_super_hatch(boundary="2A", image=str(photo), image_size=[600]))
         assert "note" not in call(superhatch.autocad_super_hatch(boundary="2A", block="PAVER"))
 
     def test_spacing_origin_and_angle_are_passed_in_world_terms(self, plugin):

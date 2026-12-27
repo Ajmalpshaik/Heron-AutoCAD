@@ -220,7 +220,8 @@ job it cannot do says so.
   the printer has was refused.
 - A pack no longer calls a Windows font such as Arial missing (`autocad_etransmit`, #474).
 - `autocad_xref_tree` counts a nested xref once. It was counted twice when AutoCAD lists it in the drawing too (#478).
-- A super hatch with a picture says that AutoCAD shows the pictures outside an outline that is not a rectangle (`autocad_super_hatch`, #477).
+- **A picture hatch stays inside an outline that is not a rectangle** (`autocad_super_hatch`, #477) **[plug-in]**. In an L-shaped room the pictures also showed in the
+  missing corner, and the first column could plot black. With an older plug-in the answer says so.
 - `autocad_add_viewport` without a place to look says so, and starts nothing. It said OUTCOME UNKNOWN (#474).
 - The answer to a split of the screen says that Ctrl+Z does not take it back, and `autocad_delete_layer` says how to free a layer an erased array still holds (#474).
 - **A refused hatch says "nothing was changed"** when that is so. It called it a half-done job.

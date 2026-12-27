@@ -754,6 +754,24 @@ NOT_RUN: list[tuple[str, Any, str]] = [
 ]
 
 
+def ah12_clipped(own=3, **more):
+    """As a plug-in after 1.10.0 answers: 34 whole tiles, 3 pictures with their own clip, 3 left out (#477)."""
+    answers = ah12(tiles=37, **more)
+    laid = answers["autocad_super_hatch"]
+    answers["autocad_super_hatch"] = lambda **said: {**laid(**said), "pictures_clipped": True}
+    parts = [{"ObjectName": "AcDbBlockReference", "Name": "SUPERHATCH-1-TILE"}] * (37 - own) + [{"ObjectName": "AcDbRasterImage", "Name": ""}] * own
+    answers["lc.block_parts"] = lambda name: [{"ObjectName": "AcDbRasterImage"}] if name.endswith("-TILE") else parts
+    return answers
+
+
+def test_pictures_with_their_own_clip_stay_inside(monkeypatch):
+    verdict = run(monkeypatch, "AH12", ah12_clipped())
+    assert verdict.passed and "3 of them clipped" in verdict.evidence, verdict.evidence
+    for answers, words in ((ah12_clipped(notch=FULL), "though each has its own clip"), (ah12_clipped(own=2), "34 of one tile and 3")):
+        verdict = run(monkeypatch, "AH12", answers)
+        assert not verdict.passed and words in verdict.evidence, verdict.evidence
+
+
 def test_pictures_outside_the_outline_pass_when_the_answer_says_so(monkeypatch):
     verdict = run(monkeypatch, "AH12", ah12(notch=FULL, note="If the outline is no rectangle, they show outside it too"))
     assert verdict.passed and "#477" in verdict.evidence, verdict.evidence
