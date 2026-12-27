@@ -53,6 +53,7 @@ import live_check_drawtools  # noqa: E402
 import live_check_early  # noqa: E402
 import live_check_edits  # noqa: E402
 import live_check_erasing  # noqa: E402
+import live_check_everyday  # noqa: E402
 import live_check_heron  # noqa: E402
 import live_check_judged  # noqa: E402
 import live_check_keepbox  # noqa: E402
@@ -1339,6 +1340,7 @@ MODULES = (
     live_check_bugfixes, live_check_lengthen, live_check_open_issues,
     live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_early, live_check_erasing, live_check_heron,
     live_check_judged, live_check_december, live_check_compare, live_check_older_pc, live_check_older_am, live_check_older_ad, live_check_older_vb,
+    live_check_everyday,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)
@@ -1355,7 +1357,7 @@ RUNNER_GROUPS = (
     "BG", "BH", "BI", "BJ", "BK", "BL", "BQ", "BR", "BT", "BV", "BW", "CI",
     "CJ", "CK", "CL",
     "BO", "BP", "BS", "BX", "BY", "CA", "CB", "CC", "CD", "CE", "CF", "CG",
-    "G", "H", "I", "K", "BM", "BU", "CM",
+    "G", "H", "I", "K", "BM", "BU", "CM", "CN",
 )
 
 CHANGES_OFF = (

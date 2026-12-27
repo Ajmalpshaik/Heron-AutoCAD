@@ -30,11 +30,11 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **1012** rows:
+On 2026-12-27 there are **1029** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **702** |
+| **PASS**, all in AutoCAD 2027 | **719** |
 | **FAIL** | **9** |
 | **NOT RUN** | **292** |
 | **NO MACHINE** | **8** |
@@ -61,7 +61,7 @@ eye: M3, M4 and X25 are NOT RUN, and A8e is "likely".
 
 1. **Before a newer plug-in is installed: CK23 and CK18**, then BQ9, BT9, BW9, BU7, BO9, BS11 and the second half of CH2. They check
    the new server with the older plug-in (1.10.0 or before), and cannot be done afterwards without going back.
-2. **The groups in bold in the tables below, BO to CM:** the work made after v1.10.0. They decide whether the next release is safe.
+2. **The groups in bold in the tables below, BO to CN:** the work made after v1.10.0. They decide whether the next release is safe.
    Which rows of them first, one by one: [HANDOVER](HANDOVER.md#the-live-rows-to-run-first).
 3. **BL and BM:** the fixes that came with v1.10.0.
 4. **BG and BC** (the box "Undo the whole change"), then **T7** (does an empty undo step stay).
@@ -144,6 +144,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [G](#group-g---splines-multilines-wipeouts-xrefs-pattern-and-linetype-files-autocad-2027-this-pc) | Splines, multilines, wipeouts, xrefs, patterns and linetypes | 12 | 11 |
 | **[CI](#group-ci---flatten-make-block-break-at-blocks-find-and-replace-batch-in-a-ucs-d-182-autocad-2027-this-pc)** | Flatten, make block, break at blocks, find and replace | 13 | 13 |
 | [J](#group-j---fixes-from-the-cassette-and-bedroom-models-banner-fillet-open-commands-layout-preview-autocad-2027-this-pc) | Fixes: banner, fillet, open commands, layout, preview | 8 | 8 |
+| **[CN](#group-cn---the-everyday-tools-that-had-no-row-d-212-autocad-2027-this-pc)** | Offset, scale, ellipse, numbering, sheets in order and the other everyday tools | 17 | 17 |
 
 ### Layers, text, labels, tables and blocks
 
@@ -2190,3 +2191,28 @@ new server only; the other rows need the new plug-in. Use a scratch drawing.
 | CM12 | Draw a line by hand. Ask Heron to count the objects, and to list the layers, the lights and the layer states. Press Ctrl+Z once | The count is right, not 0. Your line goes. The layer states of a drawing without any are an empty list | **FAIL** 2026-12-27, AutoCAD 2027 (26.0s): the count was right, and after the layers, the lights or a count by type one Ctrl+Z took the line. After a list of the objects one by one it took two: AutoCAD keeps an empty step for a selection over COM ([D-191](DECISIONS.md)). The layer states were not looked at |
 | CM13 | A drawing with unsaved work stays open beside it. Save a scratch drawing and close it at once, ten times | AutoCAD stays open, and Heron still answers. The plug-in before D-191 ended AutoCAD here | **PASS** 2026-12-27, AutoCAD 2027 (26.0s): ten rounds, the unsaved line was still there, `autocad_status` answered |
 | CM14 | A saved scratch drawing is closed by the command `CLOSE`, then by `(command "_.CLOSE")` from LISP, three times each and three more with other LISP before it | AutoCAD stays open and Heron still answers: the end of the command is told for a drawing that is already closed | **PASS** 2026-12-27, AutoCAD 2027 (26.0s): nine closes, `autocad_status` answered |
+
+## Group CN - The everyday tools that had no row (D-212) (AutoCAD 2027, this PC)
+
+Added on 2026-12-27 ([D-212](DECISIONS.md)). 17 tools had no row that proved them in AutoCAD. New server only; an older plug-in will do. Use a
+scratch drawing.
+
+| Row | Do | Pass looks like | Result |
+|---|---|---|---|
+| CN1 | `autocad_draw_ellipse` 300 by 200, turned 30; then equal axes; then the short axis longer than the long one | Centre, axes, turn and area as asked. Equal axes are taken, the wrong way round is refused | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 300 x 200 turned 30 degrees at 1000, 500, area 188495.6; equal axes are taken; the axes the wrong way round refused: 'minor_radius (200) is larger than major_radius (100). Swap them, or add 90 to 'rotation' instead.' |
+| CN2 | `autocad_draw_point` at 100, 200, 300 in red. With a UCS elsewhere: 10, 20, and the same with `coords='ucs'` | The points are where they were asked, the last one counted from the UCS | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): at 100, 200, 300, red, on a layer it made; with a UCS at 5000, 1000 the same 10, 20 lands at 10, 20 in world and at 5010, 1020 with coords='ucs' |
+| CN3 | `autocad_offset_entities` +100 and -100 on a line, a line drawn backwards, a circle, a closed outline drawn each way round; `both_sides`; a text beside a line | Left of the way it was drawn, bigger when closed. The text is in `failed`, the line beside it still done | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): +100 goes left of the way a line was drawn and -100 right; a circle of 500 becomes 600 and 400; a closed outline grows by 100 whichever way round it was drawn; both sides give two; a text is told in 'failed' and the line beside it still done |
+| CN4 | `autocad_scale_entities` 2.5 on a line, a circle and a text; Ctrl+Z once; then factor 0 | Places, radius and text height all 2.5 times. One Ctrl+Z takes it back. 0 is refused | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a line, a circle and a text 2.5 times about 100, 100, places and text height too; one Ctrl+Z took it back; factor 0 refused: 'factor must be greater than zero; got 0.' |
+| CN5 | `autocad_select_connected` from the middle of three lines and an arc, one line drawn backwards; a gap of 5; another layer | The whole run, its length and its two open ends. The gap only with a tolerance, the other layer only with `same_layer=false` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): three lines, one drawn backwards, and an arc found from the second one: 3785.4 long, open at 0, 0 and 2500, 1500; the line 5 away only with a tolerance of 6, the one on another layer only with same_layer=false |
+| CN6 | `autocad_add_field_label`: a length in metres, two lengths added up, an area. Stretch the line by its grip, regen | The labels show the values, and the new ones after the regen | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): ['L = 3.00 m', '4500', '2.0 m²']; the line stretched to 4000 without Heron and a regen: ['L = 4.00 m', '5500', '2.0 m²'] |
+| CN7 | `autocad_add_mtext`: two lines, turned 90, with °, Ø, ², %, { } and a backslash | The words, width, height and turn as given | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 3000 wide, 125 high, turned 90 at 100, 900, on a layer it made; two lines, and °, Ø, ², a percent sign and an escaped backslash as written |
+| CN8 | Make a text style and a dimension style by hand, then `autocad_list_styles` | Every style and linetype by name, and the two current ones | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 3 text styles, 4 dimension styles and 3 linetypes, name for name what the drawing holds, with the two made by hand; current Standard and ISO-25 |
+| CN9 | `autocad_number_tags` on six texts in two uneven rows: dry run, by rows, by columns, Ctrl+Z; two new texts | CAM-001 to 006 in the right order. The dry run writes nothing, one Ctrl+Z takes one numbering back | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): six texts in two uneven rows: CAM-001 to CAM-006 row by row, then 010/A to 060/A column by column; the dry run wrote nothing, one Ctrl+Z took one numbering back; two new texts N1 and N2 |
+| CN10 | `autocad_text_clean` on a text pasted with fonts, colours and heights, and on a plain one | The formatting goes. Words, line breaks, braces and backslashes stay. The plain one is not counted | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): font, colour, height, width and underline gone, the line break, the braces and the backslash that are words stay: 'SUPPLY AIR DUCT\\P600 x 400 \\{A\\} 50\\\\60'; a plain text is not counted |
+| CN11 | `autocad_place_from_csv` with a CSV as Excel saves it; a row with a z; a block that is not there | Blocks at their places, turned and scaled, tags filled. The unknown column is named, the z warned about, the missing block refused | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): two blocks at their places, turned 0 and 90, twice the size, the tags filled from the row, a comma in quotes and Ü and Ø kept; the column MAKER without a tag is named; a z is warned about; a missing block refused: 'No block named 'LC-NONE' in this drawing; see autocad_list_blocks.' |
+| CN12 | Make a sheet by hand with a text on it, then `autocad_list_layouts` | The sheets in tab order, with their objects, paper and plotter | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): ['Layout1', 'Layout2', 'LC-CN12'] in the order of the tabs; LC-CN12 with 1 object(s), paper psk:ISOA4, plotter Microsoft Print to PDF |
+| CN13 | `autocad_manage_layouts`: order three sheets, swap two names, a name that is taken, copy a stamp, renumber all | The tabs in that order, the stamp at the same place on each, all renumbered. The taken name is refused | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): ['Layout1', 'Layout2', 'LC-C', 'LC-A', 'LC-B'] put in order (['LC-A', 'LC-B', 'LC-C', 'Layout1', 'Layout2']), two names swapped, a taken name refused ('these names would be used twice: LC-C'), a stamp copied to the same place on two sheets, all renumbered E-101 to E-105 |
+| CN14 | `autocad_audit`, looking only and then mending, in a sound drawing [needs Admin on] | No command left open, nothing gone, the settings as before | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): looked, then mended: no command left open, both lines still there, AUDITCTL, CMDECHO, OSMODE and FILEDIA as before. The drawing had nothing wrong in it |
+| CN15 | Two new drawings, one saved, then `autocad_list_drawings` | Every open drawing, which one is in front, which are saved | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): every open drawing by its name (4), Drawing406.dwg in front and not saved, lc-cn15.dwg saved, with its path |
+| CN16 | `autocad_project_notes`: keep one in an unsaved drawing, keep twice in a saved one, forget | The unsaved one is refused. The second answer replaces the first. Forgotten, nothing is left | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): an unsaved drawing refused ('This drawing is not saved yet, so Heron does not know which project it belongs t'); the second answer takes the place of the first, with the words said; forgotten, nothing is left |
+| CN17 | Draw a line by hand, `autocad_regen`, Ctrl+Z; the same with `scope='all'` | The line goes at the second Ctrl+Z at the latest: a regen is one empty undo step, as AutoCAD's own REGEN | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the current view, then all of them; each is one empty undo step at most, as AutoCAD's own REGEN: the second Ctrl+Z took back the line drawn before it |

@@ -141,7 +141,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN12).
 
 ### `autocad_list_views`
 
@@ -199,7 +199,7 @@ Order runs first, then renumbering (in the new tab order), then renames, then co
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN13).
 
 ### `autocad_page_setup`
 

@@ -215,7 +215,7 @@ async def autocad_add_field_label(
 
     Examples:
         - Use when: "label that duct with its length, and keep it right if I
-          stretch it" -> handles=[the duct], kind="length".
+          stretch it" -> handles=[the duct], prop="Length".
         - Don't use when: a fixed number is fine -
           autocad_label_segment_lengths does a whole run in one call.
     """

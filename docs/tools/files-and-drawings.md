@@ -134,7 +134,7 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN15).
 
 ### `autocad_open_drawing`
 

@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **120** tools PASS, **61** PARTLY, **3** NOT RUN, **3** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **137** tools PASS, **61** PARTLY, **3** NOT RUN, **3** FAIL, **0** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -63,10 +63,10 @@ Lines, circles, polylines, hatches, standard shapes, and the coordinate system t
 | [`autocad_divide_curve`](tools/drawing-and-coordinates.md#autocad_divide_curve) | Mark a run like AutoCAD's DIVIDE (N equal parts) or MEASURE (every X), with points or a block. | Changes | PASS |
 | [`autocad_draw_arc`](tools/drawing-and-coordinates.md#autocad_draw_arc) | Draw an arc from a centre, radius and angle range. | Changes | PASS |
 | [`autocad_draw_circle`](tools/drawing-and-coordinates.md#autocad_draw_circle) | Draw a circle from a centre point and a radius or diameter. | Changes | PARTLY |
-| [`autocad_draw_ellipse`](tools/drawing-and-coordinates.md#autocad_draw_ellipse) | Draw an ellipse from its centre and its two half-axis lengths. | Changes | NO ROW |
+| [`autocad_draw_ellipse`](tools/drawing-and-coordinates.md#autocad_draw_ellipse) | Draw an ellipse from its centre and its two half-axis lengths. | Changes | PASS |
 | [`autocad_draw_line`](tools/drawing-and-coordinates.md#autocad_draw_line) | Draw a single straight line between two points. | Changes | PARTLY |
 | [`autocad_draw_multiline`](tools/drawing-and-coordinates.md#autocad_draw_multiline) | Draw a multiline (MLINE): parallel lines that turn corners together, like a wall. | Changes | PASS |
-| [`autocad_draw_point`](tools/drawing-and-coordinates.md#autocad_draw_point) | Place a single point object, useful as a survey or setting-out marker. | Changes | NO ROW |
+| [`autocad_draw_point`](tools/drawing-and-coordinates.md#autocad_draw_point) | Place a single point object, useful as a survey or setting-out marker. | Changes | PASS |
 | [`autocad_draw_polyline`](tools/drawing-and-coordinates.md#autocad_draw_polyline) | Draw a connected multi-segment polyline, optionally closed. | Changes | PASS |
 | [`autocad_draw_rectangle`](tools/drawing-and-coordinates.md#autocad_draw_rectangle) | Draw an axis-aligned rectangle as a single closed polyline. | Changes | PASS |
 | [`autocad_draw_spline`](tools/drawing-and-coordinates.md#autocad_draw_spline) | Draw a smooth spline through the points given, or pulled by them as control points. | Changes | PASS |
@@ -108,12 +108,12 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | [`autocad_mirror_entities`](tools/editing-and-reading-objects.md#autocad_mirror_entities) | Mirror entities across a line defined by two points. | Changes | PASS |
 | [`autocad_modify_entity`](tools/editing-and-reading-objects.md#autocad_modify_entity) | Change properties of existing entities: layer, colour, linetype, lineweight, transparency, text. | Changes | PARTLY |
 | [`autocad_move_entities`](tools/editing-and-reading-objects.md#autocad_move_entities) | Move entities by a displacement, or from one point to another. | Changes | PASS |
-| [`autocad_offset_entities`](tools/editing-and-reading-objects.md#autocad_offset_entities) | Create parallel copies of lines, polylines, arcs and circles. | Changes | NO ROW |
+| [`autocad_offset_entities`](tools/editing-and-reading-objects.md#autocad_offset_entities) | Create parallel copies of lines, polylines, arcs and circles. | Changes | PASS |
 | [`autocad_overkill`](tools/editing-and-reading-objects.md#autocad_overkill) | Find and delete doubled and overlapping lines, arcs and circles - AutoCAD's OVERKILL. | Changes | PASS |
 | [`autocad_polyline_info`](tools/editing-and-reading-objects.md#autocad_polyline_info) | Every vertex and segment of a run: lengths, arcs (centre, radius, sweep), total, area, centroid. | none | PASS |
 | [`autocad_rotate_entities`](tools/editing-and-reading-objects.md#autocad_rotate_entities) | Rotate entities about a base point. | Changes | PASS |
-| [`autocad_scale_entities`](tools/editing-and-reading-objects.md#autocad_scale_entities) | Scale entities uniformly about a base point. | Changes | NO ROW |
-| [`autocad_select_connected`](tools/editing-and-reading-objects.md#autocad_select_connected) | Find a whole run: every line, polyline and arc joined end to end with the seed. | none | NO ROW |
+| [`autocad_scale_entities`](tools/editing-and-reading-objects.md#autocad_scale_entities) | Scale entities uniformly about a base point. | Changes | PASS |
+| [`autocad_select_connected`](tools/editing-and-reading-objects.md#autocad_select_connected) | Find a whole run: every line, polyline and arc joined end to end with the seed. | none | PASS |
 | [`autocad_stretch`](tools/editing-and-reading-objects.md#autocad_stretch) | Stretch objects: the vertices and line ends inside a window move, the rest stay. AutoCAD's STRETCH. | Changes | PASS |
 | [`autocad_tidy_entities`](tools/editing-and-reading-objects.md#autocad_tidy_entities) | Clean up imported geometry: ByLayer overrides, one flat level, no leftovers. | Changes | PASS |
 | [`autocad_total_length`](tools/editing-and-reading-objects.md#autocad_total_length) | Total length (and area of closed shapes) for a run take-off: pipe, duct, cable. | none | PARTLY |
@@ -125,9 +125,9 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
-| [`autocad_add_field_label`](tools/text-labels-and-tables.md#autocad_add_field_label) | A length or area label that stays right: an AutoCAD field linked to the object(s). | Changes | NO ROW |
+| [`autocad_add_field_label`](tools/text-labels-and-tables.md#autocad_add_field_label) | A length or area label that stays right: an AutoCAD field linked to the object(s). | Changes | PASS |
 | [`autocad_add_label`](tools/text-labels-and-tables.md#autocad_add_label) | Place a label that points at something: text plus a leader with an arrow. | Changes | PASS |
-| [`autocad_add_mtext`](tools/text-labels-and-tables.md#autocad_add_mtext) | Place a wrapping block of multiline text. | Changes | NO ROW |
+| [`autocad_add_mtext`](tools/text-labels-and-tables.md#autocad_add_mtext) | Place a wrapping block of multiline text. | Changes | PASS |
 | [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | PASS |
 | [`autocad_add_table`](tools/text-labels-and-tables.md#autocad_add_table) | Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text. | Changes | PASS |
 | [`autocad_add_text`](tools/text-labels-and-tables.md#autocad_add_text) | Place a single line of text. | Changes | PASS |
@@ -140,11 +140,11 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 | [`autocad_find_text`](tools/text-labels-and-tables.md#autocad_find_text) | Search all text for a string: text, mtext, attributes, multileaders and tables. | none | PARTLY |
 | [`autocad_label_segment_lengths`](tools/text-labels-and-tables.md#autocad_label_segment_lengths) | Write each segment's length at its middle, above the line and readable. | Changes | PASS |
 | [`autocad_list_annotation_scales`](tools/text-labels-and-tables.md#autocad_list_annotation_scales) | The drawing's annotation scales, the current one (CANNOSCALE), and which scales objects carry. | none | PASS |
-| [`autocad_list_styles`](tools/text-labels-and-tables.md#autocad_list_styles) | List the drawing's text styles, dimension styles and loaded linetypes. | none | NO ROW |
-| [`autocad_number_tags`](tools/text-labels-and-tables.md#autocad_number_tags) | Number tags in order: CAM-001, CAM-002 ... on blocks, texts, or as new text. | Changes | NO ROW |
+| [`autocad_list_styles`](tools/text-labels-and-tables.md#autocad_list_styles) | List the drawing's text styles, dimension styles and loaded linetypes. | none | PASS |
+| [`autocad_number_tags`](tools/text-labels-and-tables.md#autocad_number_tags) | Number tags in order: CAM-001, CAM-002 ... on blocks, texts, or as new text. | Changes | PASS |
 | [`autocad_set_table_cells`](tools/text-labels-and-tables.md#autocad_set_table_cells) | Change cells of a table already in the drawing, by row and column, old -> new. | Changes | PARTLY |
 | [`autocad_table_from_excel`](tools/text-labels-and-tables.md#autocad_table_from_excel) | Show an Excel range as an AutoCAD table, linked so it can be updated when the sheet changes (Data Link). | Changes | PARTLY |
-| [`autocad_text_clean`](tools/text-labels-and-tables.md#autocad_text_clean) | Remove pasted formatting from MText (fonts, colours, heights, underline) so it follows its style. | Changes | NO ROW |
+| [`autocad_text_clean`](tools/text-labels-and-tables.md#autocad_text_clean) | Remove pasted formatting from MText (fonts, colours, heights, underline) so it follows its style. | Changes | PASS |
 | [`autocad_update_table_links`](tools/text-labels-and-tables.md#autocad_update_table_links) | Update tables linked to Excel from their sheets (DATALINKUPDATE), keeping Heron's table formatting. | Changes | PASS |
 
 ## Dimensions
@@ -181,7 +181,7 @@ Blocks and their attributes, dynamic blocks, xrefs, underlays, taking objects fr
 | [`autocad_make_block`](tools/blocks-attributes-and-references.md#autocad_make_block) | Turn drawn objects into a named block (a tag block with its attributes too), and put it where they were. | Changes | PARTLY |
 | [`autocad_manage_xref`](tools/blocks-attributes-and-references.md#autocad_manage_xref) | Reload, unload, detach or bind an xref - the External References palette's actions. | Changes | PASS |
 | [`autocad_place_along`](tools/blocks-attributes-and-references.md#autocad_place_along) | Insert a block at equal spacing along a run, centred so both ends match. | Changes | PASS |
-| [`autocad_place_from_csv`](tools/blocks-attributes-and-references.md#autocad_place_from_csv) | Insert blocks at coordinates from a schedule and fill their attributes from the same rows. | Changes | NO ROW |
+| [`autocad_place_from_csv`](tools/blocks-attributes-and-references.md#autocad_place_from_csv) | Insert blocks at coordinates from a schedule and fill their attributes from the same rows. | Changes | PASS |
 | [`autocad_set_attributes`](tools/blocks-attributes-and-references.md#autocad_set_attributes) | Fill block attributes: title blocks on every layout, equipment tags, schedules. | Changes | PARTLY |
 | [`autocad_set_dynamic_properties`](tools/blocks-attributes-and-references.md#autocad_set_dynamic_properties) | Change a dynamic block's properties: visibility state, size, distance, flip. | Changes | PASS |
 | [`autocad_sync_attributes`](tools/blocks-attributes-and-references.md#autocad_sync_attributes) | ATTSYNC: give every insert of a block the attributes its definition has now, keeping the values already typed. | Changes | PARTLY |
@@ -214,9 +214,9 @@ Layouts, viewports, title blocks, drawing lists, page set-up, PDF.
 | [`autocad_add_viewport`](tools/sheets-and-printing.md#autocad_add_viewport) | Cut a viewport in a sheet at a real scale, looking where you tell it. | Changes | PARTLY |
 | [`autocad_change_viewport`](tools/sheets-and-printing.md#autocad_change_viewport) | Resize, move, rescale, re-aim, turn or lock a viewport that is already on a sheet. | Changes | PARTLY |
 | [`autocad_create_layout`](tools/sheets-and-printing.md#autocad_create_layout) | Make a new sheet: the layout, its paper and plotter, and the space left to draw in. | Changes | PARTLY |
-| [`autocad_list_layouts`](tools/sheets-and-printing.md#autocad_list_layouts) | The drawing's layouts (sheets) in tab order, with paper size, plotter and object count. | none | NO ROW |
+| [`autocad_list_layouts`](tools/sheets-and-printing.md#autocad_list_layouts) | The drawing's layouts (sheets) in tab order, with paper size, plotter and object count. | none | PASS |
 | [`autocad_list_views`](tools/sheets-and-printing.md#autocad_list_views) | The drawing's saved views, each with its middle, size and two corners. | none | PARTLY |
-| [`autocad_manage_layouts`](tools/sheets-and-printing.md#autocad_manage_layouts) | Sheet housekeeping: rename layouts, put tabs in order, renumber them, or copy objects onto every sheet. | Changes | NO ROW |
+| [`autocad_manage_layouts`](tools/sheets-and-printing.md#autocad_manage_layouts) | Sheet housekeeping: rename layouts, put tabs in order, renumber them, or copy objects onto every sheet. | Changes | PASS |
 | [`autocad_page_setup`](tools/sheets-and-printing.md#autocad_page_setup) | Set a sheet's plotter, paper size, plot area, scale and plot style table. | Changes | PARTLY |
 | [`autocad_place_title_block`](tools/sheets-and-printing.md#autocad_place_title_block) | Drop a title block in the corner of one sheet, or of every sheet, and fill it in. | Changes | PASS |
 | [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish sheets to ONE multi-page PDF, in tab order (AutoCAD's PUBLISH): of the open drawing, or of a folder or a list of drawings. | Changes + Publish | PARTLY |
@@ -274,7 +274,7 @@ Check lists, standards checks, drawing reports, audit and purge.
 
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
-| [`autocad_audit`](tools/checks-and-reports.md#autocad_audit) | Check the drawing database for errors and optionally repair them. | Changes + Admin | NO ROW |
+| [`autocad_audit`](tools/checks-and-reports.md#autocad_audit) | Check the drawing database for errors and optionally repair them. | Changes + Admin | PASS |
 | [`autocad_check_folder`](tools/checks-and-reports.md#autocad_check_folder) | Run a check list over every drawing in a folder: each opened read only, checked, closed unsaved. | none | PARTLY |
 | [`autocad_check_standards`](tools/checks-and-reports.md#autocad_check_standards) | Check the drawing's layers and objects against layer standards, or against a reference drawing. | none | PARTLY |
 | [`autocad_checklist`](tools/checks-and-reports.md#autocad_checklist) | Run the modeller's own check list on the drawing: PASS, FAIL, NO DATA or NOT RUN for each line. | none | PARTLY |
@@ -292,7 +292,7 @@ Open, create, save, export, switch drawing, read a file without AutoCAD.
 | [`autocad_create_drawing`](tools/files-and-drawings.md#autocad_create_drawing) | Create a new drawing and make it active. | none | PASS |
 | [`autocad_etransmit`](tools/files-and-drawings.md#autocad_etransmit) | Pack this drawing with everything it needs - AutoCAD's eTransmit. | Changes + Publish | FAIL |
 | [`autocad_export`](tools/files-and-drawings.md#autocad_export) | Export the active drawing to DXF, PDF, DWF or another supported format. | Changes + Publish | PASS |
-| [`autocad_list_drawings`](tools/files-and-drawings.md#autocad_list_drawings) | List every drawing currently open in AutoCAD. | none | NO ROW |
+| [`autocad_list_drawings`](tools/files-and-drawings.md#autocad_list_drawings) | List every drawing currently open in AutoCAD. | none | PASS |
 | [`autocad_open_drawing`](tools/files-and-drawings.md#autocad_open_drawing) | Open an existing drawing file and make it active. | none | PASS |
 | [`autocad_read_file`](tools/files-and-drawings.md#autocad_read_file) | Read a DXF or DWG file on disk without AutoCAD: layers, blocks and counts, text, attributes, extents. | none | PARTLY |
 | [`autocad_save_drawing`](tools/files-and-drawings.md#autocad_save_drawing) | Save the active drawing, optionally to a new path. | Changes + Publish | PARTLY |
@@ -311,8 +311,8 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 | [`autocad_get_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_variable) | Read one AutoCAD system variable. | none | PASS |
 | [`autocad_play_steps`](tools/heron-itself-looking-commands-and-settings.md#autocad_play_steps) | Play a prepared job from a file: hundreds of steps, each a real Heron call, checked before the first. | Changes | PASS |
 | [`autocad_preview`](tools/heron-itself-looking-commands-and-settings.md#autocad_preview) | See the drawing: plot it to a PNG and return the picture. | none | PARTLY |
-| [`autocad_project_notes`](tools/heron-itself-looking-commands-and-settings.md#autocad_project_notes) | Keep the modeller's answers for this project, so the next chat does not ask again. | none | NO ROW |
-| [`autocad_regen`](tools/heron-itself-looking-commands-and-settings.md#autocad_regen) | Regenerate the drawing display. | none | NO ROW |
+| [`autocad_project_notes`](tools/heron-itself-looking-commands-and-settings.md#autocad_project_notes) | Keep the modeller's answers for this project, so the next chat does not ask again. | none | PASS |
+| [`autocad_regen`](tools/heron-itself-looking-commands-and-settings.md#autocad_regen) | Regenerate the drawing display. | none | PASS |
 | [`autocad_run_lisp`](tools/heron-itself-looking-commands-and-settings.md#autocad_run_lisp) | Evaluate AutoLISP and return the value of its last form. | Changes + Admin | PARTLY |
 | [`autocad_saved_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_saved_command) | Save a job that worked as a named command with inputs, and run it again the same way. | Changes | PARTLY |
 | [`autocad_send_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_send_command) | Run any AutoCAD command by sending it to the command line. | Changes + Admin | PARTLY |

@@ -12,6 +12,7 @@ from typing import Annotated, Any
 from pydantic import Field, StrictInt
 
 from ..acad import props
+from ..acad.curves import OFFSET_CURVES, offset_sign
 from ..acad.entities import describe, resolve_handle, short_type
 from ..acad.tables import ensure_layer, ready_properties
 from ..acad.units import rad
@@ -386,10 +387,12 @@ async def autocad_scale_entities(
 
     Examples:
         - Use when: "this detail came in at 1:10, make it full size" ->
-          scale_factor=10 about a base point you can check afterwards.
+          factor=10 about a base point you can check afterwards.
         - Don't use when: you only want the plot bigger - that is the
           viewport scale, autocad_change_viewport.
     """
+    if not factor > 0:
+        raise AutocadError(f"factor must be greater than zero; got {factor}.")
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -509,9 +512,9 @@ async def autocad_offset_entities(
         float,
         Field(
             description=(
-                "Offset distance. Positive offsets outward or to the left of "
-                "the direction of travel; negative offsets the other way. For a "
-                "circle, positive grows the radius."
+                "Offset distance. Positive makes a closed outline, a circle or an arc "
+                "bigger, and goes to the left of the way a line or an open polyline was "
+                "drawn; negative goes the other way."
             )
         ),
     ],
@@ -528,6 +531,7 @@ async def autocad_offset_entities(
     Args:
         handles (list[str]): Handles of entities to offset.
         distance (float): Offset distance; sign sets the side.
+        both_sides (bool): one copy on each side.
 
     Returns:
         str: JSON: {"offset": int, "new_handles": [str], "distance": float}
@@ -537,8 +541,8 @@ async def autocad_offset_entities(
           reported in "failed" with its type rather than aborting the call.
 
     Examples:
-        - Use when: "give me the inside face of that wall, 200 in" ->
-          distance=200, side towards the point you name.
+        - Use when: "give me the inside face of that room outline, 200 in" ->
+          distance=-200.
         - Use when: "a kerb line 150 either side" -> both_sides=true.
     """
     if distance == 0:
@@ -549,14 +553,17 @@ async def autocad_offset_entities(
         require_idle(doc)
         new_handles: list[str] = []
         failed: list[dict[str, str]] = []
+        others = False
 
         with undo_mark(doc):
             for handle in handles:
                 source = resolve_handle(doc, handle)
                 try:
+                    # AutoCAD takes the other side for a polyline than for a line (D-212).
+                    side = offset_sign(source) * float(distance)
                     # Offset returns an array of results: a closed shape can
                     # yield more than one curve.
-                    for d in (float(distance), -float(distance)) if both_sides else (float(distance),):
+                    for d in (side, -side) if both_sides else (side,):
                         for result in source.Offset(d):
                             new_handles.append(str(result.Handle))
                 except BaseException as exc:  # noqa: BLE001
@@ -565,9 +572,11 @@ async def autocad_offset_entities(
                         {
                             "handle": handle,
                             "type": short_type(source),
-                            "reason": com_message(exc),
+                            "reason": com_message(exc) if str(source.ObjectName) not in OFFSET_CURVES else
+                            f"AutoCAD made no copy at {distance:g}: most often there is no room for it on that side",
                         }
                     )
+                    others = others or str(source.ObjectName) not in OFFSET_CURVES
 
         result: dict[str, Any] = {
             "offset": len(new_handles),
@@ -576,6 +585,7 @@ async def autocad_offset_entities(
         }
         if failed:
             result["failed"] = failed
+        if others:
             result["hint"] = (
                 "Only curves can be offset — lines, polylines, arcs, circles, "
                 "ellipses and splines. Text, blocks, hatches and dimensions "

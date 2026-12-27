@@ -564,7 +564,7 @@ For device, pole and camera schedules, or setting-out points from a survey.
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN11).
 
 ### `autocad_set_attributes`
 

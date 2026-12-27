@@ -801,7 +801,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 This is how wall thicknesses, kerbs, setbacks and pipe runs get drawn from a single centreline.
 
 **The problem it solves.**
-- "give me the inside face of that wall, 200 in" -> distance=200, side towards the point you name.
+- "give me the inside face of that room outline, 200 in" -> distance=-200.
 - "a kerb line 150 either side" -> both_sides=true.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -809,12 +809,12 @@ This is how wall thicknesses, kerbs, setbacks and pipe runs get drawn from a sin
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
 2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
-3. Ask Claude, for example: *"give me the inside face of that wall, 200 in"*
+3. Ask Claude, for example: *"give me the inside face of that room outline, 200 in"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
-- Needs `distance`: Offset distance. Positive offsets outward or to the left of the direction of travel; negative offsets the other way.
+- Needs `distance`: Offset distance. Positive makes a closed outline, a circle or an arc bigger, and goes to the left of the way a line or an open polyline was drawn;
 - Optional: `both_sides`.
 
 **The result to expect.**
@@ -826,7 +826,7 @@ This is how wall thicknesses, kerbs, setbacks and pipe runs get drawn from a sin
 - Text, blocks, hatches and dimensions cannot be offset; each is reported in "failed" with its type rather than aborting the call.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN3).
 
 ### `autocad_overkill`
 
@@ -929,7 +929,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 **What it does.** Scale entities uniformly about a base point.
 
 **The problem it solves.**
-- "this detail came in at 1:10, make it full size" -> scale_factor=10 about a base point you can check afterwards.
+- "this detail came in at 1:10, make it full size" -> factor=10 about a base point you can check afterwards.
 - *Not for:* you only want the plot bigger - that is the viewport scale, autocad_change_viewport.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
@@ -954,7 +954,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN4).
 
 ### `autocad_select_connected`
 
@@ -983,7 +983,7 @@ Returns its handles, total length and open ends (where the run stops), e.g. one 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NO ROW**: no row of the register names this tool, so nothing about it was checked in AutoCAD.
+**Live proof.** **PASS** in AutoCAD 2027 (rows CN5).
 
 ### `autocad_stretch`
 
