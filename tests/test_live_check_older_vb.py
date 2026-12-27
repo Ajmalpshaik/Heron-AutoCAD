@@ -6,6 +6,7 @@ The recordings are written from the tools' own answer shapes; none of them was t
 from __future__ import annotations
 
 import asyncio
+import base64
 import copy
 import inspect
 import json
@@ -16,7 +17,7 @@ from typing import Any
 
 import pytest
 from live_fakes import Verdict, load, play, seq
-from live_rows import BLANK, ctx_with, outline, shots
+from live_rows import BLANK, ctx_with, outline, png, shots
 
 checks = load("live_check_older_vb")
 lc = load("live_common")
@@ -27,7 +28,8 @@ runner = load("live_check")
 CHECKS = {check.row: check for check in checks.CHECKS}
 # What the module itself or another file of the runner asks AutoCAD for: "own.name" in a recording stands in for it.
 OWN = ("model_objects", "layer_handle", "build", "_sheet", "_publish", "_drop_sheets", "_pdf_sheets", "small_plan", "attributes",
-       "on_layers", "one_way", "two_pages", "_paper_limits")
+       "on_layers", "one_way", "two_pages", "_paper_limits",
+       "_l_outline", "block_segments", "_inch_drawing", "_limits", "_printed")
 
 
 def made(operations, **_):
@@ -400,9 +402,111 @@ def past(words="'ao4.pdf' has 2 pages; there is no page 3. Nothing was sent.", c
     return {"autocad_import_pdf": refused(words), "lc.names_in": ["0"], "lc.objects": count}
 
 
+def rows_picture(*filled, size=(48, 24)):
+    """A picture with a bar on each of these rows."""
+    return png([[0 if 4 <= x < 40 and any(a <= y <= b for a, b in filled) else 255 for x in range(size[0])] for y in range(size[1])])
+
+
+def af8(high=5, scales=None, added=True, middle=True):
+    """Lines at rows 2 and 18: 16 rows are the 8 mm between them, so 5 rows are 2.5 mm."""
+    words = [(8, 8 + high - 1)] if middle else []
+    return {
+        "autocad_list_annotation_scales": seq(*(scales or ({"scales": [{"name": "1:50", "paper": 1, "drawing": 50}]},
+                                                           {"scales": [{"name": "1:75", "paper": 1, "drawing": 75}]}))),
+        "autocad_add_text": {"handle": "T"}, "own._sheet": {"created": True}, "autocad_annotation_scales": {"changed": 1},
+        "autocad_add_viewport": {"handle": "V", "annotation_scale_added": added}, "autocad_draw_line": {"handle": "L"},
+        "autocad_preview": shots(rows_picture((2, 2), *words, (18, 18))),
+    }
+
+
+def af9(second="1:50", tabs=("Layout1",), project="AF", zoom=0.02):
+    set_of = [("M-101", "GROUND", "1:100", "V1"), ("M-102", "DETAIL", second, "V2"), ("M-000", "COVER", None, None)]
+    blocks = {f"B{n}": {"DWG_NO": number, "TITLE": title, "SCALE": scale or "", "PROJECT": project}
+              for n, (number, title, scale, _) in enumerate(set_of)}
+    return {
+        "own.build": ["", "", ""], "autocad_save_view": {"name": "LC-GROUND"}, "lc.by_hand_undo": None,
+        "lc.tabs": seq(["Layout1"], ["Layout1", "M-101", "M-102", "M-000"], list(tabs)),
+        "autocad_sheet_set": {"complete": True, "count": 3, "sheets": [
+            {"number": number, "scale": scale, "viewport": port, "title_block": f"B{n}"} for n, (number, _, scale, port) in enumerate(set_of)]},
+        "own.attributes": lambda handle: {"listed": {tag: {"text": text} for tag, text in blocks[handle].items()}},
+        "lc.read_props": lambda handle, names: {"CustomScale": {"V1": 0.01, "V2": zoom}[handle]},
+    }
+
+
+def af23(tab=0, line=1, port=1):
+    gone = set()
+
+    def lisp(expression):
+        counted = tab
+        for handle, count in (("H0", line), ("P2", port)):
+            if f'"{handle}"' in expression:
+                gone.add(handle)
+                counted = count
+        return {"value": "nil", "heron_changes": {"erased": counted}}
+
+    return {"own._sheet": {"created": True}, "autocad_add_viewport": seq({"handle": "P1"}, {"handle": "P2"}),
+            "autocad_run_lisp": lisp, "lc.exists": lambda handle: handle not in gone}
+
+
+def inches(ctx):
+    ctx.extra.append("Drawing8.dwg")
+    return "Drawing8.dwg"
+
+
+def af17(paper=(34, 22), page=(2448, 1584), frame=(0.7874, 0.3937, 33.6063, 21.6063)):
+    return lambda ctx: {"own._inch_drawing": lambda: inches(ctx), "own._printed": page,
+                        "own._sheet": {"created": True, "sheet": {"paper": list(paper), "frame": list(frame), "printable": [0, 0, *paper]}}}
+
+
+def af21(limits=((841, 594), (594, 841), (841, 594)), pages=((2384, 1684), (1684, 2384), (2384, 1684)), rotation=0, tall=(594, 841)):
+    def answers(ctx):
+        papers = iter((tall, (841, 594)))
+        return {
+            "own._inch_drawing": lambda: inches(ctx), "own._limits": seq(*limits), "own._printed": seq(*pages),
+            "own._sheet": {"created": True, "sheet": {"paper": [841, 594], "orientation": "landscape", "frame": [20, 10, 831, 584]}},
+            "lc.page_setups": {"AF-201": {"PlotRotation": rotation}},
+            "autocad_page_setup": lambda **_: {"count": 1, "layouts": [{"name": "AF-201", "paper": {"paper": list(next(papers))}}]},
+        }
+
+    return answers
+
+
+MANY = checks._tile_count(3000, 2400, (20, 20), (600, 600))
+
+
+def bd1(words=f"the pattern takes {MANY} tiles, and Heron makes at most 10000", blocks=("*Model_Space",), after=""):
+    return {"own._l_outline": "O", "autocad_super_hatch": refused(words) + after, "lc.names_in": list(blocks), "lc.objects": 1}
+
+
+def boxes(behind_joined=(), flush_joined=(), behind_apart=(500,)):
+    """The four views: the outline, and the upright lines standing at these places too."""
+    outline_of = [(0, 0, 0, 1000), (1000, 1000, 1000, 600), (1500, 600, 1500, 0), (0, 0, 1500, 0)]
+    views = [[*outline_of, *((x, 0, x, 600) for x in at)] for at in (behind_apart, behind_joined, (500, 1000), flush_joined)]
+    return {"autocad_add_solid": {"handle": "S"}, "autocad_flatten_views": {"views": [{"view": "front", "block": "F"}]},
+            "own.block_segments": seq(*views)}
+
+
+TILES = checks._tile_count(3000, 2400, (600, 300), (600, 300))
+
+
+def ah12(notch=BLANK, tiles=TILES, left=None, inside=FULL):
+    placed = [{"type": "AcDbPolyline"}, {"type": "AcDbBlockReference"}]
+    return {"own._l_outline": "O", "lc.names_in": ["*Model_Space"], "lc.by_hand_undo": None,
+            "autocad_super_hatch": {"tiles": tiles, "block": "SUPERHATCH-1"}, "lc.block_parts": [{"ObjectName": "AcDbRasterImage"}] * TILES,
+            "own.model_objects": seq(placed, left or placed[:1]), "autocad_preview": previews(shots(inside), shots(notch))}
+
+
 GOOD: dict[str, Any] = {
     "BD3": bd3(),
     "BD5": bd5(),
+    "AF8": af8(),
+    "AF9": af9(),
+    "AF17": af17(),
+    "AF21": af21(),
+    "AF23": af23(),
+    "AH5": boxes(),
+    "AH12": ah12(),
+    "BD1": bd1(),
     "AM1": {"autocad_preview": shots(FULL, **A1)},
     "AM7": am7(),
     "AF22": af22(),
@@ -482,9 +586,38 @@ BAD: list[tuple[str, Any, str]] = [
     ("AO8", pdf("corner"), "not at 0,0"),
     ("AO8", pdf(autocad_import_pdf=refused("No file exists at 'AHU'")), "No file exists"),
     ("AO9", pdf("scale"), "the 50000 line measures"),
+    ("AF8", af8(high=3), "not 2.5"),
+    ("AF8", af8(middle=False), "not shown at 1:75"),
+    ("AF8", af8(added=None), "annotation_scale_added"),
+    ("AF8", af8(scales=({"scales": []}, {"scales": []})), "not on the drawing's scale list"),
+    ("AF9", af9(tabs=("Layout1", "M-101", "M-102")), "not one undo step"),
+    ("AF9", af9(second="1:75"), "SCALE reads"),
+    ("AF9", af9(zoom=0.01), "the viewport on M-102"),
+    ("AF9", af9(project=""), "the title block of M-101"),
+    ("AF17", af17(paper=(863.6, 558.8)), "not 34 x 22"),
+    ("AF17", af17(page=(1584, 2448)), "the PDF's page"),
+    ("AF17", af17(frame=(20, 10, 24, 12)), "the frame is"),
+    ("AF21", af21(rotation=1), "plot rotation"),
+    ("AF21", af21(tall=(841, 594)), "after portrait the paper reads"),
+    ("AF21", af21(limits=((841, 594),) * 3, pages=((2384, 1684),) * 3), "and the paper is wide"),
+    ("AF23", af23(tab=1), "the tab switch alone counted 1"),
+    ("AF23", af23(line=0), "one line erased counted 0"),
+    ("AF23", af23(port=0), "one floating viewport"),
+    ("AH5", boxes(behind_joined=(500,)), "with join the back box's edge"),
+    ("AH5", boxes(flush_joined=(1000,)), "where the flush faces meet"),
+    ("AH5", boxes(behind_apart=()), "does not show through"),
+    ("AH12", ah12(notch=FULL), "does not clip"),
+    ("AH12", ah12(inside=BLANK), "nothing shows inside"),
+    ("AH12", ah12(tiles=9), "9 tiles"),
+    ("AH12", ah12(left=[{"type": "AcDbPolyline"}, {"type": "AcDbBlockReference"}]), "after one Ctrl+Z"),
+    ("BD1", bd1(blocks=("LC-BD1-TILE",)), "still attached"),
+    ("BD1", bd1(words="the image is missing"), "the refusal does not name"),
+    ("BD1", bd1(after=" 1 object(s) were erased while this job ran"), "counted an erase"),
 ]
 
 NOT_RUN: list[tuple[str, Any, str]] = [
+    ("AF8", af8(scales=({"scales": [{"name": "1:75", "paper": 1, "drawing": 75}]},)), "has 1:75"),
+    ("AF21", af21(limits=((594, 841),)), "look at it"),
     ("BE4", plan("silent"), "never asked the plug-in"),
     ("BK1", plan("silent"), "never asked the plug-in"),
     ("BJ3", merged(**{"own.on_layers": {"objects": {}}}), "not as it was meant"),
@@ -547,3 +680,36 @@ def test_the_two_page_pdf_is_made_once_a_run(monkeypatch, tmp_path):
     kept.write_bytes(b"%PDF")
     ctx.store["older_vb two pages"] = (kept, MARGIN)
     assert asyncio.run(checks.two_pages(ctx)) == (kept, MARGIN)
+
+
+def test_the_embedded_picture_is_a_whole_jpeg():
+    raw = base64.b64decode(checks.JPG)
+    assert raw[:3] == b"\xff\xd8\xff" and raw[-2:] == b"\xff\xd9"
+    at, size = 2, None
+    while raw[at + 1] != 0xDA:  # every marker follows the one before it, with nothing between
+        assert raw[at] == 0xFF
+        if raw[at + 1] == 0xC0:
+            size = (int.from_bytes(raw[at + 7:at + 9], "big"), int.from_bytes(raw[at + 5:at + 7], "big"))
+        at += 2 + int.from_bytes(raw[at + 2:at + 4], "big")
+    assert size == (40, 20)
+
+
+@pytest.mark.parametrize(("turn", "page"), [(b"", (2384, 1684)), (b"/Rotate 90", (1684, 2384)), (b"/Rotate 0", (2384, 1684))])
+def test_a_turned_pdf_page_is_read_as_it_shows(monkeypatch, tmp_path, turn, page):
+    async def export(path, area):
+        Path(path).write_bytes(b"<< /Type /Page /MediaBox [0 0 2384 1684] " + turn + b" >>")
+        return json.dumps({"exported": True})
+
+    ctx = ctx_with()
+    ctx.folder = tmp_path
+    monkeypatch.setattr(checks.documents, "autocad_export", export)
+    monkeypatch.setattr(lc, "in_front", _nothing)
+    assert asyncio.run(checks._printed(ctx, "sheet")) == page
+
+
+def test_an_upright_line_is_found_only_where_it_stands():
+    lines = [(500, 0, 500, 600)]
+    assert checks.upright_at(lines, 500, 0, 600)
+    assert not checks.upright_at(lines, 500, 600, 1000)
+    assert not checks.upright_at(lines, 1000, 0, 600)
+    assert not checks.upright_at([(0, 0, 1000, 0)], 500, 0, 600)

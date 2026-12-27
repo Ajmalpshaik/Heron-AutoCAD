@@ -10,6 +10,7 @@ sees nothing (no reader for a file, a picture that cannot be read) it says "not 
 
 from __future__ import annotations
 
+import base64
 import re
 import shutil
 import zipfile
@@ -35,11 +36,15 @@ from live_check_compare import (
     small_plan,
 )
 from live_check_early import _pdf_sheets
+from live_check_erasing import _erased
 from live_check_judged import _drop_sheets, _folder, _paper_limits, _publish, _sheet
+from live_check_mep3d import _l_outline, _tile_count
 from live_check_open_issues import data, do, drawn, picture
 from live_common import Check, Context, Refused, expect, near
 
 from autocad_mcp.tools import (
+    advanced,
+    annotation_scales,
     attribute_sheet,
     between_drawings,
     blocks,
@@ -49,9 +54,13 @@ from autocad_mcp.tools import (
     layers,
     pdf_import,
     publish,
+    sections,
+    sheet_set,
     sheets,
     solids,
+    superhatch,
     text_tools,
+    views,
     xrefs,
 )
 from autocad_mcp.tools import document as documents
@@ -680,8 +689,8 @@ async def bj3_one_undo_brings_the_old_layers_back(ctx: Context) -> str:
     await _two_old_layers(ctx)
     way = await one_way(ctx, _merge, com=False)
     by_plugin(way, "merge_layers")
-    done = lc.parse(way.text)
-    expect(done.get("moved") == 8 and await on_layers(ctx) == MERGED, f"the merge says moved {done.get('moved')}; {await on_layers(ctx)}")
+    done, now = lc.parse(way.text), await on_layers(ctx)
+    expect(done.get("moved") == 8 and now == MERGED, f"the merge says moved {done.get('moved')}; the drawing has {now}")
     await lc.by_hand_undo(ctx)
     back = await on_layers(ctx)
     expect(back == OLD_LAYERS, f"after one Ctrl+Z: {back}, not {OLD_LAYERS}")
@@ -941,15 +950,336 @@ def _dimension_line(found: list[dict[str, Any]]) -> float:
     return corner[0][2] - corner[0][0]
 
 
+# ---------------------------------------------------------------------------
+# AF - scales, a sheet set, tabs, inch paper
+# ---------------------------------------------------------------------------
+
+
+def bands(shot: Any) -> list[tuple[int, int]]:
+    """The groups of rows of a picture that have something in them, from the top: [(first row, last row)]."""
+    _, step, rows = lc._png_rows(shot if isinstance(shot, bytes) else shot.data)
+    empty, found = rows[0][:step] * (len(rows[0]) // step), []
+    for y, row in enumerate(rows):
+        if row == empty:
+            continue
+        if found and found[-1][1] == y - 1:
+            found[-1] = (found[-1][0], y)
+        else:
+            found.append((y, y))
+    return found
+
+
+@in_its_own_drawing
+async def af8_a_new_scale_goes_on_the_list(ctx: Context) -> str:
+    async def ratios() -> list[float]:
+        listed = (await data(ctx, annotation_scales.autocad_list_annotation_scales())).get("scales") or []
+        return [round(float(one["drawing"]) / float(one["paper"]), 6) for one in listed if one.get("paper")]
+
+    await lc.fresh(ctx)
+    if 75.0 in await ratios():
+        raise Refused("not run: AutoCAD's template has 1:75 on its scale list already, so nothing would be added")
+    text = (await data(ctx, draw.autocad_add_text(text="HHHH", position=[0, 0], height=2.5, annotative=True)))["handle"]
+    await _sheet("LC-AF8")
+    port = await data(ctx, sheets.autocad_add_viewport(layout="LC-AF8", scale="1:75", centre=[0, 0], paper_centre=[150, 150],
+                                                       paper_width=100, paper_height=60))
+    expect(port.get("annotation_scale_added") is True, f"annotation_scale_added is {port.get('annotation_scale_added')}")
+    expect(75.0 in await ratios(), "1:75 is not on the drawing's scale list")
+    await data(ctx, annotation_scales.autocad_annotation_scales(handles=[text], add=["1:75"]))
+    for y in (148, 156):  # on the paper, 8 apart, below and above the text at 150,150
+        await data(ctx, draw.autocad_draw_line(start=[148, y], end=[168, y], space="paper"))
+    shots, _ = await picture(ctx, area="window", corner1=[146, 146], corner2=[170, 158], detail=1, layout="LC-AF8")
+    found = bands(shots[0])
+    expect(len(found) == 3, f"the picture has {len(found)} bands, not the text between its two lines: is the text not shown at 1:75?")
+    top, words, low = found
+    high = 8 * (words[1] - words[0] + 1) / ((low[0] + low[1]) / 2 - (top[0] + top[1]) / 2)
+    expect(near(high, 2.5, 0.25), f"the text stands {high:.2f} mm high on the paper, not 2.5")
+    return (f"annotation_scale_added is true and 1:75 is on the scale list; an annotative 2.5 text given 1:75 as well stands {high:.2f} mm "
+            "high on the paper, measured in a preview between two lines 8 mm apart. SCALELISTEDIT was not opened")
+
+
+@in_its_own_drawing
+async def af9_a_sheet_set_is_one_undo_step(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    await build(ctx, [
+        {"kind": "block", "name": "LC-TTLB", "parts": [
+            {"kind": "polyline", "points": [(-180, 0), (0, 0), (0, 574), (-180, 574)], "closed": True},
+            *({**_attribute(tag, 0), "at": (-170, 20 + 100 * n)} for n, tag in enumerate(("DWG_NO", "TITLE", "SCALE", "PROJECT")))]}])
+    await drawn(ctx, {"type": "rectangle", "corner1": [0, 0], "corner2": [30000, 20000]})
+    await data(ctx, views.autocad_save_view(name="LC-GROUND", corner1=[0, 0], corner2=[30000, 20000]))
+    before = await lc.tabs(ctx)
+    out = await data(ctx, sheet_set.autocad_sheet_set(
+        sheets=[{"number": "M-101", "title": "GROUND", "view": "LC-GROUND", "scale": "1:100"},
+                {"number": "M-102", "title": "DETAIL", "view": "LC-GROUND"}, {"number": "M-000", "title": "COVER"}],
+        paper_size="A1", title_block="LC-TTLB", title_block_width=180, attributes={"PROJECT": "AF"}))
+    expect(out.get("complete") is True and out.get("count") == 3, f"complete {out.get('complete')}, count {out.get('count')}: {out.get('stopped')}")
+    now = await lc.tabs(ctx)
+    expect([t for t in now if t not in before] == ["M-101", "M-102", "M-000"], f"the tabs are {now}")
+    # 30000 x 20000 in the A1 frame less the 180 strip, 631 x 574: 1:50 needs 600 x 400, 1:25 would need 1200.
+    rows, want = out["sheets"], [("M-101", "GROUND", "1:100", 0.01), ("M-102", "DETAIL", "1:50", 0.02), ("M-000", "COVER", None, None)]
+    for row, (number, title, scale, zoom) in zip(rows, want, strict=True):
+        texts = {tag: one["text"] for tag, one in (await attributes(ctx, row["title_block"]))["listed"].items()}
+        got = (texts.get("DWG_NO"), texts.get("TITLE"), texts.get("PROJECT"))
+        expect(got == (number, title, "AF"), f"the title block of {number} reads {texts}")
+        if scale is None:
+            expect(not row.get("viewport"), f"the cover sheet has a viewport: {row.get('viewport')}")
+            continue
+        expect(texts.get("SCALE") == scale == row.get("scale"), f"{number}: SCALE reads {texts.get('SCALE')!r}, the answer {row.get('scale')}, not {scale}")
+        kept = (await lc.read_props(row["viewport"], ["CustomScale"]))["CustomScale"]
+        expect(near(kept, zoom, zoom * 1e-6), f"the viewport on {number} is at {kept}, not {zoom}")
+    await lc.by_hand_undo(ctx)
+    left = await lc.tabs(ctx)
+    expect(left == before, f"after one Ctrl+Z the tabs are {left}, not {before}: the set is not one undo step")
+    return ("three sheets by number, each title block with its number, title and PROJECT; viewports at 1:100 and the fitted 1:50, which is what "
+            "SCALE says; the cover has none; one Ctrl+Z took all three sheets back. Not tried: Ask to Keep on and Discard")
+
+
+@in_its_own_drawing
+async def af23_a_tab_switch_is_not_an_erase(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    line, other = await drawn(ctx, {"type": "line", "start": [0, 0], "end": [900, 0]}, {"type": "line", "start": [0, 90], "end": [900, 90]})
+    ports = []
+    for name in ("LC-23A", "LC-23B"):
+        await _sheet(name)
+        made = await data(ctx, sheets.autocad_add_viewport(layout=name, scale="1:50", centre=[450, 45], paper_centre=[150, 150],
+                                                           paper_width=100, paper_height=60))
+        ports.append(made["handle"])
+
+    async def lisp(words: str) -> tuple[str, int]:
+        raw = await do(ctx, advanced.autocad_run_lisp(expression=words))
+        return lc.first_line(raw), _erased(lc.parse(raw))
+
+    said, gone = await lisp('(setvar "CTAB" "LC-23A")')
+    expect(gone == 0, f"the tab switch alone counted {gone} erased ({said}): is the handle it names the sheet's own viewport?")
+    said, gone = await lisp(f'(progn (setvar "CTAB" "LC-23B") (entdel (handent "{line}")) (princ))')
+    expect(gone == 1 and not await lc.exists(line), f"a tab switch with one line erased counted {gone}: {said}")
+    said, gone = await lisp(f'(progn (entdel (handent "{ports[1]}")) (princ))')
+    expect(gone == 1 and not await lc.exists(ports[1]), f"one floating viewport erased, and {gone} counted: {said}")
+    expect(await lc.exists(other) and await lc.exists(ports[0]), "something else went too")
+    return ("switching the tab by LISP: 0 erased; switching it and erasing one line: 1; erasing one floating viewport: 1. The erase question "
+            "is off for this run, so the count it is asked for was read, not the question itself")
+
+
+async def _inch_drawing(ctx: Context) -> str:
+    """A new drawing from AutoCAD's own acad.dwt (inches), in front."""
+    from autocad_mcp.core.connection import get_app, run
+
+    def make() -> str:
+        doc = get_app().Documents.Add("acad.dwt")
+        doc.Activate()
+        return str(doc.Name)
+
+    made = await run(make)
+    ctx.extra.append(made)
+    await lc.recheck()
+    return made
+
+
+async def _limits(ctx: Context, sheet: str) -> tuple[float, float]:
+    """The size of a sheet's limits, which AutoCAD itself works out from the paper it shows."""
+
+    def read(doc: Any) -> tuple[float, float]:
+        from autocad_mcp.core.variants import set_variable
+
+        set_variable(doc, "CTAB", sheet)
+        low, high = doc.GetVariable("LIMMIN"), doc.GetVariable("LIMMAX")
+        return float(high[0]) - float(low[0]), float(high[1]) - float(low[1])
+
+    return await lc._by_hand(ctx, "read a sheet's limits", read)
+
+
+async def _printed(ctx: Context, name: str) -> tuple[int, int]:
+    """The page of a PDF of the sheet in front, in points, as a reader shows it (its /Rotate counted)."""
+    path = _folder(ctx) / f"{name}.pdf"
+    await data(ctx, documents.autocad_export(path=str(path), area="layout"))
+    _, sizes = _pdf_sheets(path)
+    if not sizes:
+        raise Refused("not run: the PDF does not say its page size where this script can read it")
+    wide, high = sizes[0]
+    return (high, wide) if re.search(rb"/Rotate\s+(?:90|270)\b", path.read_bytes()) else (wide, high)
+
+
+@in_its_own_drawing
+async def af17_a_sheet_in_inches_is_read_in_inches(ctx: Context) -> str:
+    await _inch_drawing(ctx)
+    made = await _sheet("AF-ANSI", "ANSI D", plotter="DWG To PDF.pc3")
+    paper, frame = made["sheet"]["paper"], made["sheet"]["frame"]
+    expect(near(paper[0], 34, 0.01) and near(paper[1], 22, 0.01), f"the paper reads {paper}, not 34 x 22 inches")
+    page = await _printed(ctx, "af17")
+    expect(near(page[0], 34 * 72, 3) and near(page[1], 22 * 72, 3), f"the PDF's page is {page} points, not 34 x 22 inches")
+    margin = made["sheet"].get("printable") or [0, 0, *paper]
+    want = [margin[0] + 20 / 25.4, margin[1] + 10 / 25.4, margin[2] - 10 / 25.4, margin[3] - 10 / 25.4]
+    expect(all(near(g, w, 0.01) for g, w in zip(frame, want, strict=True)),
+           f"the frame is {frame}, not {[round(w, 3) for w in want]} (20 mm left, 10 mm elsewhere, in inches)")
+    return (f"a drawing from acad.dwt: paper {paper[0]:g} x {paper[1]:g} inches, the PDF's page the same size, the frame "
+            f"{[round(v, 2) for v in frame]} (20 mm at the left and 10 mm round it, in inches). Not tried: a template sheet that plots turned "
+            "90 degrees, whose paper only shows on screen")
+
+
+@in_its_own_drawing
+async def af21_a_sheet_reads_the_way_round_it_is(ctx: Context) -> str:
+    async def seen(step: str) -> str:
+        wide, high = await _limits(ctx, "AF-201")
+        page = await _printed(ctx, f"af21 {step}")
+        shown, printed = ("wide" if a > b else "tall" for a, b in ((wide, high), page))
+        if shown != printed:
+            raise Refused(f"not run: after {step} the sheet's limits are {wide:g} x {high:g} and its PDF is {page} points, so the script "
+                          "cannot say which way round the paper is on screen: look at it")
+        return shown
+
+    await _inch_drawing(ctx)
+    made = await _sheet("AF-201", "A1", orientation="landscape")
+    sheet = made["sheet"]
+    setup = (await lc.page_setups(ctx, ["AF-201"]))["AF-201"]
+    expect(not made.get("warning"), f"it warns: {made.get('warning')}")
+    expect(setup.get("PlotRotation") == 0, f"Page Setup's plot rotation is {setup.get('PlotRotation')}, not 0")
+    expect(sheet["orientation"] == "landscape" and all(near(g, w, 0.5) for g, w in zip(sheet["paper"], (841, 594), strict=True)),
+           f"the answer has {sheet['orientation']} {sheet['paper']}, not landscape 841 x 594")
+    expect(all(near(g, w, 0.5) for g, w in zip(sheet["frame"], (20, 10, 831, 584), strict=True)), f"the frame is {sheet['frame']}")
+    looks = [await seen("landscape")]
+    expect(looks == ["wide"], "the answer says landscape, and the paper is tall")
+    for orientation, want, look in (("portrait", (594, 841), "tall"), ("landscape", (841, 594), "wide")):
+        done = await data(ctx, sheets.autocad_page_setup(layouts=["AF-201"], orientation=orientation))
+        paper = done["layouts"][0]["paper"]["paper"]
+        looks.append(await seen(f"{orientation} again"))
+        expect(all(near(g, w, 0.5) for g, w in zip(paper, want, strict=True)), f"after {orientation} the paper reads {paper}, not {want}")
+        expect(looks[-1] == look, f"after {orientation} the answer says {paper}, and the paper is {looks[-1]}")
+    return (f"a drawing from acad.dwt: A1 landscape reads 841 x 594, frame 20,10 to 831,584, plot rotation 0, no warning; portrait 594 x 841, "
+            f"landscape 841 x 594 again. The paper is {', '.join(looks)} by its limits in AutoCAD and by a PDF of it; the screen was not looked at")
+
+
+# ---------------------------------------------------------------------------
+# BD1, AH - tiles and flattened views
+# ---------------------------------------------------------------------------
+
+
+@in_its_own_drawing
+async def bd1_a_refused_hatch_leaves_no_xref_and_no_erase(ctx: Context) -> str:
+    tile = await lc.fresh(ctx, "LC-BD1-TILE.dwg")
+    await drawn(ctx, {"type": "rectangle", "corner1": [0, 0], "corner2": [600, 600]})
+    await _save_and_close(ctx, tile)
+    await lc.fresh(ctx)
+    outline = await _l_outline((0.0, 0.0), "LC-BD1")
+    many = _tile_count(3000, 2400, (20, 20), (600, 600))
+    raw = str(await do(ctx, superhatch.autocad_super_hatch(boundary=outline, xref=str(_folder(ctx) / tile), spacing=[20, 20])))
+    said = lc.refusal(raw)
+    expect(f"takes {many} tiles" in said and "at most 10000" in said, f"the refusal does not name {many} tiles and the limit: {said[:200]}")
+    erased = re.search(r"\d+ (?:object\(s\) were erased|erased object)", raw)
+    expect(not erased, f"the job counted an erase, which would open Heron's erase box: ...{raw[erased.start():][:120] if erased else ''}")
+    listed = await lc.names_in(ctx, "Blocks")
+    expect("LC-BD1-TILE" not in listed, "the tile drawing is still attached")
+    expect(await lc.objects(ctx) == 1, "something besides the outline is in the drawing")
+    return (f"refused naming {many} tiles and the limit of 10000, not a dry run; the tile drawing is not attached, and no erase was counted, so "
+            "there was nothing to ask about. The erase question is off for this run: that no box opens was not seen")
+
+
+async def block_segments(ctx: Context, block: str) -> list[tuple[float, float, float, float]]:
+    """The straight pieces in a block, [x1, y1, x2, y2] from the lower-left corner of them all."""
+
+    def read(doc: Any) -> list[tuple[float, float, float, float]]:
+        parts, found = doc.Blocks.Item(block), []
+        for i in range(int(parts.Count)):
+            one = parts.Item(i)
+            if str(one.ObjectName) == "AcDbLine":
+                a, b = one.StartPoint, one.EndPoint
+                found.append((float(a[0]), float(a[1]), float(b[0]), float(b[1])))
+            elif str(one.ObjectName) == "AcDbPolyline":
+                flat = [float(v) for v in one.Coordinates]
+                corners = list(zip(flat[::2], flat[1::2], strict=True))
+                corners += corners[:1] if bool(one.Closed) else []
+                found += [(*a, *b) for a, b in zip(corners, corners[1:], strict=False)]
+        left = min((min(x1, x2) for x1, _, x2, _ in found), default=0.0)
+        low = min((min(y1, y2) for _, y1, _, y2 in found), default=0.0)
+        return [(x1 - left, y1 - low, x2 - left, y2 - low) for x1, y1, x2, y2 in found]
+
+    return await lc._by_hand(ctx, "read a block's lines", read)
+
+
+def upright_at(lines: list[tuple[float, float, float, float]], x: float, low: float, high: float) -> bool:
+    """Whether an upright line stands at x anywhere between these heights."""
+    return any(near(x1, x, 1) and near(x2, x, 1) and min(max(y1, y2), high) - max(min(y1, y2), low) > 1 for x1, y1, x2, y2 in lines)
+
+
+@in_its_own_drawing
+async def ah5_joined_boxes_hide_what_is_behind(ctx: Context) -> str:
+    seen: dict[tuple[str, bool], list[tuple[float, float, float, float]]] = {}
+    await lc.fresh(ctx)
+    # From the front: a 1000 x 1000 box, and a lower one from x 500 to 1500, starting 300 behind its face or flush with it.
+    for n, (what, back) in enumerate((("behind", 300), ("flush", 0))):
+        boxes = [(await data(ctx, solids.autocad_add_solid(shape="box", base=base, length=1000, width=500, height=height)))["handle"]
+                 for base, height in (([500, 5000 * n, 0], 1000), ([1000, 5000 * n + back, 0], 600))]
+        for join in (False, True):
+            out = await data(ctx, sections.autocad_flatten_views(handles=boxes, views=["front"], join=join,
+                                                                 insert_at=[5000 + 3000 * join, 5000 * n]))
+            seen[what, join] = await block_segments(ctx, out["views"][0]["block"])
+    for (what, join), lines in seen.items():
+        expect(upright_at(lines, 0, 0, 1000) and upright_at(lines, 1500, 0, 600), f"{what}, join={join}: the outline itself is not there: {lines}")
+    expect(upright_at(seen["behind", False], 500, 0, 600), "without join the back box's edge at 500 does not show through the front one")
+    expect(not upright_at(seen["behind", True], 500, 0, 600), "with join the back box's edge at 500 still shows")
+    expect(upright_at(seen["flush", False], 500, 0, 600) or upright_at(seen["flush", False], 1000, 0, 600),
+           "without join no line shows where the flush faces meet")
+    expect(not upright_at(seen["flush", True], 500, 0, 600) and not upright_at(seen["flush", True], 1000, 0, 600),
+           "with join a line still stands where the flush faces meet")
+    return ("two overlapping boxes from the front, read line by line in the views' blocks: without join the back box's edge shows through the "
+            "front one, with join it is gone; with their faces flush the line where they meet is there without join and gone with it")
+
+
+# A plain grey picture, 40 x 20 pixels.
+JPG = (
+    "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDABQODxIPDRQSERIXFhQYHzMhHxwcHz8tLyUzSkFOTUlBSEZSXHZkUldvWEZIZoxob3p9hIWET2ORm4+AmnaBhH//2wBDARYXFx8bHzwh"
+    "ITx/VEhUf39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f3//wAARCAAUACgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQF"
+    "BgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNk"
+    "ZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEB"
+    "AQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZH"
+    "SElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oA"
+    "DAMBAAIRAxEAPwDEooooAKKKKACiiigAooooAKKKKACiiigD/9k="
+)
+
+
+@in_its_own_drawing
+async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    tile = _folder(ctx) / "ah12-tile.jpg"
+    tile.write_bytes(base64.b64decode(JPG))
+    outline = await _l_outline((0.0, 0.0), "LC-AH12")
+    blocks_before = await lc.names_in(ctx, "Blocks")
+    out = await data(ctx, superhatch.autocad_super_hatch(boundary=outline, image=str(tile), image_size=[600]))
+    want = _tile_count(3000, 2400, (600, 300), (600, 300))
+    expect(out.get("tiles") == want, f"{out.get('tiles')} tiles, not {want} of 600 x 300 (the picture is 40 x 20) over 3000 x 2400")
+    block = str(out.get("block"))
+    expect(re.fullmatch(r"SUPERHATCH-\d+", block), f"the block is called {block}")
+    found = await model_objects(ctx)
+    expect(sorted(o["type"] for o in found) == ["AcDbBlockReference", "AcDbPolyline"], f"the drawing holds {[o['type'] for o in found]}")
+    parts = await lc.block_parts(ctx, block)
+    expect([p["ObjectName"] for p in parts] == ["AcDbRasterImage"] * want, f"the block holds {len(parts)} parts, not {want} pictures")
+    inside, _ = await picture(ctx, area="window", corner1=[200, 200], corner2=[800, 650], detail=1)
+    expect(lc.ink(inside[0]), "nothing shows inside the outline: are the pictures there?")
+    notch, _ = await picture(ctx, area="window", corner1=[2200, 1700], corner2=[2800, 2150], detail=1)
+    expect(not lc.ink(notch[0]), "the pictures show in the corner the L leaves out: XCLIP does not clip them")
+    await lc.by_hand_undo(ctx)
+    left = await model_objects(ctx)
+    expect([o["type"] for o in left] == ["AcDbPolyline"] and await lc.names_in(ctx, "Blocks") == blocks_before,
+           f"after one Ctrl+Z the drawing holds {[o['type'] for o in left]}")
+    return (f"one {block} with {want} pictures 600 x 300; in a preview they show inside the L and not in the corner it leaves out, so XCLIP clips "
+            "pictures inside the block; one Ctrl+Z took it all")
+
+
 _PUBLISH = frozenset({"publish"})
 _ERASES = frozenset({"no_erase_question"})
+_LISP_ERASES = frozenset({"admin", "no_erase_question"})
 
 CHECKS: tuple[Check, ...] = (
+    Check("AF8", "AF", "a new scale goes on the list", af8_a_new_scale_goes_on_the_list),
+    Check("AF9", "AF", "a sheet set is one undo step", af9_a_sheet_set_is_one_undo_step),
     Check("AF13", "AF", "an unsaved drawing stops the folder", af13_an_unsaved_drawing_stops_the_folder, _PUBLISH),
     Check("AF14", "AF", "a missing xref stops the folder until unloaded", af14_a_missing_xref_stops_the_folder_until_unloaded, _PUBLISH),
+    Check("AF17", "AF", "a sheet in inches is read in inches", af17_a_sheet_in_inches_is_read_in_inches, _PUBLISH),
     Check("AF18", "AF", "a missing nested xref is named", af18_a_missing_nested_xref_is_named, _PUBLISH),
+    Check("AF21", "AF", "a sheet reads the way round it is", af21_a_sheet_reads_the_way_round_it_is, _PUBLISH),
     Check("AF22", "AF", "a new sheet is what is shown", af22_a_new_sheet_is_what_a_preview_and_a_pdf_show, _PUBLISH),
+    Check("AF23", "AF", "a tab switch is not an erase", af23_a_tab_switch_is_not_an_erase, _LISP_ERASES),
     Check("AF24", "AF", "a block's parts keep layer and colour", af24_a_blocks_parts_keep_their_layer_and_colour, _ERASES),
+    Check("AH5", "AH", "joined boxes hide what is behind", ah5_joined_boxes_hide_what_is_behind),
+    Check("AH12", "AH", "a picture tile shows only inside", ah12_a_picture_tile_shows_only_inside),
     Check("AM1", "AM", "a whole sheet preview shows its contents", am1_a_whole_sheet_preview_shows_what_is_in_it),
     Check("AM7", "AM", "a whole sheet gets its close-ups", am7_a_whole_sheet_gets_its_close_ups_by_itself),
     Check("AO2", "AO", "page two comes in where asked", ao2_page_two_comes_in_where_asked, _PUBLISH),
@@ -960,6 +1290,7 @@ CHECKS: tuple[Check, ...] = (
     Check("AO7", "AO", "a turned UCS does not turn the page", ao7_a_turned_ucs_does_not_turn_the_page, _PUBLISH),
     Check("AO8", "AO", "spaces and accents in the path", ao8_spaces_and_accents_in_the_path, _PUBLISH),
     Check("AO9", "AO", "the scale that makes a page true", ao9_the_scale_that_makes_a_page_true, _PUBLISH),
+    Check("BD1", "BD", "a refused hatch leaves no xref", bd1_a_refused_hatch_leaves_no_xref_and_no_erase, _ERASES),
     Check("BD3", "BD", "a window in a 3D view is taken from plan", bd3_a_window_in_a_3d_view_is_taken_from_plan),
     Check("BD5", "BD", "a layer's handle is not a drawn object", bd5_a_layers_handle_is_not_a_drawn_object),
     Check("BE4", "BE", "a revision is read and written the same", be4_a_revision_is_read_and_written_the_same),

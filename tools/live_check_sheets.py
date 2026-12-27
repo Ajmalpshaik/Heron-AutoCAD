@@ -59,13 +59,8 @@ CHECKS: tuple[Check, ...] = (
 _OLD_PLUGIN = "needs a Heron plug-in older than this change installed instead of the current one"
 
 BY_EYE: dict[str, str] = {
-    "AF8": "needs SCALELISTEDIT and annotative text seen at its height on the paper",
-    "AF9": "needs one Ctrl+Z pressed by hand and, again, Discard answered with Ask to Keep on",
     "AF11": _OLD_PLUGIN,
     "AF16": "needs AutoCAD 2025 / 2026 and 2021-2024 machines, which are not here",
-    "AF17": "needs a drawing from acad.dwt in inches and a template sheet that plots turned 90 degrees",
     "AF19": _OLD_PLUGIN + ", then the current one, and the add-in log read",
     "AF20": "reads Page Setup on the SAC2 sheets and how the white paper looks on screen",
-    "AF21": "the paper seen on screen has to agree with the answer, and that is looked at",
-    "AF23": "a tab switch by LISP, then an erase that brings up Heron's erase question",
 }

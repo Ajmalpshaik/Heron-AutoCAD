@@ -830,9 +830,6 @@ CHECKS: tuple[Check, ...] = (
 )
 
 BY_EYE: dict[str, str] = {
-    "AH5": "whether the back box's lines show through, and the flush line goes with join, is seen on screen",
-    "AH12": "whether XCLIP clips the images inside the block is the reason for this row, and it is seen on "
-            "screen; it also needs an image file on disk",
     "AH15": "needs Ask to Keep on and Discard pressed each time, which the runner cannot do",
     "AH16": "needs AutoCAD 2025 / 2026 and 2021-2024 machines, which are not here",
 }

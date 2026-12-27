@@ -61,5 +61,4 @@ CHECKS: tuple[Check, ...] = (
 )
 
 BY_EYE: dict[str, str] = {
-    "BD1": "needs a tile .dwg not yet attached, then External References and Heron's erase box looked at in AutoCAD",
 }
