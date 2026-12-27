@@ -437,6 +437,17 @@ def plan_plugin_styles(
 # ---------------------------------------------------------------------------
 
 
+SHEET_IN_FRONT = (
+    "A sheet is in front, and AutoCAD sets this scale only on the Model tab or inside a viewport. Go to the Model tab, "
+    "then ask again. The other settings are listed in 'changed'."
+)
+
+
+def _on_a_sheet(doc: Any) -> bool:
+    """The paper itself is in front, not the Model tab and not the inside of a viewport."""
+    return _read_variable(doc, "TILEMODE") == 0 and _read_variable(doc, "CVPORT") == 1
+
+
 def _read_variable(doc: Any, name: str) -> Any:
     try:
         value = doc.GetVariable(name)
@@ -579,7 +590,7 @@ async def autocad_drawing_setup(
                     raise_if_busy(exc)
                     failed.append({"variable": variable, "to": after, "reason": com_message(exc)})
                     if variable == "CANNOSCALE":
-                        failed[-1]["what_to_do"] = (
+                        failed[-1]["what_to_do"] = SHEET_IN_FRONT if _on_a_sheet(doc) else (
                             f"AutoCAD takes only a scale from the drawing's own list, and {after} is most likely not in it: a "
                             "drawing started from an inch template has only feet-and-inch scales. Add it in AutoCAD "
                             "(SCALELISTEDIT, Add), or start from a metric template, then ask again. Only annotative "

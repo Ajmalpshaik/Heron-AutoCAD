@@ -173,7 +173,7 @@ async def autocad_undo_last() -> str:
         before = undo_trace.read(doc)
         # Further than one step only past Heron's own looks: when the plug-in would have said that he did
         # something since (his commands too), and when it counts what comes back, so the steps end there.
-        looks = 0 if last["marked"] else last.get("looks_since", 0)
+        looks = 0 if last["marked"] else gate.looks_with_a_step(last)
         shows = gate.as_it_stands(last, doc) if looks else last
         sure = looks and gate.sees_his_commands() and gate.can_see_it_undone(shows)
         most = min(1 + EMPTY_STEPS_A_LOOK * looks, MOST_STEPS_BACK) if sure else 1

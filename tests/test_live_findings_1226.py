@@ -254,3 +254,25 @@ def test_a_scale_the_drawing_does_not_have_is_explained(monkeypatch):
     out = json.loads(asyncio.run(settings.autocad_drawing_setup(scale="1:50")))
     row = next(r for r in out["failed"] if r["variable"] == "CANNOSCALE")
     assert "1:50 is most likely not in it" in row["what_to_do"] and "SCALELISTEDIT" in row["what_to_do"]
+
+
+def test_a_scale_refused_because_a_sheet_is_in_front_says_so(monkeypatch):
+    """Rows AB1 to AB11 on 2026-12-27: the scale was in the list, but a sheet was in front."""
+    monkeypatch.setattr(settings, "get_doc", lambda: Drawing())
+    monkeypatch.setattr(settings, "require_idle", lambda _doc: None)
+    now = {"CANNOSCALE": "1:1", "TILEMODE": 0, "CVPORT": 1}
+    monkeypatch.setattr(settings, "_read_variable", lambda _doc, name: now.get(name, 1.0))
+
+    def put(_doc, name, _value):
+        if name == "CANNOSCALE":
+            raise RuntimeError("Error setting system variable")
+
+    monkeypatch.setattr(settings, "set_variable", put)
+
+    def told() -> str:
+        out = json.loads(asyncio.run(settings.autocad_drawing_setup(scale="1:50")))
+        return next(r for r in out["failed"] if r["variable"] == "CANNOSCALE")["what_to_do"]
+
+    assert "Go to the Model tab" in told() and "SCALELISTEDIT" not in told()
+    now["CVPORT"] = 2  # inside a viewport the scale can be set, so that is not the reason
+    assert "SCALELISTEDIT" in told()

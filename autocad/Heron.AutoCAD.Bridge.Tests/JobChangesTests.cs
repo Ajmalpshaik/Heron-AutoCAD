@@ -841,6 +841,7 @@ public class ChangedBeforeTests
         Assert.True(reply.GetProperty("known").GetBoolean());
         Assert.False(reply.GetProperty("changedSince").GetBoolean());
         Assert.False(reply.TryGetProperty("lookedSince", out _)); // not known is not said
+        Assert.True(reply.GetProperty("looksLeaveNoStep").GetBoolean());
         host.Looked = true;
         Assert.True(Send(new { op = "since_last", token = "tok", conversation = "c", job = "j2" }).GetProperty("lookedSince").GetBoolean());
         Assert.False(Send(new { op = "since_last", token = "tok", conversation = "other", job = "j2" }).GetProperty("ok").GetBoolean());

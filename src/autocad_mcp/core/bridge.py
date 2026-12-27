@@ -276,6 +276,8 @@ class Bridge:
         self.drawing_seq_at_begin: int | None = None
         # Whether he zoomed or saved since Heron's last change, as the last since_last heard it. None: not told (1.10.0).
         self.looked_since: bool | None = None
+        # Heron's own looks leave no step in AutoCAD's undo list, says the plug-in (D-189, D-191). An older one is silent.
+        self.looks_leave_no_step = False
         # Did the last Keep or Discard question zoom (D-136)? True until the plug-in says not.
         self.keep_zoomed = True
 
@@ -512,6 +514,7 @@ class Bridge:
             return None
         looked = reply.get("lookedSince")
         self.looked_since = looked if isinstance(looked, bool) else None
+        self.looks_leave_no_step = reply.get("looksLeaveNoStep") is True
         return reply.get("changedSince") is True
 
     def padlocks(self) -> dict[str, Any] | None:

@@ -56,6 +56,8 @@ namespace Heron.AutoCAD.Addin
             internal bool Dragging { get; private set; }
             /// <summary>The modeller moved it, so this is where they want it (D-170).</summary>
             internal bool Dragged { get; private set; }
+            /// <summary>The modeller let go of it in a new place.</summary>
+            internal event Action? Moved;
 
             internal void Drag()
             {
@@ -64,7 +66,9 @@ namespace Heron.AutoCAD.Addin
                 try { Window.DragMove(); }
                 catch (InvalidOperationException) { /* released mid-drag */ }
                 finally { Dragging = false; }
-                if (Window.Left != left || Window.Top != top) Dragged = true;
+                if (Window.Left == left && Window.Top == top) return;
+                Dragged = true;
+                Moved?.Invoke();
             }
 
             /// <summary>
