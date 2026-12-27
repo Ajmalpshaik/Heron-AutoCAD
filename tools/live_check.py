@@ -46,6 +46,7 @@ import live_check_blocks  # noqa: E402
 import live_check_bugfixes  # noqa: E402
 import live_check_cleanup  # noqa: E402
 import live_check_drawing  # noqa: E402
+import live_check_drawings  # noqa: E402
 import live_check_drawtools  # noqa: E402
 import live_check_edits  # noqa: E402
 import live_check_heron  # noqa: E402
@@ -53,11 +54,13 @@ import live_check_keepbox  # noqa: E402
 import live_check_layers  # noqa: E402
 import live_check_lengthen  # noqa: E402
 import live_check_mep3d  # noqa: E402
+import live_check_newer_tools  # noqa: E402
 import live_check_open_issues  # noqa: E402
 import live_check_plugin_reads  # noqa: E402
 import live_check_reads  # noqa: E402
 import live_check_render  # noqa: E402
 import live_check_ribbon2  # noqa: E402
+import live_check_sessions  # noqa: E402
 import live_check_setup  # noqa: E402
 import live_check_sheets  # noqa: E402
 import live_check_solids  # noqa: E402
@@ -1344,7 +1347,8 @@ MODULES = (
     live_check_mep3d, live_check_styles, live_check_ribbon2, live_check_cleanup,
     live_check_reads, live_check_sheets, live_check_drawtools, live_check_solids, live_check_standards,
     live_check_setup, live_check_plugin_reads, live_check_keepbox, live_check_textsafety,
-    live_check_bugfixes, live_check_lengthen, live_check_open_issues, live_check_heron,
+    live_check_bugfixes, live_check_lengthen, live_check_open_issues,
+    live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_heron,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)
@@ -1360,6 +1364,7 @@ RUNNER_GROUPS = (
     "AF", "AI", "AK", "AR", "AT", "AY", "AU", "AV", "AW", "AX", "AZ", "BA", "BB", "BC", "BD", "BE", "BF",
     "BG", "BH", "BI", "BJ", "BK", "BL", "BQ", "BR", "BT", "BV", "BW", "CI",
     "CJ", "CK", "CL",
+    "BO", "BP", "BS", "BX", "BY", "CA", "CB", "CC", "CD", "CE", "CF", "CG",
 )
 
 CHANGES_OFF = (
@@ -1380,6 +1385,10 @@ ERASE_NOTE = (
     "A few rows of D, E and F erase objects (a boolean, a slice, a block made in place). Heron then asks "
     "whether to keep them erased (for a boolean or a block made in place: Keep the change, or undo the "
     "whole change, D-140): answer Keep them erased, or Keep the change, so the row can measure what is left."
+)
+PICK_ONE = (
+    "Run this again with --autocad and the process number of the one to work in, for example --autocad 4242. "
+    "The rows for two AutoCADs use the other one too; every other row works in the one you name."
 )
 PADLOCKS_UNKNOWN = (
     "Heron cannot read this AutoCAD's padlocks (a plug-in older than 1.6.0, or two AutoCADs "
@@ -1475,6 +1484,14 @@ async def close_scratch(ctx: Context, restore: str | None) -> None:
                 doc.Activate()
                 break
 
+    def saved() -> list[str]:
+        app = get_app()
+        opened = [app.Documents.Item(i) for i in range(int(app.Documents.Count))]
+        return [str(doc.FullName or "") for doc in opened if lc.is_ours(ctx, doc)]
+
+    if lc.saved_lately(await run(saved), time.time()):
+        await asyncio.sleep(lc.AFTER_SAVE)  # never a close straight after a save (live_common.settle says why)
+        await document.autocad_status()
     await run(close)
 
 
@@ -1499,7 +1516,10 @@ async def ready(ctx: Context, wanted: list[Check] | None = None) -> int | None:
         status = parse(await document.autocad_status())
     except (Failed, Refused) as exc:
         print(f"Cannot reach AutoCAD: {exc}")
-        print("Start AutoCAD, open a drawing, and press Heron on the Heron tab.")
+        if "AutoCADs are connected" in str(exc):
+            print(PICK_ONE)
+        else:
+            print("Start AutoCAD, open a drawing, and press Heron on the Heron tab.")
         return 1
     heron = status.get("heron") or {}
     if heron.get("in_use_by_another_chat") or (heron.get("connected") is False and heron.get("bridge") != "off"):
@@ -1518,7 +1538,7 @@ async def ready(ctx: Context, wanted: list[Check] | None = None) -> int | None:
     if locks.get("ask_to_keep") and not (wanted and all(check.keeps for check in wanted)):
         print(ASK_TO_KEEP_ON)
         return 2
-    ctx.padlocks = {**locks, **await lc.plugin_kind(heron)}
+    ctx.padlocks = {**locks, **await lc.plugin_kind(heron), "second_autocad": lc.autocads_connected() > 1}
     print(padlock_line(locks))
     print(plugin_line(ctx.padlocks))
     if locks.get("ask_to_keep"):
@@ -1571,6 +1591,7 @@ async def main() -> int:
     parser.add_argument("--list", action="store_true", help="list the rows and exit, without AutoCAD")
     parser.add_argument("--write", action="store_true", help="write the results into docs/NEEDS-CHECKING.md")
     parser.add_argument("--keep", action="store_true", help="leave the scratch drawing open to look at")
+    parser.add_argument("--autocad", type=int, metavar="PROCESS", help="with two AutoCADs connected: the one to work in")
     args = parser.parse_args()
 
     if args.list:
@@ -1584,6 +1605,12 @@ async def main() -> int:
 
     print(f"Heron live check: {len(wanted)} row(s)\n" + "=" * 72)
     ctx = Context()
+    if args.autocad is not None:
+        try:
+            parse(await document.autocad_use_autocad(pid=args.autocad))
+        except (Failed, Refused) as exc:
+            print(f"Cannot work in process {args.autocad}: {exc}")
+            return 1
     stop = await ready(ctx, wanted)
     if stop is not None:
         return stop
