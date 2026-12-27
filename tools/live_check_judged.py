@@ -702,7 +702,7 @@ async def _turned_viewport(ctx: Context, row: str, by_number: bool) -> str:
         return paper[0]
 
     try:
-        parse(await coordinates.autocad_set_ucs(mode="origin", origin=o, rotation=23))
+        parse(await coordinates.autocad_set_ucs(mode="origin", origin=list(o), rotation=23))
         await check(align_to_ucs=True)
     finally:
         await lc.by_hand_variable(ctx, "CTAB", "Model")
@@ -961,6 +961,7 @@ async def af15_named_drawings_keep_their_order(ctx: Context) -> str:
 
 _PUBLISH = frozenset({"publish"})
 _NEW = frozenset({"new_plugin"})
+_ERASES = frozenset({"no_erase_question"})  # a boolean takes the other solid away
 
 CHECKS: tuple[Check, ...] = (
     Check("D11", "D", "a sheet size the plotter lacks is refused", d11_a_sheet_size_the_plotter_lacks_is_refused),
@@ -976,7 +977,7 @@ CHECKS: tuple[Check, ...] = (
     Check("E21", "E", "a clockwise cloud bulges outward", e21_a_clockwise_cloud_bulges_outward),
     Check("E25", "E", "a taper draws the sides in", e25_a_taper_draws_the_sides_in),
     Check("E27", "E", "curves with a gap are refused", e27_curves_with_a_gap_are_refused),
-    Check("E30", "E", "subtracting apart solids warns", e30_subtracting_apart_solids_warns),
+    Check("E30", "E", "subtracting apart solids warns", e30_subtracting_apart_solids_warns, _ERASES),
     Check("E33", "E", "a 3D path follows its points", e33_a_3d_path_follows_its_points),
     Check("E35", "E", "top and wireframe goes back to plan", e35_top_and_wireframe_goes_back_to_plan),
     Check("F7", "F", "a diagonal cut faces its normal", f7_a_diagonal_cut_is_where_the_normal_says),
@@ -990,7 +991,7 @@ CHECKS: tuple[Check, ...] = (
     Check("AF10", "AF", "a table lands on the sheet in front", af10_a_table_lands_on_the_sheet_in_front),
     Check("AF12", "AF", "a folder is published in name order", af12_a_folder_is_published_in_name_order, _PUBLISH),
     Check("AF15", "AF", "named drawings keep their order", af15_named_drawings_keep_their_order, _PUBLISH),
-    Check("AH18", "AH", "hidden lines freeze and keep dashes", ah18_hidden_lines_freeze_and_keep_their_dashes),
+    Check("AH18", "AH", "hidden lines freeze and keep dashes", ah18_hidden_lines_freeze_and_keep_their_dashes, _ERASES),
     Check("AI14", "AI", "filled marks fill inside their outlines", ai14_filled_marks_fill_inside_their_outlines),
     Check("AN4", "AN", "one Ctrl+Z takes the dot style", an4_one_ctrl_z_takes_the_dot_style_and_its_parts),
     Check("BL2", "BL", "separate outlines get their own hatches", bl2_separate_outlines_get_their_own_hatches),
