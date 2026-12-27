@@ -157,6 +157,8 @@ job it cannot do says so.
   drawings in a row.
 - "Undo that" after setting the sun says that it is undone. It said OUTCOME UNKNOWN, though the sun was back **[plug-in]**. Seen working there.
 - A scale that cannot be set because a sheet is in front says so. Not run in AutoCAD.
+- **Nothing is drawn in the wrong drawing when you click another one while Heron works** (D-197). One step of a job could land
+  there. Now the job stops and names both drawings. Seen working there.
 - **A picture of a window, taken while you look at the drawing in 3D, leaves your view as it was.** The zoom, and in perspective the camera,
   came back different, and nothing said so (D-196). Seen working there.
 - **Labels work in an annotative dimension style.** They failed, and left the text and a line behind. Seen working there.
