@@ -9,7 +9,8 @@ per later area: ``live_check_edits.py`` (AA), ``live_check_layers.py`` (AB),
 ``live_check_standards.py`` (AT), ``live_check_setup.py`` (AK, AY), ``live_check_plugin_reads.py`` (AU, BB, BE),
 ``live_check_keepbox.py`` (AV, AX, AZ, BC), ``live_check_textsafety.py`` (AW, BA, BF),
 ``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH), ``live_check_open_issues.py`` (BQ, BR, BT, BV, BW,
-CI, CJ, CK, CL: the open issues of December 2026), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
+CI, CJ, CK, CL: the open issues of December 2026), ``live_check_december.py`` (more rows of those BR to CL
+groups), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
 ``live_check_drawings.py`` (CC, CF, CG and parts of CB, CD: jobs, undo, two drawings open),
 ``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD)
 and ``live_check_heron.py`` (M to Z, AG, AJ, RV: Heron's own behaviour). Every check calls Heron's
