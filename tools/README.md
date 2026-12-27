@@ -134,7 +134,8 @@ Then turn Ask to Keep on, run the same line without `--write`, and write down yo
 
 ### The newer groups
 
-BO, BP, BS, BX, BY and CA to CG. These rows were **not run in AutoCAD yet**. Changes, Publish and Admin on; Ask to Keep and
+BO, BP, BS, BX, BY and CA to CG. These scripts were **not run in AutoCAD yet**. With two AutoCADs connected, add `--autocad`
+and the process number of the one to work in. Changes, Publish and Admin on; Ask to Keep and
 "Ask before keeping erased objects" off. CC3 is the one that needs Admin **off**: run it by itself.
 
 ```bash
