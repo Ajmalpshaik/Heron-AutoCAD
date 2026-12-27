@@ -30,13 +30,13 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **998** rows:
+On 2026-12-27 there are **999** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **182** |
+| **PASS**, all in AutoCAD 2027 | **190** |
 | **FAIL** | **9** |
-| **NOT RUN** | **798** |
+| **NOT RUN** | **791** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
@@ -125,13 +125,13 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [BM](#group-bm---a-new-layer-says-done-not-nothing-changed-d-158-autocad-2027-this-pc) | A new layer says DONE | 1 | - |
 | **[BP](#group-bp---a-parameter-the-tool-does-not-have-is-refused-d-161-autocad-2027-this-pc)** | A wrong option is refused | 4 | - |
 | **[BQ](#group-bq---honest-change-counts-and-one-undo-instruction-d-162-autocad-2027-this-pc)** | Honest change counts, one undo instruction | 9 | 5 |
-| **[BS](#group-bs---several-autocads-at-once-and-freeing-the-one-chat-hold-d-164-d-165-autocad-2027-this-pc)** | Several AutoCADs at once, one chat at a time | 11 | - |
+| **[BS](#group-bs---several-autocads-at-once-and-freeing-the-one-chat-hold-d-164-d-165-autocad-2027-this-pc)** | Several AutoCADs at once, one chat at a time | 11 | 7 |
 | **[CB](#group-cb---status-an-opened-drawing-the-log-a-silent-autocad-d-175-autocad-2027-this-pc)** | Status, an opened drawing, the log, a silent AutoCAD | 8 | - |
 | **[CD](#group-cd---bring-back-in-the-right-drawing-disconnect-in-a-job-the-shared-log-d-177-autocad-2027-this-pc)** | Bring back in the right drawing, disconnect, the shared log | 10 | - |
 | **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | - |
 | **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | - |
 | **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | 1 |
-| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 13 | 1 |
+| **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 14 | 2 |
 | [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
 
 ### Drawing and editing in 2D
@@ -1793,23 +1793,23 @@ has a title block and a viewport, and a 3D model with a sun; every padlock off; 
 
 ## Group BS - Several AutoCADs at once, and freeing the one-chat hold (D-164, D-165) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). Built and tested offline
-only. **Nothing here has run in AutoCAD.** Server and plug-in both changed. Set-up, once: **build and install the
+Added on 2026-12-26 ([D-164](DECISIONS.md), [D-165](DECISIONS.md), #346, #316, #343). **BS1 to BS3, BS5 and
+BS7 to BS9 have been run, with two AutoCADs open.** The rest has not. Server and plug-in both changed. Set-up, once: **build and install the
 plug-in from this change with every AutoCAD closed**, restart the server (reopen the chat), start AutoCAD **three
 times**. In A open a saved drawing. In B and C leave the empty `Drawing1.dwg`. Press **Heron** in all three, turn
 Changes on in all three, Ask to Keep off.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BS1 | Ask "check the AutoCAD connection" | Refused: "3 AutoCADs are connected to Heron", each by year, drawing in front and process number. The numbers are the ones Bridge Status shows in A, B and C. Nothing drawn | NOT RUN |
-| BS2 | "Work in process <B>", check the status, draw a circle of 100 at 0,0 | The circle is in B, which has only the unsaved Drawing1. Nothing in A or C | NOT RUN |
-| BS3 | The same for C, then for A | Each circle lands in the AutoCAD named, no other | NOT RUN |
+| BS1 | Ask "check the AutoCAD connection" | Refused: "3 AutoCADs are connected to Heron", each by year, drawing in front and process number. The numbers are the ones Bridge Status shows in A, B and C. Nothing drawn | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: refused, both named by year, drawing and process number; nothing sent (the numbers in Bridge Status were not looked at) |
+| BS2 | "Work in process <B>", check the status, draw a circle of 100 at 0,0 | The circle is in B, which has only the unsaved Drawing1. Nothing in A or C | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: the circle is in B, nothing in A |
+| BS3 | The same for C, then for A | Each circle lands in the AutoCAD named, no other | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: each circle in the AutoCAD named. Two chats at the same time, one in each: 15 of 15 circles each, none in the other |
 | BS4 | In A type `OPEN` and leave the box open. Ask for a line in B (pick B, status, line) | The line is drawn in B at once; no "AutoCAD stayed busy" | NOT RUN |
-| BS5 | Draw a line in B with Heron, pick C (it shows Drawing1.dwg too), check the status, "undo what you just did" | Refused, naming the other AutoCAD; nothing undone in C or in B | NOT RUN |
+| BS5 | Draw a line in B with Heron, pick C (it shows Drawing1.dwg too), check the status, "undo what you just did" | Refused, naming the other AutoCAD; nothing undone in C or in B | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: refused, naming the other AutoCAD; nothing undone in either. Back in B the undo took its own circle |
 | BS6 | Close C by the X without disconnecting; ask for the list of AutoCADs | C closes as always and leaves no `acad.exe` in Task Manager; the list has A and B only | NOT RUN |
-| BS7 | A second chat: pick A and draw. First chat: pick A, check the status | Refused: "in use by another chat", how many seconds ago, "3 quiet minutes", Free this AutoCAD / HERONFREE | NOT RUN |
-| BS8 | Right after BS7, end the second chat's `python.exe` in Task Manager (or close that chat). First chat: check the status | It works at once, no 3 minutes | NOT RUN |
-| BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | NOT RUN |
+| BS7 | A second chat: pick A and draw. First chat: pick A, check the status | Refused: "in use by another chat", how many seconds ago, "3 quiet minutes", Free this AutoCAD / HERONFREE | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: refused: "in use by another chat", when it was last used, 3 quiet minutes, Free this AutoCAD / HERONFREE |
+| BS8 | Right after BS7, end the second chat's `python.exe` in Task Manager (or close that chat). First chat: check the status | It works at once, no 3 minutes | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: the second chat's process ended; the status answered at once |
+| BS9 | Second chat draws in A, then "you are finished, let my other chat use this AutoCAD". First chat: status in A | The second chat says it let go of that process; the first chat works at once | **PASS** 2026-12-27, two AutoCAD 2027 (26.0s) open, each with an unsaved Drawing1: the second chat let go; the first one worked at once |
 | BS10 | Publish off. A chat starts a long `autocad_run_lisp` in A (Admin on; for example 20,000 circles); end that chat's `python.exe` while it runs. When AutoCAD is idle again wait 15 seconds, then press Ctrl+S in A | The drawing saves; no "Publish is off" message | NOT RUN |
 | BS11 | With the plug-in installed before this change (1.10.0 or older) in all three: BS2 | Refused, and it says to open or save a drawing in that AutoCAD, or to update the plug-in. After saving the drawing in B, BS2 passes | NOT RUN |
 
@@ -2172,3 +2172,4 @@ new server only; the other rows need the new plug-in. Use a scratch drawing.
 | CM11 | Heron draws something. While its banner shows, move AutoCAD's window, then minimise it and bring it back | The banner is at the top of the window in its middle, 16 px down as in Revit. It goes along, and is gone while AutoCAD is minimised. A job that ends meanwhile leaves no card behind | NOT RUN (part seen 2026-12-27, AutoCAD 26.0s: in the middle, and along with a move and a resize; the owner: "banner is perfect now". Not seen: minimised) |
 | CM12 | Draw a line by hand. Ask Heron to count the objects, and to list the layers, the lights and the layer states. Press Ctrl+Z once | The count is right, not 0. Your line goes. The layer states of a drawing without any are an empty list | **FAIL** 2026-12-27, AutoCAD 2027 (26.0s): the count was right, and after the layers, the lights or a count by type one Ctrl+Z took the line. After a list of the objects one by one it took two: AutoCAD keeps an empty step for a selection over COM ([D-191](DECISIONS.md)). The layer states were not looked at |
 | CM13 | A drawing with unsaved work stays open beside it. Save a scratch drawing and close it at once, ten times | AutoCAD stays open, and Heron still answers. The plug-in before D-191 ended AutoCAD here | **PASS** 2026-12-27, AutoCAD 2027 (26.0s): ten rounds, the unsaved line was still there, `autocad_status` answered |
+| CM14 | A saved scratch drawing is closed by the command `CLOSE`, then by `(command "_.CLOSE")` from LISP, three times each and three more with other LISP before it | AutoCAD stays open and Heron still answers: the end of the command is told for a drawing that is already closed | **PASS** 2026-12-27, AutoCAD 2027 (26.0s): nine closes, `autocad_status` answered |
