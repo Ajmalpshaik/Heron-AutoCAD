@@ -6,6 +6,7 @@ import pytest
 from live_fakes import load, play, seq
 
 reads = load("live_check_reads")
+compare = load("live_check_compare")
 
 AS5 = {
     "autocad_add_construction_line": seq({"created": True, "handle": "X1", "type": "xline"},
@@ -41,6 +42,7 @@ def test_a_bad_answer_fails(monkeypatch, row):
 
 
 def test_every_as_and_ao_row_is_measured_or_excused_once():
-    rows = set(CHECKS) | set(reads.BY_EYE)
-    assert not set(CHECKS) & set(reads.BY_EYE)
+    compared = {c.row for c in compare.CHECKS if c.group == "AS"}
+    rows = set(CHECKS) | set(reads.BY_EYE) | compared
+    assert len(rows) == len(CHECKS) + len(reads.BY_EYE) + len(compared)
     assert rows == {f"AS{n}" for n in range(1, 12)} | {f"AO{n}" for n in range(1, 11)}

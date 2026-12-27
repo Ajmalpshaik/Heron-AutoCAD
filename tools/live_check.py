@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live_check_blocks  # noqa: E402
 import live_check_bugfixes  # noqa: E402
 import live_check_cleanup  # noqa: E402
+import live_check_compare  # noqa: E402
 import live_check_december  # noqa: E402
 import live_check_drawing  # noqa: E402
 import live_check_drawings  # noqa: E402
@@ -1338,7 +1339,7 @@ MODULES = (
     live_check_setup, live_check_plugin_reads, live_check_keepbox, live_check_textsafety,
     live_check_bugfixes, live_check_lengthen, live_check_open_issues,
     live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_early, live_check_erasing, live_check_heron,
-    live_check_judged, live_check_december,
+    live_check_judged, live_check_december, live_check_compare,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)
