@@ -45,12 +45,17 @@ namespace Heron.AutoCAD.Addin
             window.ContentRendered += (s, e) => Open();
             window.SizeChanged += (s, e) => Keep();
             window.DpiChanged += (s, e) => window.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(Keep));
-            window.Closing += (s, e) => Try("remember", () =>
+            void Remember() => Try("remember", () =>
             {
                 // Only a place the modeller chose: never dragged, it follows AutoCAD.
                 if (file == null || !shell.Dragged || !(Box(Handle(window)) is PixelBox box)) return;
-                if (!WindowPlaceFile.Save(file, box.Left, box.Top)) HeronLog.Write("The Settings window's place could not be saved.");
+                HeronLog.Write(WindowPlaceFile.Save(file, box.Left, box.Top)
+                    ? "settings window place saved"
+                    : "The Settings window's place could not be saved.");
             });
+            // At once, so a crash with the window open does not lose it (D-191); and at the end, for Keep can move it.
+            shell.Moved += Remember;
+            window.Closing += (s, e) => Remember();
         }
 
         /// <summary>Moves the window, then again if it changed size on the way: another screen's scaling, or a height it had to give up.</summary>

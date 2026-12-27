@@ -396,6 +396,7 @@ namespace Heron.AutoCAD.Addin
             {
                 AcadJobHost.Activity.UndoWaiting(false);
                 wait.Stop();
+                if (!DrawingWatch.IsOpen(doc)) return; // closed while UNDO waited: there is nothing left to let go of
                 try
                 {
                     doc.CommandWillStart -= begun;
@@ -425,6 +426,7 @@ namespace Heron.AutoCAD.Addin
                 {
                     var left = StillThere(doc, verdict.MustBeGone);
                     HeronLog.Write("palette undo ended, " + left + " object(s) left");
+                    if (left < 0) return; // its drawing is closed: neither undone nor still there
                     if (left > 0)
                     {
                         say(PaletteTexts.UndoLeft(left), false);
@@ -473,7 +475,7 @@ namespace Heron.AutoCAD.Addin
 
         private static int StillThere(Document doc, string[] handles)
         {
-            if (doc.IsDisposed) return 0;
+            if (doc.IsDisposed || !DrawingWatch.IsOpen(doc)) return -1; // closed meanwhile: nobody can look
             var left = 0;
             foreach (var text in handles)
             {

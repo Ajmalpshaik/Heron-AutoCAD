@@ -1115,7 +1115,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - If the sun's date is refused after the place was set, the place is put back as it was, so nothing is changed; if it will not go back, the answer is "Outcome unknown" and names what stayed.
 - The plug-in does part of the work (`list_lights`, `set_sun`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9). Do not rely on it.
+**Live proof.** **PARTLY**: rows AE5, AE7, BW1 passed in AutoCAD 2027; the rest are NOT RUN (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
 
 ### `autocad_shell_solid`
 

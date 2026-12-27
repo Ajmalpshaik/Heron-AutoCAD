@@ -288,6 +288,20 @@ def note_busy() -> None:
     _busy += 1
 
 
+_selections = 0
+
+
+def count_selection() -> None:
+    """A selection is made over COM. One that finds something leaves an empty undo step in AutoCAD (live, 2026-12-27)."""
+    global _selections
+    _selections += 1
+
+
+def selections() -> int:
+    """How many selections were made over COM since the server started."""
+    return _selections
+
+
 def mark_writing(unknown: str | None = None) -> None:
     """Record that the current attempt has started changing the drawing.
 

@@ -210,7 +210,7 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 **Limits and versions.**
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AB9, AI1, AI3). Do not rely on it.
+**Live proof.** **PARTLY**: rows AB9 passed in AutoCAD 2027; the rest are NOT RUN (rows AB9, AI1, AI3).
 
 ### `autocad_align_text`
 
@@ -277,7 +277,7 @@ An annotative note carries one size per scale: give it 1:50 and 1:100 and it rea
 - A scale the drawing has not got is refused, unless add_missing_to_drawing is true and it is written like 1:25.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AB9, AB11). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB9, AB11).
 
 ### `autocad_batch_labels`
 
@@ -500,7 +500,7 @@ An annotative object shows only in a viewport whose scale it carries (with ANNOA
 **Limits and versions.**
 - The plug-in does part of the work (`annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AB9). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB9).
 
 ### `autocad_list_styles`
 
