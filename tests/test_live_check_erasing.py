@@ -98,7 +98,7 @@ def trim_circle(d: Drawing, handle: str) -> str:
     d.mark()
     del d.things[handle]
     arc = d.add(type="arc", ObjectName="AcDbArc", Center=circle["Center"], Radius=100.0, StartAngle=math.pi,
-                ArcLength=100 * math.pi, Length=100 * math.pi, Layer=circle["Layer"],
+                ArcLength=100 * math.pi, Layer=circle["Layer"],
                 Color=1 if d.flaw == "look" else circle["Color"], Linetype=circle["Linetype"])
     return said({"done": 1, "objects": [{"handle": handle, "replaced_by": arc}]}, 1)
 
@@ -442,7 +442,7 @@ def bc5(d: Drawing) -> dict[str, Any]:
     def broken(handle: str, **_: Any) -> str:
         d.mark()
         del d.things[handle]
-        arc = d.add(type="arc", Length=(100 if d.flaw == "half" else 150) * math.pi)
+        arc = d.add(type="arc", ArcLength=(100 if d.flaw == "half" else 150) * math.pi)
         return said({"replaced_by": arc}, 1)
 
     return d.answers(autocad_trim_extend=lambda handles, **_: trim_circle(d, handles[0]), autocad_break_curve=broken)

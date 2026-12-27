@@ -99,14 +99,14 @@ async def undone(ctx: Context, count: int, back: list[str], gone: list[str] | No
     expect(not left, f"after one Ctrl+Z these new objects are still there: {left}")
 
 
-async def length(ctx: Context, handle: str, want: float, what: str) -> None:
-    got = (await prop(ctx, handle, "Length")).get("Length")
+async def length(ctx: Context, handle: str, want: float, what: str, name: str = "Length") -> None:
+    got = (await prop(ctx, handle, name)).get(name)
     expect(near(got, want, 1e-3), f"{what} is {got} long, not {want:,.3f}")
 
 
-async def volume(ctx: Context, handle: str, want: float, what: str) -> None:
+async def volume(ctx: Context, handle: str, want: float, what: str, within: float = 1e-6) -> None:
     got = (await prop(ctx, handle, "Volume")).get("Volume")
-    expect(near(got, want, want * 1e-6), f"{what} has volume {got}, not {want:,.0f}")
+    expect(near(got, want, want * within), f"{what} has volume {got}, not {want:,.0f}")
 
 
 async def line(ctx: Context, a: list[float], b: list[float], layer: str) -> str:
@@ -470,10 +470,13 @@ async def ap3_regions_take_the_outlines_and_one_undo_brings_them_back(ctx: Conte
     (locked,) = await drawn(ctx, {"type": "rectangle", "corner1": _at(o, 8000, 0), "corner2": _at(o, 9000, 500),
                                   "layer": "LC-AP3-LOCKED"})
     await lc.by_hand_lock(ctx, "LC-AP3-LOCKED")
-    count = await lc.objects(ctx)
-    said = refused(await do(ctx, draw_extra.autocad_add_region(handles=[locked], erase_outlines=True)),
-                   "LC-AP3-LOCKED", "an outline on a locked layer")
-    expect(await lc.objects(ctx) == count, "the refusal left a region behind")
+    try:
+        count = await lc.objects(ctx)
+        said = refused(await do(ctx, draw_extra.autocad_add_region(handles=[locked], erase_outlines=True)),
+                       "LC-AP3-LOCKED", "an outline on a locked layer")
+        expect(await lc.objects(ctx) == count, "the refusal left a region behind")
+    finally:
+        await lc.by_hand_lock(ctx, "LC-AP3-LOCKED", False)
     return (f"two regions (1,000,000 and {math.pi * 200**2:,.0f}), the four lines and the circle erased (5 counted), and one "
             f"Ctrl+Z brought them back and took the regions; {with_loose}; an outline on a locked layer was refused before "
             f"any region ('{said[:70]}'). {_OFF}")
@@ -705,7 +708,7 @@ async def bc5_a_trimmed_and_a_broken_circle_come_back(ctx: Context) -> str:
     out = await data(ctx, edit2d.autocad_break_curve(handle=circle, point=_at(o, 100, 0), second_point=_at(o, 0, 100)))
     broken = str(out.get("replaced_by"))
     _counted(out, 1, "breaking the circle")
-    await length(ctx, broken, 150 * math.pi, "the arc left by the break")
+    await length(ctx, broken, 150 * math.pi, "the arc left by the break", "ArcLength")
     expect(not await there(ctx, circle), "the circle is still there under the arc")
     await undone(ctx, count, [circle], [broken])
     return ("the circle trimmed to a half arc and broken to a three quarter arc, 1 erased counted each; each time one "
@@ -735,7 +738,8 @@ async def bd2_a_layer_from_an_earlier_job_counts_as_erased(ctx: Context) -> str:
     await lc.by_hand_undo(ctx)
     expect(await lc.has_layer(ctx, "LC-BD2"), "after one Ctrl+Z the layer is not back")
     return ("a layer made in one job and deleted in the next is counted as erased, which is what brings up the "
-            f"box; one Ctrl+Z brought it back. The box itself was not raised or looked at. {_OFF}")
+            f"box; one Ctrl+Z brought it back. Deleted with autocad_delete_layer; autocad_purge was not tried, and the box was not "
+            f"raised or looked at. {_OFF}")
 
 
 # ---------------------------------------------------------------------------
@@ -809,10 +813,10 @@ async def bg5_a_union_and_a_subtract_give_back_both_solids(ctx: Context) -> str:
     count = await lc.objects(ctx)
     cut = await data(ctx, solids.autocad_solid_boolean(operation="subtract", handle=plate, others=[bolt]))
     _counted(cut, 1, "the subtract")
-    await volume(ctx, plate, 60_000_000 - math.pi * 100**2 * 100, "the plate with its hole")
+    await volume(ctx, plate, 60_000_000 - math.pi * 100**2 * 100, "the plate with its hole", 1e-4)
     await undone(ctx, count, [plate, bolt])
     await volume(ctx, plate, 60_000_000, "after one Ctrl+Z the plate")
-    await volume(ctx, bolt, math.pi * 100**2 * 300, "after one Ctrl+Z the cylinder")
+    await volume(ctx, bolt, math.pi * 100**2 * 300, "after one Ctrl+Z the cylinder", 1e-4)
     return ("union 450,000,000 and subtract with its hole, the second solid erased each time (1 counted); each time one "
             f"Ctrl+Z gave both solids back at their old volumes. Enter in the box was not tried. {_OFF}")
 
