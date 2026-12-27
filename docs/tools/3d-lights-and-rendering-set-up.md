@@ -339,7 +339,7 @@ AutoCAD chamfers the edges of one face: name the face, and by default every edge
 - An edge that is not on that face is refused, with the face's edges.
 - The plug-in does part of the work (`chamfer_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H5).
 
 ### `autocad_change_light`
 
@@ -411,7 +411,7 @@ The question every coordination meeting asks: does the duct hit the beam? This p
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F9, F11, F12, F13 passed in AutoCAD 2027; the rest are NOT RUN (rows F9, F11, F12, F13, W8).
+**Live proof.** **PASS** in AutoCAD 2027 (rows F9, F11, F12, F13, W8).
 
 ### `autocad_create_material`
 
@@ -595,7 +595,7 @@ One undo step.
 - A radius too big for the faces beside an edge is refused with nothing changed.
 - The plug-in does part of the work (`fillet_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows J3, AR10 passed in AutoCAD 2027; the rest are NOT RUN (rows H1, H3, J3, AR10).
+**Live proof.** **PARTLY**: rows H3, J3, AR10 passed in AutoCAD 2027; the rest are NOT RUN (rows H1, H3, J3, AR10).
 
 ### `autocad_flatten_views`
 
@@ -831,7 +831,7 @@ Each face: its kind (plane, cylinder...), area, centre, which way a flat one fac
 - Needs the Heron plug-in 1.2.0 or newer; an older one says to update.
 - The plug-in does part of the work (`solid_topology`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows J3 passed in AutoCAD 2027; the rest are NOT RUN (rows H2, J3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H2, J3).
 
 ### `autocad_loft`
 
@@ -868,7 +868,7 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 - Outlines AutoCAD cannot loft (crossing, out of order) are refused with nothing changed.
 - The plug-in does part of the work (`loft`, `loft_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows T5, AH9 passed in AutoCAD 2027; the rest are NOT RUN (rows H8, T5, AH9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H8, T5, AH9).
 
 ### `autocad_press_pull_faces`
 
@@ -904,7 +904,7 @@ Raise a plinth, deepen a recess, stretch a box to a new length. One undo step.
 - A distance of 0 is refused before AutoCAD is asked.
 - The plug-in does part of the work (`press_pull`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AR11 passed in AutoCAD 2027; the rest are NOT RUN (rows H7, AR11).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H7, AR11).
 
 ### `autocad_section_plane`
 
@@ -1149,7 +1149,7 @@ A tank, a tray, a sump, a box section: model the outside, then shell it. One und
 - A wall thicker than the solid allows is refused with nothing changed.
 - The plug-in does part of the work (`shell`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows H6).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H6).
 
 ### `autocad_slice_solid`
 
@@ -1318,7 +1318,7 @@ One undo step.
 - A thickness bigger than the surface's tightest curve is refused with nothing changed.
 - The plug-in does part of the work (`thicken`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH9 passed in AutoCAD 2027; the rest are NOT RUN (rows H9, AH9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows H9, AH9).
 
 ### `autocad_transform_3d`
 

@@ -304,6 +304,12 @@ def test_a_tools_proof_state_is_never_better_than_its_rows():
     assert [r["row"] for r in proof["autocad_beta"]["rows"]] == ["A2", "A3"]
 
 
+def test_a_row_the_live_runner_wrote_names_its_autocad_by_year():
+    # The runner writes AutoCAD's own number, the older rows its year.
+    text = "## Group T - (this PC)\n| T1 | `autocad_draw_line` | made | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): made |\n"
+    assert [row["passed_in"] for row in exporter.register_rows(text)] == [["2027"]]
+
+
 def test_the_real_registers_proof_adds_up(manifest):
     counts = manifest["proof"]["counts"]
     assert set(counts) == set(exporter.PROOF_STATES)

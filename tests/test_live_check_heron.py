@@ -267,9 +267,9 @@ WRONG_FIND = json.dumps({"question": True, "matches": [{"tool": "autocad_draw_li
 
 Z2 = {"autocad_run_lisp": seq({"result": "nil"}, {"chunks": 6, "chunks_finished": 6, "timed_out": False, "result": "171"},
                               {"result": "(USUBR USUBR USUBR USUBR USUBR USUBR)"})}
-Z3_NOTE = "AutoCAD never wrote a result within the wait. It was piece 3 of 6: pieces 1 to 2 ran, and 3 more were not sent."
-Z3 = {"autocad_run_lisp": seq({"result": "nil"}, {"timed_out": True, "result": None, "note": Z3_NOTE, "chunks": 6, "chunks_finished": 2},
-                              {"result": "(USUBR USUBR nil nil nil nil)"})}
+Z3_NOTE = "AutoCAD reported a LISP error: no function definition: LCZ-NO-SUCH-FUNCTION. It was piece 3 of 6: pieces 1 to 2 ran, and 3 more were not sent."
+Z3 = {"autocad_run_lisp": seq({"result": "nil"}, {"timed_out": False, "lisp_error": "no function definition: LCZ-NO-SUCH-FUNCTION", "result": None, "note": Z3_NOTE, "chunks": 6, "chunks_finished": 2},
+                              {"result": "(SUBR SUBR nil nil nil nil)"})}
 Z4 = {
     "autocad_status": STATUS,
     "autocad_run_lisp": {"chunks": 2, "chunks_finished": 1, "timed_out": False, "result": "nil", "cancelled_command": "LINE"},

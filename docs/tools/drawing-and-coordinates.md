@@ -206,7 +206,7 @@ A WIPEOUT, in the space that is current (model or the active layout). Typical: c
 - If the plug-in refuses the outline, nothing is made.
 - The plug-in does part of the work (`add_wipeout`, `show`), in the plug-in since **1.9.2**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows G5, G6).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows G5, G6). Do not rely on it.
 
 ### `autocad_batch_draw`
 
@@ -242,7 +242,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AI4, AI5, AI6, CE1 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
+**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AJ6, AJ7, AI4, AI5, AI6, CE1 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
 
 ### `autocad_convert_points`
 
@@ -403,7 +403,7 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 - Returns an error if neither radius nor diameter is given, or if both are, rather than silently picking one.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T4 passed in AutoCAD ?; the rest are NOT RUN (rows T4, AL3).
+**Live proof.** **PARTLY**: rows T4 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, AL3).
 
 ### `autocad_draw_ellipse`
 
@@ -468,7 +468,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
+**Live proof.** **PARTLY**: rows RV3, BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
 
 ### `autocad_draw_multiline`
 
@@ -504,7 +504,7 @@ One object for a run of wall, a double-line duct or a road in plan, with its sty
 - The drawing's current multiline style is put back afterwards.
 - The plug-in does part of the work (`close_multiline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AI8 passed in AutoCAD 2027; the rest are NOT RUN (rows G3, AI8).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows G3, AI8). Do not rely on it.
 
 ### `autocad_draw_point`
 
@@ -635,7 +635,7 @@ By fit points (the SPLINE command's default): the curve goes through every point
 - A closed spline AutoCAD will not close is drawn open and says so in "not_set".
 - The plug-in does part of the work (`add_cv_spline`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AI10 passed in AutoCAD 2027; the rest are NOT RUN (rows G1, AI10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows G1, AI10).
 
 ### `autocad_drawing_setup`
 
@@ -776,7 +776,7 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - Dimensions that cannot make the shape are refused with the reason and the limit — a fillet bigger than half the side, a slot no longer than it is wide, a cone that opens past a full circle.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E1, E9, E10, AH1, AH2 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
+**Live proof.** **PARTLY**: rows E1, E9, E10, W3, AH1, AH2 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
 
 ### `autocad_set_ucs`
 
@@ -847,7 +847,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - More than 10,000 tiles (2,000 image tiles) is refused: make the spacing or scale bigger.
 - The plug-in does part of the work (`super_hatch`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BD6, AH13, AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
+**Live proof.** **PARTLY**: rows H10, BD6, AH13, AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
 
 ### `autocad_trace_boundary`
 

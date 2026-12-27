@@ -137,15 +137,16 @@ async def autocad_attach_xref(
     return dumps(await run(work))
 
 
-# What each action calls on the xref's block. Bind's argument is bPrefixName:
-# True keeps the xref's layers and styles apart as NAME$0$LAYER ("Bind"),
-# False merges them into the drawing's own ("Insert").
+# What each action calls on the xref's block. Bind's argument is bPrefixName, and it
+# works the other way round from its name (measured in AutoCAD 2027, D-204): False keeps
+# the xref's layers and styles apart as NAME$0$LAYER ("Bind"), True merges them into the
+# drawing's own ("Insert").
 XREF_ACTIONS = {
     "reload": ("Reload", ()),
     "unload": ("Unload", ()),
     "detach": ("Detach", ()),
-    "bind": ("Bind", (True,)),
-    "insert": ("Bind", (False,)),
+    "bind": ("Bind", (False,)),
+    "insert": ("Bind", (True,)),
 }
 NEEDS_CONFIRM = {"detach", "bind", "insert"}
 

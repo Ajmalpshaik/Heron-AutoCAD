@@ -891,7 +891,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AA8, BH4 passed in AutoCAD 2027; the rest are NOT RUN (rows W7, AA8, BH4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows W7, AA8, BH4).
 
 ### `autocad_rotate_entities`
 

@@ -166,7 +166,11 @@ job it cannot do says so.
   there for text in blocks.
 - The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Seen working there.
 
-**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-201 to D-203)
+**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-201 to D-204)
+- **Binding an xref keeps its layers apart, inserting it merges them** (#456). Up to 1.10.0 it was the wrong way round: `bind` merged them.
+- **A double line has the width you ask for** (`autocad_draw_multiline`, #456). It was drawn 1 wide until AutoCAD updated it, and `top` or
+  `bottom` stayed on the centre line.
+- `autocad_add_wipeout` with `frames` really sets the frames (#456). AutoCAD refused it, and the answer said so.
 - **A box AutoCAD opens during a job no longer stays open until you press OK** (#454) **[plug-in]**. Heron closes such boxes, but missed about
   one in five, and the job waited. Now it also looks for the box itself.
 - **One long AutoLISP form no longer freezes AutoCAD** (#452). From about 1,540 characters, AutoCAD 2027 never came back. Heron now

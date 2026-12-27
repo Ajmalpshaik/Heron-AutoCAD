@@ -269,7 +269,14 @@ def plugin_use(code: CodeMap, function: Any, known: set[str], release: str) -> d
 
 _ROW = re.compile(r"^\|\s*(?P<id>[A-Z]{1,3}\d+[a-z]?)\s*\|")
 _TOOL = re.compile(r"\bautocad_[a-z0-9_]+")
-_VERSION = re.compile(r"AutoCAD (20\d\d)")
+_VERSION = re.compile(r"AutoCAD (20\d\d|\d\d\.\d)")
+
+
+def _versions(text: str) -> list[str]:
+    """The AutoCAD years a text names. The live runner writes AutoCAD's own number: 26.0 is 2027."""
+    from autocad_mcp.core.sessions import YEARS
+
+    return [str(YEARS.get(found, found)) for found in _VERSION.findall(text)]
 
 
 def row_state(result: str) -> str | None:
@@ -297,7 +304,7 @@ def register_rows(markdown: str) -> Iterator[dict[str, Any]]:
     group_versions: list[str] = []
     for line in markdown.splitlines():
         if line.startswith("## "):
-            group_versions = _VERSION.findall(line)
+            group_versions = _versions(line)
             continue
         match = _ROW.match(line.strip())
         if not match:
@@ -306,7 +313,7 @@ def register_rows(markdown: str) -> Iterator[dict[str, Any]]:
         state = row_state(cells[-1])
         if state is None:
             continue
-        passed_in = (_VERSION.findall(cells[-1]) or group_versions) if state == "PASS" else []
+        passed_in = (_versions(cells[-1]) or group_versions) if state == "PASS" else []
         yield {
             "row": match.group("id"),
             "state": state,

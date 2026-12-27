@@ -588,6 +588,10 @@ async def _forget(prefix: str) -> None:
     parse(await advanced.autocad_run_lisp(expression=f"(setq {names})"))
 
 
+# What (type f) says of a function made with defun: AutoCAD 2027 says SUBR, the AutoLISP reference USUBR.
+_FUNCTION = {"USUBR", "SUBR"}
+
+
 async def z2_long_lisp_runs_in_six_pieces(ctx: Context) -> str:
     await _forget("lcz2f")
     out = parse(await advanced.autocad_run_lisp(expression=z2_text()))
@@ -596,21 +600,22 @@ async def z2_long_lisp_runs_in_six_pieces(ctx: Context) -> str:
     expect(out.get("timed_out") is False and str(out.get("result")) == str(sum(range(19))),
            f"the last form gave {out.get('result')!r} (timed_out {out.get('timed_out')})")
     kinds = await _types("lcz2f")
-    expect(kinds == ["USUBR"] * 6, f"(type lcz2f0..5) gives {kinds}")
+    expect(len(kinds) == 6 and set(kinds) <= _FUNCTION, f"(type lcz2f0..5) gives {kinds}")
     return (f"{len(z2_text()):,} characters in 6 pieces, all 6 finished, the last form's value {out['result']}, "
-            "every function a USUBR. The command history was not looked at")
+            f"every function there ({kinds[0]}). The command history was not looked at")
 
 
 async def z3_a_mistake_in_piece_3_stops_the_rest(ctx: Context) -> str:
     await _forget("lcz3f")
     out = parse(await advanced.autocad_run_lisp(expression=z3_text()))
     note = str(out.get("note", ""))
-    expect(out.get("timed_out") is True, f"timed_out is {out.get('timed_out')}")
+    expect(out.get("timed_out") is False and "LCZ-NO-SUCH-FUNCTION" in str(out.get("lisp_error")),
+           f"timed_out is {out.get('timed_out')}, lisp_error {out.get('lisp_error')!r}")
     expect("piece 3 of 6" in note and "3 more were not sent" in note, f"the note says {note[-160:]!r}")
     kinds = await _types("lcz3f")
-    expect(kinds[:2] == ["USUBR", "USUBR"] and all(k == "nil" for k in kinds[3:]),
+    expect(set(kinds[:2]) <= _FUNCTION and all(k == "nil" for k in kinds[3:]),
            f"(type lcz3f0..5) gives {kinds}: f0 and f1 should exist, f3 to f5 not")
-    return "stopped at piece 3 ('piece 3 of 6 ... 3 more were not sent'); f0 and f1 exist, f3 to f5 do not. The Ctrl+Z was not tried"
+    return "the mistake was named at once; stopped at piece 3 ('piece 3 of 6 ... 3 more were not sent'); f0 and f1 exist, f3 to f5 do not. The Ctrl+Z was not tried"
 
 
 Z4_PAD = "x" * 400

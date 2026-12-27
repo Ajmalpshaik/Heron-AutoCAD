@@ -257,4 +257,4 @@ All other tools act on the active drawing, so switch before working on a second 
 - Lists the drawings that are actually open if the name does not match.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows RV3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows RV3).
