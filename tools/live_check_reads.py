@@ -34,7 +34,6 @@ CHECKS: tuple[Check, ...] = (
 
 _OVER_COM = ("compares the plug-in's answer with a second server started with --no-bridge and reads the plug-in's "
              "log; the runner starts no second server")
-_PDF = "needs the PDFs the row names (printed from AutoCAD, two pages, TrueType text; a scan), not made by the runner"
 
 BY_EYE: dict[str, str] = {
     "AS7": "needs plug-in 1.7.0 or older installed",
@@ -42,13 +41,5 @@ BY_EYE: dict[str, str] = {
     "AS9": "needs LINE started by hand and left waiting",
     "AS11": "needs a drawing of more than 50,000 objects and both times written down, and " + _OVER_COM,
     "AO1": "needs -PDFIMPORT typed by hand and its prompts written down",
-    "AO2": _PDF,
-    "AO3": _PDF,
-    "AO4": _PDF,
-    "AO5": "needs Import as block ticked in AutoCAD's PDF Import dialog by hand",
-    "AO6": _PDF,
-    "AO7": _PDF,
-    "AO8": "needs a PDF in a folder with spaces and an accented letter",
-    "AO9": "needs a 1:100 A1 PDF of a mm drawing, and the right scale worked out by you",
     "AO10": "needs AutoCAD 2025 / 2026 and 2021-2024 machines, which are not here",
 }

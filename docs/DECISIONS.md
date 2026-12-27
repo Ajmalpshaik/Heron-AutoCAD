@@ -283,6 +283,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-211](#d-211---what-the-older-rows-showed-small-numbers-over-com-a-sheet-left-through-mspace-no-zoom-in-a-locked-viewport-a-pdf-page-as-one-step): What the older rows showed: small numbers over COM, a sheet left through MSpace, no zoom in a locked viewport, a PDF page as one step
 - [D-210](#d-210---heron-ends-a-command-that-was-left-waiting-and-types-no-command-for-a-view): Heron ends a command that was left waiting, and types no command for a view
 - [D-209](#d-209---a-refused-or-empty-change-job-leaves-one-empty-undo-step-it-is-autocads-own-and-there-is-no-lock-without-it): A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
 - [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
@@ -382,6 +383,33 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-211 - What the older rows showed: small numbers over COM, a sheet left through MSpace, no zoom in a locked viewport, a PDF page as one step
+
+**Decided:** 2026-12-27, from the rows never run before (#470 to #478). **Status:** in force. Each point was measured in AutoCAD 2027 in a scratch drawing.
+
+- **`CVPORT 1` is refused over COM.** Heron leaves a viewport through the drawing's own `MSpace`, looks whether it is out, and draws nothing when it is not (#470).
+- **`PDFIMPORTMODE` and `PDFIMPORTFILTER` take only a 16-bit number over COM.** A variable is asked again with the small number when the first one is refused.
+  `autocad_import_pdf` could never run in AutoCAD 2027 before (#471).
+- **One job is one undo step, with the settings it needs.** AutoCAD keeps a variable written by a program as a step of its own. After an AutoLISP job the first
+  Ctrl+Z left the running snaps off, after a typed command FILEDIA and ATTDIA at 0, and after a PDF page the page stayed (#475, #476). Now the settings go
+  in and come back inside the job's own group. A group inside another one joins it, since AutoCAD ends the outer one when an inner one opens.
+- **`-PDFIMPORT` takes the point in the UCS and the angle in the world.** So the point is turned into the UCS, and the angle is not (#475).
+- **A lock on a viewport stops the wheel, not a zoom from a program.** Such a zoom changed the sheet's scale. `autocad_zoom` and `autocad_set_3d_view` are
+  refused there. `autocad_save_view`, `autocad_show` and the palette's Show do their work and leave the zoom out (#472).
+- **A sheet is drawn again after its paper changes.** AutoCAD went on showing the old paper until a regen (#475).
+- **`Hyperlinks.Add` writes its third value over the description,** an empty one too. An empty place is left out, and the description is set after (#473).
+- **A font AutoCAD does not find is looked for in Windows' Fonts folder** before a pack calls it missing (#474).
+- **AutoCAD takes a picture's new path and raises an error all the same,** when there is no picture at it yet. A pack's drawings kept their old paths by that.
+  The plug-in reads the path back and goes on when it is right (#478).
+- **A nested xref is in the drawing's own list too,** and COM does not say whether it is attached there. The tree counts it once and names what carries it (#478).
+- **A picture in a clipped block is clipped to the rectangle round the outline,** AutoCAD's own rule. So a super hatch gives each picture
+  the outline crosses a clip of its own, leaves out the ones wholly outside, and puts no clip on the block: with one, AutoCAD plotted the pictures along its
+  left edge black. Seen in a plot of what the plug-in's code made in the console engine. With an older plug-in the answer says what shows (#477).
+- **AutoCAD puts no undo step down for a split of the Model tab** made over COM. The answer says so, and names `layout='one'`. The split was not changed to a
+  typed command, since typed commands can wait (D-210).
+- **An erased array leaves its hidden block, and that keeps the layer.** Heron says that a purge of blocks frees it, and does not purge by itself: a purge takes
+  every unused block of the drawing.
 
 ## D-210 - Heron ends a command that was left waiting, and types no command for a view
 

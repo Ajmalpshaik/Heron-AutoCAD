@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import inspect
 import json
+import threading
 from collections.abc import Callable
 from enum import Enum
 from typing import Annotated, Any
@@ -360,22 +361,39 @@ class undo_mark:
 
     Without this, each primitive lands as its own undo record and the user has
     to press Ctrl+Z once per entity to back out a single tool call.
+
+    A mark inside another one on the same drawing joins it: AutoCAD ends the
+    outer group when an inner one is opened, and what came after was a step of
+    its own (measured in AutoCAD 2027, #476).
     """
 
-    def __init__(self, doc: Any) -> None:
+    _open = threading.local()  # .docs: the drawings with a group open on this thread, outermost first
+
+    def __init__(self, doc: Any, writes: bool = True) -> None:
         self.doc = doc
+        self.opened = False
+        self.writes = writes  # False: only the group, opened before the first write; the work marks that itself
 
     def __enter__(self) -> Any:
         # From here on the drawing may change, so a busy signal must not
         # re-run the work (see connection._with_retry).
-        mark_writing()
+        if self.writes:
+            mark_writing()
+        docs = self._open.__dict__.setdefault("docs", [])
+        if any(doc is self.doc for doc in docs):
+            return self.doc
         try:
             self.doc.StartUndoMark()
         except BaseException:  # noqa: BLE001 - grouping is a nicety, not a gate
-            pass
+            return self.doc  # not open, so a mark inside this one opens its own
+        docs.append(self.doc)
+        self.opened = True
         return self.doc
 
     def __exit__(self, *exc_info: Any) -> None:
+        if not self.opened:
+            return
+        self._open.docs.pop()
         try:
             self.doc.EndUndoMark()
         except BaseException:  # noqa: BLE001

@@ -9,7 +9,7 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 ## Now - 2026-12-27
 
-**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 582 rows have passed so far, 7 fail. Nothing of it is in
+**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 692 rows have passed so far, 9 fail. Nothing of it is in
 a release. The newest fixes in the plug-in (D-206, and a distant light's direction) are in `main` but not yet installed: AutoCAD has to be closed for that.
 
 | | |

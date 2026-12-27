@@ -127,7 +127,8 @@ async def autocad_tiled_viewports(
     Model tab only: on a layout, viewports are autocad_add_viewport. This
     changes the screen, not the drawing: it needs no Changes padlock. AutoCAD
     keeps the split as the named configuration 'Heron' (VPORTS > Named
-    Viewports); Heron replaces it the next time.
+    Viewports); Heron replaces it the next time. Ctrl+Z does not take a split
+    back (AutoCAD leaves no undo step for it); layout='one' does.
 
     Args:
         layout (Optional[str]): the split; omit to read it.
@@ -200,9 +201,11 @@ async def autocad_tiled_viewports(
             expected = tile_plan.EXPECTED[layout]
             if arrangement != expected:
                 result["warning"] = f"Asked for {expected}, but AutoCAD shows {arrangement}. Look at the screen."
-            result["note"] = (
-                "Click in a viewport to make it current; autocad_zoom and autocad_set_3d_view work on that one."
-            )
+            if layout != "one":
+                result["note"] = (
+                    "Click in a viewport to make it current; autocad_zoom and autocad_set_3d_view work on that one. "
+                    "Ctrl+Z does not take a split back: it goes on to the work before it. layout='one' does."
+                )
         return result
 
     return dumps(await run(work))

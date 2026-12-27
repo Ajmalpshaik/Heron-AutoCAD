@@ -230,6 +230,7 @@ def test_a_bad_answer_fails(monkeypatch, row):
 def test_every_aq_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(ribbon2.BY_EYE)
     moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AQ"}
+    moved |= {c.row for c in load("live_check_older_am").CHECKS if c.group == "AQ"}
     assert not moved & (set(CHECKS) | set(ribbon2.BY_EYE))
     assert set(CHECKS) | set(ribbon2.BY_EYE) | moved == {f"AQ{n}" for n in range(1, 18)}
 

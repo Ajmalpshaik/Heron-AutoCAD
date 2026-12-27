@@ -777,6 +777,11 @@ async def autocad_page_setup(
                 for _, _, page in kept:
                     if page is not None:
                         _write_delete(page)
+            # AutoCAD goes on showing the old paper until a regen (AF21).
+            # The setup is written by now, so a busy answer here must not make it an unknown outcome.
+            # CTAB, the tab he sees: COM's ActiveLayout can lag it (D-125).
+            if _try(lambda: str(doc.GetVariable("CTAB")), busy_ok=True) in {row["name"] for row in rows}:
+                _try(lambda: doc.Regen(AC_ALL_VIEWPORTS), busy_ok=True)
         return {"count": len(rows), "layouts": rows}
 
     return dumps(await run(work))
@@ -1703,6 +1708,8 @@ async def autocad_add_viewport(
             "Give only one of centre, corner1/corner2, view_name or handles — they are "
             "four ways of saying the same thing."
         )
+    if not (centre or corner1 or corner2 or view_name or handles):
+        raise AutocadError(WHERE_TO_LOOK)  # before anything is sent, so the answer is a plain refusal
 
     def work() -> dict[str, Any]:
         doc = get_doc()
@@ -2280,6 +2287,9 @@ def _viewport_by_plugin(args: dict[str, Any]) -> tuple[dict[str, Any] | None, st
         raise
 
 
+WHERE_TO_LOOK = "Say where the viewport should look: centre, corner1/corner2, view_name or handles."
+
+
 def _target_area(
     doc: Any,
     centre: list[float] | None,
@@ -2330,9 +2340,7 @@ def _target_area(
         )
         return box, plan.centre_of(box)
 
-    raise AutocadError(
-        "Say where the viewport should look: centre, corner1/corner2, view_name or handles."
-    )
+    raise AutocadError(WHERE_TO_LOOK)
 
 
 def _view_area(doc: Any, view_name: str) -> tuple[plan.Box, tuple[float, float]]:

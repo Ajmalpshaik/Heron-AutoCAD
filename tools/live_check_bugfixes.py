@@ -61,7 +61,4 @@ CHECKS: tuple[Check, ...] = (
 )
 
 BY_EYE: dict[str, str] = {
-    "BD1": "needs a tile .dwg not yet attached, then External References and Heron's erase box looked at in AutoCAD",
-    "BD3": "the pictures of the preview, in an isometric view and in plan, are looked at",
-    "BD5": "needs the pump-room.dwg of the AC14 drawings open as a second drawing, and a layer's handle read from it",
 }

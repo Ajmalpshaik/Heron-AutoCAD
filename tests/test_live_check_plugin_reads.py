@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from live_fakes import load
+from live_fakes import load, scripted_later
 
 reads = load("live_check_plugin_reads")
 compare = load("live_check_compare")
@@ -16,7 +16,9 @@ def test_every_row_has_its_reason_or_is_compared():
     want = {f"AU{n}" for n in range(1, 9)} | {f"BB{n}" for n in range(1, 11)} | {f"BE{n}" for n in range(1, 11)} | {f"BI{n}" for n in range(1, 6)} | {f"BJ{n}" for n in range(1, 8)} | {f"BK{n}" for n in range(1, 8)}
     compared = {c.row for c in compare.CHECKS if c.group != "AS"}
     assert not compared & set(reads.BY_EYE)
-    assert compared | set(reads.BY_EYE) == want
+    later = scripted_later("AU", "BB", "BE", "BI", "BJ", "BK")
+    assert not later & (compared | set(reads.BY_EYE))
+    assert compared | set(reads.BY_EYE) | later == want
 
 
 def test_no_reason_is_just_a_label():

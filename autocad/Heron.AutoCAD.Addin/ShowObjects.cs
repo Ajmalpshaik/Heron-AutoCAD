@@ -15,11 +15,16 @@ namespace Heron.AutoCAD.Addin
         public bool Selected { get; set; }
         public bool Zoomed { get; set; }
 
+        /// <summary>Not zoomed, because a locked viewport is active: a zoom would change its scale (D-211).</summary>
+        public bool InLockedViewport { get; set; }
+
         /// <summary>How many are really selected now: what the Keep question and the show answer may say.</summary>
         public int Count => ShowPick.SelectedCount(Picked, Selected);
 
         /// <summary>The palette's line for it.</summary>
-        public string Line(bool zoom) => ShowPick.Line(Picked, zoom, Selected, Zoomed);
+        public string Line(bool zoom) => InLockedViewport
+            ? ShowPick.Line(Picked, false, Selected, false) + " " + PaletteTexts.NotZoomedInLockedViewport
+            : ShowPick.Line(Picked, zoom, Selected, Zoomed);
     }
 
     /// <summary>
@@ -95,7 +100,12 @@ namespace Heron.AutoCAD.Addin
                 // Even after the sorting; say so, and still zoom (#234).
                 HeronLog.Error("Select " + ids.Count + " object(s)", ex);
             }
-            if (zoom && box != null) outcome.Zoomed = ZoomTo(box.Value);
+            if (zoom && box != null)
+            {
+                outcome.InLockedViewport = InLockedViewport(doc);
+                if (outcome.InLockedViewport) HeronLog.Write("show: not zoomed, a locked viewport is active");
+                else outcome.Zoomed = ZoomTo(box.Value);
+            }
             return outcome;
         }
 
@@ -130,6 +140,25 @@ namespace Heron.AutoCAD.Addin
             {
                 // Erased while we looked, or not readable: not shown.
                 return new ShowLook<ObjectId>(text, ShowPlace.Gone, ObjectId.Null);
+            }
+        }
+
+        /// <summary>
+        /// True inside a locked viewport of a sheet. AutoCAD's lock stops the mouse wheel, not a zoom from a
+        /// program: a locked 1:50 viewport went to 1:4 (live, D-211).
+        /// </summary>
+        private static bool InLockedViewport(Document doc)
+        {
+            try
+            {
+                if (doc.Database.TileMode || Convert.ToInt32(AcApp.GetSystemVariable("CVPORT")) <= 1) return false;
+                using (var tr = doc.Database.TransactionManager.StartOpenCloseTransaction())
+                    return tr.GetObject(doc.Editor.ActiveViewportId, OpenMode.ForRead, false) is Viewport port && port.Locked;
+            }
+            catch (System.Exception ex)
+            {
+                HeronLog.Error("Look whether the viewport is locked", ex);
+                return false;
             }
         }
 
@@ -179,6 +208,8 @@ namespace Heron.AutoCAD.Addin
             {
                 w.WriteNumber("shown", shown);
                 w.WriteBoolean("isolated", isolate);
+                if (outcome.InLockedViewport)
+                    w.WriteString("zoom_note", PaletteTexts.NotZoomedInLockedViewport);
                 w.WriteStartArray("not_found");
                 foreach (var handle in outcome.Picked.Gone) w.WriteStringValue(handle);
                 w.WriteEndArray();

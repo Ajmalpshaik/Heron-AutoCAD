@@ -42,7 +42,7 @@ Say where to look — a point, a window, a saved view, or a set of objects — a
 - A saved view the drawing does not have is reported with the ones it has.
 - The plug-in does part of the work (`add_viewport`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D13, D14, D15, D16, AF5, AF6, AF7 passed in AutoCAD 2027; the rest are NOT RUN (rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AF11, AF19, AQ7, AL7, S9, BT10).
+**Live proof.** **PARTLY**: rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AQ7, BT10 passed in AutoCAD 2027; the rest are NOT RUN (rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AF11, AF19, AQ7, AL7, S9, BT10).
 
 ### `autocad_change_viewport`
 
@@ -78,7 +78,7 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 - Done by Heron's plug-in in AutoCAD; an older one is told to update.
 - The plug-in does part of the work (`change_viewport`, `read_viewport`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BT5, CM7 passed in AutoCAD 2027; the rest are NOT RUN (rows BT5, BT9, BT10, CM7).
+**Live proof.** **PARTLY**: rows BT5, BT10, CM7 passed in AutoCAD 2027; the rest are NOT RUN (rows BT5, BT9, BT10, CM7).
 
 ### `autocad_create_layout`
 
@@ -113,7 +113,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - copy_from naming a layout that is not there lists the ones that are.
 - The plug-in does part of the work (`create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D8, D9, AF1, AF3, AM9, BL4, BT3, BT4 passed in AutoCAD 2027; the rest are NOT RUN (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4, BT3, BT4).
+**Live proof.** **PARTLY**: rows D8, D9, J5, AF1, AF3, AF17, AF21, AF22, AM9, BL1, BL4, BT3, BT4 passed in AutoCAD 2027; the rest are NOT RUN (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4, BT3, BT4).
 
 ### `autocad_list_layouts`
 
@@ -169,7 +169,7 @@ Use this to find a location someone already named — a detail area, a plotted r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D18, K13 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, BP4).
+**Live proof.** **PARTLY**: rows D18, K13, AV5 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, BP4).
 
 ### `autocad_manage_layouts`
 
@@ -233,7 +233,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - If AutoCAD refuses a step part-way, every sheet gets its page setup back; a sheet that could not be put back is named.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D10, D11, BL4, BT1, CJ8 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, BT12, CJ8).
+**Live proof.** **PARTLY**: rows D10, D11, AF21, BL4, BT1, CJ8 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, BT12, CJ8).
 
 ### `autocad_place_title_block`
 
@@ -269,7 +269,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 - With replace_existing, an old title block on a locked layer refuses the call before anything changes, naming the sheets and the layer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D12 passed in AutoCAD 2027; the rest are NOT RUN (rows D12, CJ7, CJ13).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D12, CJ7, CJ13).
 
 ### `autocad_publish_pdf`
 
@@ -343,7 +343,7 @@ Give two corners, or the objects the area should cover, and it is saved as an Au
 - Objects that report no extents are named rather than silently skipped.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D18, K13, AV6, BA1, BA2 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, AV6, AV7, BA1, BA2).
+**Live proof.** **PARTLY**: rows D18, K13, AV5, AV6, BA1, BA2 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, AV6, AV7, BA1, BA2).
 
 ### `autocad_sheet_set`
 
@@ -379,4 +379,4 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 - A sheet AutoCAD refuses part-way stops the run: the answer lists the sheets made and why it stopped; one Ctrl+Z takes them all back.
 - The plug-in does part of the work (`add_viewport`, `create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows CD9 passed in AutoCAD 2027; the rest are NOT RUN (rows AF9, CD9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AF9, CD9).

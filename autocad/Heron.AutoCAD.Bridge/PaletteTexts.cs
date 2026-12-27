@@ -63,6 +63,8 @@ namespace Heron.AutoCAD.Bridge
             return leftOut == 0 ? head : head + " " + leftOut + " could not be selected: " + reasons + ".";
         }
 
+        public const string NotZoomedInLockedViewport = "Not zoomed: a locked viewport is active, and a zoom would change its scale.";
+
         public const string AlreadyUndone = "This job was already undone from this palette.";
 
         public const string UndoOfUndo = "This job was itself an undo. Use Ctrl+Z if you want it back.";

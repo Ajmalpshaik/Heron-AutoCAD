@@ -34,7 +34,7 @@ The new drawing becomes active immediately, so later drawing tools target it wit
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BL5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows BL5).
 
 ### `autocad_etransmit`
 
@@ -70,7 +70,7 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 - Files not found are listed under 'missing', never guessed.
 - The plug-in does part of the work (`list_dependencies`, `retarget_pack_paths`), in the plug-in since **1.9.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AD11 passed in AutoCAD 2027; the rest are NOT RUN (rows AD10, AD11, AD14, AD15, CM8).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows AD10, AD11, AD14, AD15, CM8). Do not rely on it.
 
 ### `autocad_export`
 
@@ -106,7 +106,7 @@ The format comes from the file extension. DXF, WMF, SAT, BMP, EPS and STL are wr
 - An unknown paper_size lists the sizes the plotter does offer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows D19, D20, AF22, AQ10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D19, D20, AF22, AQ10).
 
 ### `autocad_list_drawings`
 
@@ -199,7 +199,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - A file over 250 MB, a locked file or a missing one is refused, saying why.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AG1, AG2, AG4, AG15).
+**Live proof.** **PARTLY**: rows AG1, AG4 passed in AutoCAD 2027; the rest are NOT RUN (rows AG1, AG2, AG4, AG15).
 
 ### `autocad_save_drawing`
 

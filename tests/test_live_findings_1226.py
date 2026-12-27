@@ -228,6 +228,13 @@ def test_a_saved_view_shows_the_area_asked_for(with_views):
     assert sheets._view_area(with_views, "plant") == ((1000, 2000, 5000, 5000), (3000, 3500))
 
 
+@pytest.mark.parametrize("zoom_to,note", [(True, True), (False, False)])
+def test_a_view_saved_inside_a_locked_viewport_says_the_screen_did_not_move(with_views, monkeypatch, zoom_to, note):
+    monkeypatch.setattr(views, "locked_viewport", lambda _doc: "The drawing is inside a locked viewport.")
+    out = json.loads(asyncio.run(views.autocad_save_view(name="PLANT", corner1=[0, 0], corner2=[4000, 3000], zoom_to=zoom_to)))
+    assert out["saved"] == "PLANT" and ("locked viewport" in out.get("zoom_note", "")) is note
+
+
 def test_a_view_measured_from_another_target_is_read_where_it_is(with_views):
     view = with_views.Views.Add("BY-HAND")
     view.Direction, view.Target, view.Center = (0.0, 0.0, 1.0), (500.0, 100.0, 0.0), (10.0, 20.0)

@@ -13,7 +13,8 @@ CI, CJ, CK, CL: the open issues of December 2026), ``live_check_december.py`` (m
 groups), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
 ``live_check_drawings.py`` (CC, CF, CG and parts of CB, CD: jobs, undo, two drawings open),
 ``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD),
-``live_check_compare.py`` (rows of AS, AU, BB, BE, BI, BJ, BK: the plug-in's answer against the same call over COM)
+``live_check_compare.py`` (rows of AS, AU, BB, BE, BI, BJ, BK: the plug-in's answer against the same call over COM),
+``live_check_older_pc.py`` (S, and the rows of BC, BL, BQ to BV and CI to CM that were left to a person)
 and ``live_check_heron.py`` (M to Z, AG, AJ, RV: Heron's own behaviour). Every check calls Heron's
 tools the way a chat does, through the gate, and **measures** the answer: a
 count, a size, a refusal's words, a value read back.
@@ -1025,6 +1026,15 @@ async def by_hand_into_viewport(ctx: Context, handle: str) -> None:
         doc.MSpace = True
 
     await _by_hand(ctx, "go into a viewport", enter)
+
+
+async def by_hand_out_of_viewport(ctx: Context) -> None:
+    """Double-click outside the viewport: back on the sheet. CVPORT 1 is refused over COM (D-211)."""
+
+    def leave(doc: Any) -> None:
+        doc.MSpace = False
+
+    await _by_hand(ctx, "leave a viewport", leave)
 
 
 async def by_hand_block(ctx: Context, name: str, parts: list[dict[str, Any]]) -> None:

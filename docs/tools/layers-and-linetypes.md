@@ -141,7 +141,7 @@ AutoCAD's LAYISO and LAYUNISO. Before the first isolate, Heron saves the layers 
 - others='freeze' with only xref layers kept, and the current layer among the ones to hide, is refused before anything is saved or changed: AutoCAD can neither make an xref layer current nor freeze the current layer.
 - The plug-in does part of the work (`layer_state`, `layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB6, BM1 passed in AutoCAD 2027; the rest are NOT RUN (rows AB6, BC10, BC11, BM1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB6, BC10, BC11, BM1).
 
 ### `autocad_layer_standard`
 
@@ -239,7 +239,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB5, AZ6, BM1, BP1, BP3, CA1, CA2, CG11, CJ1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
+**Live proof.** **PARTLY**: rows AB5, BD5, AZ6, BC11, BM1, BP1, BP3, CA1, CA2, CG11, CJ1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
 
 ### `autocad_merge_layers`
 
@@ -308,7 +308,7 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 - A locked or frozen target layer is reported per object in "failed"; the rest of the move still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D24, AT7 passed in AutoCAD 2027; the rest are NOT RUN (rows D24, AT6, AT7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D24, AT6, AT7).
 
 ### `autocad_set_current_layer`
 

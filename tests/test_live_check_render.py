@@ -357,7 +357,7 @@ def test_a_bad_answer_fails(monkeypatch, row):
 
 def test_every_ae_row_is_measured_or_has_a_reason():
     rows = {f"AE{n}" for n in range(1, 16)}
-    measured = {c.row for c in render.CHECKS}
+    measured = {c.row for c in render.CHECKS} | {c.row for c in load("live_check_older_ad").CHECKS if c.group == "AE"}
     assert measured.isdisjoint(render.BY_EYE)
     assert measured | set(render.BY_EYE) == rows
     assert all(len(why.split()) >= 4 for why in render.BY_EYE.values())

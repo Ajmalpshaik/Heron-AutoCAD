@@ -3,8 +3,8 @@
 Run by ``live_check.py``; see ``live_common.py`` for the rules every check keeps.
 Overkill is only listed here (its confirm step erases, so Heron asks, D-50),
 except its polyline tidy (AD13), whose confirm only rebuilds a polyline;
-the underlay and clip rows need files and an eye, and the big-plan rows need
-the plan that hung -BOUNDARY, so those are left to a person.
+the underlay, clip and pack rows are in live_check_older_am.py, and the big-plan
+rows need the plan that hung -BOUNDARY, so those are left to a person.
 """
 
 from __future__ import annotations
@@ -121,14 +121,8 @@ CHECKS: tuple[Check, ...] = (
 )
 
 BY_EYE: dict[str, str] = {
-    "AD3": "needs a PDF, a DWF and a DGN file, and which sheet shows is seen on screen",
-    "AD4": "what shows inside the clip is seen on screen",
-    "AD5": "needs XCLIP > Generate polyline typed by hand, and the outline compared by eye",
-    "AD6": "where the clip lies on the turned PDF is seen on screen",
     "AD7": "needs the big plan that hung -BOUNDARY, and the time taken on it",
     "AD9": "needs the big plan that hung -BOUNDARY, and AutoCAD finishing after Heron stops waiting",
-    "AD10": "the pack is unzipped and opened on another PC",
     "AD12": "needs the 1.7.0 plug-in installed instead of the current one",
-    "AD14": "the packed drawing is opened from the pack and its saved paths read in the XREF palette, by eye",
     "AD15": "needs the plug-in from before #160 installed instead of the current one",
 }

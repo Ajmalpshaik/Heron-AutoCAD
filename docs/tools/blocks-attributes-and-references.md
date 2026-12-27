@@ -41,7 +41,7 @@ Each row is matched to its block by the Handle column. A cell is written only wh
 - A cell AutoCAD would not take (a locked layer): listed in 'failed'. Through Heron's plug-in the writes are one transaction: such a cell refuses the whole sheet, and nothing is written.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows Y2, BK6 passed in AutoCAD 2027; the rest are NOT RUN (rows Y2, BE5, BK3, BK6, RV2).
+**Live proof.** **PARTLY**: rows Y2, BE5, BK3, BK6 passed in AutoCAD 2027; the rest are NOT RUN (rows Y2, BE5, BK3, BK6, RV2).
 
 ### `autocad_attach_underlay`
 
@@ -78,7 +78,7 @@ The consultant's background as a PDF, a scanned survey, a site photo: it shows i
 - A PDF page or DWF sheet that is not in the file is refused by the plug-in, and nothing is changed.
 - The plug-in does part of the work (`attach_underlay`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AD3).
 
 ### `autocad_attach_xref`
 
@@ -181,7 +181,7 @@ Show only the part of the architect's plan, the survey or the PDF that the sheet
 - Both or neither of corners and boundary (without remove) is refused.
 - The plug-in does part of the work (`clip_reference`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AD4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AD4).
 
 ### `autocad_copy_from_drawing`
 
@@ -217,7 +217,7 @@ The copies land in the active drawing, the one Heron checked with autocad_status
 - A source that is not open, is this drawing, or a handle that is not in it is refused before anything is copied; so is a handle that names a layer, a style or anything else that is not a drawn object there.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AC14 passed in AutoCAD 2027; the rest are NOT RUN (rows AC14, BD5, AV4).
+**Live proof.** **PARTLY**: rows AC14, BD5 passed in AutoCAD 2027; the rest are NOT RUN (rows AC14, BD5, AV4).
 
 ### `autocad_count_blocks`
 
@@ -280,7 +280,7 @@ One row per block reference, one column per tag, with the block's handle, name a
 - No block with attributes: it says so and writes nothing.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows BE3, BE8 passed in AutoCAD 2027; the rest are NOT RUN (rows Y1, BE3, BE8, BK3, RV2).
+**Live proof.** **PARTLY**: rows Y1, BE3, BE8, BK3 passed in AutoCAD 2027; the rest are NOT RUN (rows Y1, BE3, BE8, BK3, RV2).
 
 ### `autocad_extract_attributes`
 
@@ -465,7 +465,7 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 - A tag with a space, a tag given twice, a constant attribute with no default, or constant and preset together are refused before anything is made.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A25, AC1, AC2, BG6, CI2, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
+**Live proof.** **PARTLY**: rows A25, AC1, AC2, AF24, BG6, BL5, CI2, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
 
 ### `autocad_manage_xref`
 
@@ -594,7 +594,7 @@ Same values for all, or one row per block from a list or CSV, matched by a tag o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows BE10, BK5 passed in AutoCAD 2027; the rest are NOT RUN (rows BE4, BE10, BK1, BK5, BK7, AZ4).
+**Live proof.** **PARTLY**: rows BE4, BE10, BK1, BK5 passed in AutoCAD 2027; the rest are NOT RUN (rows BE4, BE10, BK1, BK5, BK7, AZ4).
 
 ### `autocad_set_dynamic_properties`
 
@@ -666,7 +666,7 @@ After a block's definition changed (an attribute added, removed, moved or resize
 ### `autocad_xref_tree`
 
 **What it does.** The whole xref tree of this drawing: each xref, the xrefs inside it, and which ones are broken.
-For each xref: its name, the path saved in the drawing, the file it points to on this PC (empty when there is none), and its status - 'loaded', 'unloaded' (the file is there but not loaded) or 'not found' (the path leads nowhere: a broken xref). Nested xrefs are listed under the one that carries them, up to 8 levels. Changes nothing.
+For each xref: its name, the path saved in the drawing, the file it points to on this PC (empty when there is none), and its status - 'loaded', 'unloaded' (the file is there but not loaded) or 'not found' (the path leads nowhere: a broken xref). Nested xrefs are listed under the one that carries them, up to 8 levels. AutoCAD keeps a nested xref in the drawing's own list too: that row has 'also_inside', the xrefs that carry it, and it is counted once. Changes nothing.
 
 **The problem it solves.**
 - "which xrefs are broken before I issue this?"
@@ -687,7 +687,7 @@ For each xref: its name, the path saved in the drawing, the file it points to on
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"drawing": str, "count": int, "broken": [str], "xrefs": [{"name": str, "saved_path": str, "found_path": str, "status": str, "children": [...]}]}`
+- Technical shape of the answer: `JSON: {"drawing": str, "count": int, "broken": [str], "xrefs": [{"name": str, "saved_path": str, "found_path": str, "status": str, "also_inside": [str], "children": [...]}]}`
 
 **Limits and versions.**
 - A drawing with no xrefs answers count 0, not an error.

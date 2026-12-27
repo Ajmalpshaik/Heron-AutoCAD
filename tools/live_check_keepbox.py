@@ -51,7 +51,7 @@ async def av6_a_model_view_is_replaced_by_name_and_from_the_screen(ctx: Context)
     from_screen = parse(await views.autocad_save_view(name=name, from_screen=True, replace=True))
     expect(from_screen.get("replaced") is True, f"replacing from the screen answered {str(from_screen)[:160]}")
     return ("a Model tab view was replaced twice, by corners and from the screen, both 'replaced': true (neither was refused as "
-            "a layout's view or for not saying which tab). AV5's layout view needs VIEW in paper space by hand")
+            "a layout's view or for not saying which tab). A sheet's own view is row AV5")
 
 
 async def az6_show_names_what_it_cannot_select_and_isolation_ends(ctx: Context) -> str:
@@ -116,7 +116,6 @@ BY_EYE: dict[str, str] = {
     "AV2": "needs a .csv, a table and " + _OPTIONS,
     "AV3": _OPTIONS + ", then the render exposure and the lights read",
     "AV4": "needs two drawings open and " + _OPTIONS,
-    "AV5": "needs a view saved in a layout tab with VIEW in paper space by hand, then the Model tab",
     "AV7": _OPTIONS + ", and the view then read to see it was not left deleted",
     "AX1": _PALETTE,
     "AX2": _PALETTE + "; a LINE is left at its prompt on purpose",
@@ -124,7 +123,6 @@ BY_EYE: dict[str, str] = {
     "AX4": "erases four objects with Heron and answers 'bring them back' to the erase question, which a person answers",
     "AX5": "erases and adds objects, answers 'bring them back' to the erase question and reads the palette card",
     "AX6": _PALETTE,
-    "AX7": "needs a job that ended OUTCOME UNKNOWN first (AX3), then autocad_gaps read",
     "AX8": _PALETTE + "; a LINE is left at its prompt on purpose",
     "AZ1": "needs the Heron palette open and its Select and Zoom buttons pressed on a card, and the line under the list read",
     "AZ2": "needs the Heron palette open and its Select and Zoom buttons pressed on a card",
@@ -133,10 +131,7 @@ BY_EYE: dict[str, str] = {
     "AZ5": "needs Ask to Keep on and the Keep box answered with Discard it; the runner stops when Ask to Keep is on",
     "BC2": "the join erases a line, so " + _BOX + " (Esc, the X, or waiting)",
     "BC6": "needs UNDO turned off by hand (UNDO > Control > None) and back on, and the runner never changes UNDO",
-    "BC8": "needs the erase question switched off in Settings by hand, then on again",
     "BC9": "needs Ask to Keep on and Discard pressed; the runner stops when Ask to Keep is on",
-    "BC10": "needs a drawing with an xref that has a MECH|M-DUCT layer, and layer 0 current",
-    "BC11": "needs a drawing with an xref that has a MECH|M-DUCT layer, and the layer states read",
     "BC12": _PALETTE + "; a LINE is left at its prompt on purpose",
     # Group BG (D-140): every row is a replace job, whose whole-change question a person answers.
     "BG1": "the sequence's join erases a line, so " + _BOX + " (Enter)",

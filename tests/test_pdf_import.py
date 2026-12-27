@@ -201,7 +201,8 @@ class Doc:
 
     def __init__(self, acadver="26.0s (LMS Tech)", leave_open=False, imported="n=3;moved=3;failed=0",
                  box="0,0,420,297", types="LINE=2,MTEXT=1,", ucs_x=(1.0, 0.0, 0.0), ucs_y=(0.0, 1.0, 0.0),
-                 no_pdf=False):
+                 no_pdf=False, only_short=False):
+        self.only_short = only_short
         self.variables = {
             "ACADVER": acadver, "PDFIMPORTMODE": 6, "PDFIMPORTFILTER": 5, "FILEDIA": 1, "AUNITS": 0,
             "ANGBASE": 0.5, "ANGDIR": 1, "OSMODE": 4133, LISP_RESULT_VAR: "his", LISP_CANCELLED_VAR: "",
@@ -213,6 +214,7 @@ class Doc:
         self.ActiveSpace = 1
         self.MSpace = False
         self.sent: list[str] = []
+        self.group, self.outside = 0, []  # undo groups open; import settings written with none open
         self.during_command: dict = {}
         self.leave_open = leave_open
         self.answers = {"walk": imported, "box": box, "types": types}
@@ -223,6 +225,12 @@ class Doc:
         return self.variables[name]
 
     def SetVariable(self, name, value):  # noqa: N802 - COM name
+        if not self.group and name in tool.FIXED_FOR_CALL | {"PDFIMPORTFILTER": 0, "PDFIMPORTMODE": 0}:
+            self.outside.append(name)
+        if name == "PDFIMPORTMODE" and self.only_short:
+            if type(value) is int:
+                raise RuntimeError("Error setting system variable")
+            value = value.value
         self.variables[name] = value
 
     def SendCommand(self, text):  # noqa: N802 - COM name
@@ -245,10 +253,10 @@ class Doc:
             self.variables[LISP_RESULT_VAR] = "nil"
 
     def StartUndoMark(self):  # noqa: N802 - COM name
-        pass
+        self.group += 1
 
     def EndUndoMark(self):  # noqa: N802 - COM name
-        pass
+        self.group -= 1
 
 
 @pytest.fixture
@@ -315,6 +323,13 @@ class TestTool:
         for name, value in {"FILEDIA": 1, "ANGBASE": 0.5, "ANGDIR": 1, "PDFIMPORTFILTER": 5,
                             "PDFIMPORTMODE": 6, "OSMODE": 4133, LISP_RESULT_VAR: "his"}.items():
             assert doc.variables[name] == value, name
+
+    def test_a_mode_that_takes_only_a_short_number_is_set_and_put_back(self, acad, tmp_path):
+        """AutoCAD 2027 refused PDFIMPORTMODE as a 32-bit number, so no page came in at all (#471)."""
+        doc = acad(only_short=True)
+        call(path=write_pdf(tmp_path))
+        assert doc.during_command["PDFIMPORTMODE"] == 14
+        assert doc.variables["PDFIMPORTMODE"] == 6
 
     def test_a_command_left_asking_is_cancelled_and_nothing_after_it_is_sent(self, acad, tmp_path):
         doc = acad(leave_open=True)
@@ -421,9 +436,23 @@ class TestTool:
         doc = acad(ucs_x=(0.0, 1.0, 0.0), ucs_y=(-1.0, 0.0, 0.0))
         answer = call(path=write_pdf(tmp_path), insertion=[0, 100], rotation=90)
         command = next(s for s in doc.sent if "-PDFIMPORT" in s)
-        # World (0, 100) is UCS (100, 0) when the UCS is turned 90 degrees; world 90 is UCS 0.
-        assert "(list 100.0 0.0 0.0) 1.0 0.0)" in command
+        # World (0, 100) is UCS (100, 0) when the UCS is turned 90 degrees. The angle is not turned: AutoCAD
+        # takes the point in the UCS and the angle in the world (AO7, measured in AutoCAD 2027).
+        assert "(list 100.0 0.0 0.0) 1.0 90.0)" in command
         assert answer["insertion"] == [0.0, 100.0, 0.0]
+
+    def test_an_angle_in_the_ucs_is_typed_as_the_world_one(self, acad, tmp_path):
+        doc = acad(ucs_x=(0.0, 1.0, 0.0), ucs_y=(-1.0, 0.0, 0.0))
+        call(path=write_pdf(tmp_path), insertion=[100, 0], rotation=0, coords="ucs")
+        command = next(s for s in doc.sent if "-PDFIMPORT" in s)
+        assert "(list 100.0 0.0 0.0) 1.0 90.0)" in command
+
+    def test_the_settings_are_in_the_same_undo_step_as_the_page(self, acad, tmp_path):
+        # Put back after the group was closed, they were a step of their own: the first Ctrl+Z took no line (AO2, AW10).
+        doc = acad()
+        call(path=write_pdf(tmp_path))
+        assert doc.variables["PDFIMPORTFILTER"] == 5 and doc.variables["ANGBASE"] == 0.5
+        assert doc.outside == [] and doc.group == 0
 
     def test_a_page_with_nothing_to_bring_in_is_said_plainly(self, acad, tmp_path):
         acad(imported="n=0;moved=0;failed=0", box="", types="nil")

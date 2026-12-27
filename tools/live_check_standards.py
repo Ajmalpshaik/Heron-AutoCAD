@@ -3,7 +3,8 @@
 Run by ``live_check.py``; see ``live_common.py`` for the rules every check keeps.
 Importing, replacing and removing the office standard write the modeller's own
 ``office-layers.json`` in %LOCALAPPDATA%\\Heron\\autocad\\standards, which a check
-cannot give an ``lc-`` name, so those rows are left to a person. What is measured is
+cannot give an ``lc-`` name, so AT1 is left to a person, and AT2, AT4 and AT6 name a CSV
+by its path (live_check_older_am.py). What is measured here is
 read-only or refused before anything is written: a bad CSV is refused (nothing is
 written, and ``show`` is compared before and after), and the two checks and the
 remap that need *no* office standard run only on a PC that has none, otherwise they
@@ -90,7 +91,4 @@ _WRITES = "a standard imported or removed here is the modeller's own office-laye
 
 BY_EYE: dict[str, str] = {
     "AT1": "needs the CSV filled in Excel with the office's real layers, and " + _WRITES,
-    "AT2": "needs a CSV saved from Excel with an accented letter, and " + _WRITES,
-    "AT4": "needs an office standard loaded first, and two layers compared by hand in the Layer Properties Manager; " + _WRITES,
-    "AT6": "moves objects between layers of a real MEP drawing, and needs an office standard loaded first; " + _WRITES,
 }

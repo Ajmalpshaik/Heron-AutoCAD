@@ -282,7 +282,10 @@ Pyramid, polysolid and the face edits: [D-112](DECISIONS.md), [D-113](DECISIONS.
 **Super hatch.** The outline must lie flat in plan (world XY). At most 10,000 tiles. They are placed over the
 outline's whole box and clipped, so a thin L shape carries hidden tiles too. Arcs in the outline become short straight
 steps, as XCLIP stores any boundary: within 1/10,000 of the outline's size (2 mm in a 20 m room) for a circle and a
-polyline's arcs, 16 steps for each segment of an old-style 2D polyline, 128 round a spline.
+polyline's arcs, 16 steps for each segment of an old-style 2D polyline, 128 round a spline. AutoCAD clips
+a **picture** inside a block to the rectangle round the outline only, so Heron gives each picture the outline crosses a
+clip of its own. Up to 1.10.0 the pictures show in the missing corner of an L-shaped room too, and so do the pictures of
+an xref used as the tile in every version ([#477](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/477)).
 
 **Undo and disconnect.** That one Ctrl+Z takes back a whole plug-in operation is not proven yet (H3). An operation
 keeps the AutoCAD for its chat as long as it runs, and checks the padlock again when it starts. It may wait up to 30
@@ -403,6 +406,10 @@ The lights, the camera view, the sun's date and time, and making a material need
 - Exposure is written to EXPVALUE and EXPWHITEBALANCE, documented for AutoCAD 2016 to 2023 and not proven in 2027
   (AE14). If an AutoCAD does not answer for one, nothing is changed and the tool names the palette to use,
   RENDEREXPOSURE.
+- **Close the Render Environment & Exposure palette when you are done with it.** Seen on 2026-12-27 in AutoCAD 2027: with that
+  palette open, AutoCAD ended itself ("FATAL ERROR: Unhandled e0434352h") while drawings were opened and closed one after another. The
+  crash file names the palette's own code (`RenderEnvironment.ViewportChanged`, `ePermanentlyErased`), not Heron's. Heron cannot catch
+  it and never opens that palette. Seen once.
 
 ## 23. Sheets with a heavy 3D xref, and a paper space that will not answer
 

@@ -50,6 +50,12 @@ def load(name: str) -> Any:
     return importlib.import_module(name)
 
 
+def scripted_later(*groups: str) -> set[str]:
+    """The rows of these groups that got their script in one of the live_check_older_ files."""
+    names = ("live_check_older_ad", "live_check_older_am", "live_check_older_pc", "live_check_older_vb")
+    return {check.row for name in names for check in load(name).CHECKS if check.group in groups}
+
+
 def tool_modules() -> dict[str, Any]:
     """Every Heron tool function by name -> the module that holds it."""
     found: dict[str, Any] = {}
@@ -202,7 +208,7 @@ HELPERS = (
     "view", "by_hand_view", "by_hand_twist", "by_hand_into_viewport", "by_hand_block", "block_parts", "stored_block",
     "by_hand_text", "circles", "table_facts", "by_hand_old_curves", "is_open_for_reading_only",
     "as_chat", "job_reached", "no_autocad_picked", "second_chat", "second_chat_runs", "end_second_chat",
-    "block_inserts", "by_hand_bulge", "by_hand_restore_view", "by_hand_read",
+    "block_inserts", "by_hand_bulge", "by_hand_restore_view", "by_hand_read", "by_hand_out_of_viewport",
 )
 
 

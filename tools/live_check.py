@@ -60,6 +60,10 @@ import live_check_layers  # noqa: E402
 import live_check_lengthen  # noqa: E402
 import live_check_mep3d  # noqa: E402
 import live_check_newer_tools  # noqa: E402
+import live_check_older_ad  # noqa: E402
+import live_check_older_am  # noqa: E402
+import live_check_older_pc  # noqa: E402
+import live_check_older_vb  # noqa: E402
 import live_check_open_issues  # noqa: E402
 import live_check_plugin_reads  # noqa: E402
 import live_check_reads  # noqa: E402
@@ -1317,19 +1321,10 @@ OWN_CHECKS: tuple[Check, ...] = (
 # left looking un-run for no reason.
 OWN_BY_EYE: dict[str, str] = {
     "D12": "needs your own title block .dwg, and the corner has to be looked at",
-    "D22": "which variables are read-only depends on the AutoCAD release",
-    "D17": "zooming inside a locked viewport is a thing you do with the mouse",
-    "D19": "needs the Publish padlock and a look at the PDF",
-    "D20": "needs a look at the plotted sheet",
     "D31": "'the sheet looks right' is a judgement, not a measurement",
     "F20": "whether it looks like steel is a judgement, not a measurement",
     "F22": "autocad_render was removed on 2026-11-21 (D-87, #158), so there is nothing to run",
     # The fixes from the live run of 2026-12-02 (D-157): played by hand first, as they were found.
-    "BL1": "which tab is in front, and back, after each batch is clearest watched on screen",
-    "BL3": "a sheet made by hand (right-click a layout tab) is a click, not a call",
-    "BL5": "the fault needs a fresh drawing right after a zoom; whether it still happens is watched",
-    "BL6": "a blank picture and the tab put back are judged by eye",
-    "BL7": "where the table's bottom edge is against the line is judged in the picture",
     "BL8": "needs AutoCAD started again, or a second AutoCAD, between two calls",
 }
 
@@ -1343,7 +1338,7 @@ MODULES = (
     live_check_setup, live_check_plugin_reads, live_check_keepbox, live_check_textsafety,
     live_check_bugfixes, live_check_lengthen, live_check_open_issues,
     live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_early, live_check_erasing, live_check_heron,
-    live_check_judged, live_check_december, live_check_compare,
+    live_check_judged, live_check_december, live_check_compare, live_check_older_pc, live_check_older_am, live_check_older_ad, live_check_older_vb,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)

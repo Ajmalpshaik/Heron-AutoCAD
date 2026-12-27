@@ -86,7 +86,7 @@ The lamp is set as a lighting designer would: brightness in lumens or candela, c
 - lux for a point, spot or web light, or cd / lm for a distant one, is refused: say which unit the number is in.
 - The plug-in does part of the work (`add_light`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows K1, K2, K3, K6 passed in AutoCAD 2027; the rest are NOT RUN (rows K1, K2, K3, K5, K6).
+**Live proof.** **PASS** in AutoCAD 2027 (rows K1, K2, K3, K5, K6).
 
 ### `autocad_add_mesh`
 
@@ -233,7 +233,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH19, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
+**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH19, AH22, S7 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7).
 
 ### `autocad_add_surface`
 
@@ -449,7 +449,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - texture_size without a texture or bump image, or texture_height without texture_size, is refused.
 - The plug-in does part of the work (`create_material`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows K8, K12, K16, K15, CC8 passed in AutoCAD 2027; the rest are NOT RUN (rows K8, K9, K10, K11, K12, K16, K15, CC8).
+**Live proof.** **PARTLY**: rows K8, K9, K12, K16, K15, CC8 passed in AutoCAD 2027; the rest are NOT RUN (rows K8, K9, K10, K11, K12, K16, K15, CC8).
 
 ### `autocad_draw_3d_path`
 
@@ -559,7 +559,7 @@ This is how every real part gets modelled — draw the section flat, then give i
 - More than one region from the curves is reported, with the count: that means the profile closed more than one loop, which is rarely meant.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E24, E26, E27, F4 passed in AutoCAD 2027; the rest are NOT RUN (rows E24, E26, E27, F4, S7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E24, E26, E27, F4, S7).
 
 ### `autocad_fillet_solid_edges`
 
@@ -634,7 +634,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 - No lines for any view is refused with nothing changed.
 - The plug-in does part of the work (`flat_views`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH4, AH17, AH18, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows AH4, AH5, AH17, AH18, AH22).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AH4, AH5, AH17, AH18, AH22).
 
 ### `autocad_geo_location`
 
@@ -669,7 +669,7 @@ AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows 
 - A drawing with no units, an unknown coordinate system, or a place AutoCAD reads back wrong is refused, and nothing is changed.
 - The plug-in does part of the work (`set_geo_location`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AQ11, AQ12, AQ13 passed in AutoCAD 2027; the rest are NOT RUN (rows AQ11, AQ12, AQ13, AQ15).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AQ11, AQ12, AQ13, AQ15).
 
 ### `autocad_get_geo_location`
 
@@ -769,7 +769,7 @@ Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name
 - A variable this AutoCAD does not have reads as null.
 - The plug-in does part of the work (`list_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BW1, BW2 passed in AutoCAD 2027; the rest are NOT RUN (rows AE9, AE14, AV3, BW1, BW2, BW9).
+**Live proof.** **PARTLY**: rows AE9, AE14, BW1, BW2 passed in AutoCAD 2027; the rest are NOT RUN (rows AE9, AE14, AV3, BW1, BW2, BW9).
 
 ### `autocad_list_materials`
 
@@ -1007,7 +1007,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E34, E35, K13, AE1, AM6, AH1, BO1, BO14, BO15 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
+**Live proof.** **PARTLY**: rows E34, E35, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15).
 
 ### `autocad_set_render_exposure`
 
@@ -1042,7 +1042,7 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 - When AutoCAD takes not one of the values, the answer is an error.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows CJ11 passed in AutoCAD 2027; the rest are NOT RUN (rows AE14, AV3, CJ11).
+**Live proof.** **PARTLY**: rows AE14, CJ11 passed in AutoCAD 2027; the rest are NOT RUN (rows AE14, AV3, CJ11).
 
 ### `autocad_set_render_quality`
 
@@ -1115,7 +1115,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 - If the sun's date is refused after the place was set, the place is put back as it was, so nothing is changed; if it will not go back, the answer is "Outcome unknown" and names what stayed.
 - The plug-in does part of the work (`list_lights`, `set_sun`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AE5, AE6, AE7, AE8, AQ12, BW1 passed in AutoCAD 2027; the rest are NOT RUN (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AE5, AE6, AE7, AE8, AQ12, BW1, CJ9).
 
 ### `autocad_shell_solid`
 
@@ -1182,7 +1182,7 @@ This is how a 3D model becomes a section drawing: slice it at the level or on th
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F5, F7, F8 passed in AutoCAD 2027; the rest are NOT RUN (rows F5, F7, F8, S7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows F5, F7, F8, S7).
 
 ### `autocad_solid_boolean`
 
@@ -1283,7 +1283,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 - A variable AutoCAD refuses is in "not_set"; the rest are set. When nothing at all was taken, the answer is an error.
 - The plug-in does part of the work (`switch_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AE10 passed in AutoCAD 2027; the rest are NOT RUN (rows AE10, AE11, AE12, BR7).
+**Live proof.** **PARTLY**: rows AE10, AE11, BR7 passed in AutoCAD 2027; the rest are NOT RUN (rows AE10, AE11, AE12, BR7).
 
 ### `autocad_thicken_surface`
 
@@ -1353,4 +1353,4 @@ The ordinary modify tools work on the flat: they move in XY and rotate about Z. 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F4, F14, F15, F16, F17, AH22 passed in AutoCAD 2027; the rest are NOT RUN (rows F4, F14, F15, F16, F17, AH22, S7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows F4, F14, F15, F16, F17, AH22, S7).

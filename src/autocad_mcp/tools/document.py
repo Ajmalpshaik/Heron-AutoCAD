@@ -40,7 +40,14 @@ from ..core.errors import (
 )
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint, double_array, point_to_list, set_variable
-from ._shared import before_after, current_ucs, faster_read, in_plugin, plugin_read
+from ._shared import (
+    before_after,
+    current_ucs,
+    faster_read,
+    in_plugin,
+    locked_viewport,
+    plugin_read,
+)
 
 # Formats doc.Export writes directly. PDF goes through the plotter instead.
 EXPORT_FORMATS = {"dxf", "wmf", "sat", "bmp", "eps", "stl"}
@@ -2070,12 +2077,17 @@ async def autocad_zoom(
     Error Handling:
         - A view the drawing does not have is refused, with the ones it has.
         - mode='view' works on the Model tab.
+        - Inside a locked viewport of a sheet it is refused: a zoom there
+          would change the viewport's scale.
     """
     if (mode == "view") != bool(str(view_name or "").strip()):
         raise AutocadError("mode='view' and view_name go together: give both, or neither.")
 
     def work() -> dict[str, Any]:
         app = get_app()
+        held = locked_viewport(app.ActiveDocument) if mode != "view" else ""
+        if held:
+            raise AutocadError(f"{held} Nothing was changed.")
         if mode == "window":
             if not corner1 or not corner2:
                 raise AutocadError(
@@ -2217,6 +2229,8 @@ async def autocad_show(
           counts those. The rest come back in not_selectable: "other_space"
           (switch tabs first), "inside_block", "not_a_drawing_object" (a style
           or layer). "selection_refused": AutoCAD took none.
+        - Inside a locked viewport they are selected and not zoomed to, and
+          "zoom_note" says so: a zoom would change the viewport's scale.
     """
     if not end_isolation and not handles and layout is None:
         raise AutocadError(

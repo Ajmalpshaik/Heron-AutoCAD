@@ -205,8 +205,25 @@ job it cannot do says so.
 - **The text in a service linetype no longer touches the dash** (`autocad_create_linetype`, #462). Wide letters such as CHWS had too small a gap.
   A linetype made before keeps its gap: make it again with `replace=true`.
 - **AutoCAD goes on answering after a publish to PDF** (#463). Sometimes it answered no program until somebody typed or clicked.
+- **Ctrl+Z after an AutoLISP or typed command job no longer changes your settings** (#476). The first press took nothing back and left your running
+  snaps off, or no file and attribute windows. Now one press takes the job. If yours are off: set your snaps in Drafting Settings, `FILEDIA` 1, `ATTDIA` 1.
+- **A pack of a drawing with pictures has bare file names as saved paths** (`autocad_etransmit`, #478) **[plug-in]**. The drawings kept their old full paths, and the
+  answer said they were rewritten. Not yet seen working in AutoCAD. The answer now names each drawing whose paths were not rewritten.
+- **A PDF page comes in as lines** (`autocad_import_pdf`, #471, #475). AutoCAD 2027 refused every import. It is one Ctrl+Z, and in a turned UCS the page
+  has the angle you ask for.
+- **A link keeps its description** (`autocad_hyperlinks`, #473). Up to 1.10.0 it was always lost: set the link again to give it one.
+- **Drawing on a sheet works when you are inside a viewport** (`autocad_batch_draw` with `space='paper'`, #470). It was refused.
+- **A locked viewport keeps its scale** (#472). A zoom by Heron inside one changed it. Now `autocad_zoom` and `autocad_set_3d_view` say no there. `autocad_show`
+  and the palette's Show select without zooming **[plug-in]**.
+- **A sheet you turn to portrait or landscape turns on screen too** (`autocad_page_setup`, #475). It stayed the old way round until a regen.
 - **A sheet's own printer sizes are read before the page is set up** (`autocad_page_setup`, #464). Right after a new sheet or a change of printer, a size
   the printer has was refused.
+- A pack no longer calls a Windows font such as Arial missing (`autocad_etransmit`, #474).
+- `autocad_xref_tree` counts a nested xref once. It was counted twice when AutoCAD lists it in the drawing too (#478).
+- **A picture hatch stays inside an outline that is not a rectangle** (`autocad_super_hatch`, #477) **[plug-in]**. In an L-shaped room the pictures also showed in the
+  missing corner, and the first column could plot black. With an older plug-in the answer says so.
+- `autocad_add_viewport` without a place to look says so, and starts nothing. It said OUTCOME UNKNOWN (#474).
+- The answer to a split of the screen says that Ctrl+Z does not take it back, and `autocad_delete_layer` says how to free a layer an erased array still holds (#474).
 - **A refused hatch says "nothing was changed"** when that is so. It called it a half-done job.
 - **An ordinate dimension no longer counts as lying on every other one** (`autocad_check_standards`, `autocad_checklist`, #466). It is left out of the
   overlap check, the answer says how many were, and calls the check "not decided".

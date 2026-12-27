@@ -106,7 +106,7 @@ The boundary must already exist and be closed — draw it first with autocad_dra
 - When AutoCAD refuses a loop, the hatch it had begun is erased and the refusal says nothing was kept: no empty hatch is left on layer 0.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BL2 passed in AutoCAD 2027; the rest are NOT RUN (rows G10, S4, BL2).
+**Live proof.** **PARTLY**: rows S4, BL2 passed in AutoCAD 2027; the rest are NOT RUN (rows G10, S4, BL2).
 
 ### `autocad_add_region`
 
@@ -171,7 +171,7 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 - An arc length that would need thousands of arcs is refused with the count, rather than filling the drawing.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E20 passed in AutoCAD 2027; the rest are NOT RUN (rows E20, BL1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E20, BL1).
 
 ### `autocad_add_wipeout`
 
@@ -242,7 +242,7 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AJ6, AJ7, AI4, AI5, AI6, AI7, CE1, CI8, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
+**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, BL1, BL5, CE1, CI8, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
 
 ### `autocad_convert_points`
 
@@ -468,7 +468,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows RV3, BL2, BQ6, CJ10 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
+**Live proof.** **PARTLY**: rows AQ16, RV3, BL2, BQ6, CJ10 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
 
 ### `autocad_draw_multiline`
 
@@ -670,7 +670,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 - A variable this AutoCAD will not accept is reported in "failed"; the rest of the plan still lands.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D21, D32, G11, AB1 passed in AutoCAD 2027; the rest are NOT RUN (rows D21, D22, D32, G11, AB1, S5, BL3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D21, D22, D32, G11, AB1, S5, BL3).
 
 ### `autocad_get_ucs`
 
@@ -737,7 +737,7 @@ For the vendor's general arrangement, the consultant's layout or an old drawing 
 - If AutoCAD is still asking when every answer is given, the command is cancelled and the answer says so.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AO2, AO4, AO7, AO8, AW10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AO2, AO4, AO7, AO8, AW10).
 
 ### `autocad_make_shape`
 
@@ -776,7 +776,7 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 - Dimensions that cannot make the shape are refused with the reason and the limit — a fillet bigger than half the side, a slot no longer than it is wide, a cone that opens past a full circle.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E1, E9, E10, W3, AH1, AH2, AI14 passed in AutoCAD 2027; the rest are NOT RUN (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E1, E9, E10, W3, AH1, AH2, AI14, BL1).
 
 ### `autocad_set_ucs`
 
@@ -810,7 +810,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 - mode='3point' with three points in a line is refused: they define no plane.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D5, D6, E13, AI3, BO3, CE4, CI8 passed in AutoCAD 2027; the rest are NOT RUN (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D5, D6, E13, AO7, AI3, BO3, CE4, CI8).
 
 ### `autocad_super_hatch`
 
@@ -839,7 +839,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "block": str, "tile": str, "tile_kind": "block" | "image" | "xref" | "wipeout", "tiles": int, "spacing": [float, float], "boundary": str, "tile_block_made": bool, "xref_attached": bool, "verified" ...`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "block": str, "tile": str, "tile_kind": "block" | "image" | "xref" | "wipeout", "pictures_clipped": bool, "tiles": int, "spacing": [float, float], "boundary": str, "tile_block_made": bool ...`
 
 **Limits and versions.**
 - An open, tilted or non-curve outline is refused before anything is made.
@@ -847,7 +847,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - More than 10,000 tiles (2,000 image tiles) is refused: make the spacing or scale bigger.
 - The plug-in does part of the work (`super_hatch`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows H10, BD6, AH13, AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
+**Live proof.** **PARTLY**: rows H10, BD1, BD6, AH12, AH13, AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
 
 ### `autocad_trace_boundary`
 

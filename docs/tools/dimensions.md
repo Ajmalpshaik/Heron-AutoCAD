@@ -140,7 +140,7 @@ This is the dimensioning a drawing actually needs. Give the feature points along
 - A dimension AutoCAD rejects is reported in "failed" with its index; the rest of the run still lands.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows E11, AB1, AB10, Z5 passed in AutoCAD 2027; the rest are NOT RUN (rows E11, AB1, AB10, Z5, S7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E11, AB1, AB10, Z5, S7).
 
 ### `autocad_space_dimensions`
 

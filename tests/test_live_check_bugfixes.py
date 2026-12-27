@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from live_fakes import load, play, seq
+from live_fakes import load, play, scripted_later, seq
 
 bugfixes = load("live_check_bugfixes")
 lc = load("live_common")
@@ -75,6 +75,6 @@ def test_bd6_fails_when_a_layer_appeared(monkeypatch, tmp_path):
 
 def test_every_bd_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(bugfixes.BY_EYE)
-    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "BD"}
+    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "BD"} | scripted_later("BD")
     assert not moved & (set(CHECKS) | set(bugfixes.BY_EYE))
     assert set(CHECKS) | set(bugfixes.BY_EYE) | moved == {f"BD{n}" for n in range(1, 7)}

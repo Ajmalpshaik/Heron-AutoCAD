@@ -87,7 +87,8 @@ def test_az6_needs_admin_for_the_layers_handle():
 
 def test_every_row_of_the_five_groups_is_measured_or_excused_once():
     assert not set(CHECKS) & set(keepbox.BY_EYE)
-    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group in ("BC", "BG")}
+    moved = {c.row for name in ("live_check_erasing", "live_check_older_pc", "live_check_older_am")
+             for c in load(name).CHECKS if c.group in ("BC", "BG", "AV", "AX")}
     assert not moved & (set(CHECKS) | set(keepbox.BY_EYE))
     rows = set(CHECKS) | set(keepbox.BY_EYE) | moved
     want = ({f"AV{n}" for n in range(1, 8)} | {f"AX{n}" for n in range(1, 9)} | {f"AZ{n}" for n in range(1, 7)}

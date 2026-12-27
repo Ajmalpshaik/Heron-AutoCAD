@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from live_fakes import load, play, seq
+from live_fakes import load, play, scripted_later, seq
 
 reads = load("live_check_reads")
 compare = load("live_check_compare")
@@ -43,6 +43,7 @@ def test_a_bad_answer_fails(monkeypatch, row):
 
 def test_every_as_and_ao_row_is_measured_or_excused_once():
     compared = {c.row for c in compare.CHECKS if c.group == "AS"}
-    rows = set(CHECKS) | set(reads.BY_EYE) | compared
-    assert len(rows) == len(CHECKS) + len(reads.BY_EYE) + len(compared)
+    later = scripted_later("AS", "AO")
+    rows = set(CHECKS) | set(reads.BY_EYE) | compared | later
+    assert len(rows) == len(CHECKS) + len(reads.BY_EYE) + len(compared) + len(later)
     assert rows == {f"AS{n}" for n in range(1, 12)} | {f"AO{n}" for n in range(1, 11)}

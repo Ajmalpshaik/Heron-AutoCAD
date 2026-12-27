@@ -476,10 +476,7 @@ RENDER_AE: tuple[Check, ...] = (
 )
 
 EYE_AE: dict[str, str] = {
-    "AE9": "needs the villa model with its light block, compared by eye with the Lights in Model palette",
-    "AE11": "needs a light block, and every insert going dark is seen on screen and in BEDIT",
     "AE12": "records which viewport lighting question AutoCAD shows; a person must watch for it, and may have to answer it",
-    "AE14": "whether a render comes out brighter and cooler is judged by eye after Ajmal presses Render",
     "AE15": "needs AutoCAD 2025 / 2026 and 2021-2024 machines, which are not here",
 }
 

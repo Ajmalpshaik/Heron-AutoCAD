@@ -178,7 +178,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 - A text height or text style AutoCAD refuses is in "not_set" with its reason; the table keeps its style's own. So are a margin or a cell alignment it refuses.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BY7 passed in AutoCAD 2027; the rest are NOT RUN (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7, BY7).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7, BY7).
 
 ### `autocad_add_text`
 
@@ -309,7 +309,7 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A30, BY5 passed in AutoCAD 2027; the rest are NOT RUN (rows A30, A31, BY5).
+**Live proof.** **PASS** in AutoCAD 2027 (rows A30, A31, BY5).
 
 ### `autocad_count_text`
 
@@ -336,7 +336,7 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows BB7, BB8, BB9, CI11 passed in AutoCAD 2027; the rest are NOT RUN (rows BB7, BB8, BB9, CI11, CI13).
+**Live proof.** **PASS** in AutoCAD 2027 (rows BB7, BB8, BB9, CI11, CI13).
 
 ### `autocad_create_styles`
 
@@ -438,7 +438,7 @@ This is the fastest way to locate something described by its label — a room na
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows BB6, BV6, CI11, CL1, CL6 passed in AutoCAD 2027; the rest are NOT RUN (rows BB6, BB10, BV6, CI11, CI13, CL1, CL6).
+**Live proof.** **PARTLY**: rows BB6, BV6, CI11, CI13, CL1, CL6 passed in AutoCAD 2027; the rest are NOT RUN (rows BB6, BB10, BV6, CI11, CI13, CL1, CL6).
 
 ### `autocad_label_segment_lengths`
 
@@ -688,4 +688,4 @@ After the workbook behind a linked table was edited and saved, this reads it aga
 **Limits and versions.**
 - The plug-in does part of the work (`update_table_links`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AC8, AC12 passed in AutoCAD 2027; the rest are NOT RUN (rows AC8, AC12, AQ17).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AC8, AC12, AQ17).

@@ -769,18 +769,22 @@ class TestETransmitTool:
         out = call(cleanup.autocad_etransmit(list_only=True))
         assert out["not_looked_inside"] == ["ARCH"] and any(r["to"] == "A-101.dwg" for r in out["packed"])
 
-    def test_a_windows_font_is_listed_not_packed(self, monkeypatch, tmp_path):
+    @pytest.mark.parametrize("autocad_says_where", [True, False])
+    def test_a_windows_font_is_listed_not_packed(self, monkeypatch, tmp_path, autocad_says_where):
+        """AutoCAD 2027 does not say where arial.ttf lies: it was then called missing on a PC that has it (AD10)."""
         doc, deps = self.project(tmp_path)
         windows = tmp_path / "Windows"
         (windows / "Fonts").mkdir(parents=True)
         (windows / "Fonts" / "arial.ttf").write_bytes(b"ttf")
         monkeypatch.setenv("WINDIR", str(windows))
-        deps["fonts"].append({"name": "arial.ttf", "found": str(windows / "Fonts" / "arial.ttf"), "used_by": "text style NOTES"})
+        found = str(windows / "Fonts" / "arial.ttf") if autocad_says_where else ""
+        deps["fonts"].append({"name": "arial.ttf", "found": found, "used_by": "text style NOTES"})
         monkeypatch.setattr(cleanup, "run", _now)
         monkeypatch.setattr(cleanup, "get_doc", lambda: doc)
         with_plugin(monkeypatch, Plugin(deps))
         out = call(cleanup.autocad_etransmit(list_only=True))
         assert "arial.ttf" in out["system_fonts"] and not any(r["to"] == "arial.ttf" for r in out["packed"])
+        assert not any(m["name"] == "arial.ttf" for m in out["missing"])
 
     def test_list_only_writes_nothing(self, monkeypatch, tmp_path):
         doc, deps = self.project(tmp_path)
@@ -981,6 +985,15 @@ class TestETransmitPaths:
         files = self.zipped(out)
         assert files["M-101.dwg"] == b"AC1032 host retargeted" and files["A-101.dwg"] == b"AC1032 arch"
         assert out["paths"]["not_rewritten"][0]["file"] == "A-101.dwg"
+        # "rewritten" was true as soon as one drawing was done, the main one not (AD14, #478).
+        assert out["paths"]["rewritten"] is False and "A-101.dwg" in out["warning"]
+        report = files["transmittal report.txt"]
+        assert b"A-101.dwg: paths not rewritten" in report and b"M-101.dwg: xref ARCH" in report
+
+    def test_the_report_names_the_drawings_when_none_was_rewritten(self, monkeypatch, tmp_path):
+        self.setup(monkeypatch, tmp_path, fail_on={"M-101.dwg", "A-101.dwg"})
+        report = self.zipped(call(cleanup.autocad_etransmit()))["transmittal report.txt"]
+        assert b"M-101.dwg: paths not rewritten" in report and b"A-101.dwg: paths not rewritten" in report
 
     def test_a_stop_writes_no_pack(self, monkeypatch, tmp_path):
         self.setup(monkeypatch, tmp_path, stop=True)

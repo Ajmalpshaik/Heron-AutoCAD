@@ -21,6 +21,28 @@ from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.gate import plugin_runner, plugin_version
 from ..core.variants import apoint
 
+
+def locked_viewport(doc: Any) -> str:
+    """Why nothing may zoom now: the modeller works inside a locked viewport of a sheet. "" when it may.
+
+    AutoCAD's lock stops the mouse wheel, not a zoom that comes from a program:
+    a locked 1:50 viewport went to 1:4 (live row D17, D-211).
+    """
+    try:
+        if int(doc.GetVariable("TILEMODE")) == 1 or int(doc.GetVariable("CVPORT")) <= 1:
+            return ""
+        if not bool(doc.ActivePViewport.DisplayLocked):
+            return ""
+    except BaseException as exc:  # noqa: BLE001 - not known to be inside one
+        raise_if_busy(exc)
+        return ""
+    return (
+        "The drawing is inside a locked viewport of a sheet, and a zoom there would change the viewport's scale. "
+        "Double-click outside the viewport to go back to the sheet, then ask again. To change its scale or what it "
+        "shows, use autocad_change_viewport."
+    )
+
+
 LAYER_OPT = Field(
     default=None,
     description=(

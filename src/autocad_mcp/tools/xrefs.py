@@ -286,7 +286,19 @@ def _xref_nodes(blocks: Any, drawing_folder: str, depth: int, seen: set[str]) ->
             children = _xref_nodes(_try(lambda d=inner: d.Blocks), folder, depth + 1, seen | {key})
         node["children"] = children
         nodes.append(node)
+    # AutoCAD keeps a nested xref in this drawing's own block list too, and COM does not say whether it is
+    # attached here as well (#478). So its row says where else it is, and it is counted once.
+    for node in nodes:
+        # By name: a block list has each name once, and a relative path leads elsewhere from the carrier's folder.
+        carriers = [n["name"] for n in nodes if n is not node
+                    and node["name"].lower() in {inner["name"].lower() for inner in _walk(n["children"])}]
+        if carriers:
+            node["also_inside"] = carriers
     return sorted(nodes, key=lambda n: n["name"].lower())
+
+
+def _same_file(node: dict[str, Any]) -> tuple[str, str]:
+    return node["name"].lower(), (node["found_path"] or node["saved_path"]).lower()
 
 
 def _walk(nodes: list[dict[str, Any]]):
@@ -304,14 +316,17 @@ async def autocad_xref_tree() -> str:
     to on this PC (empty when there is none), and its status - 'loaded',
     'unloaded' (the file is there but not loaded) or 'not found' (the path
     leads nowhere: a broken xref). Nested xrefs are listed under the one that
-    carries them, up to 8 levels.
+    carries them, up to 8 levels. AutoCAD keeps a nested xref in the drawing's
+    own list too: that row has 'also_inside', the xrefs that carry it, and it
+    is counted once.
 
     Changes nothing.
 
     Returns:
         str: JSON: {"drawing": str, "count": int, "broken": [str],
              "xrefs": [{"name": str, "saved_path": str, "found_path": str,
-                        "status": str, "children": [...]}]}
+                        "status": str, "also_inside": [str],
+                        "children": [...]}]}
 
     Examples:
         - Use when: "which xrefs are broken before I issue this?"
@@ -335,7 +350,7 @@ async def autocad_xref_tree() -> str:
         broken = sorted({n["name"] for n in every if n["status"] == "not found"}, key=str.lower)
         result: dict[str, Any] = {
             "drawing": str(_try(lambda: doc.Name, "")),
-            "count": len(every),
+            "count": len({_same_file(node) for node in every if "also_inside" not in node}),
             "broken": broken,
             "xrefs": tree,
         }

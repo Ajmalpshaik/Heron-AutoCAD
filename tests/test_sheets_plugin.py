@@ -358,6 +358,17 @@ class TestAddViewport:
         assert out["fitted"] is True and out["scale"] == "1:75"
         assert plugin.calls[0][1]["annotation_scale"] == "1:75"
 
+    def test_without_a_place_to_look_nothing_is_sent(self, drawing, monkeypatch):
+        # Refused once the job had begun, it was answered as OUTCOME UNKNOWN (#474).
+        _, plugin = drawing
+
+        async def sent(work, *_, **__):
+            raise AssertionError("a job was started")
+
+        monkeypatch.setattr(sheets, "run", sent)
+        assert "Say where the viewport should look" in error(sheets.autocad_add_viewport(layout="Layout1", scale="1:50"))
+        assert plugin.calls == []
+
     def test_annotation_scale_none_is_not_sent_and_a_name_is_sent_as_given(self, drawing):
         _, plugin = drawing
         call(sheets.autocad_add_viewport(layout="Layout1", centre=[0, 0], scale="1:50", annotation_scale="none"))
