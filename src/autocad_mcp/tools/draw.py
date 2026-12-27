@@ -1018,10 +1018,17 @@ async def autocad_add_dimension(
             # text and arrows come out at plain style size (tiny in a 1:10 mm
             # detail, seen live 2026-10-26). Give it the drawing's DIMSCALE,
             # unless it is annotative: its scales size it then (D-81).
+            def dimscale() -> float | None:
+                try:
+                    return float(doc.GetVariable("DIMSCALE") or 0.0)
+                except Exception as exc:  # noqa: BLE001 - not known: AutoCAD's own sizes stay
+                    raise_if_busy(exc)
+                    return None
+
             def give_dimscale() -> bool:
                 try:
-                    scale = float(doc.GetVariable("DIMSCALE") or 0.0)
-                    if scale > 0:
+                    scale = dimscale()
+                    if scale:
                         entity.ScaleFactor = scale
                         return True
                 except Exception as exc:  # noqa: BLE001 - keep the dimension at its style size
@@ -1031,7 +1038,7 @@ async def autocad_add_dimension(
             if not annotative:
                 give_dimscale()
             notes = apply_properties(doc, entity, layer, None, None)
-            extra = make_new_dimensions_annotative([entity]) if annotative else {}
+            extra = make_new_dimensions_annotative([entity], dimscale()) if annotative else {}
             if extra.get("not_annotative") and give_dimscale():
                 # Not annotative after all: sized by DIMSCALE as any other, never left tiny.
                 extra["warning"] += " It was given the drawing's DIMSCALE instead."

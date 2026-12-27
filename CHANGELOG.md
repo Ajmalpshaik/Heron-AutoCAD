@@ -156,8 +156,8 @@ job it cannot do says so.
 
 **Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192)
 - **A sheet measured in inches gets its frame, title block and viewport in the right size.** Heron took the paper's millimetres for inches.
-- **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. One you made
-  before with `annotative=true` stays small: draw it again.
+- **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. A style
+  with its sizes in the model (DIMSCALE 1) keeps them, as before. One you made too small before with `annotative=true` stays small: draw it again.
 - **A table can be linked to a cell range in Excel** **[plug-in]**. AutoCAD refused the link's name for its colon. The link is now called
   "Heron pumps Sheet1 A1-D6".
 - A table without a title no longer has its first row merged into one cell.

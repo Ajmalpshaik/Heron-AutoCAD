@@ -11,6 +11,7 @@ import asyncio
 import json
 
 import pytest
+import pythoncom
 
 from autocad_mcp.core.risk import Risk, risk_of
 from autocad_mcp.tools import _shared, annotate, annotation_scales, dimensions, draw
@@ -139,10 +140,11 @@ class Made:
         return 1
 
 
+BUSY = pythoncom.com_error(-2147418111, "Call was rejected by callee.", None, None)
 STYLE_SIZES = {"TextHeight": 2.5, "ArrowheadSize": 2.0, "TextGap": 0.625}
 
 
-def divides_by_fifty(cad, stuck: bool = False) -> None:
+def divides_by_fifty(cad, stuck: bool = False, busy_read: str = "", busy_write: str = "") -> None:
     """The fake as AutoCAD 2027 did it on 2026-12-27: a dimension's sizes are divided by the scale (1:50)."""
 
     class Dimension(Made):
@@ -151,7 +153,14 @@ def divides_by_fifty(cad, stuck: bool = False) -> None:
             for name, size in STYLE_SIZES.items():
                 object.__setattr__(self, name, size)
 
+        def __getattribute__(self, name):
+            if name == "TextHeight" and object.__getattribute__(self, "Handle") == busy_read:
+                raise BUSY
+            return object.__getattribute__(self, name)
+
         def __setattr__(self, name, value):
+            if name in STYLE_SIZES and self.Handle == busy_write:
+                raise BUSY
             if not (stuck and name in STYLE_SIZES):
                 super().__setattr__(name, value)
 
@@ -186,12 +195,14 @@ class Space:
 
 
 class Doc:
+    dimscale = 50.0
+
     def __init__(self):
         self.ModelSpace = self.PaperSpace = Space()
 
     def GetVariable(self, name):  # noqa: N802 - COM name
         return {"UCSORG": (0.0, 0.0, 0.0), "UCSXDIR": (1.0, 0.0, 0.0), "UCSYDIR": (0.0, 1.0, 0.0),
-                "DIMSCALE": 50.0, "CANNOSCALE": "1:50"}[name]
+                "DIMSCALE": self.dimscale, "CANNOSCALE": "1:50"}[name]
 
     def StartUndoMark(self):  # noqa: N802 - COM name
         pass
@@ -336,6 +347,38 @@ class TestAnnotativeOption:
         divides_by_fifty(cad, stuck=True)
         out = call(draw.autocad_add_dimension(dimension_type="horizontal", point1=[0, 0], point2=[3000, 0], annotative=True))
         assert out["annotative"] is True and "2A0" in out["warning"] and "too small" in out["warning"]
+
+    @pytest.mark.parametrize("busy", [{"busy_read": "2A1"}, {"busy_write": "2A1"}])
+    def test_a_busy_autocad_is_said_and_the_other_dimensions_are_still_put_right(self, cad, busy):
+        """They are drawn already: an error would send the chat round to draw them twice."""
+        divides_by_fifty(cad, **busy)
+        out = call(dimensions.autocad_dimension_run(points=[[0, 0], [3000, 0], [7500, 0], [9000, 0]], offset=500, annotative=True))
+        assert out["annotative"] is True and out["handles"] == ["2A0", "2A1", "2A2"]
+        assert out["warning"].startswith("2A1 drawn and annotative, but AutoCAD was busy") and "second time" in out["warning"]
+        assert [cad.doc.ModelSpace.made[i].TextGap for i in (0, 2)] == [0.625, 0.625]
+
+    @pytest.mark.parametrize(("dimscale", "text"), [(1.0, 0.05), (0.05, 0.05), (0.0, 2.5), (50.0, 2.5)])
+    def test_only_sizes_that_are_paper_sizes_are_put_back(self, cad, dimscale, text):
+        """DIMSCALE 1: the style holds sizes in the model, and dividing those by the scale is right."""
+        divides_by_fifty(cad)
+        cad.doc.dimscale = dimscale
+        out = call(draw.autocad_add_dimension(dimension_type="horizontal", point1=[0, 0], point2=[3000, 0], annotative=True))
+        assert cad.doc.ModelSpace.made[0].TextHeight == text and "warning" not in out
+
+    @pytest.mark.parametrize(("own_scale", "text"), [(1.0, 0.05), (20.0, 2.5)])
+    def test_a_named_style_goes_by_its_own_scale(self, cad, monkeypatch, own_scale, text):
+        divides_by_fifty(cad)
+        draw_it = cad.doc.ModelSpace.AddDimAligned
+
+        def styled(*args):
+            made = draw_it(*args)
+            object.__setattr__(made, "ScaleFactor", own_scale)
+            return made
+
+        cad.doc.ModelSpace.AddDimRotated = cad.doc.ModelSpace.AddDimAligned = styled
+        monkeypatch.setattr(dimensions, "find_dim_style", lambda doc, name: name)
+        call(dimensions.autocad_dimension_run(points=[[0, 0], [3000, 0]], offset=500, dim_style="ROOMS", annotative=True))
+        assert cad.doc.ModelSpace.made[0].TextHeight == text
 
     def test_a_multileader_can_be_annotative(self, cad):
         out = call(annotate.autocad_add_multileader(landing=[100, 100], arrows=[[0, 0]], text="N", annotative=True))

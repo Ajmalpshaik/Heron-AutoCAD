@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 181 decisions, D-01 to D-192, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 180 decisions, D-01 to D-191, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -376,8 +376,10 @@ points 1, 3 and 4 were measured in AutoCAD, that of point 2 was read in the plug
 2. **A data link's name has none of the characters AutoCAD refuses in a name.** `A1:D6` becomes `A1-D6`. AutoCAD refused the name,
    and every cell range has a colon. That the colon is the reason is very likely, not proven.
 3. **A new annotative dimension gets its style's sizes back.** AutoCAD divides a dimension's sizes by the scale when it becomes
-   annotative: at 1:50 the 2.5 mm text read 0.05, and it was drawn 2.5 units high instead of 125. Sizes AutoCAD does not take
-   back are told. An object that was there before, made annotative with `autocad_annotation_scales`, keeps its look, as AutoCAD does it. Not
+   annotative: at 1:50 the 2.5 mm text read 0.05, and it was drawn 2.5 units high instead of 125. Only where
+   DIMSCALE (or the named style's own scale) is over 1 or 0: then the style holds sizes on paper. At 1 it holds sizes in the model, and
+   dividing those is right. What AutoCAD does not take back, or was too busy for, is told and not raised: the dimension is
+   drawn already. An object that was there before, made annotative with `autocad_annotation_scales`, keeps its look, as AutoCAD does it. Not
    chosen: making the dimension's block again (measured: it changes nothing). Setting the scale factor first may be simpler; it is
    being measured.
 4. **A distant light gets its place, its target and its direction together.** A drawing file has no field for the direction. The target
