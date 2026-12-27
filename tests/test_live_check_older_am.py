@@ -6,6 +6,7 @@ The previews are painted here from what the drawing would show at each place.
 
 from __future__ import annotations
 
+import asyncio
 import math
 import tempfile
 import types
@@ -19,9 +20,11 @@ import pytest
 from live_fakes import Raw, Verdict, load, play, seq
 from live_rows import ctx_with
 
+from autocad_mcp.acad import layer_standard as layer_rules
 from autocad_mcp.acad import pictures
 from autocad_mcp.acad.pdf_import import page_count
 from autocad_mcp.tools.advanced import lisp_chunks
+from autocad_mcp.tools.convert import plan_remap
 
 checks = load("live_check_older_am")
 lc = load("live_common")
@@ -149,7 +152,7 @@ def aq8(second=(("https://www.autodesk.com", ""),), undone=(("C:\\Temp\\test.pdf
     }
 
 
-def aq10(head=b"(DWF V06.00)PK", setup_after=None, dwf_shift=0.0, turned=False):
+def aq10(head=b"(DWF V06.00)PK", setup_after=None, dwf_shift=0.0, turned=False, edge=False):
     setups = {"LC-AQ10": {"ConfigName": "None", "PlotType": 5}}
     attached: list[str] = []
 
@@ -168,7 +171,8 @@ def aq10(head=b"(DWF V06.00)PK", setup_after=None, dwf_shift=0.0, turned=False):
         x = x - shift
         y = 297 - y if turned and attached[-1] == ".dwf" else y
         frame = within([20, 20], [380, 260])(x, y) & ~within([22, 22], [378, 258])(x, y)
-        return frame | within([280, 30], [370, 70])(x, y)
+        shown = frame | within([280, 30], [370, 70])(x, y)
+        return shown | ~within([2, 2], [418, 295])(x, y) if edge else shown
 
     return {
         "autocad_create_layout": {"created": True}, "lc.by_hand_variable": "Model", "autocad_batch_draw": made,
@@ -501,12 +505,13 @@ def project(row, *, missing=None, status="loaded", hides=None, leave_out=None, p
 
     def with_ctx(ctx: Any) -> dict[str, Any]:
         folder: Path = ctx.folder
-        host, state = f"lc-{row}.dwg", {"packed": False, "stagings": 0}
+        host, state = f"lc-{row}.dwg", {"changed": False, "stagings": 0}
         refs = folder / row / "elsewhere"
         names = [n for n in PACKED if n != leave_out]
 
         def etransmit(as_zip=True):
-            state["packed"] = True
+            if state["changed"]:
+                return refusal("This drawing has changes that are not saved yet.")
             pack = folder / row / "job" / (f"lc-{row} - Transmittal" + (".zip" if as_zip else ""))
             table = "" if leave_out == "ctb" else "PlotStyles/acad.ctb"
             if as_zip:
@@ -536,6 +541,7 @@ def project(row, *, missing=None, status="loaded", hides=None, leave_out=None, p
             return {"xrefs": [child]}
 
         def lisp_path(expression):
+            state["changed"] = True
             name = "lc-photo.png" if "IMG" in expression else "lc-page.pdf"
             value = name if state.get("from") and rewrites else str(refs / name)
             if bare is not None and not state.get("from"):
@@ -558,6 +564,7 @@ def project(row, *, missing=None, status="loaded", hides=None, leave_out=None, p
             "autocad_attach_xref": {"handle": "X"}, "autocad_attach_underlay": {"handle": "U"}, "autocad_get_entity": box([1600, 0], [1952.8, 352.8]),
             "autocad_create_layout": {"created": True}, "autocad_etransmit": etransmit, "autocad_xref_tree": tree, "autocad_run_lisp": lisp_path,
             "autocad_preview": seen(dark), "lc.open_drawing": opened,
+            "lc.save_active": lambda: state.update(changed=False),
             "own": {"flat_solid": "S", "dress": "acad.ctb", "by_kind": {"AcDbRasterImage": ["IMG"], "AcDbPdfReference": ["PDF"]}, "_staging": staging},
         }
 
@@ -586,6 +593,9 @@ BAD: list[tuple[str, dict[str, Any], str]] = [
     ("AQ10", {"head": b"AutoCAD DWF 5.5"}, "not a DWF 6"),
     ("AQ10", {"setup_after": {"LC-AQ10": {"ConfigName": "DWF6 ePlot.pc3", "PlotType": 5}}}, "page setup was"),
     ("AQ10", {"dwf_shift": 30.0}, "the frame lies at"),
+    ("AQ10", {"dwf_shift": 30.0, "edge": True}, "the frame lies at"),
+    ("AQ10", {"turned": True}, "the frame lies at"),
+    ("AQ10", {"turned": True, "edge": True}, "the frame lies at"),
     ("AQ15", {"eats_line": True}, "took the line drawn by hand"),
     ("AQ15", {"never": True}, "the location is still there"),
     ("AQ15", {"place_undone": (25.29, 51.53)}, "after it, not"),
@@ -714,8 +724,11 @@ def test_what_autolisp_does_is_written_down(monkeypatch):
 
 
 def test_a_step_stopped_inside_is_right_too(monkeypatch):
-    verdict = run(monkeypatch, "AJ8", aj8(hint="Step 3 was refused, so Heron typed none of this input."))
-    assert verdict.passed, verdict.evidence
+    inside = "Step 3 was refused, so Heron typed none of this input. What the job did before it stays."
+    for ours in (1000, 1200):
+        verdict = run(monkeypatch, "AJ8", aj8(hint=inside, ours=ours))
+        assert verdict.passed, verdict.evidence
+    assert not run(monkeypatch, "AJ8", aj8(hint=inside, ours=1600)).passed
 
 
 def test_a_row_that_fails_still_presses_esc(monkeypatch):
@@ -744,3 +757,118 @@ def test_the_black_picture_is_black(tmp_path):
 def test_the_runner_has_these_rows_and_no_reason_for_them():
     assert set(CHECKS) <= {check.row for check in runner.CHECKS}
     assert not set(CHECKS) & set(runner.BY_EYE)
+
+
+# -- the rows' own files through Heron's own readers --------------------------
+
+
+def test_the_csv_of_at4_gives_the_findings_the_row_wants(monkeypatch):
+    kept: list[dict[str, Any]] = [{"name": "0", "color": 7}]
+
+    def layer_as(name, color, lineweight, plot, description):
+        kept.append({"name": name, "color": color, "linetype": "Continuous", "lineweight": lineweight, "plottable": plot, "description": description})
+
+    def answer(layer_standard=None):
+        found = layer_rules.check(kept, layer_rules.read_file(Path(layer_standard)))
+        return {"passed": not found, "findings": found, "layer_standard": {"source": f"the layer standard {layer_standard}"}}
+
+    verdict = run(monkeypatch, "AT4", {"autocad_check_standards": answer, "own": {"layer_as": layer_as}})
+    assert verdict.passed, verdict.evidence
+
+
+def test_the_csv_of_at2_keeps_its_words(monkeypatch):
+    kept: dict[str, Any] = {}
+
+    def remap(layer_standard, dry_run):
+        rules = layer_rules.remap_rules(layer_rules.read_file(Path(layer_standard)))
+        kept.update(plan_remap([{"handle": "H0", "layer": "LC-AT2-DUCT"}], rules)["layers"]["LC-AT2-DUCT"])
+        return {"moved": 0}
+
+    verdict = run(monkeypatch, "AT2", {**at2(), "autocad_remap_layers": remap, "own": {"layer_facts": lambda name: kept}})
+    assert verdict.passed, verdict.evidence
+
+
+def test_the_csv_of_at6_moves_the_two_lines(monkeypatch):
+    seen_moves: list[Any] = []
+    recorded = at6()
+    remap = recorded["autocad_remap_layers"]
+
+    def real(layer_standard, dry_run=True):
+        rules = layer_rules.remap_rules(layer_rules.read_file(Path(layer_standard)))
+        on = ["LC-AT6-MECH-DUCT", "LC-AT6-HVAC-DUCT", "LC-AT6-MECH-DUCT-IDEN", "0", "LC-AT6-MECH-DUCT"]
+        plan = plan_remap([{"handle": f"H{n}", "layer": layer} for n, layer in enumerate(on)], rules)
+        seen_moves.append([(move["handle"], move["to"]) for move in plan["moves"]])
+        return {"dry_run": True, "moves_sample": plan["moves"]} if dry_run else remap(layer_standard, dry_run)
+
+    verdict = run(monkeypatch, "AT6", {**recorded, "autocad_remap_layers": real})
+    assert verdict.passed, verdict.evidence
+    assert seen_moves == [[("H0", "LC-AT6-HVAC-DUCT"), ("H4", "LC-AT6-HVAC-DUCT")]] * 2
+
+
+# -- the runner's own hands, on a drawing made of plain objects ----------------
+
+
+class Items(list):
+    Count = property(len)
+
+    def Item(self, key):  # noqa: N802 - AutoCAD's own names
+        return next(item for item in self if item.Name == key) if isinstance(key, str) else self[key]
+
+
+def drawing(**more: Any) -> Any:
+    sent: list[str] = []
+    variables = {"CMDACTIVE": 0, "CMDNAMES": "", "OSMODE": 191, **more}
+
+    def send(text):
+        sent.append(text)
+        variables["CMDACTIVE"] = variables.get("stays", 0)
+
+    def add_layer(name):
+        layer = types.SimpleNamespace(Name=name, color=7, Linetype="Continuous", Lineweight=-3, Plottable=True, Description="")
+        layers.append(layer)
+        return layer
+
+    layers = Items([types.SimpleNamespace(Name="0", color=7, Linetype="Continuous", Lineweight=-3, Plottable=True, Description="")])
+    layers.Add = add_layer
+    solid = types.SimpleNamespace(Handle="S1", ObjectName="AcDbTrace")
+    block = types.SimpleNamespace(Count=3, AddSolid=lambda a, b, c, d: solid)
+    tables = ("Office.ctb", "acad.ctb", "acad.stb")
+    layouts = Items([types.SimpleNamespace(Name=name, Block=block, RefreshPlotDeviceInfo=lambda: None, GetPlotStyleTableNames=lambda: tables,
+                                           StyleSheet="") for name in ("Model", "LC")])
+    space = Items([solid])
+    space.AddText = lambda text, at, height: types.SimpleNamespace(StyleName="")
+    link = types.SimpleNamespace(URL="https://www.autodesk.com", URLDescription="site")
+    return types.SimpleNamespace(
+        sent=sent, GetVariable=variables.__getitem__, SendCommand=send, Layers=layers, Layouts=layouts, ModelSpace=space,
+        TextStyles=types.SimpleNamespace(Add=lambda name: types.SimpleNamespace(fontFile="")),
+        HandleToObject=lambda handle: types.SimpleNamespace(Hyperlinks=Items([link])),
+    )
+
+
+def by_hand(monkeypatch: Any, doc: Any, work: Any) -> Any:
+    async def do_it(ctx: Any, what: str, hands: Callable[[Any], Any]) -> Any:
+        return hands(doc)
+
+    monkeypatch.setattr(checks.lc, "_by_hand", do_it)
+    return asyncio.run(work)
+
+
+def test_what_the_runner_reads_and_makes_by_hand(monkeypatch):
+    doc = drawing()
+    assert by_hand(monkeypatch, doc, checks.settings(None, "OSMODE")) == {"OSMODE": 191}
+    assert by_hand(monkeypatch, doc, checks.sheet_objects(None, "LC")) == 3
+    assert by_hand(monkeypatch, doc, checks.links_of(None, "B")) == [["https://www.autodesk.com", "site"]]
+    by_hand(monkeypatch, doc, checks.layer_as(None, "LC-1", 3, 35, False, "Supply duct"))
+    facts = {"color": 3, "linetype": "Continuous", "lineweight": 35, "plot": False, "description": "Supply duct"}
+    assert by_hand(monkeypatch, doc, checks.layer_facts(None, "lc-1")) == facts
+    assert by_hand(monkeypatch, doc, checks.layer_facts(None, "LC-2")) is None
+    assert by_hand(monkeypatch, doc, checks.flat_solid(None, [0, 0], [10, 10])) == "S1"
+    assert by_hand(monkeypatch, doc, checks.by_kind(None)) == {"AcDbTrace": ["S1"]}
+    assert by_hand(monkeypatch, doc, checks.dress(None, "LC")) == "acad.ctb" == doc.Layouts.Item("LC").StyleSheet
+
+
+def test_esc_is_pressed_only_when_it_is_needed_or_asked(monkeypatch):
+    free, busy = drawing(), drawing(CMDACTIVE=1, CMDNAMES="CAMERA")
+    assert by_hand(monkeypatch, free, checks.out_of_commands(None)) == "" and free.sent == []
+    assert by_hand(monkeypatch, free, checks.out_of_commands(None, always=True)) == "" and free.sent == ["\x1b\x1b"]
+    assert by_hand(monkeypatch, busy, checks.out_of_commands(None)) == "CAMERA" and busy.sent == ["\x1b\x1b"]

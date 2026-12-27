@@ -95,12 +95,17 @@ async def links_of(ctx: Context, handle: str) -> list[list[str]]:
     return await lc._by_hand(ctx, "read an object's hyperlinks", read)
 
 
-async def out_of_commands(ctx: Context) -> str:
-    """The command AutoCAD was still in, and Esc pressed; "" when it was free. A command that stays open fails the row."""
+async def out_of_commands(ctx: Context, always: bool = False) -> str:
+    """The command AutoCAD was still in, and Esc pressed; "" when it was free. A command that stays open fails the row.
+
+    ``always``: Esc all the same. A half-read AutoLISP form waits for its bracket with no command open.
+    """
     import time
 
     def leave(doc: Any) -> str:
         if not int(doc.GetVariable("CMDACTIVE") or 0):
+            if always:
+                doc.SendCommand("\x1b\x1b")
             return ""
         name = str(doc.GetVariable("CMDNAMES") or "a command")
         doc.SendCommand("\x1b\x1b")
@@ -180,8 +185,9 @@ async def dress(ctx: Context, name: str) -> str:
         here = sorted(str(table) for table in layout.GetPlotStyleTableNames() if str(table).lower().endswith(".ctb"))
         if not here:
             raise Refused("this PC has no .ctb plot style table to put on the sheet")
-        layout.StyleSheet = here[0]
-        return here[0]
+        table = next((name for name in here if name.lower() == "acad.ctb"), here[0])  # AutoCAD's own before an office's
+        layout.StyleSheet = table
+        return table
 
     return await lc._by_hand(ctx, "put an SHX style and a plot style table in its drawing", work)
 
@@ -257,7 +263,7 @@ async def shot(ctx: Context, low: list[float], high: list[float], width_px: int 
     found, _ = await picture(ctx, area="window", corner1=low, corner2=high, width_px=width_px)
     pixels = pictures.read(found[0].data)
     expect(pixels is not None, "the preview is not a PNG Heron can read")
-    dark = pixels[:, :, :3].min(axis=2) < 128
+    dark = pixels[:, :, :3].min(axis=2) < 200  # an underlay or an xref can show faded, so grey counts as shown
     tall, wide = dark.shape
     each = pictures.density((low, high), (wide, tall))
     # The window lies in the middle of the picture.
@@ -353,11 +359,17 @@ async def aq8_a_second_link_replaces_the_first(ctx: Context) -> str:
 
 
 def _ink_box(seen: Shot) -> list[float]:
-    """Where the drawn part lies in a picture, as shares of its width and height."""
+    """Where the drawn part lies in a picture, as shares of its width and height.
+
+    The outer 2% is left out: AutoCAD can draw the underlay's own frame there.
+    """
+    tall, wide = seen.dark.shape
+    x, y = max(2, wide // 50), max(2, tall // 50)
+    seen.dark = seen.dark[y:-y, x:-x]
     tall, wide = seen.dark.shape
     columns, rows = seen.dark.any(axis=0).nonzero()[0], seen.dark.any(axis=1).nonzero()[0]
     expect(len(columns) and len(rows), "nothing shows in the picture of the sheet")
-    return [columns[0] / wide, columns[-1] / wide, rows[0] / tall, rows[-1] / tall]
+    return [round(float(share), 3) for share in (columns[0] / wide, columns[-1] / wide, rows[0] / tall, rows[-1] / tall)]
 
 
 @closes_what_it_opens
@@ -367,7 +379,8 @@ async def aq10_a_dwf_of_a_sheet_shows_what_its_pdf_shows(ctx: Context) -> str:
     await sheet(ctx, name, "A3")
     await _to_tab(ctx, name)
     await drawn(ctx, {"type": "rectangle", "corner1": [20, 20], "corner2": [380, 260]}, space="paper")
-    await flat_solid(ctx, [280, 30], [370, 70], name)  # the title block, in one corner, so a turned page shows
+    # The title block. The frame lies off the middle of the sheet, so a turned or mirrored page moves it.
+    await flat_solid(ctx, [280, 30], [370, 70], name)
     before = await lc.page_setups(ctx, [name])
     files = [folder / "lc-aq10.dwf", folder / "lc-aq10.pdf"]
     for path in files:
@@ -543,6 +556,7 @@ async def aw7_a_form_autolisp_may_not_read(ctx: Context) -> str:
             how = "timed_out true"
         else:
             how = f"the value {str(out.get('result'))[:60]!r}, so AutoLISP does read this form"
+    await out_of_commands(ctx, always=True)  # a reader still waiting for a bracket would take the next call's code
     await _still_answers(ctx)
     return f"after (+ 1 2) = 3 the form '(1 . 2 3) came back with {how}, never the 3 of the call before; the next call answered"
 
@@ -765,7 +779,9 @@ async def aj8_another_drawing_in_front_stops_a_sequence(ctx: Context) -> str:
     expect(stray == [0, []], f"the other drawing has {stray[0]} objects and the layers {stray[1]}")
     await lc.bring_forward(ctx, ours)
     got = await lc.objects(ctx)
-    expect(got == 500 * ran, f"{ran} steps ran, and its own drawing has {got} lines, not {500 * ran}")
+    # A step stopped between two pieces of its own input leaves the pieces before it.
+    most = 500 * ran if between else 500 * (ran + 1)
+    expect(500 * ran <= got <= most, f"{ran} steps ran, and its own drawing has {got} lines, not {500 * ran}")
     how = str(out.get("hint"))[:170] if between else "a step's input was refused, so none of it was typed"
     return f"stopped after step {ran} of 6: '{how}'; {got} lines in its own drawing, no object and no new layer in the other one"
 
@@ -977,7 +993,8 @@ async def _all_found(ctx: Context, project: Project, pack: Path) -> None:
     expect(len(rows) == 2, f"the packed drawing has {len(rows)} xrefs, not the drawing and the one inside it")
     for row in rows:
         found = str(row.get("found_path") or "")
-        expect(row.get("status") == "loaded" and os.path.normcase(os.path.dirname(found)) == os.path.normcase(str(pack)),
+        there = os.path.normcase(os.path.realpath(os.path.dirname(found))) == os.path.normcase(os.path.realpath(pack))
+        expect(row.get("status") == "loaded" and found and there,
                f"the xref {row.get('name')} is {row.get('status')}, from '{found}', not from the pack")
     low, high = project.pdf_box
     places = {"the xref": (150, 150, 100), "the xref inside it": (550, 150, 100), "the picture": (950, 150, 100), "the xref's own picture": (1350, 150, 100),
@@ -1049,6 +1066,7 @@ async def ad14_a_pack_has_bare_names_and_the_original_is_untouched(ctx: Context)
     short = [name for name, path in before.items() if not os.path.isabs(path)]
     if short:
         raise Refused(f"these are not saved with a full path, so the row has nothing to rewrite: {short}")
+    await lc.save_active(ctx)  # AutoLISP's reads mark the drawing changed, and a pack is made of a saved one
     file = project.home / project.host
     stamp, staging, version = lc.file_stamp(file), _staging(), file.read_bytes()[:6]
     out = await data(ctx, cleanup.autocad_etransmit(as_zip=False))
