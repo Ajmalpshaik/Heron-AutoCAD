@@ -239,7 +239,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1). Do not rely on it.
+**Live proof.** **PARTLY**: rows AB5, AZ6, BP1, BP3, CA1, CA2, CG11 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
 
 ### `autocad_merge_layers`
 

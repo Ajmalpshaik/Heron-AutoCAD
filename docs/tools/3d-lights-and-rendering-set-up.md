@@ -734,7 +734,7 @@ A face split this way can then be pulled, offset or coloured on its own: a plint
 - An object that does not touch the solid changes nothing: the face count says so.
 - The plug-in does part of the work (`imprint_solid`, `solid_topology`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AR11). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AR11).
 
 ### `autocad_list_lights`
 
@@ -904,7 +904,7 @@ Raise a plinth, deepen a recess, stretch a box to a new length. One undo step.
 - A distance of 0 is refused before AutoCAD is asked.
 - The plug-in does part of the work (`press_pull`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows H7, AR11). Do not rely on it.
+**Live proof.** **PARTLY**: rows AR11 passed in AutoCAD 2027; the rest are NOT RUN (rows H7, AR11).
 
 ### `autocad_section_plane`
 

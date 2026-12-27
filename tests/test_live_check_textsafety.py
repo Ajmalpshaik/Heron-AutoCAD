@@ -20,7 +20,7 @@ def job(first: str, **data) -> str:
     return f"{first}\n\n{json.dumps(data)}"
 
 
-LISP_ERROR = job("NOTHING CHANGED - nothing was written", expression="(+ 1 nil)", result=None, timed_out=False,
+LISP_ERROR = job("OUTCOME UNKNOWN - AutoCAD reported a LISP error and the code stopped there", expression="(+ 1 nil)", result=None, timed_out=False,
                  lisp_error="bad argument type: numberp: nil", note="AutoCAD reported a LISP error.")
 AW1 = {"autocad_run_lisp": seq(LISP_ERROR, {"result": "3", "timed_out": False})}
 AW2_ANSWER = job("NOTHING CHANGED - nothing was written", result=None, timed_out=False, lisp_error="bad argument type: consp 5", chunks=6,

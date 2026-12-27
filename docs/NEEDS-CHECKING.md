@@ -34,16 +34,16 @@ On 2026-12-27 there are **1002** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **333** |
-| **FAIL** | **21** |
-| **NOT RUN** | **639** |
+| **PASS**, all in AutoCAD 2027 | **340** |
+| **FAIL** | **18** |
+| **NOT RUN** | **635** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
-The FAIL rows were run on 2026-12-27. One is caused by AutoCAD itself (CM12). One is not understood: AutoCAD stopped answering (AD8). All the
-others are fixed in the code since ([D-198 and D-201](DECISIONS.md)) or their check was wrong, and wait to be run again: AN2, AQ6, AR11 and AZ6 with
-the newer server, the rest with a newer plug-in. Three of the NOT RUN rows failed before and were not run again since their fix: D20, X25
-and AK13.
+The FAIL rows were run on 2026-12-27. One is caused by AutoCAD itself (CM12). One is not understood: AutoCAD stopped answering for a while (AD8).
+One froze AutoCAD: a line of AutoLISP that is too long (AW9). AW1 failed on wording in the check. The others are fixed in the code since
+([D-198 and D-201](DECISIONS.md)) and wait for a newer plug-in. Three of the NOT RUN rows failed before and were not run again since their
+fix: D20, X25 and AK13.
 
 <details><summary><b>How this was counted, and how to count again</b></summary>
 
@@ -106,7 +106,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [V](#group-v---the-dialog-watch-autocad-2027-this-pc) | Boxes AutoCAD opens while Heron works | 8 | - |
 | [X](#group-x---the-docked-heron-palette-activity-and-saved-commands-d-68-autocad-2027-this-pc) | The docked palette: Activity and Saved commands | 28 | - |
 | [AX](#group-ax---the-palettes-undo-and-the-undo-mark-answers-after-a-restore-d-130-autocad-2027-this-pc) | The palette's Undo | 8 | - |
-| [AZ](#group-az---select-zoom-show-and-the-keep-question-only-drawing-objects-in-the-space-in-front-d-132-autocad-2027-this-pc) | Select, Zoom and what the Keep question shows | 6 | - |
+| [AZ](#group-az---select-zoom-show-and-the-keep-question-only-drawing-objects-in-the-space-in-front-d-132-autocad-2027-this-pc) | Select, Zoom and what the Keep question shows | 6 | 1 |
 | **[BX](#group-bx---the-settings-window-its-place-amber-on-keyboard-d-170-autocad-2027-this-pc)** | The Settings window: its place, amber ON, keyboard | 12 | - |
 
 ### What Heron answers, undo, and a busy AutoCAD
@@ -118,7 +118,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [Q](#group-q---a-busy-autocad-from-the-luxury-suite-3-rehearsal-autocad-2027-this-pc) | A busy AutoCAD, first part | 5 | - |
 | [AL](#group-al---a-busy-autocad-past-the-message-filter-never-a-false-failure-autocad-2027-this-pc) | A busy AutoCAD, second part | 11 | 2 |
 | [AV](#group-av---busy-refusals-in-block-table-light-and-copy-tools-save_view-and-a-sheets-view-d-128-autocad-2027-this-pc) | Busy refusals in the block, table, light and copy tools | 7 | - |
-| [AW](#group-aw---run-lisp-control-characters-in-text-and-a-lisp-error-answered-at-once-autocad-2027-this-pc) | AutoLISP: odd characters, errors told at once | 14 | - |
+| [AW](#group-aw---run-lisp-control-characters-in-text-and-a-lisp-error-answered-at-once-autocad-2027-this-pc) | AutoLISP: odd characters, errors told at once | 14 | 2 |
 | [BA](#group-ba---typed-text-refuses-control-characters-run_lisps-named-box-on-a-busy-retry-a-stopped-job-and-expect_dialog-d-133-autocad-2027-this-pc) | Typed text with control characters, a named box | 4 | - |
 | [BC](#group-bc---replace-edits-undo-the-whole-change-isolate-an-xref-layer-the-keep-questions-zoom-d-136-autocad-2027-this-pc) | "Undo the whole change" for join, explode, trim, break | 13 | 1 |
 | [BG](#group-bg---replace-shaped-edits-d-136-did-not-cover-steps-of-a-sequence-and-four-more-tools-d-140-autocad-2027-this-pc) | The same inside a sequence, and four more tools | 8 | - |
@@ -153,7 +153,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [AB](#group-ab---layers-and-annotation-layer-states-isolate-merge-dimension-style-space-break-annotative-autocad-2027-this-pc) | Layer states, isolate, merge, dimension spacing and breaks, annotative | 11 | 8 |
 | **[CJ](#group-cj---deleting-a-layer-refusals-and-their-reasons-d-183-autocad-2027-this-pc)** | Deleting a layer | 15 | 2 |
 | [AT](#group-at---the-office-layer-standard-the-csv-the-import-the-check-and-the-remap-autocad-2027-this-pc) | The office layer standard | 8 | 4 |
-| [AN](#group-an---multileader-and-table-styles-made-by-the-plug-in-autocad-2027-this-pc) | Multileader and table styles | 13 | 9 |
+| [AN](#group-an---multileader-and-table-styles-made-by-the-plug-in-autocad-2027-this-pc) | Multileader and table styles | 13 | 10 |
 | **[BY](#group-by---label-arrows-and-table-alignment-and-margins-d-171-autocad-2027-this-pc)** | Label arrows, table alignment and margins | 8 | 8 |
 | [AC](#group-ac---blocks-attributes-and-tables-attdef-attsync-excel-tables-cell-edits-copy-between-drawings-autocad-2027-this-pc) | Attributes, tables from Excel, copy between drawings | 18 | 8 |
 | **[CA](#group-ca---inside-blocks-layer-materials-erasing-by-a-rule-d-173-d-174-autocad-2027-this-pc)** | Inside blocks, layer materials, erase by a rule | 10 | 10 |
@@ -190,7 +190,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [AD](#group-ad---overkill-boundary-etransmit-underlays-and-clips-autocad-2027-this-pc) | Overkill, boundary, eTransmit, underlays and clips | 15 | 2 |
 | [AG](#group-ag---files-with-autocad-closed-standards-against-a-reference-drawing-shared-check-lists-autocad-2027-this-pc) | Files read with AutoCAD closed, a reference drawing, shared check lists | 15 | - |
 | [Y](#group-y---attribute-sheets-folder-checks-the-companion-page-autocad-2027-this-pc) | Attribute sheets, folder checks, the Companion page | 7 | 3 |
-| [AQ](#group-aq---associative-and-path-arrays-tiled-viewports-hyperlinks-dwf-geographic-location-autocad-2027-this-pc) | Arrays along a path, tiled viewports, hyperlinks, DWF, geographic location | 17 | 2 |
+| [AQ](#group-aq---associative-and-path-arrays-tiled-viewports-hyperlinks-dwf-geographic-location-autocad-2027-this-pc) | Arrays along a path, tiled viewports, hyperlinks, DWF, geographic location | 17 | 3 |
 
 ### 3D, lights and the render set-up
 
@@ -199,11 +199,11 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [E](#group-e---geometry-annotation-and-3d-autocad-2027-this-pc) | Shapes, dimension runs, tables, solids, 3D views | 36 | 23 |
 | [F](#group-f---the-rest-of-3d-oval-shapes-sweeps-slices-clashes-materials-autocad-2027-this-pc) | Oval shapes, sweeps, slices, clashes, materials | 22 | 19 |
 | [H](#group-h---plug-in-operations-loft-solid-edges-and-faces-thicken-super-hatch-autocad-2027-this-pc) | Loft, solid edges and faces, super hatch | 13 | - |
-| [AR](#group-ar---pyramid-polysolid-offset--taper--move--delete-faces-imprint-separate-autocad-2027-this-pc) | Pyramid, polysolid, more solid faces | 14 | 6 |
+| [AR](#group-ar---pyramid-polysolid-offset--taper--move--delete-faces-imprint-separate-autocad-2027-this-pc) | Pyramid, polysolid, more solid faces | 14 | 7 |
 | [AH](#group-ah---3d-for-mep-duct-runs-pipe-spools-flat-views-sections-surfaces-meshes-super-hatch-tiles-autocad-2027-this-pc) | Duct runs, spools, flat views, sections, surfaces, meshes | 23 | 16 |
 | **[BO](#group-bo---a-window-preview-in-3d-large-section-faces-patterned-one-block-imported-d-160-autocad-2027-this-pc)** | A preview window in 3D, patterned section faces | 16 | 14 |
 | [K](#group-k---lights-materials-and-a-saved-3d-view-for-a-render-autocad-2027-this-pc) | Lights and materials | 16 | - |
-| [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | 7 |
+| [AE](#group-ae---setting-a-render-up-style-read-back-camera-views-sun-lights-exposure-autocad-2027-this-pc) | Camera views, sun, exposure | 15 | 8 |
 | **[BW](#group-bw---the-suns-angle-where-lights-aim-changing-a-light-render-quality-d-169-autocad-2027-this-pc)** | The sun's angle, changing a light, render quality | 9 | 5 |
 
 ### Jobs, saved commands, installing
@@ -1288,13 +1288,13 @@ start Claude again. Server only: no plug-in build is needed. **Every row below i
 
 Added on 2026-11-23 ([D-129](DECISIONS.md); issues #207 and #157). Built and tested offline with COM
 stand-ins (`tests/test_lisp_control_chars.py`, `tests/test_run_lisp_errors.py`, `tests/test_pdf_import.py`):
-the escaping, the wrapper's text, the answer and its first line. **Nothing here has run in AutoCAD.**
+the escaping, the wrapper's text, the answer and its first line. The last column says which rows have run in AutoCAD.
 Server only; no plug-in build. Admin on for the `autocad_run_lisp` rows, Changes on for the drawing ones.
 Use a scratch drawing. **Every row below is NOT RUN.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| AW1 | `autocad_run_lisp('(+ 1 nil)')` | Back in about 1 s (not 10 s) with `lisp_error` = AutoCAD's own words (for example `bad argument type: numberp: nil`), `result` null, `timed_out` false; first line NOTHING CHANGED; `Command:` is free and the next call works | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): the first line is 'OUTCOME UNKNOWN - AutoCAD reported a LISP error and the code stopped there; what ran before it is in the drawing; the plug-in counted no drawing object added, changed or erased so far (layers, styles and settings are not counted, so read the answer below). Heron puts no UNDO mark down before a command, AutoLISP or a setting. Look at the drawing; to take back what this job did, press Ctrl+Z one step at a time until it is gone, and stop there.' |
+| AW1 | `autocad_run_lisp('(+ 1 nil)')` | Back in about 1 s (not 10 s) with `lisp_error` = AutoCAD's own words (for example `bad argument type: numberp: nil`), `result` null, `timed_out` false; first line OUTCOME UNKNOWN, because layers and settings are not counted; `Command:` is free and the next call works | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): the first line is 'OUTCOME UNKNOWN - AutoCAD reported a LISP error and the code stopped there; what ran before it is in the drawing; the plug-in counted no drawing object added, changed or erased so far (layers, styles and settings are not counted, so read the answer below). Heron puts no UNDO mark down before a command, AutoLISP or a setting. Look at the drawing; to take back what this job did, press Ctrl+Z one step at a time until it is gone, and stop there.' |
 | AW2 | Five `defun`s of about 600 characters each, then `(car 5)` as the last form, in one call | Back in about 1 s; the note names the piece that stopped (piece 6 of 6 or the one holding `(car 5)`) and says what ran before it; the `defun`s before it exist (`(type f0)`); the first line is not DONE | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): lisp_error 'bad argument type: consp 5'; b did, press Ctrl+Z one step at a time until it is gone, and stop there. It was the last of 5 pieces: pieces 1 to 4 ran. (first line 'OUTCOME UNKNOWN - AutoCAD repo'); the first defun exists (type SUBR) |
 | AW3 | `autocad_run_lisp('(no-such-function 1)')` | `lisp_error` names the missing function; `timed_out` false | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): lisp_error 'no function definition: NO-SUCH-FUNCTION', timed_out false |
 | AW4 | A complete command inside the new wrapper: `autocad_run_lisp('(command "_.CIRCLE" "0,0" "10")')`, then `(command "_.LINE" "0,0" "10,10" "")` | Each draws its object, `timed_out` false, no `lisp_error`, no `cancelled_command`; one Ctrl+Z takes each away. **If a `(command ...)` inside it behaves differently on 2027 (draws nothing, hangs, or answers an error), stop and record it: this is what the issue warned about** | NOT RUN |
@@ -1302,7 +1302,7 @@ Use a scratch drawing. **Every row below is NOT RUN.**
 | AW6 | An error with a command left open: `autocad_run_lisp('(progn (command "_.LINE" "0,0") (car 5))')` | `lisp_error` and `cancelled_command: "LINE"` both in the answer, the note says both; AutoCAD free (no prompt left); the next call works | NOT RUN |
 | AW7 | An expression AutoLISP may not read although the brackets balance, such as `(setq a '(1 . 2 3))`; run `(+ 1 2)` first so the call before it has a result | Record what comes back: a `lisp_error`, or a timeout. It must **never** be `3` (the call before it) | NOT RUN |
 | AW8 | `autocad_run_lisp('(setq *error* (lambda (m) (setq heron-h m)))')`, then `autocad_run_lisp('(car 5)')`, then `autocad_run_lisp('heron-h')` | Record whether the handler ran. Expected: it did not (the catch answers first), and `lisp_error` is given. If a routine of the office depends on its handler, note which | NOT RUN |
-| AW9 | A single form of 1,700 characters (`(setq a (list 1 1 1 ...))`), then one of 1,800 | The first runs and answers at once; the second is refused with "split it" before anything is sent | NOT RUN |
+| AW9 | A single form of 1,700 characters (`(setq a (list 1 1 1 ...))`), then one of 1,800 | The first runs and answers at once; the second is refused with "split it" before anything is sent | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): the 1,700 characters froze two AutoCADs. With Heron's wrapper round them it is one line of 2,204; from 2,047 AutoCAD 2027 works for ever (found in its console) |
 | AW10 | `autocad_import_pdf` of a page, as AO2 | Imports as before; the wrapper change did not alter it | NOT RUN |
 | AW11 | `autocad_batch_draw` with one text op whose text holds a real ESC, a tab, a newline and `5" pipe`, a backslash and a quote (send it as JSON `"A\u001bB\tC\nD 5\" E\\F"`) | One TEXT object is made holding that text literally, and **nothing else ran** (no program started, no other object made, `Command:` free); look at it with `autocad_get_entity` | NOT RUN |
 | AW12 | The same with Malayalam, Arabic and accented text in a text op | The text is drawn as sent (a style with a font that has the letters); record anything that looks changed | NOT RUN |

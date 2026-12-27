@@ -317,7 +317,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D30, F23, J1, BQ6, BQ7, CB5 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9). Do not rely on it.
 
 ### `autocad_saved_command`
 
@@ -492,7 +492,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**: Select and Z
 - Handles need Heron's plug-in in AutoCAD (it does the selecting).
 - The plug-in does part of the work (`show`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows M1, O3, AZ6, AD1, BR6). Do not rely on it.
+**Live proof.** **PARTLY**: rows AZ6 passed in AutoCAD 2027; the rest are NOT RUN (rows M1, O3, AZ6, AD1, BR6).
 
 ### `autocad_status`
 
@@ -557,7 +557,7 @@ Each new viewport starts from the view on screen now; click in one to make it cu
 - A split AutoCAD built another way than asked is a warning with what it did build.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AQ6, AQ7, AQ16). Do not rely on it.
+**Live proof.** **PARTLY**: rows AQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows AQ6, AQ7, AQ16).
 
 ### `autocad_undo_last`
 

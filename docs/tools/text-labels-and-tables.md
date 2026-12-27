@@ -140,7 +140,7 @@ Use it when a single note serves several things — "4 No. M16 BOLTS" with an ar
 - Properties a locked style refuses come back in "not_set" rather than failing the call.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows E16, E17, AB10, AN2, AN13). Do not rely on it.
+**Live proof.** **PARTLY**: rows E16, AB10, AN2, AN13 passed in AutoCAD 2027; the rest are NOT RUN (rows E16, E17, AB10, AN2, AN13).
 
 ### `autocad_add_table`
 

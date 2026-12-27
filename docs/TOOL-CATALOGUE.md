@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **40** tools PASS, **82** PARTLY, **49** NOT RUN, **16** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **41** tools PASS, **86** PARTLY, **49** NOT RUN, **11** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -128,7 +128,7 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 | [`autocad_add_field_label`](tools/text-labels-and-tables.md#autocad_add_field_label) | A length or area label that stays right: an AutoCAD field linked to the object(s). | Changes | NO ROW |
 | [`autocad_add_label`](tools/text-labels-and-tables.md#autocad_add_label) | Place a label that points at something: text plus a leader with an arrow. | Changes | PASS |
 | [`autocad_add_mtext`](tools/text-labels-and-tables.md#autocad_add_mtext) | Place a wrapping block of multiline text. | Changes | NO ROW |
-| [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | FAIL |
+| [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | PARTLY |
 | [`autocad_add_table`](tools/text-labels-and-tables.md#autocad_add_table) | Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text. | Changes | PARTLY |
 | [`autocad_add_text`](tools/text-labels-and-tables.md#autocad_add_text) | Place a single line of text. | Changes | PASS |
 | [`autocad_align_text`](tools/text-labels-and-tables.md#autocad_align_text) | Line up labels and notes, or space them evenly (by their extents). One undo step. | Changes | PASS |
@@ -199,7 +199,7 @@ Layers, layer states, the office layer standard, linetypes.
 | [`autocad_isolate_layers`](tools/layers-and-linetypes.md#autocad_isolate_layers) | Isolate the layers of some objects (or named layers): every other layer off, frozen or locked. | Changes | PARTLY |
 | [`autocad_layer_standard`](tools/layers-and-linetypes.md#autocad_layer_standard) | Load the office's own layer standard from a CSV, or say which standard is in force. | none | PARTLY |
 | [`autocad_layer_states`](tools/layers-and-linetypes.md#autocad_layer_states) | Save the drawing's layers as a named layer state, bring one back, or delete one. | Changes | PASS |
-| [`autocad_list_layers`](tools/layers-and-linetypes.md#autocad_list_layers) | List every layer with its colour, linetype, material and visibility state. | none | FAIL |
+| [`autocad_list_layers`](tools/layers-and-linetypes.md#autocad_list_layers) | List every layer with its colour, linetype, material and visibility state. | none | PARTLY |
 | [`autocad_merge_layers`](tools/layers-and-linetypes.md#autocad_merge_layers) | Merge layers into one: every object moves to the new layer, then the old layer is removed. | Changes | NOT RUN |
 | [`autocad_remap_layers`](tools/layers-and-linetypes.md#autocad_remap_layers) | Put an imported drawing's objects on proper layers, and make those layers properly. | Changes | PARTLY |
 | [`autocad_set_current_layer`](tools/layers-and-linetypes.md#autocad_set_current_layer) | Set the layer that new geometry goes on by default. | Changes | NOT RUN |
@@ -248,12 +248,12 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_flatten_views`](tools/3d-lights-and-rendering-set-up.md#autocad_flatten_views) | Draw plan, front and side views of 3D solids as 2D linework for a shop drawing (FLATSHOT, SOLPROF). | Changes | PARTLY |
 | [`autocad_geo_location`](tools/3d-lights-and-rendering-set-up.md#autocad_geo_location) | Place the drawing on the Earth (GEOGRAPHICLOCATION): a drawing point at a latitude and longitude, with north. | Changes | FAIL |
 | [`autocad_get_geo_location`](tools/3d-lights-and-rendering-set-up.md#autocad_get_geo_location) | Where the drawing is on the Earth: its geographic location, and the place the sun uses. | none | FAIL |
-| [`autocad_imprint_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_imprint_solid) | Imprint lines or shapes onto a solid's faces (SOLIDEDIT Imprint), splitting the faces along them. | Changes | FAIL |
+| [`autocad_imprint_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_imprint_solid) | Imprint lines or shapes onto a solid's faces (SOLIDEDIT Imprint), splitting the faces along them. | Changes | PASS |
 | [`autocad_list_lights`](tools/3d-lights-and-rendering-set-up.md#autocad_list_lights) | Every light in the drawing with on / off and brightness, plus the sun, default lighting and exposure. | none | PARTLY |
 | [`autocad_list_materials`](tools/3d-lights-and-rendering-set-up.md#autocad_list_materials) | List the materials in this drawing, and which objects are using them. | none | PARTLY |
 | [`autocad_list_solid_faces_and_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_list_solid_faces_and_edges) | Number a solid's faces and edges, so a fillet, chamfer, shell or press-pull can pick them. | none | PARTLY |
 | [`autocad_loft`](tools/3d-lights-and-rendering-set-up.md#autocad_loft) | Make a solid through closed outlines in order (LOFT), or a surface through open ones. | Changes | PARTLY |
-| [`autocad_press_pull_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_press_pull_faces) | Push or pull flat faces of a 3D solid (PRESSPULL on a face, SOLIDEDIT Extrude). | Changes | FAIL |
+| [`autocad_press_pull_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_press_pull_faces) | Push or pull flat faces of a 3D solid (PRESSPULL on a face, SOLIDEDIT Extrude). | Changes | PARTLY |
 | [`autocad_section_plane`](tools/3d-lights-and-rendering-set-up.md#autocad_section_plane) | Cut a section through a 3D model and draw the 2D section as a block (SECTIONPLANE, Generate Section). | Changes | FAIL |
 | [`autocad_separate_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_separate_solid) | Separate a solid made of pieces that do not touch into one solid per piece (SOLIDEDIT Separate). | Changes | NOT RUN |
 | [`autocad_set_3d_view`](tools/3d-lights-and-rendering-set-up.md#autocad_set_3d_view) | Look at the model from a named direction, in a chosen visual style. | none | PARTLY |
@@ -313,14 +313,14 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 | [`autocad_preview`](tools/heron-itself-looking-commands-and-settings.md#autocad_preview) | See the drawing: plot it to a PNG and return the picture. | none | PARTLY |
 | [`autocad_project_notes`](tools/heron-itself-looking-commands-and-settings.md#autocad_project_notes) | Keep the modeller's answers for this project, so the next chat does not ask again. | none | NO ROW |
 | [`autocad_regen`](tools/heron-itself-looking-commands-and-settings.md#autocad_regen) | Regenerate the drawing display. | none | NO ROW |
-| [`autocad_run_lisp`](tools/heron-itself-looking-commands-and-settings.md#autocad_run_lisp) | Evaluate AutoLISP and return the value of its last form. | Changes + Admin | PARTLY |
+| [`autocad_run_lisp`](tools/heron-itself-looking-commands-and-settings.md#autocad_run_lisp) | Evaluate AutoLISP and return the value of its last form. | Changes + Admin | FAIL |
 | [`autocad_saved_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_saved_command) | Save a job that worked as a named command with inputs, and run it again the same way. | Changes | PARTLY |
 | [`autocad_send_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_send_command) | Run any AutoCAD command by sending it to the command line. | Changes + Admin | NOT RUN |
 | [`autocad_sequence`](tools/heron-itself-looking-commands-and-settings.md#autocad_sequence) | Run several AutoCAD tools in one call, in order, checked before any of them starts. | Changes | PARTLY |
 | [`autocad_set_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_set_variable) | Set one AutoCAD system variable on the active drawing. | Changes + Admin | PARTLY |
-| [`autocad_show`](tools/heron-itself-looking-commands-and-settings.md#autocad_show) | Put objects, or a sheet tab, in front of the modeller. | none | FAIL |
+| [`autocad_show`](tools/heron-itself-looking-commands-and-settings.md#autocad_show) | Put objects, or a sheet tab, in front of the modeller. | none | PARTLY |
 | [`autocad_status`](tools/heron-itself-looking-commands-and-settings.md#autocad_status) | Check the AutoCAD connection and report what is currently open. | none | PARTLY |
-| [`autocad_tiled_viewports`](tools/heron-itself-looking-commands-and-settings.md#autocad_tiled_viewports) | Tile the screen into 2, 3 or 4 viewports (VPORTS), back to one, or read the tiles as they are. | none | FAIL |
+| [`autocad_tiled_viewports`](tools/heron-itself-looking-commands-and-settings.md#autocad_tiled_viewports) | Tile the screen into 2, 3 or 4 viewports (VPORTS), back to one, or read the tiles as they are. | none | PARTLY |
 | [`autocad_undo_last`](tools/heron-itself-looking-commands-and-settings.md#autocad_undo_last) | Undo Heron's own last change in this chat, only if nothing else changed the drawing since. | Changes | PARTLY |
 | [`autocad_use_autocad`](tools/heron-itself-looking-commands-and-settings.md#autocad_use_autocad) | List the AutoCADs connected to Heron, pick the one to work in, or let go of one. | none | NOT RUN |
 | [`autocad_why`](tools/heron-itself-looking-commands-and-settings.md#autocad_why) | Say why Heron cannot do a job, in plain words, and what the modeller does about it. | none | NOT RUN |
