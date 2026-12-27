@@ -2107,7 +2107,7 @@ Only the server changed: restart it. A scratch drawing, `autocad_status` first, 
 | CJ8 | `autocad_page_setup` for the same sheet twice and a second sheet, with a plot style that does not exist | Refused, and both sheets read the page setup they had | NOT RUN |
 | CJ9 | `autocad_set_sun` with a place and a time in a normal drawing | Both are set as before. The put-back needs a refusal by AutoCAD: note it if one happens | NOT RUN |
 | CJ10 | `autocad_draw_line` with `linetype` HIDEN, then with layer `A/B`, then with linetype HIDDEN on a new layer (#402) | Twice an error and no line in the drawing; then one line, dashed, on the new layer | NOT RUN |
-| CJ11 | `autocad_set_render_exposure` to 12, then again to 12, then back | The first line names EXPVALUE and both values; the second says nothing was changed | NOT RUN |
+| CJ11 | `autocad_set_render_exposure` to 12, then again to 12, then back | The first line names the exposure and both values; the second says nothing was changed | NOT RUN |
 | CJ12 | M-DUCT current, M-PIPE not: `autocad_set_layer_state` name M-*, frozen=true; then on=false | Frozen: M-PIPE done, M-DUCT in `failed` as the current layer, with the hint. Off: note whether AutoCAD takes it for the current layer | NOT RUN |
 | CJ13 | `autocad_place_title_block` with the same sheet twice in `layouts` | One title block, and the warning names the sheet | NOT RUN |
 | CJ14 | A layer with 50 dimensions and nothing else on it: `autocad_delete_layer` with delete_contents and confirm. Time it | It goes, layer and all; note the seconds | **PASS** 2026-12-26, AutoCAD 2027 (26.0s) |

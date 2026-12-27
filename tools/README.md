@@ -62,7 +62,7 @@ They expect the server in `.venv`. To run `smoke_test.py` without the plug-in, s
 <details>
 <summary><b>The files that <code>live_check.py</code> uses (you never start these yourself)</b></summary>
 
-One file for each area of rows: `live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_drawing.py`,
+One file for each area of rows: `live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_december.py`, `live_check_drawing.py`,
 `live_check_drawings.py`, `live_check_drawtools.py`, `live_check_early.py`, `live_check_edits.py`, `live_check_erasing.py`, `live_check_heron.py`, `live_check_judged.py`, `live_check_keepbox.py`, `live_check_layers.py`,
 `live_check_lengthen.py`, `live_check_mep3d.py`, `live_check_newer_tools.py`, `live_check_open_issues.py`, `live_check_plugin_reads.py`,
 `live_check_reads.py`, `live_check_render.py`, `live_check_ribbon2.py`, `live_check_sessions.py`, `live_check_setup.py`, `live_check_sheets.py`,
