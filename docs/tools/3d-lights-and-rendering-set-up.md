@@ -449,7 +449,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - texture_size without a texture or bump image, or texture_height without texture_size, is refused.
 - The plug-in does part of the work (`create_material`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows K8, K9, K10, K11, K12, K16, K15, CC8).
+**Live proof.** **PARTLY**: rows CC8 passed in AutoCAD 2027; the rest are NOT RUN (rows K8, K9, K10, K11, K12, K16, K15, CC8).
 
 ### `autocad_draw_3d_path`
 

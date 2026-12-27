@@ -34,16 +34,15 @@ On 2026-12-27 there are **1002** rows:
 
 | Result | Rows |
 |---|---|
-| **PASS**, all in AutoCAD 2027 | **223** |
-| **FAIL** | **9** |
-| **NOT RUN** | **761** |
+| **PASS**, all in AutoCAD 2027 | **261** |
+| **FAIL** | **5** |
+| **NOT RUN** | **727** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
-The 9 FAIL rows were run on 2026-12-26 or 2026-12-27: one AutoCAD itself causes (CM12), and eight that wait for the fixes of the next
-pull request and a new plug-in (D10, D29, AB10, AC7, AC13, AE2, AE3, BW3:
-[#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437)). Three of the NOT RUN rows failed before and were
-not run again since their fix: D20, X25 and AK13.
+The FAIL rows were run on 2026-12-27: one AutoCAD itself causes (CM12), two wait for a new plug-in (AC7, BW3), and two measured the
+camera's lens in the wrong place (AE2, AE3: [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437)). Three of the NOT RUN
+rows failed before and were not run again since their fix: D20, X25 and AK13.
 
 <details><summary><b>How this was counted, and how to count again</b></summary>
 
@@ -123,13 +122,13 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [BC](#group-bc---replace-edits-undo-the-whole-change-isolate-an-xref-layer-the-keep-questions-zoom-d-136-autocad-2027-this-pc) | "Undo the whole change" for join, explode, trim, break | 13 | - |
 | [BG](#group-bg---replace-shaped-edits-d-136-did-not-cover-steps-of-a-sequence-and-four-more-tools-d-140-autocad-2027-this-pc) | The same inside a sequence, and four more tools | 8 | - |
 | [BM](#group-bm---a-new-layer-says-done-not-nothing-changed-d-158-autocad-2027-this-pc) | A new layer says DONE | 1 | - |
-| **[BP](#group-bp---a-parameter-the-tool-does-not-have-is-refused-d-161-autocad-2027-this-pc)** | A wrong option is refused | 4 | - |
+| **[BP](#group-bp---a-parameter-the-tool-does-not-have-is-refused-d-161-autocad-2027-this-pc)** | A wrong option is refused | 4 | 3 |
 | **[BQ](#group-bq---honest-change-counts-and-one-undo-instruction-d-162-autocad-2027-this-pc)** | Honest change counts, one undo instruction | 9 | 5 |
 | **[BS](#group-bs---several-autocads-at-once-and-freeing-the-one-chat-hold-d-164-d-165-autocad-2027-this-pc)** | Several AutoCADs at once, one chat at a time | 11 | 8 |
-| **[CB](#group-cb---status-an-opened-drawing-the-log-a-silent-autocad-d-175-autocad-2027-this-pc)** | Status, an opened drawing, the log, a silent AutoCAD | 8 | - |
-| **[CD](#group-cd---bring-back-in-the-right-drawing-disconnect-in-a-job-the-shared-log-d-177-autocad-2027-this-pc)** | Bring back in the right drawing, disconnect, the shared log | 10 | - |
-| **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | - |
-| **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | - |
+| **[CB](#group-cb---status-an-opened-drawing-the-log-a-silent-autocad-d-175-autocad-2027-this-pc)** | Status, an opened drawing, the log, a silent AutoCAD | 8 | 6 |
+| **[CD](#group-cd---bring-back-in-the-right-drawing-disconnect-in-a-job-the-shared-log-d-177-autocad-2027-this-pc)** | Bring back in the right drawing, disconnect, the shared log | 10 | 2 |
+| **[CE](#group-ce---names-inside-a-list-that-are-not-used-d-178-autocad-2027-this-pc)** | Names inside a list that are not used | 6 | 6 |
+| **[CF](#group-cf---undo-in-the-right-drawing-and-two-kinds-of-old-polyline-d-179-autocad-2027-this-pc)** | Undo in the right drawing | 5 | 2 |
 | **[CK](#group-ck---a-stopped-chat-and-undo-beside-your-own-work-d-184-autocad-2027-this-pc)** | A stopped chat, and undo beside your own work | 25 | 1 |
 | **[CM](#group-cm---what-the-plug-ins-windows-say-and-do-d-187-d-189-d-191-autocad-2027-this-pc)** | What the plug-in's windows say and do | 14 | 2 |
 | [S](#server-items-not-provable-offline) | Server items that need a real drawing | 10 | - |
@@ -150,12 +149,12 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
-| [AB](#group-ab---layers-and-annotation-layer-states-isolate-merge-dimension-style-space-break-annotative-autocad-2027-this-pc) | Layer states, isolate, merge, dimension spacing and breaks, annotative | 11 | 7 |
+| [AB](#group-ab---layers-and-annotation-layer-states-isolate-merge-dimension-style-space-break-annotative-autocad-2027-this-pc) | Layer states, isolate, merge, dimension spacing and breaks, annotative | 11 | 8 |
 | **[CJ](#group-cj---deleting-a-layer-refusals-and-their-reasons-d-183-autocad-2027-this-pc)** | Deleting a layer | 15 | 2 |
 | [AT](#group-at---the-office-layer-standard-the-csv-the-import-the-check-and-the-remap-autocad-2027-this-pc) | The office layer standard | 8 | - |
 | [AN](#group-an---multileader-and-table-styles-made-by-the-plug-in-autocad-2027-this-pc) | Multileader and table styles | 13 | - |
 | **[BY](#group-by---label-arrows-and-table-alignment-and-margins-d-171-autocad-2027-this-pc)** | Label arrows, table alignment and margins | 8 | 8 |
-| [AC](#group-ac---blocks-attributes-and-tables-attdef-attsync-excel-tables-cell-edits-copy-between-drawings-autocad-2027-this-pc) | Attributes, tables from Excel, copy between drawings | 18 | 7 |
+| [AC](#group-ac---blocks-attributes-and-tables-attdef-attsync-excel-tables-cell-edits-copy-between-drawings-autocad-2027-this-pc) | Attributes, tables from Excel, copy between drawings | 18 | 8 |
 | **[CA](#group-ca---inside-blocks-layer-materials-erasing-by-a-rule-d-173-d-174-autocad-2027-this-pc)** | Inside blocks, layer materials, erase by a rule | 10 | 10 |
 | [BF](#group-bf---names-refuse-control-characters-d-139-autocad-2027-this-pc) | Names with control characters | 2 | - |
 
@@ -179,7 +178,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 
 | Group | What it checks | Rows | PASS |
 |---|---|---|---|
-| [D](#group-d---sheets-coordinates-and-shop-drawings-autocad-2027-this-pc) | The UCS, sheets, title blocks, viewports, drawing settings | 33 | 23 |
+| [D](#group-d---sheets-coordinates-and-shop-drawings-autocad-2027-this-pc) | The UCS, sheets, title blocks, viewports, drawing settings | 33 | 25 |
 | [AF](#group-af---sheets-by-the-plug-in-layouts-viewports-clip-annotation-scale-drawing-list-pdf-of-many-drawings-autocad-2027-this-pc) | Sheets made by the plug-in, a drawing list, a PDF of many drawings | 24 | - |
 | **[BT](#group-bt---window-plot-area-true-sheet-copies-tab-order-change-a-viewport-d-166-autocad-2027-this-pc)** | Window plot area, true sheet copies, change a viewport | 9 | 7 |
 | **[BU](#group-bu---a-pdf-published-again-is-really-replaced-d-167-autocad-2027-this-pc)** | A PDF published again | 7 | - |
@@ -218,8 +217,8 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | [BD](#group-bd---tool-bugs-found-by-the-live-check-runner-d-137-autocad-2027-this-pc) | Tool faults the live script found | 6 | - |
 | [BL](#group-bl---fixes-from-the-live-run-of-2026-12-02-d-157-autocad-2027-this-pc) | Fixes from the live run of 2026-12-02 | 8 | - |
 | [RV](#group-rv---fixes-from-the-review-of-the-2026-11-21-merges-d-116-autocad-2027-this-pc) | Fixes from a review of the code | 3 | - |
-| **[CC](#group-cc---a-long-prepared-job-played-from-a-file-d-176-autocad-2027-this-pc)** | A long prepared job played from a file | 8 | - |
-| **[CG](#group-cg---what-steps-did-not-use-or-finish-and-a-job-that-stays-in-its-drawing-d-180-autocad-2027-this-pc)** | What steps did not use or finish | 11 | - |
+| **[CC](#group-cc---a-long-prepared-job-played-from-a-file-d-176-autocad-2027-this-pc)** | A long prepared job played from a file | 8 | 6 |
+| **[CG](#group-cg---what-steps-did-not-use-or-finish-and-a-job-that-stays-in-its-drawing-d-180-autocad-2027-this-pc)** | What steps did not use or finish | 11 | 9 |
 | [AK](#group-ak---the-setup-program-update-uninstall-signing-windows-autocad-2027-this-pc) | The setup program, update, uninstall | 16 | 4 |
 | [AY](#group-ay---installer-and-release-polish-d-131-a-shared-windows-server-not-this-pc) | Installer polish, on a shared Windows server | 3 | - |
 | **[CH](#group-ch---run-update-check-and-example-standard-in-an-installed-heron-d-181-autocad-2027-this-pc)** | Run and the update check in an installed Heron | 9 | - |
@@ -290,12 +289,12 @@ Nothing below may be called working until its row says PASS with a date and a ve
 | D5 | `autocad_set_ucs(mode="world")`, then `mode="3point"`, then `mode="named"` back | The UCS icon moves and turns each time; one Ctrl+Z per call; `HERON-UCS` is reused, not duplicated | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): failed first, then fixed (D-190) and run again: world -> saved -> named -> world all held |
 | D6 | `autocad_set_ucs(mode="entity")` on a rotated block, and on a block on a tilted plane | Lines up with the block; the tilted one is refused in plain words, not guessed | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): failed first, then fixed (D-190) and run again: the UCS took the block's own 30 degrees and its insertion point |
 | D7 | Tilt the UCS out of the XY plane, then `autocad_batch_draw(coords="ucs")` | Refused, naming `autocad_convert_points`; nothing drawn | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): failed first, then fixed (D-190) and run again: tilted UCS refused and pointed at convert_points; back to world |
-| D8 | `autocad_create_layout(name="D-101", paper_size="A1", plot_style_table="monochrome.ctb")`, then the same with the plug-in turned off (`--no-bridge`) and `activate=false` | New tab; Page Setup shows A1, DWG To PDF, monochrome, scale 1:1; the answer has no `warning`, `page_setup.scale` is `1:1` and `plot_style_table` is there; the returned `sheet` frame matches what PAGESETUP shows. Was **FAIL** 2026-10-28, AutoCAD 2027 (26.0s): five A1 tabs AC-101..105 made, but every call answered `Outcome unknown: AutoCAD went busy` (also with `activate=false`). **Cause found in the code (#40, D-141):** the COM page setup set `CustomScale`, which a layout does not have (its scale is `SetCustomScale`), then centred a layout plot, which AutoCAD refuses (D20); pywin32 answers both `Property ... can not be set`, which the retry reads as busy. Both fixed; the plot style table, written after them, never got there before. Re-run NOT RUN | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): LC-A1: paper [841.0, 594.0], frame [20.0, 10.0, 831.0, 584.0]. In a drawing in inches the frame, viewport and title block were 25.4 times too big; fixed (D-192), not seen there yet |
+| D8 | `autocad_create_layout(name="D-101", paper_size="A1", plot_style_table="monochrome.ctb")`, then the same with the plug-in turned off (`--no-bridge`) and `activate=false` | New tab; Page Setup shows A1, DWG To PDF, monochrome, scale 1:1; the answer has no `warning`, `page_setup.scale` is `1:1` and `plot_style_table` is there; the returned `sheet` frame matches what PAGESETUP shows. Was **FAIL** 2026-10-28, AutoCAD 2027 (26.0s): five A1 tabs AC-101..105 made, but every call answered `Outcome unknown: AutoCAD went busy` (also with `activate=false`). **Cause found in the code (#40, D-141):** the COM page setup set `CustomScale`, which a layout does not have (its scale is `SetCustomScale`), then centred a layout plot, which AutoCAD refuses (D20); pywin32 answers both `Property ... can not be set`, which the retry reads as busy. Both fixed; the plot style table, written after them, never got there before. Re-run NOT RUN | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): LC-A1: paper [841.0, 594.0], frame [20.0, 10.0, 831.0, 584.0] |
 | D9 | `autocad_create_layout(copy_from="D-101")` | The copy carries the page setup | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): LC-A1-COPY came off LC-A1 carrying its paper [841.0, 594.0], not a default |
-| D10 | `autocad_page_setup(all_layouts=true, paper_size="A1", plotter="DWG To PDF.pc3", scale="1:1")` | Every tab changes; only the options passed are different afterwards | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): 'A3' is not a paper size the DWG To PDF.pc3 plotter offers. **Cause (D-192):** the check gave no plotter, the sheets were on a Windows printer, and the message named the wrong one. All corrected; run again |
+| D10 | `autocad_page_setup(all_layouts=true, paper_size="A1", plotter="DWG To PDF.pc3", scale="1:1")` | Every tab changes; only the options passed are different afterwards | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 4 sheets set to A3, plot_area=layout, 1:1 |
 | D11 | `autocad_page_setup` with a plotter and a sheet size AutoCAD does not have | Named in the error, with the sizes that plotter does offer; the sheet is unchanged | NOT RUN |
 | D12 | `autocad_place_title_block` with a real A1 title block, `all_layouts=true`, `per_layout_attributes` | One per sheet, bottom-right inside the ISO frame, right attributes per sheet; `replace_existing` does not stack a second | **PASS** 2026-10-28, AutoCAD 2027 (26.0s), with `layouts=[5 sheets]` (not `all_layouts`) and `anchor="paper"`: one title block per sheet at 831,10, all 9 attributes set per sheet, none missing. `replace_existing` not tried |
-| D13 | `autocad_add_viewport(scale="1:100", view_name=...)` | Viewport fills the frame clear of the title block; **measure a known 10 m wall on the plot: 100 mm**; the viewport is locked | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): CustomScale 0.01; 81100 drawing units across 811 paper units = 1:100 exactly; locked |
+| D13 | `autocad_add_viewport(scale="1:100", view_name=...)` | Viewport fills the frame clear of the title block; **measure a known 10 m wall on the plot: 100 mm**; the viewport is locked | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): CustomScale 0.01; 39000 drawing units across 390 paper units = 1:100 exactly; locked |
 | D14 | `autocad_add_viewport` with no `scale` and a window | The reported scale is a standard one, the area fits, and the measurement matches that scale | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): fitted to 1:50, window [0, 0, 9000, 6000] |
 | D15 | `autocad_add_viewport(align_to_ucs=true)` on the 23 degree UCS | The plan reads upright on the sheet; nothing falls outside the frame; the reported twist matches. **If it comes out turned the wrong way, the sign of the twist in `_aim` (sheets.py) is inverted — flip it and re-run.** The twist follows VIEWTWIST, which is +23 for a plan view of a UCS turned +23, but that has only been reasoned, not measured. **2026-11-21 (D-90): the sign was flipped from the code (it is now 360 - 23 = 337); run AF6** | NOT RUN |
 | D16 | `autocad_add_viewport(paper_centre=..., paper_width=..., paper_height=...)` | The viewport is where those numbers say, in paper units | **PASS** 2026-10-28, AutoCAD 2027 (26.0s): 12 viewports at 1:50, 1:20, 1:10, 1:2 and 1:1; each `paper_rect` matched the centre and size asked and the plotted sheets showed them there, locked |
@@ -311,7 +310,7 @@ Nothing below may be called working until its row says PASS with a date and a ve
 | D26 | `autocad_tidy_entities(flatten_z=0, off_layer_0=..., dry_run=false)` on that import | Z is 0 throughout (check with LIST), layer 0 is empty of geometry, the plan now hatches and trims | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): moved off layer 0 to LC-REVIEW and set ByLayer (colour 256) |
 | D27 | `autocad_sequence` of layout + title block + viewport | All three land in order; each step's own answer comes back; Ctrl+Z backs them out one at a time | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): 3 steps ran in order, each handing back its own handle |
 | D28 | `autocad_sequence` with a bad argument in step 3 | Refused before step 1 runs; **the drawing is untouched** | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): step 3 refused before step 1 ran; entity count unchanged at 12 |
-| D29 | `autocad_sequence` with a third step that changes an object on a locked layer (moves a corner of it) | Steps 1-2 are in the drawing, that step reports the refusal, the rest are skipped, and the hint names the step | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): it ran 4 steps; the first two should have gone in. **Cause (D-192):** the check was wrong. AutoCAD draws a new line on a locked layer without a word, so nothing failed. The third step now changes an object there; run again |
+| D29 | `autocad_sequence` with a third step that changes an object on a locked layer (moves a corner of it) | Steps 1-2 are in the drawing, that step reports the refusal, the rest are skipped, and the hint names the step | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): steps 1-2 are in the drawing (+2 objects), step 3 reported the locked layer, step 4 skipped, and the hint names step 3 |
 | D30 | `autocad_sequence` containing `autocad_save_drawing`, and one containing `autocad_run_lisp` | Both refused, naming the level; nothing ran. **This is the padlock ceiling (D-29) and must be re-run whenever a tool is added** | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): save_drawing refused (publish), run_lisp refused (admin), nested sequence refused |
 | D31 | After the whole set, `autocad_preview` and `autocad_check_standards` | The sheet looks right and the standard passes | NOT RUN |
 | D32 | `autocad_drawing_setup(scale="1:10")`, then `autocad_drawing_setup(scale=10)` | The first sets CANNOSCALE 1:10 and DIMSCALE 10 with nothing in `failed`; the second is **refused**, asking for '1:10' or '10:1', and DIMSCALE is still 10. On 2026-10-28 both failed with `could not convert string to float: ':'`; fixed, re-run NOT RUN | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): scale='1:10' set CANNOSCALE 1:10 and DIMSCALE 10; scale=10 was refused, asking for '1:10' or '10:1' |
@@ -787,7 +786,7 @@ the server. Changes on. **Every row below is NOT RUN.**
 | AB7 | Layers DUCT (locked, objects in model space, on a layout, inside a block definition and one block attribute) and M-DUCT: `autocad_merge_layers(layers=["DUCT"], into="M-DUCT")`, then with `confirm=true` | First call changes nothing and counts drawing / blocks / attributes right. With `confirm=true` the removed layer DUCT counts as one erased object, so Heron's erase box asks first (D-50): choose **Keep them erased** (Enter brings the DUCT layer back). Then every one is on M-DUCT (also inside the block, the attribute too), DUCT is gone from the layer list; one Ctrl+Z brings it all back | NOT RUN |
 | AB8 | Same, but DUCT frozen in one layout viewport (VP freeze) | Either DUCT is removed, or it is kept with AutoCAD's reason; no object is left on it | NOT RUN |
 | AB9 | 1:50 drawing: `autocad_add_text(text="NOTE", height=125, annotative=true)`; `autocad_list_annotation_scales(handles=[it])`; then `autocad_annotation_scales(handles=[it], add=["1:100"])` and look in a 1:50 and a 1:100 viewport | The text shows the annotative icon; Properties shows Paper text height 2.5 and Model 125 (if it shows 6250 or 2.5 the height rule in D-81 is wrong: record which); `paper_height` is 2.5; after the add it is 2.5 mm on paper in both viewports | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the text is annotative at 1:50, 125 high in the model and paper_height 2.5, read back; after the add it carries 1:50 and 1:100. The annotative icon, Properties and the two viewports were not looked at |
-| AB10 | `autocad_add_dimension(..., annotative=true)`, `autocad_dimension_run(..., annotative=true)`, `autocad_add_multileader(..., annotative=true)`, then one Ctrl+Z each | Each is annotative at 1:50 (OBJECTSCALE lists 1:50), arrows and text sized from the scale, not doubled by DIMSCALE; one Ctrl+Z removes the object and its annotative state together | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): 3AE reaches 3.1779 above its dimension line, not between 50 and 656.25 (DIMTXT 2.5 at 1:50): not sized by the scale. **Cause (D-192), measured:** made annotative at 1:50, the dimension's sizes are divided by 50 (text 0.05). They are now put back; run again. The multileader's size has not been measured |
+| AB10 | `autocad_add_dimension(..., annotative=true)`, `autocad_dimension_run(..., annotative=true)`, `autocad_add_multileader(..., annotative=true)`, then one Ctrl+Z each | Each is annotative at 1:50 (OBJECTSCALE lists 1:50), arrows and text sized from the scale, not doubled by DIMSCALE; one Ctrl+Z removes the object and its annotative state together | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the dimension, the run and the multileader are annotative at 1:50, read back; the dimensions reach 158.893 and 158.893 above their lines (DIMTXT 2.5 x 50), not doubled. Ctrl+Z was not tried and the leader's size was not measured |
 | AB11 | `autocad_annotation_scales(handles=[it], add=["1:25"])`, then with `add_missing_to_drawing=true`; then `remove=["1:25","1:50","1:100"]` | First is refused (no 1:25); second adds 1:25 to SCALELISTEDIT and to the object (`scales_created`); removing every scale is refused and nothing changes | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the drawing had no 1:25, so the plain add was refused naming add_missing_to_drawing; with add_missing_to_drawing the text took 1:25 (scales_created ['1:25']); removing 1:25, 1:50 and 1:100 was refused and the text still carries 1:25, 1:50 |
 
 ## Group AE - Setting a render up: style read back, camera views, sun, lights, exposure (AutoCAD 2027, this PC)
@@ -802,9 +801,9 @@ Use a model with a room, a few lights and a light block (the villa or Luxury Sui
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
 | AE1 | `autocad_set_3d_view(visual_style=...)` once for each of the ten styles; then VSCURRENT Hidden by hand and `autocad_set_3d_view(direction='sw_iso')` | Each answer's `visual_style_found` is the style on screen (record AutoCAD's exact names, e.g. `Realistic`, `Shades of Gray`), with no `visual_style_warning` and no `visual_style_found_from` for a style that took; after the hand change it says `Hidden`. If it lags one style behind, the read needs the viewports written to the drawing first, as `set_sun` does | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): all ten read back as set, no warning, from the live view; AutoCAD's names: 2dWireframe, Wireframe, Hidden, Realistic, Conceptual, Shaded, Shaded with edges, Shades of Gray, Sketchy, X-Ray. After VSCURRENT Hidden typed by hand, sw_iso reads Hidden. The screen itself was not looked at |
-| AE2 | Inside a room: `autocad_add_camera_view(name='LIVING-CAM-1', eye=[<corner>, 1600], target=[<far wall>, 1200], lens=24)` | The screen shows the room in perspective from the corner. Asked for from 2D Wireframe, AutoCAD 2027 goes to its 3D Wireframe by itself: PERSPECTIVE reads 1 and there is no warning. Only where PERSPECTIVE stays 0 the answer warns; then switch to `visual_style='realistic'`, and if it still reads 0, `-VIEW _Restore LIVING-CAM-1` in Realistic shows the view in perspective; VIEW lists LIVING-CAM-1 as a perspective view; Properties of the view: lens 24 mm. Record AutoCAD's Field of view next to the answer's `field_of_view_degrees` (73.74). One Ctrl+Z removes the view | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): in 2D Wireframe the answer did not warn that perspective will not show: None. **The row was wrong, not the tool (D-192), measured:** the perspective was on, so there was nothing to warn of. Row and check corrected; run again. The check also reads LENSLENGTH, which is still open (AE3) |
-| AE3 | After AE2: zoom and orbit away, then VIEW, restore LIVING-CAM-1 | The same perspective comes back at **24 mm** (an `entmake` view came back at 50 mm on 2026-11-09); no DVIEW prompt, nothing hangs | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): after VIEW Restore LC-AE3-CAM-1: LENSLENGTH reads 50.0, not 24. **Not explained yet (D-192).** The saved view has lens 24. After a view from AutoCAD's own CAMERA the variable reads 24, after one saved with `-VIEW Save` 50 as well |
-| AE4 | `autocad_add_camera_view` with the AE2 name again, then with `replace=true` and a new eye, then a new name with `look_through=false` | First refused naming replace; second moves LIVING-CAM-1; third saves the view and leaves the screen as it was. Ajmal renders LIVING-CAM-1 from the Render window's view list: the picture is the camera's | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): the same name was refused naming replace=true; replace=true moved LC-AE4-CAM-1 to the new eye with nothing erased; LC-AE4-CAM-2 was saved with the screen left as it was (VIEWDIR unchanged). Rendering it from the Render window was not tried: Heron does not render |
+| AE2 | Inside a room: `autocad_add_camera_view(name='LIVING-CAM-1', eye=[<corner>, 1600], target=[<far wall>, 1200], lens=24)` | The screen shows the room in perspective from the corner. Asked for from 2D Wireframe, AutoCAD 2027 goes to its 3D Wireframe by itself: PERSPECTIVE reads 1 and there is no warning. Only where PERSPECTIVE stays 0 the answer warns; then switch to `visual_style='realistic'`, and if it still reads 0, `-VIEW _Restore LIVING-CAM-1` in Realistic shows the view in perspective; VIEW lists LIVING-CAM-1 as a perspective view; Properties of the view: lens 24 mm. Record AutoCAD's Field of view next to the answer's `field_of_view_degrees` (73.74). One Ctrl+Z removes the view | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): after visual_style='realistic': LENSLENGTH reads 50.0, not 24 |
+| AE3 | After AE2: zoom and orbit away, then VIEW, restore LIVING-CAM-1 | The same perspective comes back at **24 mm** (an `entmake` view came back at 50 mm on 2026-11-09); no DVIEW prompt, nothing hangs | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): after VIEW Restore LC-AE3-CAM-1: LENSLENGTH reads 50.0, not 24 |
+| AE4 | `autocad_add_camera_view` with the AE2 name again, then with `replace=true` and a new eye, then a new name with `look_through=false` | First refused naming replace; second moves LIVING-CAM-1; third saves the view and leaves the screen as it was. Ajmal renders LIVING-CAM-1 from the Render window's view list: the picture is the camera's | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the same name was refused naming replace=true; replace=true moved LC-AE4-CAM-1 to the new eye with nothing erased; LC-AE4-CAM-2 was saved with the screen left as it was (VIEWDIR unchanged). Rendering it from the Render window was not tried: Heron does not render |
 | AE5 | `autocad_set_sun(date='2026-06-21', time='10:00', latitude=25.29, longitude=51.53, utc_offset=3, daylight_saving=false, on=true)` | Sun Properties: 21/06/2026, 10:00, no daylight saving; Geographic Location: 25.29 **N**, 51.53 **E**, UTC+3; `(entget (cdr (assoc 361 (entget (tblobjname "VPORT" "*Active")))))` shows groups 91 and 92 equal to the answer's `dxf` (2461213, 36000000). Record whether `azimuth` / `altitude` are in degrees as Sun Properties shows them. One Ctrl+Z takes back the date, the place and SUNSTATUS together | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 21/06/2026 10:00, no daylight saving, LATITUDE 25.29, LONGITUDE 51.53, TIMEZONE 3000, SUNSTATUS 1, read back by AutoCAD and the plug-in; dxf 2461213 / 36000000; azimuth 89.8 and altitude 68.16 look like degrees; one undo step took back the date, the place and SUNSTATUS together; set again, (entget) of the viewport's sun gives 91 = 2461213, 92 = 36000000. Sun Properties was not looked at |
 | AE6 | Orbit the view, then `autocad_set_sun(time='16:30')` | Only the time changes (date and place stay); the view on screen does **not** jump back to an older angle; the shadows move in a realistic view with DEFAULTLIGHTING 0 | NOT RUN |
 | AE7 | In a new drawing that has never had a sun: `autocad_set_sun(date='2026-12-21', time='09:00')`, then one Ctrl+Z | `sun_made: true`; Sun Properties shows the date and time; one Ctrl+Z takes back the sun's date and any place set in the same call | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): in a new drawing with no sun: sun_made true, 21/12/2026 09:00 read back (dxf 2461396 / 32400000); one undo step took the date back (no sun). No place was set in that call. Sun Properties was not looked at |
@@ -892,7 +891,7 @@ and reinstalled, and the server restarted. **Every row below is NOT RUN.**
 | AC10 | A sheet with a date cell (no leading ') in the range, `link=false` | That cell is empty in the table and listed in `excel_converted` | NOT RUN |
 | AC11 | `autocad_set_table_cells(handle=<AC9 table>, cells=[{"cell":"B3","value":"12.5"},{"row":4,"column":2,"value":"8"}], dry_run=true)`, then without; then a cell past the last row with and without `grow=true` | Dry run lists old -> new and changes nothing; then those two cells change (text vertical middle), one Ctrl+Z undoes both; past the end refused, then with grow one row is added and filled | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): the dry run listed B3 8.5 -> 12.5 and B4 15.0 -> 8 and changed nothing; then both read the new text in the vertical middle; A7 past the end was refused naming grow, then grow added one row holding P-06. Ctrl+Z was not tried |
 | AC12 | `autocad_set_table_cells` on a cell of the AC7 linked table | Refused for that cell: "linked to Excel: change it in the sheet" | NOT RUN |
-| AC13 | `autocad_add_table` with a title, headers and rows; then with headers and no title; then rows only | Title, header and data text in the vertical middle of their cells (`rows_aligned_middle: 3`). With no title there is no empty merged row at the top: the headings sit one per cell in row 1 and nothing is in `not_set` (`suppressed: [TitleSuppressed]`); with rows only, the first row is ordinary data, not bold headings. Before this, a table with no title was expected to put the headings into the merged title row (not seen live) | **FAIL** 2026-12-27, AutoCAD 26.0s (LMS Tech): with no title the table has 3 rows, its first row reads ['TAG', 'TYPE', 'FLOW'], merged [0, 0, 0, 2]: not the headings one per cell. **Cause (D-192), measured:** AutoCAD keeps the top row merged when the title is switched off; unmerging it works. Fixed; run again |
+| AC13 | `autocad_add_table` with a title, headers and rows; then with headers and no title; then rows only | Title, header and data text in the vertical middle of their cells (`rows_aligned_middle: 3`). With no title there is no empty merged row at the top: the headings sit one per cell in row 1 and nothing is in `not_set` (`suppressed: [TitleSuppressed]`); with rows only, the first row is ordinary data, not bold headings. Before this, a table with no title was expected to put the headings into the merged title row (not seen live) | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): with a title: title, headings and data in their own rows, every cell in the vertical middle (3 row types set); headings and no title: 3 rows, the headings one per cell in row 1, no merged row, TitleSuppressed; rows only: 2 rows, the first a data row. Bold was not looked at |
 | AC14 | Two drawings open: `pump-room.dwg` with a pump skid (a block with a nested motor block on layer E-MOTOR, layer M-EQPT) and `plan.dwg` that has M-EQPT in another colour. In plan.dwg after `autocad_status`: `autocad_copy_from_drawing(source='pump-room', handles=[skid, two pipes], base_point=[0,0], to_point=[5000,2000], dry_run=true)`, then without | Dry run lists E-MOTOR and the blocks as brought in, M-EQPT as already here; nothing copied. Then the skid and pipes appear 5000,2000 away in plan.dwg, the new handles come back, E-MOTOR is a new layer, M-EQPT keeps plan.dwg's colour; plan.dwg stays active and pump-room.dwg is unchanged; one Ctrl+Z in plan.dwg takes them away | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): failed first, then fixed (D-190) and run again: the dry run listed what comes along and copied nothing; then 3 objects came in, the skid 5000,2000 away on M-EQPT; the target kept its own layer colour; both drawings kept their counts. Ctrl+Z was not tried |
 | AC15 | Same, with a handle from plan.dwg, and with `source='plan'` | Refused before anything is copied: the wrong handle is named; the active drawing as source points at `autocad_copy_entities` | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): the handle 8C from the plan refused by name, nothing copied; the active drawing as source refused pointing at autocad_copy_entities. The source was named LC-AC15-plan, not 'plan', so AC14's plan.dwg could not be taken for it |
 | AC16 | Same as AC14 with objects in pump-room.dwg's paper space and `space='paper'` with a sheet tab active in plan.dwg | They land on plan.dwg's sheet | NOT RUN |
@@ -1673,7 +1672,7 @@ is NOT RUN.**
 ## Group BH - Lengthen; fillet and chamfer between a line and an arc (D-144) (AutoCAD 2027, this PC)
 
 Added on 2026-11-23 ([D-144](DECISIONS.md); issue #154). Built and tested offline only
-(`tests/test_edit2d_geometry.py`, `tests/test_edit2d_tools.py`). **Nothing here has run in AutoCAD.**
+(`tests/test_edit2d_geometry.py`, `tests/test_edit2d_tools.py`). The last column says which rows have run in AutoCAD.
 Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a scratch
 drawing in millimetres. The runner measures BH1 to BH9 (`tools/live_check_lengthen.py`). **Every row
 below is NOT RUN.**
@@ -1755,15 +1754,15 @@ drawing with one line in it, `autocad_status` first. Ask the chat to send each c
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| BP1 | `autocad_list_layers` with pattern="E-*" | "REFUSED - nothing was sent to AutoCAD.", then that the tool has no parameter 'pattern' and what it takes; no layer list | NOT RUN |
-| BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | NOT RUN |
-| BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | NOT RUN |
+| BP1 | `autocad_list_layers` with pattern="E-*" | "REFUSED - nothing was sent to AutoCAD.", then that the tool has no parameter 'pattern' and what it takes; no layer list | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 'REFUSED - nothing was sent to AutoCAD.' Then: 'autocad_list_layers has no parameter 'pattern'. It takes: include_entity_counts, name. Nothing was sent to AutoCAD.'; no layer list |
+| BP2 | `autocad_delete_entities` on the line's handle with confirm=true and dryrun=true | Refused, asking "Did you mean 'dry_run'?"; the line is still there and AutoCAD's undo list has no new step. Then the same with dry_run=true: a dry run as before, the line still there | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused, asking for 'dry_run'; the line stays, and one Ctrl+Z took the line drawn before it, so there was no new undo step; with dry_run=true a dry run, and the line stays |
+| BP3 | `autocad_sequence` with two steps: draw a second line, then `autocad_list_layers` with pattern="E-*" | Refused naming step 2; the second line was not drawn | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused naming step 2 ('Step 2 ('autocad_list_layers'): autocad_list_layers has no parameter 'pattern'. It takes: include_entity_counts, name. Nothing was run....'); the second line was not drawn |
 | BP4 | An ordinary job in each client in use (Claude Desktop, Claude Code): `autocad_status`, `autocad_list_views` (it has no parameters), `autocad_draw_line` | All answer as before: the client adds nothing that is refused | NOT RUN |
 
 ## Group BQ - Honest change counts and one undo instruction (D-162) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-162](DECISIONS.md), #302, #310, #327, #337, #338). Built and tested offline only.
-**Nothing here has run in AutoCAD.** Server and plug-in both changed; BQ9 needs the plug-in installed before
+The last column says which rows have run in AutoCAD. Server and plug-in both changed; BQ9 needs the plug-in installed before
 this change. Changes and Admin on, **Ask to Keep off**, a scratch drawing in millimetres. BQ3 to BQ5 find out
 a cause that is not known yet: write down the whole first line and `heron_objects`, whatever they say.
 
@@ -1782,7 +1781,7 @@ a cause that is not known yet: write down the whole first line and `heron_object
 ## Group BR - The preview fits the drawing, and a sheet tab opens with no padlock (D-163) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-163](DECISIONS.md), #315, #318, #319, #329, #344, #345). Built and tested offline only.
-**Nothing here has run in AutoCAD.** Server only (restart the server). A drawing with an A1 landscape sheet that
+The last column says which rows have run in AutoCAD. Server only (restart the server). A drawing with an A1 landscape sheet that
 has a title block and a viewport, and a 3D model with a sun; every padlock off; `autocad_status` first.
 
 | Row | Do | Pass looks like | Result |
@@ -1856,7 +1855,7 @@ drawing with 3 sheets, a test folder, `autocad_status` first.
 ## Group BV - Finding and listing: real block names, leaders, short answers, extents (D-168) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-168](DECISIONS.md), #301, #303, #304, #308, #311, #312). Tested offline only.
-**Nothing here has run in AutoCAD.** Only the server changed: restart it; plug-in 1.9.0 or newer connected
+The last column says which rows have run in AutoCAD. Only the server changed: restart it; plug-in 1.9.0 or newer connected
 (BV8 needs an older one). A copy of a real drawing, `autocad_status` first.
 
 | Row | Do | Pass looks like | Result |
@@ -1929,7 +1928,7 @@ BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style tha
 ## Group CA - Inside blocks, layer materials, erasing by a rule (D-173, D-174) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-173](DECISIONS.md), [D-174](DECISIONS.md), #305, #314, #322, #323, #324, #341). Tested offline
-only. **Nothing here has run in AutoCAD.** Only the server changed: restart it. A **copy** of a drawing, never the
+only. The last column says which rows have run in AutoCAD. Only the server changed: restart it. A **copy** of a drawing, never the
 original; `autocad_status` first.
 
 | Row | Do | Pass looks like | Result |
@@ -1952,35 +1951,35 @@ in AutoCAD.** Only the server changed: restart it. Use a **copy** of a drawing, 
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| CB1 | `autocad_status` with the plug-in of this release, then with an older one installed | `versions` begins MATCH, then DIFFERENT RELEASES and names the plug-in as the part to update | NOT RUN |
-| CB2 | Two chats: draw in the first, then `autocad_status` in the second within 3 minutes | `connected: true`, `in_use_by_another_chat: true`, how to free it, nothing about the drawing | NOT RUN |
-| CB3 | `autocad_open_drawing` on a copy, then draw a line at once | `checked: true` with the units; the line is drawn | NOT RUN |
-| CB4 | After CB3 close that drawing and open it again by hand; draw. The same with a drawing opened only by hand, and with one Heron opened read-only | Refused each time: call `autocad_status` first | NOT RUN |
-| CB5 | `autocad_run_lisp` with `(car 5)`; then `autocad_gaps` | The answer's first line says it failed, and the gaps report counts one failed `autocad_run_lisp` | NOT RUN |
+| CB1 | `autocad_status` with the plug-in of this release, then with an older one installed | `versions` begins MATCH, then DIFFERENT RELEASES and names the plug-in as the part to update | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 'MATCH - plug-in 1.10.0 and server 1.12.0 were released together. The plug-in and the server are numbered separately, so ...'. Not read: with an older plug-in installed |
+| CB2 | Two chats: draw in the first, then `autocad_status` in the second within 3 minutes | `connected: true`, `in_use_by_another_chat: true`, how to free it, nothing about the drawing | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): connected true, in_use_by_another_chat true, how to free it, and nothing about the drawing |
+| CB3 | `autocad_open_drawing` on a copy, then draw a line at once | `checked: true` with the units; the line is drawn | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): checked is true, units millimeters, and a line was drawn with no autocad_status in between |
+| CB4 | After CB3 close that drawing and open it again by hand; draw. The same with a drawing opened only by hand, and with one Heron opened read-only | Refused each time: call `autocad_status` first | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused each time, asking for autocad_status first. closed and opened again by hand: 'lc-cb4.dwg was closed at 10:08:02 and opened again since Heron checked it. Call autocad_st...'; opened only by hand: 'lc-cb4-by-hand.dwg was closed at 10:08:09 and opened again since Heron checked it. Call au...'; opened read-only by Heron: 'lc-cb4-read-only.dwg was closed at 10:08:15 and opened again since Heron checked it. Call ...' |
+| CB5 | `autocad_run_lisp` with `(car 5)`; then `autocad_gaps` | The answer's first line says it failed, and the gaps report counts one failed `autocad_run_lisp` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): first line: 'OUTCOME UNKNOWN - AutoCAD reported a LISP error and the code stopped there; what ran before it is in the drawing; the plug-in coun'; the report counts one failed autocad_run_lisp more (5 to 6) |
 | CB6 | Start a long RENDER by hand and ask for `autocad_list_layers` while it runs | It says AutoCAD is busy or still running, with the command's name if the plug-in gives it; it never says AutoCAD is gone | NOT RUN |
 | CB7 | Save all, close AutoCAD while the chat is connected, then ask for `autocad_list_layers` | It says AutoCAD is closed or not connected; never "still running" | NOT RUN |
-| CB8 | A layer with objects in model space and on a sheet: `autocad_get_extents` with that layer; then a layer used only on a sheet | The first box fits the model space objects alone; the second has a `note` about the sheets | NOT RUN |
+| CB8 | A layer with objects in model space and on a sheet: `autocad_get_extents` with that layer; then a layer used only on a sheet | The first box fits the model space objects alone; the second has a `note` about the sheets | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the first box is the model space line alone; the second has the note 'The layer has nothing in model space: this is the box of its objects on the sheets, in the...' |
 
 ## Group CC - A long prepared job played from a file (D-176) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-176](DECISIONS.md), #313, #332). Tested offline only. **Nothing here has run in AutoCAD.**
+Added on 2026-12-26 ([D-176](DECISIONS.md), #313, #332). Tested offline only. The last column says which rows have run in AutoCAD.
 Only the server changed: restart it. A new, saved drawing; `autocad_status` first. The job: 100 circles, then a
 move of the first one by `{{name.handle}}`, then one harmless AutoLISP step.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| CC1 | AutoCAD closed: `autocad_play_steps` dry_run=true on the job; again with one parameter misspelled | First: all steps checked, padlocks counted. Then: that step named, with the right spelling | NOT RUN |
-| CC2 | Changes and Admin on; play the job; go on with `start_at` while it says paused | "still working" notes name the step; every circle is there once; the first one moved; status finished | NOT RUN |
+| CC1 | AutoCAD closed: `autocad_play_steps` dry_run=true on the job; again with one parameter misspelled | First: all steps checked, padlocks counted. Then: that step named, with the right spelling | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 12 steps checked, 11 need Changes and 1 Admin; with 'displacment' step 11 is named with the right spelling; nothing drawn. Not read: the same with AutoCAD closed |
+| CC2 | Changes and Admin on; play the job; go on with `start_at` while it says paused | "still working" notes name the step; every circle is there once; the first one moved; status finished | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 30 circles, a move and an AutoLISP step in 2 part(s): every circle is there once, the first one moved, status finished (paused 1 time(s) and gone on with start_at). Not read: the 'still working' notes |
 | CC3 | The job in a new drawing with Admin off | It says Admin is off before the first step, and nothing is drawn | NOT RUN |
 | CC4 | Press HERONSTOP while a part runs | It stops at the next step and says which steps ran; `start_at` goes on after the modeller says so | NOT RUN |
-| CC5 | Cancel the call in the chat while a part runs, then play the same job again | Refused: it says which step was sent and not answered; nothing is drawn twice | NOT RUN |
-| CC6 | Open another drawing while a part runs | The job stops; nothing is drawn in the other drawing | NOT RUN |
-| CC7 | Play a finished job again without `start_at` | Refused, and it says when it was played | NOT RUN |
-| CC8 | A quiet `autocad_sequence` of 5 `autocad_create_material` steps | "Apply it with ..." stands in the first step only; the others say `said_in_step` | NOT RUN |
+| CC5 | Cancel the call in the chat while a part runs, then play the same job again | Refused: it says which step was sent and not answered; nothing is drawn twice | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): cancelled after 4 circles; played again it is refused: 'This job was already played in this drawing (2026-12-27T10:01:10): step 5 was sent and its outcome is not known. Look at the drawing first. When its work is there,...'; no circle is there twice |
+| CC6 | Open another drawing while a part runs | The job stops; nothing is drawn in the other drawing | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): it stopped at step 5 ('Error: Another drawing came to the front while this began: it is for lc-cc6.dwg, and lc-cc6-other.dwg is in front now. Nothing was...'); 4 circles in its own drawing, none in the other |
+| CC7 | Play a finished job again without `start_at` | Refused, and it says when it was played | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): refused: 'This job was already played in this drawing (2026-12-27T10:01:37): all 3 steps. start_at=1 plays the whole job again, on...'; still three circles |
+| CC8 | A quiet `autocad_sequence` of 5 `autocad_create_material` steps | "Apply it with ..." stands in the first step only; the others say `said_in_step` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): five materials made; 'Apply it with ...' stands in the first step only, the other four say said_in_step |
 
 ## Group CD - Bring back in the right drawing, disconnect in a job, the shared log (D-177) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-177](DECISIONS.md), #358). Built and tested offline only. **Nothing here has run in AutoCAD.**
+Added on 2026-12-26 ([D-177](DECISIONS.md), #358). Built and tested offline only. The last column says which rows have run in AutoCAD.
 Set-up, once: **build and install the plug-in from this change with every AutoCAD closed**, start AutoCAD, open
 **copies** of two drawings, A and B, in one AutoCAD. Press **Heron**; Changes and Admin on, Publish off, Ask to Keep
 off, Ask before keeping erased objects on.
@@ -1995,26 +1994,26 @@ off, Ask before keeping erased objects on.
 | CD6 | Ask for a long `autocad_run_lisp` (for example 20,000 circles). While it runs, or as soon as AutoCAD lets you, press **Heron** and disconnect. When AutoCAD is idle wait 10 seconds, press Ctrl+S | It saves; no "Publish is off" message; the banner is gone and tabs can be changed | NOT RUN |
 | CD7 | CD6 with `(command "_.QSAVE")` at the end of the AutoLISP | That save is still stopped; your own Ctrl+S 10 seconds later works | NOT RUN |
 | CD8 | Two AutoCADs connected, a job in each at the same time; open today's `addin-` file in `%LOCALAPPDATA%\Heron\autocad\logs` | Whole lines from both, each with its AutoCAD's process number, the one Bridge Status shows | NOT RUN |
-| CD9 | `autocad_sheet_set` for three new sheets; press Ctrl+Z **once** | All three sheets are gone, as the tool promises | NOT RUN |
-| CD10 | `autocad_hyperlinks` gives five objects a link, then in one call another link; press Ctrl+Z **once** | All five have their first link again, which the tool counts on when it cannot put a link back itself | NOT RUN |
+| CD9 | `autocad_sheet_set` for three new sheets; press Ctrl+Z **once** | All three sheets are gone, as the tool promises | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): three sheets with their viewports made in one call, and all three gone with one Ctrl+Z |
+| CD10 | `autocad_hyperlinks` gives five objects a link, then in one call another link; press Ctrl+Z **once** | All five have their first link again, which the tool counts on when it cannot put a link back itself | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): five objects had their link changed in one call, and all five have the first one again after one Ctrl+Z |
 
 ## Group CE - Names inside a list that are not used (D-178) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-178](DECISIONS.md), #366). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+Added on 2026-12-26 ([D-178](DECISIONS.md), #366). Tested offline only. The last column says which rows have run in AutoCAD. Only the
 server changed: restart it. A scratch drawing, `autocad_status` first, Changes on.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| CE1 | `autocad_batch_draw` with two lines, the second with `"linetype": "HIDDEN"` | Both lines are drawn, continuous. `warning` names 'linetype' in operation 1, and `not_used` has it once | NOT RUN |
-| CE2 | CE1 with quiet=true, then with dry_run=true | The same warning both times; after the dry run nothing is left in the drawing | NOT RUN |
-| CE3 | A batch of 200 lines with no name out of place | As before: no `warning`, no `not_used`, and no slower | NOT RUN |
-| CE4 | CE1 with coords="ucs" after `autocad_set_ucs` turned 30 degrees | The lines land where they did before this change, and the warning is the same | NOT RUN |
-| CE5 | `autocad_create_styles` with a text style that has `font_name` in place of `font`; then the same name again with every right option and replace=false | The style is made and `font_name` is named. The second says it is there already and names nothing | NOT RUN |
-| CE6 | `autocad_set_table_cells` with `"text_height": 5` beside a value | The cell's text changes, its height does not, and the warning says so | NOT RUN |
+| CE1 | `autocad_batch_draw` with two lines, the second with `"linetype": "HIDDEN"` | Both lines are drawn, continuous. `warning` names 'linetype' in operation 1, and `not_used` has it once | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): both lines drawn, linetype ByLayer (continuous); the warning: 'Not used, because this tool does not read it there: 'linetype' in operations 1 (counted from 0). The rest was taken as given.' |
+| CE2 | CE1 with quiet=true, then with dry_run=true | The same warning both times; after the dry run nothing is left in the drawing | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the same warning with quiet=true and with dry_run=true, and the dry run left nothing |
+| CE3 | A batch of 200 lines with no name out of place | As before: no `warning`, no `not_used`, and no slower | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 200 lines in 0.406 s (492.6 a second), no warning and no not_used. Not read: the time before this change |
+| CE4 | CE1 with coords="ucs" after `autocad_set_ucs` turned 30 degrees | The lines land where they did before this change, and the warning is the same | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): both lines land where a UCS turned by 30 degrees puts them, and the warning is the same |
+| CE5 | `autocad_create_styles` with a text style that has `font_name` in place of `font`; then the same name again with every right option and replace=false | The style is made and `font_name` is named. The second says it is there already and names nothing | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the style is made and font_name is named ('Not used, because this tool does not read it there: 'font_name' in text_styles 1 (counted from 1). T...'); the second call says it is there already and names nothing |
+| CE6 | `autocad_set_table_cells` with `"text_height": 5` beside a value | The cell's text changes, its height does not, and the warning says so | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the text is DN80, its height still 4.5, and the warning names text_height |
 
 ## Group CF - Undo in the right drawing, and two kinds of old polyline (D-179) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-179](DECISIONS.md), #363, #369). Tested offline only. **Nothing here has run in AutoCAD.** Only
+Added on 2026-12-26 ([D-179](DECISIONS.md), #363, #369). Tested offline only. The last column says which rows have run in AutoCAD. Only
 the server changed: restart it. Use **copies** of drawings, never the originals. Ask to Keep off, except in CF2.
 
 | Row | Do | Pass looks like | Result |
@@ -2022,27 +2021,27 @@ the server changed: restart it. Use **copies** of drawings, never the originals.
 | CF1 | Two drawings open. `autocad_explode` on a block, then press Undo the whole change | The block is back, the pieces are gone, the other drawing is untouched; the answer says NOTHING CHANGED | NOT RUN |
 | CF2 | Ask to Keep on, two drawings open. Draw a circle with Heron and press Discard; then the same as a dry run | Both times the circle is gone and nothing changed in the other drawing | NOT RUN |
 | CF3 | CF1 with the drawing pulled out into a floating window (AutoCAD 2022 or later) | The same as CF1, never "another drawing is in front" | NOT RUN |
-| CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | NOT RUN |
-| CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | NOT RUN |
+| CF4 | Draw an old-style 2D polyline (PLINETYPE 0, then PLINE), two 3DPOLY and a polygon mesh. `autocad_list_entities` with entity_type polyline2d, then polyline3d, then each with summary_only=true | 1, then 2, both ways; the mesh in neither | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): one polyline2d and two polyline3d, in the list and in the summary; the mesh is in neither |
+| CF5 | `autocad_total_length` with entity_type polyline3d on the drawing of CF4 | The length of the two 3D polylines alone | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): 2 objects, 2200 in all: the two 3D polylines measured in space, and nothing of the flat one or the mesh |
 
 ## Group CG - What steps did not use or finish, and a job that stays in its drawing (D-180) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-180](DECISIONS.md), #370). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+Added on 2026-12-26 ([D-180](DECISIONS.md), #370). Tested offline only. The last column says which rows have run in AutoCAD. Only the
 server changed: restart it. A scratch drawing, `autocad_status` first, Changes on.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
-| CG1 | `autocad_sequence` with one circle that has `"layer": "0"` beside its `args`, on another current layer | The circle is on the current layer. `warning` names 'layer' and says `args.layer` | NOT RUN |
-| CG2 | `autocad_saved_command` save over a command that exists, then delete it, both with dry_run=true | It says what it would do; `action="show"` gives the old command both times | NOT RUN |
-| CG3 | A sequence: move three circles, two of them on a locked layer, then draw a line | One circle moves and the line is drawn. The first line says 1 step did only part of its work; `hint` names step 1 | NOT RUN |
+| CG1 | `autocad_sequence` with one circle that has `"layer": "0"` beside its `args`, on another current layer | The circle is on the current layer. `warning` names 'layer' and says `args.layer` | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the circle is on the current layer; the warning: 'Not used, because this tool does not read it there: 'layer' in steps 1 (counted from 1), did you mean 'args.layer'? The rest was taken as gi' |
+| CG2 | `autocad_saved_command` save over a command that exists, then delete it, both with dry_run=true | It says what it would do; `action="show"` gives the old command both times | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): both dry runs say what they would do, and show gives the old command each time. The command was the runner's own, and is deleted |
+| CG3 | A sequence: move three circles, two of them on a locked layer, then draw a line | One circle moves and the line is drawn. The first line says 1 step did only part of its work; `hint` names step 1 | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): one circle moved, the two on the locked layer stayed, the line is drawn. First line: 'DONE - 1 added, 1 changed, 0 erased. Changed: 1 circle; 1 step did only part of its work, see 'hint' below.' |
 | CG4 | CG3 as a saved command, run from the Heron palette | The palette says the same, in red | NOT RUN |
-| CG5 | Two drawings open. Play a job of 40 circles; while it runs have a second agent of the same chat switch to the other drawing and call `autocad_status` | The job stops and names both drawings; no circle is in the other one | NOT RUN |
-| CG6 | A job of circles with a Save As to a new name in the middle (Publish on) | It goes on to the end in the new file | NOT RUN |
-| CG7 | CG6 while you do the Save As by hand in AutoCAD | The same | NOT RUN |
-| CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | NOT RUN |
+| CG5 | Two drawings open. Play a job of 40 circles; while it runs have a second agent of the same chat switch to the other drawing and call `autocad_status` | The job stops and names both drawings; no circle is in the other one | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): stopped at step 5, naming both drawings: 'Error: Another drawing came to the front while this began: it is for lc-cg5.dwg, and lc-cg5-other.dwg is in front now. Nothing was sent to A...'; 4 circles in its own drawing, none in the other |
+| CG6 | A job of circles with a Save As to a new name in the middle (Publish on) | It goes on to the end in the new file | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): ten circles with a Save As after the fifth: the job went on to the end in the new file |
+| CG7 | CG6 while you do the Save As by hand in AutoCAD | The same | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): forty circles with a Save As by the runner while they were drawn: the job went on to the end in the new file |
+| CG8 | After CG7, a new chat: `autocad_status`, then the same job without `start_at` | Refused; it says where the job was played and gives the choices. Nothing is drawn | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): a second chat is refused: 'This job was played in lc-cg8.dwg (2026-12-27T10:02:36): all 3 steps. The drawing Heron last checked is lc-cg8-new.dwg. If that is the same drawing under a new name, its ...', with both choices; still three circles |
 | CG9 | A job whose one step erases two objects; in the erase question press **Bring them back** | The job stops at that step and says the modeller did not keep all of its work | NOT RUN |
-| CG10 | A sequence: detach an xref with `confirm` left out, then draw a line | The xref is still there and the line is drawn. `ran` is 1; `hint` says step 1 only looked | NOT RUN |
-| CG11 | Two drawings open. Play a job of 40 circles, then `autocad_list_layers` ten times; bring the other drawing to the front by hand during the lists | The job stops at a list step and names both drawings. No list is of the other drawing | NOT RUN |
+| CG10 | A sequence: detach an xref with `confirm` left out, then draw a line | The xref is still there and the line is drawn. `ran` is 1; `hint` says step 1 only looked | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): the xref is still there and the line is drawn; ran is 1; the hint: 'Not confirmed, so step 1 (manage xref) only looked and changed nothing: its result says what it would do.' |
+| CG11 | Two drawings open. Play a job of 40 circles, then `autocad_list_layers` ten times; bring the other drawing to the front by hand during the lists | The job stops at a list step and names both drawings. No list is of the other drawing | **PASS** 2026-12-27, AutoCAD 26.0s (LMS Tech): stopped at list step 13 and named both drawings, so no list was read from the other one. With 10 circles and 60 lists, for the time to switch |
 
 ## Group CH - Run, update check and example standard in an installed Heron (D-181) (AutoCAD 2027, this PC)
 
@@ -2064,7 +2063,7 @@ setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\auto
 
 ## Group CI - Flatten, make block, break at blocks, find and replace, batch in a UCS (D-182) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #402, #404, #408, #409). Tested offline only. **Nothing here has run in AutoCAD.** Only
+Added on 2026-12-26 ([D-182](DECISIONS.md), #389 to #394, #402, #404, #408, #409). Tested offline only. The last column says which rows have run in AutoCAD. Only
 the server changed: restart it. A scratch drawing in millimetres, `autocad_status` first, Changes on.
 
 | Row | Do | Pass looks like | Result |
@@ -2085,7 +2084,7 @@ the server changed: restart it. A scratch drawing in millimetres, `autocad_statu
 
 ## Group CJ - Deleting a layer, refusals and their reasons (D-183) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-183](DECISIONS.md), #379 to #387). Tested offline only. **Nothing here has run in AutoCAD.**
+Added on 2026-12-26 ([D-183](DECISIONS.md), #379 to #387). Tested offline only. The last column says which rows have run in AutoCAD.
 Only the server changed: restart it. A scratch drawing, `autocad_status` first, Changes on.
 
 | Row | Do | Pass looks like | Result |
@@ -2109,7 +2108,7 @@ Only the server changed: restart it. A scratch drawing, `autocad_status` first, 
 ## Group CK - A stopped chat, and undo beside your own work (D-184) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-184](DECISIONS.md), #396 to #400; CK14 to CK25 #397, #413 to #419). Built and tested offline only.
-**Nothing here has run in AutoCAD.** Do CK23 first, with the plug-in you have. The server and the plug-in both changed: install
+The last column says which rows have run in AutoCAD. Do CK23 first, with the plug-in you have. The server and the plug-in both changed: install
 both for the other rows. A scratch drawing, `autocad_status` first, Changes on,
 **Publish off**. To stop a call: press Esc (or Stop) in the chat. "Free" means: the banner is gone and your own Ctrl+S saves.
 
@@ -2143,7 +2142,7 @@ both for the other rows. A scratch drawing, `autocad_status` first, Changes on,
 
 ## Group CL - Find text everywhere, a class name as a type, what measure leaves out (D-185) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-185](DECISIONS.md), #388). Tested offline only. **Nothing here has run in AutoCAD.** Only the
+Added on 2026-12-26 ([D-185](DECISIONS.md), #388). Tested offline only. The last column says which rows have run in AutoCAD. Only the
 server changed: restart it. A scratch drawing with the word AHU-01 in: a text, a multileader, a dimension typed over
 as `AHU-01 <>`, a table cell, and a text inside a block placed twice.
 

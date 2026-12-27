@@ -97,6 +97,8 @@ _CHECKS_DRAWING = {STATUS_TOOL, "autocad_create_drawing"}
 # drawing in front now (#309, D-175): see _opened_checked. Never the switch tool: it brings a drawing
 # forward that the modeller opened, and gives no units.
 OPEN_TOOL = "autocad_open_drawing"
+# These bring another drawing to the front themselves, so none is held to the one that was there (D-197).
+LEAVES_DRAWING = {OPEN_TOOL, "autocad_create_drawing", "autocad_switch_drawing", "autocad_check_folder"}
 OPEN_CHECKED = (
     "Heron opened this drawing and read its units, so autocad_status is not needed before the first change. It is needed "
     "again when the drawing is closed and opened again, or another one comes to the front."
@@ -568,16 +570,29 @@ def _title(tool: str) -> str:
     return (found.title if found and found.title else tool.removeprefix("autocad_").replace("_", " ")).strip()
 
 
+_probed: tuple[int, str] = (0, "")  # the window and the name of the drawing ``_probe`` found last
+
+
+def _pin(tool: str, risk: Risk, in_a_job: bool, drawing: str) -> connection.Pin | None:
+    """The drawing this tool may work in, for one that must stay in the drawing just checked (D-197)."""
+    if not drawing or tool in LEAVES_DRAWING or (risk in (Risk.READ, Risk.VIEW) and not in_a_job):
+        return None
+    return connection.Pin(drawing, _probed[0] if _probed[1] == drawing else 0)
+
+
 async def _probe() -> tuple[int, str]:
     """The AutoCAD process id and the active drawing's full path (or name)."""
 
     def look() -> tuple[int, str]:
+        global _probed
         app = get_app()
         pid = acad_pid(app)
         if int(app.Documents.Count) == 0:
             return pid, ""
         doc = app.ActiveDocument
-        return pid, str(doc.FullName) or str(doc.Name)
+        name = str(doc.FullName) or str(doc.Name)
+        _probed = ((which_drawing(doc) or (0, ""))[0], name)
+        return pid, name
 
     try:
         return await run(look)
@@ -595,19 +610,7 @@ def drawing_checked() -> bool:
     return _last_drawing is not None
 
 
-def which_drawing(doc: Any) -> tuple[int, str] | None:
-    """An open drawing by its window's number (0: not given) and its full path or name; None when it says neither."""
-
-    def read(name: str) -> Any:
-        try:
-            return getattr(doc, name)
-        except Exception as exc:  # noqa: BLE001 - this one it will not say
-            raise_if_busy(exc)
-            return None
-
-    window = read("HWND")
-    found = (window if type(window) is int else 0, str(read("FullName") or read("Name") or ""))
-    return found if any(found) else None
+which_drawing = connection.which_drawing
 
 
 def _marked_drawing(app: Any) -> tuple[Any, bool]:
@@ -1002,6 +1005,7 @@ async def _in_turn(
         raise
     call.hold()  # to the end, but for the tool's own work (D-184)
 
+    pin = _pin(tool, risk, bool(held), drawing) if probed else None
     if refusal is None and probed and (risk not in (Risk.READ, Risk.VIEW) or (held and drawing.casefold() not in held)):
         seen = Verdict()
         if _last_drawing is not None:
@@ -1128,6 +1132,7 @@ async def _in_turn(
         beat = progress.start(lambda seconds: progress.note(what, seconds))
         try:
             with connection.work_of_a_job() as going_on:
+                going_on.pin = pin
                 try:
                     call.let_go()
                     await anyio.lowlevel.checkpoint_if_cancelled()  # stopped before the work began: it does not begin

@@ -233,7 +233,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - If AutoCAD refuses a step part-way, every sheet gets its page setup back; a sheet that could not be put back is named.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows D10, D11, AF20, AF21, BL4, BT1, CJ8). Do not rely on it.
+**Live proof.** **PARTLY**: rows D10, BT1 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, CJ8).
 
 ### `autocad_place_title_block`
 
@@ -379,4 +379,4 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 - A sheet AutoCAD refuses part-way stops the run: the answer lists the sheets made and why it stopped; one Ctrl+Z takes them all back.
 - The plug-in does part of the work (`add_viewport`, `create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AF9, CD9).
+**Live proof.** **PARTLY**: rows CD9 passed in AutoCAD 2027; the rest are NOT RUN (rows AF9, CD9).
