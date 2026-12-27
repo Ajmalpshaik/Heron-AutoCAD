@@ -163,7 +163,7 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 - Returns a path error naming the resolved path if the file does not exist, before AutoCAD is contacted at all.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CB3).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CB3).
 
 ### `autocad_read_file`
 

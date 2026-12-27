@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 185 decisions, D-01 to D-196, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 187 decisions, D-01 to D-198, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -112,6 +112,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Connecting, several AutoCADs, one chat at a time
 
+- [D-197](#d-197---a-change-goes-into-the-drawing-heron-checked-or-nowhere): A change goes into the drawing Heron checked, or nowhere
 - [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-177](#d-177---bring-them-back-in-the-right-drawing-a-disconnect-ends-its-job-one-log-for-several-autocads): Bring them back in the right drawing; a disconnect ends its job; one log for several AutoCADs
 - [D-165](#d-165---the-one-chat-hold-a-chat-that-is-gone-lets-go-at-once-a-chat-can-let-go-itself-the-refusal-says-how): The one-chat hold: a chat that is gone lets go at once, a chat can let go itself, the refusal says how
@@ -385,6 +386,18 @@ and the code for minutes. Measured in AutoCAD 2027 first; the fixed plug-in is n
 5. **The TIMEZONE code is hours x 1000 plus minutes x 10:** India 5300, Nepal 5450, as in
    [Autodesk's table](https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Core/files/GUID-E3E3BE84-74E4-40E5-9F44-AFBA6C3C7FEC.htm). Heron
    wrote 5030, which AutoCAD refused, and then changed nothing. Whole hours, such as Qatar's 3000, were right.
+
+## D-197 - A change goes into the drawing Heron checked, or nowhere
+
+**Decided:** 2026-12-27, from the live rows CC6 and CG5. **Status:** in force; seen working in AutoCAD 2027.
+
+- **What was wrong:** Heron looked which drawing is in front, asked the plug-in to begin, and only then took the drawing in front to work in.
+  When another drawing came to the front in between, by a click or by another call of the chat, one step of a job was drawn in that one.
+- **Now a change, a save or a command is held to the drawing that was checked.** Taking the drawing (`get_doc`) compares the two. Another one is a
+  refusal that names both, and a played job stops there. It holds from the start of the job to its end.
+- **The same drawing under a new name goes on.** Its window has a number that stays through a Save As; when the window was pulled out or docked,
+  the name decides. A drawing that tells neither passes, as before.
+- **Not held:** reading and looking outside a job, and the four tools that change drawings themselves (open, create, switch, check a folder).
 
 ## D-196 - A preview puts back the view that is on the screen, and a refresh belongs to the change it follows
 

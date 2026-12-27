@@ -236,6 +236,8 @@ L_AREA = 5_400_000 - (90_000 - math.pi * 22_500)
 ARC = [[2700 + 300 * math.cos(math.radians(d)), 900 + 300 * math.sin(math.radians(d))] for d in range(0, 91, 10)]
 CLIP = [[0, 0], [3000, 0], *ARC, [1500, 1200], [1500, 2400], [0, 2400]]
 CORNERED = [[0, 0], [3000, 0], [3000, 1200], [1500, 1200], [1500, 2400], [0, 2400]]
+# The arc clipped as its chord, with as many points: only the area tells.
+CHORD = [[0, 0], [3000, 0], *[[3000 - 30 * n, 900 + 30 * n] for n in range(11)], [1500, 1200], [1500, 2400], [0, 2400]]
 
 
 def points(pairs):
@@ -478,7 +480,7 @@ CM7 = {
     "autocad_create_layer": {},
     "lc.by_hand_variable": lambda name, value: "Model",
     "lc.by_hand_lock": None,
-    "autocad_change_viewport": "Error: VP is on the locked layer 'LC-CM7'. Unlock the layer first. Nothing was changed.",
+    "autocad_change_viewport": "Error: VP is on the locked layer 'LC-CM7-VP'. Unlock the layer first. Nothing was changed.",
     "autocad_get_variable": {"value": "Model"},
 }
 CM12 = {
@@ -529,11 +531,13 @@ BAD = [
     ("H8", {"autocad_get_entity": box([0, 0, 0], [1, 1, 400]) | {"type": "3dsolid"}}, "not 0 to 500"),
     ("H9", {"autocad_get_entity": h9_box(0, 30)}, "neither 20"),
     ("H10", {"autocad_run_lisp": lisp(points(CORNERED))}, "the clip has"),
+    ("H10", {"autocad_run_lisp": lisp(points(CHORD))}, "not the outline with its arc"),
     ("H11", {"lc.block_inserts": [turned_tile(0, 0, 0.0)]}, "not 45"),
     ("H13", {"autocad_fillet_solid_edges": {"volume_after": 1}}, "expected a refusal"),
     ("I1", {"autocad_xref_tree": tree("loaded")}, "the renamed one reads loaded"),
     ("I2", {"autocad_drawing_report": report(4)}, "model space 4"),
     ("I4", {"lc.file_stamp": (10, 1.0)}, "a PDF was written"),
+    ("I3", {"autocad_publish_pdf": "Error: Nothing was published: AutoCAD could not plot."}, "could not plot"),
     ("I5", {"autocad_publish_pdf": UNSAVED}, "not by the Publish padlock"),
     ("K1", {"autocad_list_lights": lights(**(POINT | {"intensity": 750.0}))}, "intensity reads 750"),
     ("K2", {"autocad_run_lisp": lisp(numbers([math.radians(20), math.radians(30)]))}, "WRITE IT DOWN"),
@@ -583,7 +587,7 @@ def test_every_row_with_a_script_has_both():
 
 def test_every_row_of_the_covered_groups_is_measured_or_has_its_reason():
     covered = {check.row for check in checks.CHECKS} | set(checks.BY_EYE)
-    want = {"G": 12, "H": 13, "I": 8, "K": 16, "BM": 1, "BU": 7, "CM": 13}
+    want = {"G": 12, "H": 13, "I": 8, "K": 16, "BM": 1, "BU": 7, "CM": 14}
     for group, last in want.items():
         assert {f"{group}{n}" for n in range(1, last + 1)} <= covered, group
     assert not {check.row for check in checks.CHECKS} & set(checks.BY_EYE)
