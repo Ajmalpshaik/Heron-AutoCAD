@@ -195,7 +195,7 @@ def ci3(first=None):
 
 CI4_ENTITIES = {
     "A": {"insertion_point": [100, 100, 0]}, "B": {"insertion_point": [200, 100, 0]}, "C": {"insertion_point": [300, 100, 0]},
-    "T": box([196, 101, 0], [204, 106, 0], text="300"),
+    "T": box([196, 102, 0], [204, 107, 0], text="300"),
 }
 
 
@@ -510,6 +510,7 @@ BAD = [
     ("CK13", lambda: ck13_off(0, 3, 3, 3, 0), "not one circle at a time"),
     ("CK19", lambda: ck19(first=UNDONE), "expected a refusal"),
     ("CK21", lambda: ck21(undo=UNDONE), "expected a refusal"),
+    ("CK19", lambda: ck19(first=refusal("A save, an export or another file job came after it ('Export', 12:00).")), "name the save"),
     ("CL1", lambda: cl1(found=four("CL1", ("text", "mleader", "table"))), "dimension"),
     ("CL2", lambda: cl2(copies=1), "2 copies"),
     ("CL5", lambda: cl5(said="Not searched, because the text would not be read."), "balloon"),
@@ -554,7 +555,7 @@ def test_what_is_red(raw, red):
 def test_the_rows_need_what_they_use():
     needs = {check.row: set(check.needs) for check in checks.CHECKS}
     assert needs["CK8"] == {"admin"} and needs["CK19"] == {"publish"}
-    assert needs["BR3"] == needs["CK21"] == {"new_plugin"}
+    assert needs["CK21"] == {"new_plugin"} and needs["BR3"] == set()
     assert needs["BW5"] == {"new_plugin", "no_erase_question"}
     for row in ("CI2", "CI3", "CI12", "CJ1", "CJ2", "CJ6"):
         assert needs[row] == {"no_erase_question"}, row

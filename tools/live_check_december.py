@@ -18,6 +18,7 @@ import live_common as lc
 from live_check_open_issues import (
     _light,
     _new_light,
+    _other_half,
     _to_tab,
     data,
     do,
@@ -31,7 +32,7 @@ from live_check_open_issues import (
     viewport,
     with_light_units,
 )
-from live_common import Check, Context, expect, near, near_point
+from live_common import Check, Context, Refused, expect, near, near_point
 
 from autocad_mcp.core.answers import body
 from autocad_mcp.tools import (
@@ -221,7 +222,7 @@ async def bv6_a_wildcard_search_gives_one_line_a_text(ctx: Context) -> str:
 @with_light_units
 async def bw5_a_light_inside_a_block(ctx: Context) -> str:
     o = lc.origin("BW5")
-    inside = await _new_light(ctx, kind="point", position=_at(o), intensity=1500)
+    inside = await _new_light(ctx, kind="point", position=[*_at(o), 0], intensity=1500)
     await data(ctx, blocks.autocad_make_block(name="LC-BW5-LAMP", handles=[inside], base_point=_at(o)))
     for dx in (3000, 6000):
         await data(ctx, draw.autocad_insert_block(block_name="LC-BW5-LAMP", position=_at(o, dx)))
@@ -232,9 +233,9 @@ async def bw5_a_light_inside_a_block(ctx: Context) -> str:
     await data(ctx, lighting.autocad_change_light(lights=[inside], kelvin=4000))
     row = await _light(ctx, inside)
     expect(near(row.get("kelvin"), 4000, 1) and row.get("inserts") == 3, f"after kelvin=4000 it reads {row}")
-    aim = await do(ctx, lighting.autocad_change_light(lights=[inside], target=_at(o, 500, 500)))
+    aim = await do(ctx, lighting.autocad_change_light(lights=[inside], target=[*_at(o, 500, 500), 0]))
     refused(aim, "LC-BW5-LAMP", "aiming a light inside a block")
-    locked = await _new_light(ctx, kind="point", position=_at(o, 9000), intensity=1500, layer="LC-BW5-LOCKED")
+    locked = await _new_light(ctx, kind="point", position=[*_at(o, 9000), 0], intensity=1500, layer="LC-BW5-LOCKED")
     before = await _light(ctx, locked)
     await lc.by_hand_lock(ctx, "LC-BW5-LOCKED")
     try:
@@ -315,13 +316,15 @@ async def ci4_place_along_and_labels_stay_on_the_sheet(ctx: Context) -> str:
         ent = await entity(ctx, str(handle))
         expect(near_point(ent.get("insertion_point"), [x, 100], 0.01), f"a block is at {ent.get('insertion_point')}, not at ({x}, 100)")
         expect(await owner_of(ctx, str(handle)) == "LC-CI4", f"a block is not on the sheet: {handle}")
-    labels = await data(ctx, geometry_tools.autocad_label_segment_lengths(handles=[line], height=5, precision=0))
+    labels = await data(ctx, geometry_tools.autocad_label_segment_lengths(handles=[line], height=5, offset=2, precision=0))
     expect(labels.get("labels") == 1, f"{labels.get('labels')} labels for one segment")
     label = str(labels["items"][0]["handle"])
     ent = await entity(ctx, label)
     low, high = _box_of(ent)
     expect(ent.get("text") == "300", f"the label of a 300 line reads {ent.get('text')}")
-    expect(near((low[0] + high[0]) / 2, 200, 3) and abs(low[1] - 100) <= 10, f"the label spans {low} to {high}, not over the middle of the line")
+    clear = min(abs(low[1] - 100), abs(high[1] - 100))
+    expect(near((low[0] + high[0]) / 2, 200, 3) and near(clear, 2, 0.5),
+           f"the label spans {low} to {high}, not centred over x 200 and 2 clear of the line at y 100")
     expect(await owner_of(ctx, label) == "LC-CI4", "the label is not on the sheet")
     expect(await _count(ctx) == before, "something was added to model space")
     return ("three blocks at x 100, 200 and 300 on the sheet's line and one label '300' over its middle, all on the sheet; "
@@ -476,7 +479,7 @@ async def cj1_deleting_a_dot_layer_leaves_the_dash_one(ctx: Context) -> str:
     ops = [_line(_at(o, 0, 100 * n), _at(o, 500, 100 * n), layer)
            for n, layer in enumerate(("LC-CJ1.DUCT", "LC-CJ1.DUCT", "LC-CJ1-DUCT", "LC-CJ1-DUCT"))]
     dot1, dot2, dash1, dash2 = await drawn(ctx, *ops)
-    listed = await data(ctx, layers.autocad_list_layers(include_entity_counts=True, name="LC-CJ1*"))
+    listed = await data(ctx, layers.autocad_list_layers(include_entity_counts=True, name="LC-CJ1?DUCT"))
     counts = {r.get("name"): r.get("entity_count") for r in listed.get("layers") or []}
     expect(counts == {"LC-CJ1.DUCT": 2, "LC-CJ1-DUCT": 2}, f"the two layers count {counts}, not 2 each")
     out = await data(ctx, layers.autocad_delete_layer(name="LC-CJ1.DUCT", delete_contents=True, confirm=True))
@@ -584,7 +587,10 @@ def _number(value: float) -> str:
 
 
 async def cj11_the_exposure_line_names_the_variable(ctx: Context) -> str:
-    was = float(await _value(ctx, "EXPVALUE"))
+    read = await _value(ctx, "EXPVALUE")
+    if read is None:
+        raise Refused("AutoCAD gave no EXPVALUE, so there is nothing to set and put back")
+    was = float(read)
     start = 8.0 if near(was, 12.0) else was
     try:
         if start != was:
@@ -647,7 +653,7 @@ async def ck8_a_variable_after_the_circle_stops_the_undo(ctx: Context) -> str:
     try:
         await data(ctx, document.autocad_set_variable(name="DIMSCALE", value=was + 1))
         said = await _undo_refused(ctx, "came after it", "undo after a system variable was set")
-        expect("variable" in said.lower(), f"the refusal does not name the variable setting: {said[:200]}")
+        expect("'Write System Variable'" in said, f"the refusal does not name the variable setting: {said[:200]}")
         expect(await lc.exists(circle), "the circle is gone")
     finally:
         await lc.by_hand_variable(ctx, "DIMSCALE", was)
@@ -678,7 +684,7 @@ async def ck13_undoing_a_sequence(ctx: Context) -> str:
         removed = [str(h) for h in out.get("removed") or []]
         expect(set(handles) <= set(removed), f"'removed' names {removed}, not all of {handles}")
         expect(await _count(ctx) == before, f"{await _count(ctx) - before} of the objects are still there")
-        return "Ask to Keep on: one 'undo that' took all three circles and 'removed' names them"
+        return f"Ask to Keep on: one 'undo that' took all three circles and 'removed' names them. {_other_half(ctx, 'CK13')}"
     said = await _undo_refused(ctx, "Ctrl+Z takes them back one at a time", "undo after a sequence with Ask to Keep off")
     expect(await _count(ctx) == before + 3, "the refused undo took something")
     counts = [before + 3]
@@ -687,7 +693,7 @@ async def ck13_undoing_a_sequence(ctx: Context) -> str:
         counts.append(await _count(ctx))
     fell = [a - b for a, b in zip(counts, counts[1:], strict=False)]
     expect(counts[-1] == before and max(fell) == 1, f"Ctrl+Z left these counts: {counts}, not one circle at a time back to {before}")
-    return f"Ask to Keep off: refused ('{said[:100]}'), the three stayed, and Ctrl+Z took them one at a time ({len(fell)} presses)"
+    return f"Ask to Keep off: refused ('{said[:100]}'), the three stayed, and Ctrl+Z took them one at a time ({len(fell)} presses). {_other_half(ctx, 'CK13')}"
 
 
 async def ck19_a_file_job_after_the_circle_stops_the_undo(ctx: Context) -> str:
@@ -696,11 +702,11 @@ async def ck19_a_file_job_after_the_circle_stops_the_undo(ctx: Context) -> str:
         first = await _circle_by_heron(ctx, [0, 0])
         await data(ctx, document.autocad_save_drawing())
         saved = await _undo_refused(ctx, "came after it", "undo after a save")
-        expect("save" in saved.lower(), f"the refusal does not name the save: {saved[:200]}")
+        expect("'Save Drawing'" in saved, f"the refusal does not name the save: {saved[:200]}")
         second = await _circle_by_heron(ctx, [500, 0])
         await data(ctx, patterns.autocad_create_linetype(name="LC_CK19_DASH", dashes=[12, -3], folder=str(target.parent)))
         typed = await _undo_refused(ctx, "came after it", "undo after a new linetype")
-        expect("linetype" in typed.lower(), f"the refusal does not name the linetype: {typed[:200]}")
+        expect("'Create A Linetype'" in typed, f"the refusal does not name the linetype: {typed[:200]}")
         expect(await lc.exists(first) and await lc.exists(second), "a refused undo took a circle")
     finally:
         await lc.close_drawing(ctx, target.name)
@@ -826,7 +832,7 @@ async def cl10_a_dot_layer_counts_only_itself(ctx: Context) -> str:
 
 
 CHECKS: tuple[Check, ...] = (
-    Check("BR3", "BR", "a copied sheet previews with close-ups", br3_a_copied_sheet_previews_with_close_ups, _NEW),
+    Check("BR3", "BR", "a copied sheet previews with close-ups", br3_a_copied_sheet_previews_with_close_ups),
     Check("BV2", "BV", "each type name finds its own object", bv2_each_type_name_finds_its_own_object),
     Check("BV6", "BV", "a wildcard search gives one line a text", bv6_a_wildcard_search_gives_one_line_a_text),
     Check("BW5", "BW", "a light inside a block, and a locked one", bw5_a_light_inside_a_block, _NEW | _ERASES),
