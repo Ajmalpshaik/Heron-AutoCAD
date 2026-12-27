@@ -689,14 +689,15 @@ def test_the_other_right_answers_are_told_apart(monkeypatch, row, answers, words
     assert verdict.passed and words in verdict.evidence, verdict.evidence
 
 
-@pytest.mark.parametrize("answers", [bl3, lambda: bl3(windows=2)])
-def test_the_setting_autocad_keeps_is_put_back(monkeypatch, answers):
+@pytest.mark.parametrize("was", [0, 1])
+@pytest.mark.parametrize(("answers", "passes"), [(bl3, True), (lambda: bl3(windows=2), False)])
+def test_the_setting_autocad_keeps_is_put_back(monkeypatch, answers, passes, was):
     """LAYOUTCREATEVIEWPORT outlives the drawing: it is what it was, however the row ends."""
     recording = answers()
     now = recording["now"]
-    now["LAYOUTCREATEVIEWPORT"] = 0
-    run(monkeypatch, "BL3", recording)
-    assert now["LAYOUTCREATEVIEWPORT"] == 0
+    now["LAYOUTCREATEVIEWPORT"] = was
+    assert run(monkeypatch, "BL3", recording).passed is passes
+    assert now["LAYOUTCREATEVIEWPORT"] == was
 
 
 def test_the_ucs_is_world_again_after_a_failure(monkeypatch):
