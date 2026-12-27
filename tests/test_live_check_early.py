@@ -494,7 +494,26 @@ CM12 = {
     "lc.exists": False,
 }
 
+ENDED = "Error: Outcome unknown: AutoCAD waited for a click or an answer, and nobody did."
+J7 = {
+    "autocad_send_command": {"completed": False, "cancelled_command": "CIRCLE"},
+    "autocad_run_lisp": seq(ENDED, {"result": "WHOLE"}),
+    "autocad_draw_line": {"handle": "L"},
+}
+
+
+def looks(*views):
+    """What GetVariable answers for each look at the screen, one height for each look."""
+    return seq(*(value for height in views for value in ((0, 0, 1), (0, 0, 0), (5, 6, 0), height, 0.0, 0)))
+
+
+J8 = {
+    "autocad_set_3d_view": {}, "autocad_save_view": {}, "autocad_add_camera_view": {}, "autocad_zoom": {"zoomed": "view"},
+    "lc.by_hand_read": looks(100, 900, 100, 200, 900, 200, 300, 900, 300),
+}
+
 GOOD = {
+    "J7": J7, "J8": J8,
     "G1": G1, "G2": G2, "G3": G3, "G4": G4, "G5": G5, "G6": G6, "G7": G7, "G8": G8, "G9": G9, "G12": G12,
     "H2": H2, "H3": H3, "H4": H4, "H5": H5, "H6": H6, "H7": H7, "H8": H8, "H9": H9, "H10": H10, "H11": H11, "H13": H13,
     "I1": I1, "I2": I2, "I3": I3, "I4": I4, "I5": I5,
@@ -513,6 +532,10 @@ def bad_publishes():
 
 
 BAD = [
+    ("J7", {"autocad_send_command": {"sent": "_CIRCLE", "command_active": True}}, "names no ended command"),
+    ("J7", {"autocad_run_lisp": seq(ENDED, {"result": None})}, "was disturbed"),
+    ("J8", {"lc.by_hand_read": looks(100, 900, 900)}, "came back 800 off"),
+    ("J8", {"lc.by_hand_read": looks(100, 100)}, "nothing is proven"),
     ("G1", {"lc.read_props": {**ENDS, "EndTangent": unit(-1000, -800)}}, "end of the curve"),
     ("G2", {"autocad_run_lisp": lisp("((1.0 0.0 0.0) (0.0 1.0 0.0))")}, "not smooth"),
     ("G3", {"autocad_get_entity": g3(0)}, "centred on the points"),

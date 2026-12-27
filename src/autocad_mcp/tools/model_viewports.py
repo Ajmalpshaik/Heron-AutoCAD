@@ -14,6 +14,7 @@ from pydantic import Field
 from ..acad import tiles as tile_plan
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
+from ..core.left_open import type_in
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 from ..core.variants import apoint, double_array, point_to_list
 from .views import command_done
@@ -87,7 +88,7 @@ def _back_to_one(doc: Any) -> None:
     if len(_tiles(doc)) == 1:
         return
     try:
-        doc.SendCommand("_.-VPORTS _SI ")
+        type_in(doc, "_.-VPORTS _SI ")
     except BaseException as exc:  # noqa: BLE001 - say what AutoCAD said
         raise_if_busy(exc)
         raise AutocadError(f"AutoCAD would not take the VPORTS command ({com_message(exc)}).") from exc

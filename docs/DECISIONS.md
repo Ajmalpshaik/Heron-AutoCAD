@@ -283,6 +283,8 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-210](#d-210---heron-ends-a-command-that-was-left-waiting-and-types-no-command-for-a-view): Heron ends a command that was left waiting, and types no command for a view
+- [D-209](#d-209---a-refused-or-empty-change-job-leaves-one-empty-undo-step-it-is-autocads-own-and-there-is-no-lock-without-it): A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
 - [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
 - [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
 - [D-206](#d-206---a-message-with-only-an-ok-button-is-closed-with-it-once-esc-has-failed): A message with only an OK button is closed with it, once Esc has failed
@@ -380,6 +382,38 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-210 - Heron ends a command that was left waiting, and types no command for a view
+
+**Decided:** 2026-12-27, after the owner had to click in AutoCAD during the night's checks: "If you use like that, it will stuck. So autonomous will not
+work" (#468). **Status:** in force; changes D-129's answer for code that waits for a click. Measured in AutoCAD 2027.
+
+- **What was seen.** AutoCAD's `SendCommand` does not come back while the typed command waits. AutoCAD then refuses every other call, so the answer
+  `command_active: true` was never reached, and its advice ("send the rest, or Esc") could not work. A `(getpoint)` in AutoLISP waits the same way.
+- **What Heron does.** A thread beside each typed command looks at it after 3 s, then each second (`core/left_open.py`). It asks the plug-in for a small read.
+  The plug-in does one only when AutoCAD is idle, and inside a command that is so only while it waits for somebody. Two answers in a row, in the same
+  command: Heron types Esc through the plug-in, and says which command it ended. AutoLISP that worked for 6 s answered no look and ran to its end.
+- **After the Esc comes `(princ)`.** The plug-in types an Enter after each line, and a lone Enter would start the last command again.
+- **`wait_for_modeller=true`** on `autocad_send_command` and `autocad_run_lisp`: for a command where the modeller was asked to click or type. Then nothing is ended.
+- **No tool types `-VIEW` any more.** The plug-in saves the view on screen (`save_screen_view`). With a plug-in that does not have it, the view is made over COM, which
+  knows no perspective and no twist: those two are refused, never saved wrong. `autocad_zoom(mode='view')` goes back to a saved view, a camera too.
+  The advice for `VIEW` names these tools. A typed `-VIEW` still works, for what no tool does, such as deleting a view.
+- **Not covered:** without the plug-in (`--no-bridge`), and `VSCURRENT` in `autocad_set_3d_view`, a View job that may not type. Its answers are fixed words.
+
+## D-209 - A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
+
+**Decided:** 2026-12-27, from live row H4 (#263). **Status:** in force; answers the part of #80 and D-143 that was not known. Measured in AutoCAD 2027's
+console engine: a line, then a job that keeps nothing, then `U`.
+
+- **Every lock for writing leaves one step**, with nothing written too: `Write`, `AutoWrite`, `ProtectedAutoWrite` and `ExclusiveWrite`, with or without a
+  command name, also one that starts with `#`. Only a `Read` lock leaves none, and nothing can be written under it.
+- **An empty undo group of the server leaves one too:** one step for each group, also when only a value already there was written. A lone `UNDO _Mark` costs one
+  press too. Opening the group only at the first real write would cure it, but each of about 60 tools would have to tell of its first write. Not built.
+- **So it stays a known limit** (26): one more Ctrl+Z. The drawing itself is as it was. Row H4 now counts the presses and allows that one.
+- **Never switch undo recording off round a job that may write.** The abort needs it: with recording off, the line of the aborted transaction **stayed in
+  the drawing**. Heron pauses recording for reads only, and no read of its own writes.
+- **Not done:** trying each change under a `Read` lock first, so that a job refused before its first write leaves no step. It would run every check twice, for
+  one key press.
 
 ## D-208 - What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
 

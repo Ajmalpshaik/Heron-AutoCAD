@@ -47,6 +47,7 @@ from ..core.errors import (
     is_retryable,
     raise_if_busy,
 )
+from ..core.left_open import type_in
 from ..core.registry import dumps, mcp, to_aci, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint
 from ._shared import (
@@ -2408,7 +2409,7 @@ def _new_viewport(doc: Any, sheet_name: str, cx: float, cy: float, pw: float, ph
     osmode = _try(lambda: doc.GetVariable("OSMODE"))
     _try(lambda: doc.SetVariable("OSMODE", 0))
     try:
-        doc.SendCommand(mview_command(cx, cy, pw, ph))
+        type_in(doc, mview_command(cx, cy, pw, ph))
     except BaseException as exc:  # noqa: BLE001
         raise_if_busy(exc)
         raise AutocadError(

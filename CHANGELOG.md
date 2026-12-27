@@ -156,6 +156,11 @@ job it cannot do says so.
 ### Fixed
 
 **From the second live run (AutoCAD 2027, 2026-12-27)**
+- **AutoCAD no longer waits for your Esc** when a command from the chat lacks an answer, or AutoLISP asks for a click: Heron ends it after a few
+  seconds and says which one. Work that takes long is left alone. Seen working in AutoCAD 2027 (#468, D-210).
+- **Views without the typed `-VIEW`:** `autocad_save_view(from_screen=true)` takes a name with spaces, and `autocad_zoom(mode='view')` goes back to a
+  saved view, a camera view too. Seen working in AutoCAD 2027 (#468). Saving a camera view or a turned view from the screen **[plug-in]**.
+- `autocad_send_command` takes `_.-LAYER` and the like: with the dot it was refused as the form that opens a box (#468).
 - **AutoCAD no longer ends by itself when a drawing is saved and closed at once** (#439) **[plug-in]**. Seen working there: ten
   drawings in a row.
 - "Undo that" after setting the sun says that it is undone. It said OUTCOME UNKNOWN, though the sun was back **[plug-in]**. Seen working there.

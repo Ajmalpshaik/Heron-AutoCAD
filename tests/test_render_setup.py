@@ -408,6 +408,10 @@ class View:
         self.LayoutId = MODEL_LAYOUT_ID  # a view of the Model tab (save_view refuses a sheet's, #190)
         self.deleted = False
 
+    def __setattr__(self, name, value):
+        # COM hands back plain numbers for a point written as a VARIANT.
+        super().__setattr__(name, tuple(value.value) if hasattr(value, "value") else value)
+
     def Delete(self):
         self.deleted = True
 
@@ -424,23 +428,35 @@ class Views:
         return [v for v in self.items if not v.deleted][i]
 
 
-class ViewDoc:
-    """Types -VIEW like AutoCAD: a view of that name appears, unless it stalls."""
+class Utility:
+    def TranslateCoordinates(self, point, frm, to, displacement):
+        return tuple(point.value) if hasattr(point, "value") else tuple(point)
 
-    def __init__(self, *names, stalls=False):
+
+class ViewDoc:
+    """AutoCAD without the plug-in's save_screen_view: the view is made over COM. Typing anything fails the test."""
+
+    def __init__(self, *names, perspective=0, twist=0.0):
         self.Views = Views(*names)
+        self.Views.Add = self._add
         self.Layouts = ModelLayouts()
+        self.Utility = Utility()
         self.sent: list[str] = []
-        self.stalls = stalls
+        self.variables = {
+            "PERSPECTIVE": perspective, "VIEWTWIST": twist, "VIEWDIR": (-1.0, -1.0, 1.0), "TARGET": (0.0, 0.0, 0.0),
+            "VIEWCTR": (5.0, 6.0, 0.0), "VIEWSIZE": 100.0, "SCREENSIZE": (800.0, 400.0),
+        }
+
+    def _add(self, name):
+        view = View(name)
+        self.Views.items.append(view)
+        return view
 
     def SendCommand(self, text):
         self.sent.append(text)
-        if text.startswith("_.-VIEW _Save ") and not self.stalls:
-            self.Views.items.append(View(text.split()[-1]))
 
     def GetVariable(self, name):
-        assert name == "CMDACTIVE"
-        return 1 if self.stalls and self.sent[-1].startswith("_.-VIEW") else 0
+        return self.variables[name]
 
     def StartUndoMark(self):
         pass
@@ -453,43 +469,57 @@ class ViewDoc:
 def screen(monkeypatch):
     from autocad_mcp.tools import views
 
-    def make(*names, stalls=False):
-        doc = ViewDoc(*names, stalls=stalls)
+    def make(*names, plugin=None, **kwargs):
+        doc = ViewDoc(*names, **kwargs)
         monkeypatch.setattr(views, "run", _now)
         monkeypatch.setattr(views, "get_doc", lambda: doc)
         monkeypatch.setattr(views, "require_idle", lambda d: None)
-        monkeypatch.setattr(views, "VIEW_COMMAND_WAIT_S", 0.05)
+        monkeypatch.setattr(views, "faster_change", plugin or (lambda operation, args, what: None))
         return doc, views
 
     return make
 
 
 class TestSaveTheScreenView:
-    def test_it_types_view_save_and_reads_the_3d_view_back(self, screen):
+    def test_the_plugin_saves_it_and_nothing_is_typed(self, screen):
+        asked = []
+
+        def plugin(operation, args, what):
+            asked.append((operation, args))
+            doc.Views.items.append(View(args["name"]))
+            return {"created": True}
+
+        doc, views = screen(plugin=plugin)
+        out = call(views.autocad_save_view(name="LIVING ROOM 3D", from_screen=True))
+        assert asked == [("save_screen_view", {"name": "LIVING ROOM 3D", "replace": False})] and doc.sent == []
+        assert out["saved"] == "LIVING ROOM 3D" and out["from"] == "the screen"
+
+    def test_an_older_plugin_has_it_made_over_com(self, screen):
         doc, views = screen()
-        out = call(views.autocad_save_view(name="LIVING-3D", from_screen=True))
-        assert doc.sent == ["_.-VIEW _Save LIVING-3D\n"]
-        assert out["saved"] == "LIVING-3D" and out["from"] == "the screen"
+        out = call(views.autocad_save_view(name="LIVING 3D", from_screen=True))
+        made = doc.Views.items[0]
+        assert doc.sent == [] and made.Height == 100.0 and made.Width == 200.0
         assert out["view"]["plan"] is False
 
     def test_an_existing_name_needs_replace(self, screen):
         doc, views = screen("LIVING-3D")
         assert "replace=true" in error(views.autocad_save_view(name="LIVING-3D", from_screen=True))
-        assert doc.sent == []
+        assert len(doc.Views.items) == 1
         out = call(views.autocad_save_view(name="living-3d", from_screen=True, replace=True))
         assert out["replaced"] is True and doc.Views.items[0].deleted
 
-    def test_a_stalled_command_is_cancelled_and_said(self, screen):
-        doc, views = screen(stalls=True)
-        assert "did not finish" in error(views.autocad_save_view(name="LIVING-3D", from_screen=True))
-        assert doc.sent[-1] == "\x1b\x1b"
+    @pytest.mark.parametrize("shown,words", [({"perspective": 1}, "camera"), ({"twist": 0.5}, "turned")])
+    def test_com_never_saves_a_camera_or_turned_view_wrong(self, screen, shown, words):
+        doc, views = screen("A", **shown)
+        said = error(views.autocad_save_view(name="A", from_screen=True, replace=True))
+        assert words in said and "Nothing was changed" in said
+        assert not doc.Views.items[0].deleted and len(doc.Views.items) == 1
 
     @pytest.mark.parametrize("kwargs,words", [
-        ({"name": "LIVING 3D"}, "space"),
         ({"name": "A", "corner1": [0, 0], "corner2": [1, 1]}, "no corners"),
         ({"name": "A", "handles": ["2A"]}, "no corners"),
     ])
-    def test_refused_before_typing(self, screen, kwargs, words):
+    def test_refused_before_anything_is_made(self, screen, kwargs, words):
         doc, views = screen()
         assert words in error(views.autocad_save_view(from_screen=True, **kwargs))
         assert doc.sent == []

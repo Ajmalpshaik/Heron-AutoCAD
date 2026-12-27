@@ -2026,9 +2026,10 @@ async def autocad_zoom(
             default="extents",
             description=(
                 "'extents' fits all drawn geometry, 'all' fits the drawing "
-                "limits, 'window' fits the rectangle given by corner1/corner2."
+                "limits, 'window' fits the rectangle given by corner1/corner2, "
+                "'view' goes back to the saved view view_name, 3D angle and camera included."
             ),
-            pattern="^(extents|all|window)$",
+            pattern="^(extents|all|window|view)$",
         ),
     ] = "extents",
     corner1: Annotated[
@@ -2039,6 +2040,10 @@ async def autocad_zoom(
         list[float] | None,
         Field(default=None, description="[x, y] opposite corner, for mode='window'."),
     ] = None,
+    view_name: Annotated[
+        str | None,
+        Field(default=None, description="For mode='view': the saved view, as autocad_list_views gives it. Spaces are fine."),
+    ] = None,
 ) -> str:
     """Change what the AutoCAD window is showing.
 
@@ -2046,18 +2051,28 @@ async def autocad_zoom(
     before asking for a screenshot of AutoCAD.
 
     Args:
-        mode (str): "extents", "all" or "window".
+        mode (str): "extents", "all", "window" or "view".
         corner1 (Optional[list[float]]): [x, y] for window mode.
         corner2 (Optional[list[float]]): [x, y] for window mode.
+        view_name (Optional[str]): the saved view, for view mode.
 
     Returns:
-        str: JSON: {"zoomed": str}
+        str: JSON: {"zoomed": str, "view"?: {"name", "centre", "width",
+             "height", "corner1", "corner2", "direction", "plan"}}
 
     Examples:
         - Use when: "show me that corner" before a preview, so the picture is
           of the right thing.
-        - Use when: zooming to a saved view or an object's extents.
+        - Use when: "go back to the view LIVING-CAM-1" — mode='view',
+          view_name='LIVING-CAM-1'. Never type -VIEW for it: AutoCAD can stop
+          at a question there.
+
+    Error Handling:
+        - A view the drawing does not have is refused, with the ones it has.
+        - mode='view' works on the Model tab.
     """
+    if (mode == "view") != bool(str(view_name or "").strip()):
+        raise AutocadError("mode='view' and view_name go together: give both, or neither.")
 
     def work() -> dict[str, Any]:
         app = get_app()
@@ -2069,6 +2084,11 @@ async def autocad_zoom(
             app.ZoomWindow(
                 apoint(corner1[0], corner1[1]), apoint(corner2[0], corner2[1])
             )
+        elif mode == "view":
+            from .views import go_to_view
+
+            doc = get_doc()
+            return {"zoomed": mode, "view": go_to_view(doc, str(view_name))}
         elif mode == "all":
             app.ZoomAll()
         else:

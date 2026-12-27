@@ -237,7 +237,7 @@ OPERATIONS_SINCE: dict[str | None, frozenset[str]] = {
         "add_wipeout",
     }),
     None: frozenset({
-        "change_light", "change_viewport", "read_viewport", "view_space",
+        "change_light", "change_viewport", "read_viewport", "save_screen_view", "view_space",
     }),
 }
 

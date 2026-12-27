@@ -25,6 +25,7 @@ from pydantic import Field
 from ..acad.entities import resolve_handles, short_type
 from ..core.connection import get_doc, get_space, require_idle, run
 from ..core.errors import AutocadError, raise_if_busy
+from ..core.left_open import type_in
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ._shared import before_after, in_plugin
 
@@ -384,7 +385,7 @@ async def autocad_break_dimensions(
                     "Nothing was typed."
                 )
         with undo_mark(doc):
-            doc.SendCommand(typed)
+            type_in(doc, typed)
             if not _wait_done(doc):
                 _try(lambda: doc.SendCommand("\x1b\x1b"), busy_ok=True)
                 raise AutocadError(

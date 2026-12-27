@@ -79,7 +79,7 @@ def drawing(monkeypatch):
         monkeypatch.setattr(views, "run", run)
         monkeypatch.setattr(views, "get_doc", lambda: doc)
         monkeypatch.setattr(views, "require_idle", lambda d: None)
-        monkeypatch.setattr(views, "VIEW_COMMAND_WAIT_S", 0.05)
+        monkeypatch.setattr(views, "faster_change", lambda operation, args, what: None)
         return doc
 
     return make
@@ -188,4 +188,4 @@ class TestTheScreenView:
         old = SavedView("LIVING-3D", MODEL_ID)
         doc = drawing(old)
         out = json.loads(asyncio.run(views.autocad_save_view(name="LIVING-3D", from_screen=True, replace=True)))
-        assert out["replaced"] is True and old.deleted and doc.sent == ["_.-VIEW _Save LIVING-3D\n"]
+        assert out["replaced"] is True and old.deleted and doc.sent == [] and doc.Views.added == ["LIVING-3D"]

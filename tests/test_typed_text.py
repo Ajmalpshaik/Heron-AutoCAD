@@ -89,7 +89,7 @@ class TestRefuseControl:
 
 
 class TestViewName:
-    """views.py: the one path that typed a caller's string."""
+    """views.py: the path that typed a caller's string, until D-210. The name is still checked."""
 
     @pytest.mark.parametrize("name", CONTROLS)
     def test_save_view_from_screen_refuses_before_anything_is_touched(self, name, monkeypatch):
@@ -114,25 +114,6 @@ class TestViewName:
         # _save_screen guards itself: the old view of that name is never deleted for a bad name.
         with pytest.raises(AutocadError, match="Esc character"):
             views._save_screen(Untouched(), "A\x1bB", True)
-
-    def test_a_good_name_is_typed_as_it_is(self, monkeypatch):
-        sent: list[str] = []
-
-        class Doc:
-            def StartUndoMark(self):  # noqa: N802 - COM name
-                pass
-
-            def EndUndoMark(self):  # noqa: N802 - COM name
-                pass
-
-            def SendCommand(self, text):  # noqa: N802 - COM name
-                sent.append(text)
-
-        monkeypatch.setattr(views, "_views", lambda d: {})
-        monkeypatch.setattr(views, "command_done", lambda d: True)
-        with pytest.raises(AutocadError, match="no view called"):
-            views._save_screen(Doc(), "LIVING-3D", False)  # the read-back finds nothing: only what was typed matters
-        assert sent == ["_.-VIEW _Save LIVING-3D\n"]
 
 
 class TestAlreadySafe:

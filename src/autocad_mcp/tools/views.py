@@ -11,7 +11,7 @@ and then
 
 * plot it - ``autocad_export(area='view', view_name=...)``;
 * put a viewport on it - ``autocad_add_viewport(view_name=...)``;
-* go back to it - ``autocad_save_view(..., zoom_to=true)`` or AutoCAD's VIEW;
+* go back to it - ``autocad_zoom(mode='view', view_name=...)``;
 * read it back as numbers - ``autocad_list_views``, which gives the corners.
 
 Windows given in a rotated UCS are converted first, so the saved view is the
@@ -33,11 +33,18 @@ from ..acad.tables import validate_name
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
-from ..core.variants import apoint, double_array
-from ._shared import COORDS_OPT, in_plugin, plugin_read, ucs_for, world_coords
+from ..core.variants import apoint, double_array, point_to_list
+from ._shared import (
+    COORDS_OPT,
+    faster_change,
+    in_plugin,
+    plugin_read,
+    ucs_for,
+    world_coords,
+)
 
-# How long -VIEW gets to finish saving before a prompt still open means it did
-# not take the answer.
+# How long a short typed command (autocad_tiled_viewports' VPORTS) gets to finish
+# before a prompt still open means it did not take the answer.
 VIEW_COMMAND_WAIT_S = 2.0
 VIEW_COMMAND_POLL_S = 0.1
 
@@ -254,18 +261,12 @@ async def autocad_save_view(
           refused before anything is typed or any view is deleted (#242).
         - Objects that report no extents are named rather than silently skipped.
     """
-    # Before the name is cleaned: strip() would hide a trailing newline, and an Esc or a
-    # line break inside it is typed into -VIEW _Save as a key press (#242).
+    # Before the name is cleaned: strip() would hide a trailing newline (#242).
     refuse_control(name, "view name")
     clean = validate_name(name, "view")
     if from_screen:
         if corner1 or corner2 or handles:
             raise AutocadError("from_screen saves what is on screen: give no corners or handles with it.")
-        if " " in clean:
-            raise AutocadError(
-                f"'{clean}' has a space, which the typed VIEW command would take as the end of "
-                "the name. Use a name without spaces, e.g. 'LIVING-3D'."
-            )
     elif (corner1 or corner2) and handles:
         raise AutocadError("Give either the two corners or the handles, not both.")
     elif not handles and not (corner1 and corner2):
@@ -404,13 +405,13 @@ def command_done(doc: Any) -> bool:
 
 
 def _save_screen(doc: Any, clean: str, replace: bool) -> dict[str, Any]:
-    """Save the view on screen as it is, 3D angle included, with AutoCAD's own -VIEW Save.
+    """Save the view on screen as it is, 3D angle included, with no command typed (D-210).
 
-    COM's Views.Add makes a view, but its direction and target have to be
-    written by hand and their meaning differs for a 3D view; -VIEW Save takes
-    everything AutoCAD itself keeps for the view on screen.
+    The plug-in copies the view AutoCAD shows, so a camera view and a turned one are kept
+    too. A plug-in without that job: the view is made over COM, which has no perspective
+    and no twist, so those two are refused there rather than saved wrong.
     """
-    refuse_control(clean, "view name")  # the typing site: before the old view is deleted (#242)
+    refuse_control(clean, "view name")  # before the old view is touched (#242)
     saved = _views(doc)
     existing = next((v for k, v in saved.items() if k.lower() == clean.lower()), None)
     if existing is not None and not replace:
@@ -420,36 +421,13 @@ def _save_screen(doc: Any, clean: str, replace: bool) -> dict[str, Any]:
         )
     if existing is not None:
         _refuse_a_layouts_view(doc, existing, clean)
-    with undo_mark(doc):
-        if existing is not None:
-            try:
-                existing.Delete()
-            except BaseException as exc:  # noqa: BLE001
-                raise_if_busy(exc)
-                raise AutocadError(
-                    f"The view '{clean}' could not be replaced ({com_message(exc)}). "
-                    "Save under another name."
-                ) from exc
-        try:
-            doc.SendCommand(f"_.-VIEW _Save {clean}\n")
-        except BaseException as exc:  # noqa: BLE001
-            raise_if_busy(exc)
-            raise AutocadError(f"AutoCAD would not take the VIEW command: {com_message(exc)}") from exc
-        if not command_done(doc):
-            try:
-                doc.SendCommand("\x1b\x1b")
-            except BaseException:  # noqa: BLE001 - the refusal below says what matters
-                pass
-            raise AutocadError(
-                f"AutoCAD's VIEW command did not finish saving '{clean}' and was cancelled. "
-                "Save it by hand: VIEW, New."
-                + (" The old view of that name was already removed." if existing is not None else "")
-            )
+    made = faster_change("save_screen_view", {"name": clean, "replace": bool(replace)}, "Saving the view on screen")
+    if made is None:
+        _save_screen_over_com(doc, clean, existing)
     view = next((v for k, v in _views(doc).items() if k.lower() == clean.lower()), None)
     if view is None:
         raise AutocadError(
-            f"AutoCAD's VIEW command ran, but no view called '{clean}' is in the drawing. "
-            "Save it by hand: VIEW, New."
+            f"Outcome unknown: the view '{clean}' was saved, but it could not be read back. Check autocad_list_views."
         )
     return {
         "saved": clean,
@@ -457,6 +435,59 @@ def _save_screen(doc: Any, clean: str, replace: bool) -> dict[str, Any]:
         "from": "the screen",
         "view": _describe(view),
     }
+
+
+def _save_screen_over_com(doc: Any, clean: str, existing: Any) -> None:
+    """The view on screen as a saved view, made with Views.Add. Parallel and not turned, or refused."""
+    old = "Heron in AutoCAD is older than this server. Update it, or press VIEW, New in AutoCAD. Nothing was changed."
+    if int(doc.GetVariable("PERSPECTIVE") or 0):
+        raise AutocadError(f"The view on screen is a camera (perspective) view, which this plug-in cannot save. {old}")
+    if abs(float(doc.GetVariable("VIEWTWIST") or 0.0)) > 1e-9:
+        raise AutocadError(f"The view on screen is turned, which this plug-in cannot save. {old}")
+    direction = point_to_list(doc.GetVariable("VIEWDIR"))
+    target = point_to_list(doc.GetVariable("TARGET"))
+    height = float(doc.GetVariable("VIEWSIZE"))
+    across, down = [float(v) for v in doc.GetVariable("SCREENSIZE")][:2]
+    # VIEWCTR, VIEWDIR and TARGET are UCS values; a view's centre is on the screen's own axes, from its target.
+    centre = point_to_list(doc.Utility.TranslateCoordinates(apoint(*point_to_list(doc.GetVariable("VIEWCTR"))), 1, 2, False))
+    direction = point_to_list(doc.Utility.TranslateCoordinates(apoint(*direction), 1, 0, True))
+    target = point_to_list(doc.Utility.TranslateCoordinates(apoint(*target), 1, 0, False))
+    with undo_mark(doc):
+        if existing is not None:
+            try:
+                existing.Delete()
+            except BaseException as exc:  # noqa: BLE001
+                raise_if_busy(exc)
+                raise AutocadError(
+                    f"The view '{clean}' could not be replaced ({com_message(exc)}). Save under another name."
+                ) from exc
+        try:
+            view = doc.Views.Add(clean)
+            view.Direction = apoint(*direction)
+            view.Target = apoint(*target)
+            view.Center = double_array(centre[:2])
+            view.Height = height
+            view.Width = height * across / down if down else height
+        except BaseException as exc:  # noqa: BLE001
+            raise_if_busy(exc)
+            gone = " The old view of that name was already removed." if existing is not None else ""
+            raise AutocadError(f"The view '{clean}' was not saved whole: {com_message(exc)}.{gone}") from exc
+
+
+def go_to_view(doc: Any, name: str) -> dict[str, Any]:
+    """Put a saved view of the model on screen, as AutoCAD's VIEW, Restore does, with no command typed (D-210)."""
+    saved = _views(doc)
+    found = next((v for k, v in saved.items() if k.lower() == name.strip().lower()), None)
+    if found is None:
+        there = ", ".join(sorted(saved)) or "none"
+        raise AutocadError(f"This drawing has no saved view called '{name}'. Its saved views: {there}.")
+    if int(doc.GetVariable("TILEMODE")) != 1:
+        raise AutocadError("A saved view is shown on the Model tab. A sheet is on screen: switch to Model first (autocad_manage_layouts).")
+    port = doc.ActiveViewport
+    port.SetView(found)
+    # A viewport's changes only take once it is made active again.
+    doc.ActiveViewport = port
+    return _describe(found)
 
 
 # ---------------------------------------------------------------------------

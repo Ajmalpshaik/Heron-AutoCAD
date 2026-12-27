@@ -170,8 +170,6 @@ ALLOWED: dict[tuple[str, str], tuple[int, str]] = {
         1, "turns table redraw back on after the table is filled; the table is made, so a refusal there must not turn the answer into a failure"),
     ("tools/model_viewports.py", "_back_to_one"): (
         1, "the Esc after a VPORTS that did not finish; the refusal that follows says what happened"),
-    ("tools/views.py", "_save_screen"): (
-        1, "presses Esc to cancel a VIEW command that did not finish, on the way to raising the real error"),
     ("tools/views.py", "autocad_add_camera_view.work"): (
         1, "the plug-in has already made the view; a failed read-back says 'do not make it again', as plugin_created does"),
 }

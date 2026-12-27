@@ -24,6 +24,7 @@ from ..acad.coords import Ucs, advice, as_vec3
 from ..acad.units import deg
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, com_message, raise_if_busy
+from ..core.left_open import type_in
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import apoint
 from ._shared import current_ucs
@@ -84,7 +85,7 @@ def _send(doc: Any, lines: list[str]) -> None:
     read the old UCS (live check D5), and the line would have turned the modeller's UCS much later.
     """
     for line in lines:
-        doc.SendCommand(line + "\n")
+        type_in(doc, line + "\n")
 
 
 @mcp.tool(

@@ -375,13 +375,14 @@ AutoCAD's `entmake` refused them. The usual causes, in order:
 
 ## `autocad_run_lisp` returns `timed_out`
 
-- It waits for input: press Esc in AutoCAD.
+- It waits for input: press Esc in AutoCAD. The next release does this by itself after a few seconds.
 - It still works: look at AutoCAD and wait. Next time send the job in smaller parts.
 
 A mistake in the AutoLISP comes back at once as `lisp_error`, with AutoCAD's own words ([D-129](DECISIONS.md)). A result of `"nil"`
 is not a failure: it is LISP's empty value.
 
-An `autocad_send_command` whose text was not complete leaves its command waiting. The answer then says `command_active: true`.
+An `autocad_send_command` whose text was not complete leaves its command waiting. In the next release Heron ends it by itself and names it in
+`cancelled_command` ([D-210](DECISIONS.md)). In 1.10.0 and older, press Esc.
 
 ## Options that help
 

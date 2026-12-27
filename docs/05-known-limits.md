@@ -19,7 +19,7 @@ pages name them. Look here first.
 | A chat is refused: another chat uses this AutoCAD | [4](#4-two-sessions-on-one-autocad) |
 | Heron cannot reach an AutoCAD that is open | [7](#7-autocad-lt) (LT), [8](#8-run-as-the-same-user-level) (Administrator) |
 | "AutoCAD stayed busy", or "Outcome unknown" | [24](#24-a-busy-autocad-turns-calls-away) |
-| AutoCAD sits in a command after AutoLISP | [21](#21-a-command-left-open-by-autolisp-blocks-everything) |
+| A command waited for a click or an answer | [21](#21-a-command-left-waiting-does-not-finish) |
 | AutoLISP is refused, or does nothing | [3](#3-long-autolisp-fails-silently) |
 | A box you opened yourself closes at once | [25](#25-the-dialog-watch-closes-every-new-box-in-a-job) |
 | "The active drawing changed", or a change is refused after a switch, a save or a close | [31](#31-drawing-events-and-the-wrong-drawing-guard) |
@@ -46,7 +46,7 @@ pages name them. Look here first.
 |---|---|
 | **AutoCAD releases and connection** | [7 AutoCAD LT](#7-autocad-lt), [8 Administrator](#8-run-as-the-same-user-level), [11 Other programs](#11-com-is-still-open-to-other-programs), [13 Only 2027 was run](#13-proven-live-on-autocad-2027-only) |
 | **Several chats, several drawings** | [4 Two chats](#4-two-sessions-on-one-autocad), [31 The wrong-drawing guard](#31-drawing-events-and-the-wrong-drawing-guard), [28 Copy between drawings](#28-attributes-excel-tables-and-the-copy-between-drawings-have-their-own-limits) |
-| **Busy, boxes and commands** | [24 Busy](#24-a-busy-autocad-turns-calls-away), [25 Boxes](#25-the-dialog-watch-closes-every-new-box-in-a-job), [21 A command left open](#21-a-command-left-open-by-autolisp-blocks-everything), [3 Long AutoLISP](#3-long-autolisp-fails-silently), [12 Never sent twice](#12-escape-hatches-can-still-be-re-run-when-busy) |
+| **Busy, boxes and commands** | [24 Busy](#24-a-busy-autocad-turns-calls-away), [25 Boxes](#25-the-dialog-watch-closes-every-new-box-in-a-job), [21 A command left waiting](#21-a-command-left-waiting-does-not-finish), [3 Long AutoLISP](#3-long-autolisp-fails-silently), [12 Never sent twice](#12-escape-hatches-can-still-be-re-run-when-busy) |
 | **Undo, Keep and stopping** | [14 After a look](#14-a-reads-undo-pause-is-not-yet-proven-live), [26 Empty undo steps](#26-a-job-that-changed-nothing-may-still-leave-an-undo-step), [39 Bringing back](#39-bringing-objects-back-disconnecting-in-a-job-and-the-shared-log-have-their-own-limits), [41 Undo the whole change](#41-undo-the-whole-change-and-old-style-polylines-have-their-own-limits), [46 Stopping a call](#46-a-call-you-stop-in-the-chat-has-its-own-limits) |
 | **Long jobs** | [40 A job from a file](#40-a-long-job-played-from-a-file-has-its-own-limits), [43 Sequences and saved commands](#43-what-a-sequence-or-a-saved-command-does-not-tell) |
 | **2D drawing and editing** | [18 Splines, multilines, wipeouts, batches](#18-the-2026-10-28-drafting-tools-have-their-own-limits), [29 Trim, fillet, join, stretch](#29-the-everyday-2d-edits-have-their-own-limits), [35 Overkill and boundary](#35-overkill-boundary-etransmit-underlays-and-clips-have-their-own-limits), [37 Hatch islands](#37-the-fixes-of-2026-12-02-have-their-own-limits), [45 Flatten and break at blocks](#45-flatten-break-at-blocks-and-find-and-replace-have-their-own-limits), [41 Old-style polylines](#41-undo-the-whole-change-and-old-style-polylines-have-their-own-limits) |
@@ -110,7 +110,7 @@ connect the MCP server again, after any change in `src/`.
 | Over 12,000 characters, or 20 pieces, in one call | Refused |
 | A piece fails | The pieces after it are not sent; those before it have run. AutoCAD's own message and the piece number come at once in `lisp_error` |
 | A piece waits for input, or runs very long | The answer comes after 10 seconds and says so. Count what landed before you send it again |
-| A `(command ...)` split over two forms | The first piece is cancelled and the rest is not sent. Keep a command and all its answers in one form ([21](#21-a-command-left-open-by-autolisp-blocks-everything)) |
+| A `(command ...)` split over two forms | The first piece is cancelled and the rest is not sent. Keep a command and all its answers in one form ([21](#21-a-command-left-waiting-does-not-finish)) |
 
 None of this was run in AutoCAD yet (Z2 to Z4, AW1, AW2).
 
@@ -315,14 +315,16 @@ PDF of several sheets, the xref tree, the drawing report, the name of a busy com
   `entmake` cannot change, so `autocad_run_lisp` has no effect on them, and Heron's other tools were not tried on
   them.
 
-## 21. A command left open by AutoLISP blocks everything
+## 21. A command left waiting does not finish
 
-- **What you see:** AutoCAD sits in a command, the banner counts up at "Evaluate AutoLISP", and later calls fail until
-  someone presses Esc. Or the command says "Too many objects selected for INTERSECT".
+- **What you see:** the answer says that Heron ended a command that waited for a click or an answer (`cancelled_command`).
+  Up to Heron 1.10.0 AutoCAD sat in the command until someone pressed Esc (#468, [D-210](DECISIONS.md)).
+  Or the command says "Too many objects selected for INTERSECT".
 - **Why:** `autocad_run_lisp` gets its value by typing a second expression. If the first one leaves a command waiting
   (DVIEW, CAMERA, any `(command ...)` that lacks its last answer), the second one is typed into that prompt. Running
   object snaps also catch typed points.
-- **What to do now:** press Esc.
+- **What to do now:** ask for it again with every answer in it. If you want to click yourself, say so: Claude then passes
+  `wait_for_modeller=true`, and Heron waits for you. With Heron 1.10.0 or older, press Esc.
 
 **To write AutoLISP that is safe,** in one expression:
 
@@ -373,7 +375,7 @@ The lights, the camera view, the sun's date and time, and making a material need
 
 **Views and cameras**
 
-- `autocad_save_view(from_screen=true)` types `-VIEW _Save`, so a name with spaces is refused.
+- `autocad_save_view(from_screen=true)` needs the next plug-in for a camera view or a turned one. The UCS is not kept with a view.
 - The camera view and the sun work on the **Model tab only**. No camera glyph is drawn, and `replace=true` moves the
   view only: a glyph that AutoCAD's own CAMERA made stays where it was. A sheet's own view is never replaced.
 - A lens is measured over the picture's diagonal (42 mm), as AutoCAD's own cameras are. `field_of_view_degrees` is what the picture
@@ -489,24 +491,24 @@ The answer names it in `heron_dialogs` ([D-66](DECISIONS.md)).
 ## 26. A job that changed nothing may still leave an undo step
 
 - **What you see:** one Ctrl+Z after a Heron job, or after Heron only looked, does nothing.
-- **Why:** AutoCAD keeps an empty step for a look, a selection and a setting (seen in AutoCAD 2027, 2026-12-26).
+- **Why:** AutoCAD keeps an empty step for a look, a selection, a setting, and each time the plug-in locks the drawing to change it, also when the job
+  is refused then ([D-209](DECISIONS.md); AutoCAD 2027, 2026-12-26 and 27).
 - **What to do:** press Ctrl+Z again, one step at a time. Or ask Heron to undo its last change: it goes past its own
   empty steps, and says OUTCOME UNKNOWN when it cannot tell ([D-188](DECISIONS.md)).
 
 The tools that most often have nothing to do look first and write only what differs: `autocad_modify_entity`,
 `autocad_set_attributes`, `autocad_find_replace_text`, `autocad_set_dynamic_properties`, the layer tools,
 `autocad_set_variable` and `autocad_drawing_setup`. They then say `NOTHING CHANGED` and leave no step. `autocad_align_text`
-leaves none either when nothing moved (T7). Since v1.9.0 a plug-in operation that touched nothing makes no group ([D-143](DECISIONS.md), AQ17).
+leaves none either when nothing moved (T7).
 
 **Not fixed:** other change tools open their undo group before they know that there is nothing to do, and with **Ask
-to Keep** on, Heron's own mark stays in the list. Whether AutoCAD keeps an entry for an empty group, or for a mark
-with nothing after it, is not known yet (T7, the part left of #80).
+to Keep** on, Heron's own mark stays in the list. AutoCAD keeps one step for each empty group (counted in AutoCAD 2027, 2026-12-27).
+A mark with nothing after it costs one Ctrl+Z too: AutoCAD says "Mark encountered" ([D-209](DECISIONS.md)).
 
 <details><summary>Why Heron does not take such a step back itself</summary>
 
-Heron for Revit does (its D-160). In AutoCAD it would mean one more `UNDO` ([D-62](DECISIONS.md)). If AutoCAD kept no
-entry, that `UNDO` would take back your own last change. And the plug-in counts drawing objects only, so "counted
-nothing" is no proof: a layer or a variable may have changed. Until T7 says what AutoCAD does, Heron does not guess.
+Heron for Revit does (its D-160). In AutoCAD it would mean one more `UNDO` ([D-62](DECISIONS.md)). And the plug-in counts drawing objects only, so "counted
+nothing" is no proof: a layer or a variable may have changed, and that `UNDO` would take it back. So Heron does not guess.
 
 The groups come from the server: each change tool opens one (`StartUndoMark` and `EndUndoMark`) round its writes. With
 Ask to Keep on, or for a dry run, an `UNDO _Mark` goes down first ([D-18](DECISIONS.md)). The plug-in opens no group
