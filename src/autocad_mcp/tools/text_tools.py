@@ -1092,15 +1092,16 @@ async def autocad_find_replace_text(
             with undo_mark(doc):
                 done, failed = _write(hits)
                 written, refused = _write(inside)
+                if written:
+                    # acAllViewports: every placed copy shows the block's new text. It is changed either way.
+                    # Inside the mark: a regen after it is an undo step of its own (D-196).
+                    _try(lambda: doc.Regen(1), busy_ok=True)
             failed += refused
             if not done and not written:
                 raise AutocadError(
                     f"AutoCAD refused every change ({len(failed)} text(s)): {failed[0]['reason']}. A locked layer "
                     "usually does it: unlock it with autocad_set_layer_state, then try again."
                 )
-            if written:
-                # acAllViewports: every placed copy shows the block's new text. It is changed either way.
-                _try(lambda: doc.Regen(1), busy_ok=True)
         rows = [hit["row"] for hit in done]
         shown = _that_fit(rows, 12_000 if in_blocks else 18_000, 2)
         answer = {"replaced": 0 if dry_run else sum(h["count"] for h in rows), "dry_run": dry_run,

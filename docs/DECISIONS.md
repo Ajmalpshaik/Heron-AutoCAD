@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 180 decisions, D-01 to D-191, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 185 decisions, D-01 to D-196, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -62,6 +62,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The padlocks, Settings and the Windows policy
 
+- [D-193](#d-193---the-modeller-can-save-their-own-start-for-the-switches-and-windows-asks-for-an-administrators-yes): The modeller can save their own start for the switches, and Windows asks for an administrator's yes
 - [D-170](#d-170---the-settings-window-remembers-its-place-and-nothing-else-and-each-row-says-what-its-switch-really-does): The Settings window remembers its place and nothing else, and each row says what its switch really does
 - [D-73](#d-73---autocad-always-starts-disconnected-no-file-can-make-it-connect): AutoCAD always starts disconnected; no file can make it connect
 - [D-60](#d-60---a-windows-policy-can-hold-a-padlock-off): A Windows policy can hold a padlock off
@@ -327,6 +328,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The setup program, updates and releases
 
+- [D-194](#d-194---a-release-run-started-by-hand-tries-the-update-from-older-releases): A release run started by hand tries the update from older releases
 - [D-181](#d-181---an-installed-heron-runs-checks-for-a-newer-one-and-installs-as-the-source-does-both-versions-rise-together): An installed Heron runs, checks for a newer one and installs as the source does; both versions rise together
 - [D-159](#d-159---autocad-2020-gets-its-own-build-net47-against-2020s-reference-r231-only): AutoCAD 2020 gets its own build: net47 against 2020's reference, R23.1 only
 - [D-155](#d-155---release-v190-plug-in-190-server-1110-the-reads-after-181-are-named-for-plug-in-190): Release v1.9.0: plug-in 1.9.0, server 1.11.0; the reads after 1.8.1 are named for plug-in 1.9.0
@@ -338,6 +340,8 @@ An entry can stand under more than one subject. Newest first.
 
 ### The live checks and the tests
 
+- [D-196](#d-196---a-preview-puts-back-the-view-that-is-on-the-screen-and-a-refresh-belongs-to-the-change-it-follows): A preview puts back the view that is on the screen, and a refresh belongs to the change it follows
+- [D-195](#d-195---a-live-check-leaves-autocad-idle-between-a-save-and-a-close-and-names-the-autocad-it-works-in): A live check leaves AutoCAD idle between a save and a close, and names the AutoCAD it works in
 - [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 - [D-157](#d-157---fixes-from-the-live-run-of-2026-12-02-where-a-batch-draws-separate-hatch-pieces-a-first-batch-that-never-starts): Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
@@ -365,6 +369,60 @@ An entry can stand under more than one subject. Newest first.
 
 ---
 
+## D-196 - A preview puts back the view that is on the screen, and a refresh belongs to the change it follows
+
+**Decided:** 2026-12-27, from the live rows BO1, BO2, BO15, BO16, BY6 and CA5. **Status:** in force; seen working in AutoCAD 2027, except the last two tools under 2.
+
+1. **A window preview from a 3D view keeps the view from AutoCAD's own variables** (VIEWDIR, TARGET, VIEWCTR, VIEWSIZE), not from COM's
+   ActiveViewport. That object still holds the view from before the last zoom or orbit. So the view came back with another zoom, a view turned
+   by hand could come back flat, and nobody was told. It goes back in this order: direction and target, zoom, perspective last. The zoom is now read
+   back too, and a zoom that does not come back is in `warning`. This changes how [D-160](#d-160---three-defects-from-the-fan-coil-cad-blocks-a-window-preview-in-3d-a-black-section-face-one-block-to-import) saves the view, not what it promises.
+2. **A regen that follows a change is made inside its undo mark.** After the mark it is an undo step of its own: the first Ctrl+Z seemed to do nothing.
+   Changed: text in blocks, draw order, switching lights, changing a light. A test looks for a regen after a mark in every tool.
+3. **A label's leader gets no arrow scale while the dimension style is annotative.** AutoCAD refuses it, so the whole label failed and its text
+   and line were left behind. The annotation scale sizes the arrowhead. `arrow_scale` is then left out of the answer, and `arrow_note` says why.
+
+## D-195 - A live check leaves AutoCAD idle between a save and a close, and names the AutoCAD it works in
+
+**Decided:** 2026-12-27 ([#443](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/443)). **Status:** in force. The scripts are tested offline only.
+
+- **After a save the runner waits 1.5 seconds and makes one read before it closes that drawing.** The plug-in of 1.10.0 ends AutoCAD when a
+  drawing is closed straight after a save ([D-191](#d-191---a-closed-drawing-is-never-read-and-what-the-second-live-round-showed)), and the rows must also run with it.
+- **With two AutoCADs connected the runner needs `--autocad` and a process number.** It never picks one itself.
+- **A row about two chats starts a second Python process.** It works only in the runner's own drawing, and that row ends it.
+
+## D-194 - A release run started by hand tries the update from older releases
+
+**Decided:** 2026-12-27 ([#441](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/441)). **Status:** in force; ran on GitHub's machine, which has no AutoCAD.
+
+- **The trial installs v1.10.0, v1.9.2 and v1.8.0, each by zip and by setup, and updates them to the new build.** It checks the files, Claude's
+  entries, what the modeller saved, the refusals, the way back and the uninstall. It publishes nothing. A tag does not start it: run it by hand before a release, for it does not stop one.
+- **A zip run over a setup install also renews the setup's `Install.ps1` and `CheckForUpdate.bat`.** The trial found that the old ones stayed.
+- **Left as it is:** an old setup, then a zip, then an uninstall leaves 22 files in `Contents\R23`. The old uninstaller cannot know them.
+
+## D-193 - The modeller can save their own start for the switches, and Windows asks for an administrator's yes
+
+**Decided:** 2026-12-27, by the owner: his switches should stand as he set them at every AutoCAD start, without a question each time
+([#444](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/444)). **Status:** in force. It adds one exception to
+[D-59](#d-59---the-padlocks-live-in-autocads-memory-no-file-can-turn-one-on) (every start with the padlocks off) and to
+[D-123](#d-123---the-erase-question-can-be-switched-off-in-settings-it-is-on-at-every-autocad-start) (the erase question on at every start).
+Tested offline only; not tested in AutoCAD.
+
+1. **Nothing changes until the modeller presses "Make this my default" in Settings.** Whoever does not press it starts as before: the
+   padlocks and Ask to Keep off, the erase question on. No update and no setup saves a default.
+2. **The default is kept in `HKLM\SOFTWARE\Heron\AutoCAD\StartSwitches`, one value for each Windows user.** Only an administrator can write
+   there, so Windows asks when it is saved. That box is the question; Heron adds none of its own. A file, or the user's own part of the
+   registry, was not chosen: any program the modeller runs can write those, a chat included, and Admin on lets a chat type any command.
+3. **It is read once, when AutoCAD starts, and silently.** A click in Settings changes only the AutoCAD that is open. The log names the default.
+4. **What does not read exactly as Heron writes it counts as nothing saved**, and AutoCAD starts the safe way.
+5. **An office policy ([D-60](#d-60---a-windows-policy-can-hold-a-padlock-off)) is stronger.** A padlock that it holds stays off, also with a default that
+   turns it on.
+6. **Saving the normal start takes the value away.** So the way back is: set the switches as they were, and press the button again.
+7. **AutoCAD still starts disconnected** ([D-73](#d-73---autocad-always-starts-disconnected-no-file-can-make-it-connect)). No chat reaches it before the press on Heron.
+
+What it costs: with Changes, Admin and Publish in the default, a connected chat may do everything from the first minute. And an AutoCAD that
+was itself started as administrator can write the value without Windows asking, so a chat with Admin on could, too. Do not run AutoCAD as
+administrator. An uninstall leaves the value; Heron's setup has no administrator rights to remove it.
 ## D-192 - What AutoCAD measured for the rows that failed: sizes and names in its own terms
 
 **Decided:** 2026-12-27, from the rows of [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437) and a measuring run in AutoCAD 2027. **Status:** in force. The causes in

@@ -138,6 +138,41 @@ namespace Heron.AutoCAD.Addin
             HeronSettingsWindow.Show();
         }
 
+        /// <summary>
+        /// Saves how the switches stand as this modeller's default (D-193). Windows' own box asks for an
+        /// administrator's yes: that is the question, so Heron asks nothing itself. Returns what went
+        /// wrong, or null when the default reads back as asked.
+        /// </summary>
+        public static string? MakeDefault(StartSwitches switches)
+        {
+            HeronLog.Write("make this my default: " + switches.Words);
+            try
+            {
+                var start = new ProcessStartInfo(
+                    System.IO.Path.Combine(Environment.SystemDirectory, "reg.exe"), StartSwitches.RegArguments(StartSwitches.User(), switches))
+                {
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                };
+                using (var process = Process.Start(start))
+                    if (process != null && !process.WaitForExit(15000)) HeronLog.Write("reg.exe has not ended after 15 s");
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) // the modeller, or Windows, said no
+            {
+                HeronLog.Write("make this my default: no administrator's yes");
+                return SettingsRows.DefaultRefused;
+            }
+            var saved = StartSwitches.Saved();
+            if (!(saved ?? StartSwitches.Safe).Same(switches))
+            {
+                HeronLog.Write("make this my default: it reads back as " + (saved?.Words ?? "nothing saved"));
+                return "Your default was not saved: Windows did not keep it. The switches of this AutoCAD are as they were.";
+            }
+            Say("Heron: at every AutoCAD start, " + switches.Words + ".");
+            return null;
+        }
+
         /// <param name="owner">The Settings window, when it was pressed there: the question opens over it.</param>
         public static void TogglePadlock(Padlock padlock, IntPtr owner = default)
         {
