@@ -14,6 +14,8 @@ name: release
 # "Not signed" and goes on. docs/SETUP.md "Code signing" says what they hold.
 # A run started by hand also signs a second build with a throwaway test
 # certificate and checks every signature (signing-dry-run), publishing nothing.
+# It also updates older published releases to what it built (update-trial), again
+# publishing nothing: it only reads the releases.
 on:
   push:
     tags: ["v*"]
@@ -146,6 +148,56 @@ jobs:
             --title "Heron AI for AutoCAD ${GITHUB_REF_NAME}" \
             --prerelease \
             --notes "Not finished: for testing only. Close AutoCAD, then double-click HeronAutoCAD-${GITHUB_REF_NAME#v}-setup.exe (or unzip the zip and double-click Install.bat). Check the downloads against checksums.txt (SHA-256). What changed: CHANGELOG.md."
+
+  update-trial:
+    name: Update from ${{ matrix.from }}, installed with its ${{ matrix.route }} (nothing published)
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [newest, v1.9.2, v1.8.0]
+        route: [zip, setup]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the older release's code writes the saved things
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Heron (the Python the saved things are written and read with)
+        run: python -m pip install .
+      - uses: actions/download-artifact@v7
+        with:
+          name: heron-autocad-release
+          path: dist
+      - name: Get the older release and its code
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ matrix.from }}
+        run: |
+          $tag = $env:FROM
+          if ($tag -eq 'newest') {
+              $tag = (gh release list --exclude-drafts --limit 50 --json tagName | ConvertFrom-Json).tagName |
+                  Sort-Object { [version]($_ -replace '^v', '') } -Descending | Select-Object -First 1
+          }
+          Write-Output "::notice title=Older release::$tag"
+          $old = Join-Path $env:RUNNER_TEMP 'old-release'
+          gh release download $tag --dir $old
+          if ($LASTEXITCODE -ne 0) { throw "Could not download the release $tag" }
+          $code = Join-Path $env:RUNNER_TEMP 'old-code'
+          git archive --format=zip -o "$code.zip" $tag src
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the code of $tag" }
+          Expand-Archive "$code.zip" $code
+          "OLD_RELEASE=$old" >> $env:GITHUB_ENV
+          "OLD_SOURCE=$(Join-Path $code 'src')" >> $env:GITHUB_ENV
+      - name: Update it to this build (no AutoCAD)
+        # Group AK still needs a real PC: this machine has no AutoCAD.
+        shell: pwsh
+        run: ./tools/installer/Check-Update.ps1 -Dist dist -Old $env:OLD_RELEASE -OldSource $env:OLD_SOURCE -Route ${{ matrix.route }}
 
   signing-dry-run:
     name: Signing works (throwaway test certificate, nothing published)
