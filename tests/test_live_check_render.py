@@ -182,7 +182,7 @@ AE2_NAME = "LC-AE2-LIVING-CAM-1"
 AE2_EYE, AE2_TARGET = P("AE2", 300, 300, 1600), P("AE2", 6000, 4000, 1200)
 AE2 = {
     "autocad_set_3d_view": view3d,
-    "autocad_add_camera_view": camera(AE2_NAME, AE2_EYE, AE2_TARGET, warning=WIREFRAME_WARNING),
+    "autocad_add_camera_view": camera(AE2_NAME, AE2_EYE, AE2_TARGET),
     "autocad_list_views": seq(listed_views((AE2_NAME, way(AE2_EYE, AE2_TARGET))), listed_views()),
     "autocad_undo_last": UNDONE,
     "autocad_get_variable": variables(PERSPECTIVE=1, LENSLENGTH=24.0, VIEWDIR=way(AE2_EYE, AE2_TARGET)),
@@ -379,26 +379,38 @@ def test_ae3_restores_the_view_by_hand(monkeypatch, typed):
     assert typed == ["_.-VIEW _Restore LC-AE3-CAM-1\n"]
 
 
-def _ae2_perspective(*reads: int) -> dict:
-    """AE2 with PERSPECTIVE read as these values in turn (the check reads it twice)."""
-    return {**AE2, "autocad_get_variable": variables(PERSPECTIVE=Steps(list(reads)), LENSLENGTH=24.0,
-                                                     VIEWDIR=way(AE2_EYE, AE2_TARGET))}
+def _ae2_perspective(first: int, *reads: int, warned: bool | None = None) -> dict:
+    """AE2 with PERSPECTIVE read as ``first`` after each of the two camera views, then as ``reads`` in Realistic."""
+    warning = WIREFRAME_WARNING if (not first if warned is None else warned) else None
+    return {**AE2, "autocad_add_camera_view": camera(AE2_NAME, AE2_EYE, AE2_TARGET, warning=warning),
+            "autocad_get_variable": variables(PERSPECTIVE=Steps([first, first, *reads]), LENSLENGTH=24.0,
+                                              VIEWDIR=way(AE2_EYE, AE2_TARGET))}
+
+
+def test_ae2_wants_the_warning_only_where_the_perspective_does_not_show(monkeypatch):
+    """AutoCAD 2027 went from 2D Wireframe to its 3D Wireframe, in perspective: nothing to warn of (2026-12-27)."""
+    shown = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(1, 1, 1))
+    assert shown.passed and "no warning" in shown.evidence, shown.evidence
+    silent = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(0, 0, 1, warned=False))
+    assert not silent.passed and "does not warn" in silent.evidence
+    wrong = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(1, 1, 1, warned=True))
+    assert not wrong.passed and "reads 1" in wrong.evidence
 
 
 def test_ae2_types_nothing_when_perspective_comes_on_by_itself(monkeypatch, typed):
-    verdict = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(1, 1))
+    verdict = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(1, 1, 1))
     assert verdict.passed and typed == [] and "came on by itself" in verdict.evidence
 
 
 def test_ae2_restores_the_view_by_hand_when_perspective_stays_0_and_passes(monkeypatch, typed):
-    verdict = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(0, 1))
+    verdict = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(0, 0, 1))
     assert verdict.passed, verdict.evidence
     assert typed == [f"_.-VIEW _Restore {AE2_NAME}\n"]
     assert f"stayed 0 until VIEW Restore {AE2_NAME}" in verdict.evidence
 
 
 def test_ae2_fails_when_perspective_is_still_0_after_view_restore(monkeypatch, typed):
-    verdict = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(0, 0))
+    verdict = play(monkeypatch, CHECKS["AE2"], _ae2_perspective(0, 0, 0))
     assert not verdict.passed and not verdict.refused
     assert typed == [f"_.-VIEW _Restore {AE2_NAME}\n"]
     assert "PERSPECTIVE reads 0" in verdict.evidence and "VIEW Restore" in verdict.evidence

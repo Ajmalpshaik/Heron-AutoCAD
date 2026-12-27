@@ -207,13 +207,20 @@ def _paper_of(layout: Any) -> dict[str, Any]:
     first. When a device is not configured they are unavailable, so the size is
     read out of the canonical media name instead — it carries the dimensions,
     e.g. ISO_full_bleed_A3_(420.00_x_297.00_MM).
+
+    COM gives both in millimetres whatever the layout's paper units are, while the
+    sheet itself (a viewport, a title block) is measured in those units. So on a
+    layout in inches they are turned into inches, as the plug-in's read does: the
+    viewport of row D13 was 811 units wide on an A1 that is 33.1 inches wide.
     """
+    units = {0: "inches", 1: "mm"}.get(_whole(_read(layout, "PaperUnits", None)), "")
+    per = plan.MM_PER_INCH if units == "inches" else 1.0
     media = str(_try(lambda: layout.CanonicalMediaName, "") or "")
     plotter = str(_try(lambda: layout.ConfigName, "") or "")
 
-    size = _try(lambda: tuple(float(v) for v in layout.GetPaperSize()))
+    size = _try(lambda: tuple(float(v) / per for v in layout.GetPaperSize()))
     if not size or len(size) < 2 or min(size[:2]) <= 0:
-        size = plan.media_dimensions(media)
+        size = plan.media_size_in(media, units)
     if not size:
         raise AutocadError(
             f"Layout '{_try(lambda: layout.Name, '?')}' has no usable paper size. Set one "
@@ -223,31 +230,37 @@ def _paper_of(layout: Any) -> dict[str, Any]:
     margins = _try(lambda: layout.GetPaperMargins())
     low, high = (0.0, 0.0), (0.0, 0.0)
     if margins and len(margins) == 2:
-        low = tuple(float(v) for v in margins[0])[:2]
-        high = tuple(float(v) for v in margins[1])[:2]
+        low = tuple(float(v) / per for v in margins[0])[:2]
+        high = tuple(float(v) / per for v in margins[1])[:2]
     rotation = int(_try(lambda: layout.PlotRotation, 0) or 0)
     degrees = next((deg for deg, code in PLOT_ROTATIONS.items() if code == rotation), 0)
     # Not swapped for a turned plot, unlike the plug-in's read (SheetMath.PaperInUnits): on
     # 2026-11-22 a sheet at 90 degrees on the 841 x 594 medium was 841 x 594 on screen, as
     # this read said. Which rule AutoCAD follows is row AF21 (D-125); new sheets are not turned.
-    return plan.paper_info(size, (low[0], low[1], high[0], high[1]), media, plotter, degrees)
+    return plan.paper_info(size, (low[0], low[1], high[0], high[1]), media, plotter, degrees, units)
+
+
+def _whole(value: Any) -> int | None:
+    """A COM enum as a whole number; None when it is not one."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def _paper_from_plugin(paper: dict[str, Any]) -> dict[str, Any]:
     """The same facts from the plug-in's answer (Sheets.WritePaper in the add-in)."""
     size = paper.get("size") or ()
     media = str(paper.get("media") or "")
+    units = str(paper.get("paper_units") or "")
     if not size or len(size) < 2 or min(float(v) for v in size[:2]) <= 0:
-        size = plan.media_dimensions(media) or ()
+        size = plan.media_size_in(media, units) or ()
     if not size:
         raise AutocadError("Heron in AutoCAD made the sheet but reported no paper size for it.")
-    info = plan.paper_info(
+    return plan.paper_info(
         size, paper.get("margins") or (0.0, 0.0, 0.0, 0.0), media,
-        str(paper.get("plotter") or ""), int(paper.get("plot_rotation_degrees") or 0),
+        str(paper.get("plotter") or ""), int(paper.get("plot_rotation_degrees") or 0), units,
     )  # fmt: skip
-    if paper.get("paper_units"):
-        info["paper_units"] = str(paper["paper_units"])
-    return info
 
 
 def _area_box(info: dict[str, Any], anchor: str) -> plan.Box:
@@ -263,7 +276,7 @@ def _sheet_of(info: dict[str, Any], margins: Any, title_block_width: float | Non
         "orientation": "portrait" if height > width else "landscape",
     }
     try:
-        outline = plan.frame_in(_area_box(info, "printable"), margins)
+        outline = plan.frame_in(_area_box(info, "printable"), margins, info.get("paper_units"))
         space = outline
         if title_block_width:
             space = plan.reserve(space, "right", float(title_block_width))
@@ -420,7 +433,18 @@ def _set_page(
         wanted = size_words
         if key and not any(w in wanted.lower() for w in ("portrait", "landscape")):
             wanted = f"{wanted} {key}"
-        media = (_same_label(names, size_words, key) if not paper_size else None) or _match_media(names, wanted)
+        # A refusal names the plotter this layout really has: a new drawing's own sheets are on
+        # the Windows printer, and the message blamed DWG To PDF for its sizes (row D10).
+        device = str(_try(lambda: layout.ConfigName, "") or "") or PDF_PLOTTER
+        try:
+            media = (_same_label(names, size_words, key) if not paper_size else None) or _match_media(names, wanted, device)
+        except AutocadError as exc:
+            if plotter or device.lower() == PDF_PLOTTER.lower():
+                raise
+            raise AutocadError(
+                f"{exc} Sheet '{_try(lambda: str(layout.Name), '?')}' is set to that plotter; pass "
+                f"plotter='{PDF_PLOTTER}' to set it to the PDF plotter as well."
+            ) from exc
         layout.CanonicalMediaName = media
         written["paper_size"] = str(_try(lambda: layout.GetLocaleMediaName(media), wanted))
     if size_words and key:
@@ -1443,7 +1467,7 @@ def put_title_block(
     label = str(layout.Name)
     info = info or _paper_of(layout)
     try:
-        outline = plan.frame_in(_area_box(info, anchor), margins)
+        outline = plan.frame_in(_area_box(info, anchor), margins, info.get("paper_units"))
         at = plan.corner_point(outline, corner)
     except ValueError as exc:
         raise AutocadError(f"Sheet '{label}': {exc}") from exc
@@ -2027,7 +2051,7 @@ def make_viewport(
         paper_rect = (cx - pw / 2.0, cy - ph / 2.0, cx + pw / 2.0, cy + ph / 2.0)
     else:
         try:
-            outline_box = plan.frame_in(_area_box(info, "printable"), margins)
+            outline_box = plan.frame_in(_area_box(info, "printable"), margins, info.get("paper_units"))
             if title_block_width:
                 outline_box = plan.reserve(outline_box, "right", float(title_block_width))
             paper_rect = plan.inset(outline_box, gap) if gap else outline_box

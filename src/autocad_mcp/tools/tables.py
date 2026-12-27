@@ -53,6 +53,7 @@ from ._shared import (
     in_plugin,
     point,
     ucs_for,
+    unmerge_top_row,
     world_coords,
 )
 from .attribute_sheet import sheet_path
@@ -176,6 +177,8 @@ def fill_table(
             except Exception as exc:  # noqa: BLE001
                 raise_if_busy(exc)
                 not_set.append(flag)
+    if not title and "TitleSuppressed" not in not_set and not unmerge_top_row(table, columns):
+        not_set.append("the top row's cells (still merged into one)")
     for index, width in enumerate(widths[:columns] + [widths[-1]] * (columns - len(widths))):
         try:
             table.SetColumnWidth(index, width)

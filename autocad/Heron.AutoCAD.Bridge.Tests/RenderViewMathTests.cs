@@ -243,4 +243,26 @@ public class LightPickTests
         Assert.Null(LightPick.Resolve(Lights, Array.Empty<string>(), out var picked));
         Assert.Empty(picked);
     }
+
+    [Fact]
+    public void A_distant_lights_target_is_straight_ahead_as_far_as_it_was()
+    {
+        // Row BW3: up at 10,000, aimed at 5000,0,0, turned to shine straight down.
+        Assert.Equal(new[] { 0.0, 0.0, 5000.0 }, LightAim.Target(new[] { 0.0, 0.0, 10000.0 }, new[] { 0.0, 0.0, -2.0 }, 5000));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void A_target_that_sat_on_the_light_goes_one_unit_ahead(double was)
+    {
+        Assert.Equal(new[] { 6.0, 5.0, 5.0 }, LightAim.Target(new[] { 5.0, 5.0, 5.0 }, new[] { 3.0, 0.0, 0.0 }, was));
+    }
+
+    [Fact]
+    public void A_light_that_points_nowhere_has_no_target()
+    {
+        Assert.Throws<ArgumentException>(() => LightAim.Target(new[] { 0.0, 0, 0 }, new[] { 0.0, 0, 0 }, 1));
+    }
 }
