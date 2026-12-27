@@ -1116,8 +1116,9 @@ async def af17_a_sheet_in_inches_is_read_in_inches(ctx: Context) -> str:
     expect(near(paper[0], 34, 0.01) and near(paper[1], 22, 0.01), f"the paper reads {paper}, not 34 x 22 inches")
     page = await _printed(ctx, "af17")
     expect(near(page[0], 34 * 72, 3) and near(page[1], 22 * 72, 3), f"the PDF's page is {page} points, not 34 x 22 inches")
-    margin = made["sheet"].get("printable") or [0, 0, *paper]
-    want = [margin[0] + 20 / 25.4, margin[1] + 10 / 25.4, margin[2] - 10 / 25.4, margin[3] - 10 / 25.4]
+    edge = await _paper_limits(ctx, "AF-ANSI")  # what the plotter cannot reach, in mm: a sheet's 0,0 is the printable corner
+    reach = [(size * 25.4 - low - high) / 25.4 for size, low, high in zip((34, 22), edge["low"], edge["high"], strict=True)]
+    want = [20 / 25.4, 10 / 25.4, reach[0] - 10 / 25.4, reach[1] - 10 / 25.4]
     expect(all(near(g, w, 0.01) for g, w in zip(frame, want, strict=True)),
            f"the frame is {frame}, not {[round(w, 3) for w in want]} (20 mm left, 10 mm elsewhere, in inches)")
     return (f"a drawing from acad.dwt: paper {paper[0]:g} x {paper[1]:g} inches, the PDF's page the same size, the frame "
@@ -1173,7 +1174,8 @@ async def bd1_a_refused_hatch_leaves_no_xref_and_no_erase(ctx: Context) -> str:
     raw = str(await do(ctx, superhatch.autocad_super_hatch(boundary=outline, xref=str(_folder(ctx) / tile), spacing=[20, 20])))
     said = lc.refusal(raw)
     expect(f"takes {many} tiles" in said and "at most 10000" in said, f"the refusal does not name {many} tiles and the limit: {said[:200]}")
-    erased = re.search(r"\d+ (?:object\(s\) were erased|erased object)", raw)
+    # With the question off, a job that erased something says so in its answer, a refused one too (the gate's note).
+    erased = re.search(r"\d+ object\(s\) were erased while this job ran", raw)
     expect(not erased, f"the job counted an erase, which would open Heron's erase box: ...{raw[erased.start():][:120] if erased else ''}")
     listed = await lc.names_in(ctx, "Blocks")
     expect("LC-BD1-TILE" not in listed, "the tile drawing is still attached")
@@ -1185,8 +1187,8 @@ async def bd1_a_refused_hatch_leaves_no_xref_and_no_erase(ctx: Context) -> str:
 async def block_segments(ctx: Context, block: str) -> list[tuple[float, float, float, float]]:
     """The straight pieces in a block, [x1, y1, x2, y2] from the lower-left corner of them all."""
 
-    def read(doc: Any) -> list[tuple[float, float, float, float]]:
-        parts, found = doc.Blocks.Item(block), []
+    def read(doc: Any) -> tuple[list[tuple[float, float, float, float]], list[str]]:
+        parts, found, other = doc.Blocks.Item(block), [], set()
         for i in range(int(parts.Count)):
             one = parts.Item(i)
             if str(one.ObjectName) == "AcDbLine":
@@ -1197,11 +1199,16 @@ async def block_segments(ctx: Context, block: str) -> list[tuple[float, float, f
                 corners = list(zip(flat[::2], flat[1::2], strict=True))
                 corners += corners[:1] if bool(one.Closed) else []
                 found += [(*a, *b) for a, b in zip(corners, corners[1:], strict=False)]
+            else:
+                other.add(str(one.ObjectName))
         left = min((min(x1, x2) for x1, _, x2, _ in found), default=0.0)
         low = min((min(y1, y2) for _, y1, _, y2 in found), default=0.0)
-        return [(x1 - left, y1 - low, x2 - left, y2 - low) for x1, y1, x2, y2 in found]
+        return [(x1 - left, y1 - low, x2 - left, y2 - low) for x1, y1, x2, y2 in found], sorted(other)
 
-    return await lc._by_hand(ctx, "read a block's lines", read)
+    lines, others = await lc._by_hand(ctx, "read a block's lines", read)
+    if others or not lines:
+        raise Refused(f"not run: the view holds {others or 'nothing'}, and this script reads lines and polylines only")
+    return lines
 
 
 def upright_at(lines: list[tuple[float, float, float, float]], x: float, low: float, high: float) -> bool:
@@ -1261,16 +1268,18 @@ async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
     expect(sorted(o["type"] for o in found) == ["AcDbBlockReference", "AcDbPolyline"], f"the drawing holds {[o['type'] for o in found]}")
     parts = await lc.block_parts(ctx, block)
     expect([p["ObjectName"] for p in parts] == ["AcDbRasterImage"] * want, f"the block holds {len(parts)} parts, not {want} pictures")
-    inside, _ = await picture(ctx, area="window", corner1=[200, 200], corner2=[800, 650], detail=1)
-    expect(lc.ink(inside[0]), "nothing shows inside the outline: are the pictures there?")
-    notch, _ = await picture(ctx, area="window", corner1=[2200, 1700], corner2=[2800, 2150], detail=1)
-    expect(not lc.ink(notch[0]), "the pictures show in the corner the L leaves out: XCLIP does not clip them")
     await lc.by_hand_undo(ctx)
     left = await model_objects(ctx)
     expect([o["type"] for o in left] == ["AcDbPolyline"] and await lc.names_in(ctx, "Blocks") == blocks_before,
            f"after one Ctrl+Z the drawing holds {[o['type'] for o in left]}")
+    # Looked at only now: a preview may leave steps of its own on AutoCAD's undo list.
+    await data(ctx, superhatch.autocad_super_hatch(boundary=outline, image=str(tile), image_size=[600]))
+    inside, _ = await picture(ctx, area="window", corner1=[200, 200], corner2=[800, 650], detail=1)
+    expect(lc.ink(inside[0]), "nothing shows inside the outline: are the pictures there?")
+    notch, _ = await picture(ctx, area="window", corner1=[2200, 1700], corner2=[2800, 2150], detail=1)
+    expect(not lc.ink(notch[0]), "the pictures show in the corner the L leaves out: XCLIP does not clip them")
     return (f"one {block} with {want} pictures 600 x 300; in a preview they show inside the L and not in the corner it leaves out, so XCLIP clips "
-            "pictures inside the block; one Ctrl+Z took it all")
+            "pictures inside the block; one Ctrl+Z took it all, and it was laid once more for the pictures")
 
 
 # ---------------------------------------------------------------------------
@@ -1280,6 +1289,10 @@ async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
 
 async def _dxf_of(ctx: Context, name: str) -> Path:
     """The drawing in front, written out as a DXF of this name in the runner's folder."""
+    try:
+        import ezdxf  # noqa: F401 - what Heron reads a DXF with
+    except ImportError:
+        raise Refused("not run: ezdxf, which Heron reads a DXF with, is not installed for this Python") from None
     path = _folder(ctx) / f"{name}.dxf"
     await data(ctx, documents.autocad_export(path=str(path)))
     return path
@@ -1421,10 +1434,11 @@ async def y6_the_companion_page_follows_the_chat(ctx: Context) -> str:
         await data(ctx, draw.autocad_draw_line(start=[o[0], o[1]], end=[o[0] + 100, o[1]]))
         now = page.read_text(encoding="utf-8")
         waited = page.stat().st_mtime - began
-        rows = [re.findall(r"<td>(.*?)</td>", row) for row in re.findall(r"<tr style=.*?</tr>", now)]
+        before, rows = ([re.findall(r"<td>(.*?)</td>", row) for row in re.findall(r"<tr style=.*?</tr>", text)] for text in (first, now))
         top = rows[0] if rows else []
         expect(top[1:2] == ["Draw Line"] and top[3:5] == ["done", "+1 ~0 -0"], f"the newest line of the page is {top}")
-        expect(now.count("Draw Line</td>") == first.count("Draw Line</td>") + 1, "the line drawn is not one new row")
+        # The page keeps the newest rows only, so an old one may fall off the end.
+        expect(rows[1:] == before[:len(rows) - 1] and len(rows) in (len(before) + 1, page_of.MOST_ROWS), "the line drawn is not one new row")
         reload = re.search(r'http-equiv="refresh" content="(\d+)"', now)
         expect(reload and int(reload[1]) <= 5, f"the page does not reload itself within 5 s: {reload and reload[1]}")
         fetches = re.findall(r"<script|<link|<img|<iframe|\bsrc=|\bhref=|url\(|@import", now, flags=re.I)

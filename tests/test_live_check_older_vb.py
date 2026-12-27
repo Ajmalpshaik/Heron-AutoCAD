@@ -19,6 +19,8 @@ import pytest
 from live_fakes import Verdict, load, play, seq
 from live_rows import BLANK, ctx_with, outline, png, shots
 
+from autocad_mcp.core import gate
+
 checks = load("live_check_older_vb")
 lc = load("live_common")
 compare = load("live_check_compare")
@@ -453,9 +455,10 @@ def inches(ctx):
     return "Drawing8.dwg"
 
 
-def af17(paper=(34, 22), page=(2448, 1584), frame=(0.7874, 0.3937, 33.6063, 21.6063)):
+def af17(paper=(34, 22), page=(2448, 1584), frame=(0.7874, 0.3937, 33.6063, 21.6063), margin=0.0):
     return lambda ctx: {"own._inch_drawing": lambda: inches(ctx), "own._printed": page,
-                        "own._sheet": {"created": True, "sheet": {"paper": list(paper), "frame": list(frame), "printable": [0, 0, *paper]}}}
+                        "own._sheet": {"created": True, "sheet": {"paper": list(paper), "frame": list(frame)}},
+                        "own._paper_limits": {"paper": [863.6, 558.8], "low": [margin, margin], "high": [margin, margin]}}
 
 
 def af21(limits=((841, 594), (594, 841), (841, 594)), pages=((2384, 1684), (1684, 2384), (2384, 1684)), rotation=0, tall=(594, 841)):
@@ -472,6 +475,9 @@ def af21(limits=((841, 594), (594, 841), (841, 594)), pages=((2384, 1684), (1684
 
 
 MANY = checks._tile_count(3000, 2400, (20, 20), (600, 600))
+
+
+NOTE = "\nNote: " + gate._not_asked_note(1, {}, {"erased": 1})  # the gate's own words, for one erased object
 
 
 def bd1(words=f"the pattern takes {MANY} tiles, and Heron makes at most 10000", blocks=("*Model_Space",), after=""):
@@ -492,7 +498,7 @@ TILES = checks._tile_count(3000, 2400, (600, 300), (600, 300))
 def ah12(notch=BLANK, tiles=TILES, left=None, inside=FULL):
     placed = [{"type": "AcDbPolyline"}, {"type": "AcDbBlockReference"}]
     return {"own._l_outline": "O", "lc.names_in": ["*Model_Space"], "lc.by_hand_undo": None,
-            "autocad_super_hatch": {"tiles": tiles, "block": "SUPERHATCH-1"}, "lc.block_parts": [{"ObjectName": "AcDbRasterImage"}] * TILES,
+            "autocad_super_hatch": lambda **_: {"tiles": tiles, "block": "SUPERHATCH-1"}, "lc.block_parts": [{"ObjectName": "AcDbRasterImage"}] * TILES,
             "own.model_objects": seq(placed, left or placed[:1]), "autocad_preview": previews(shots(inside), shots(notch))}
 
 
@@ -563,7 +569,7 @@ def ag13(state="NOT RUN", source="project", write=True, names=None):
     return answers
 
 
-def y6(units="millimeters", row="done", more="", write=True):
+def y6(units="millimeters", row="done", more="", write=True, before=0):
     """The page as the source writes it (its own render), before and after a line is drawn."""
     from autocad_mcp.core import companion as page_of
 
@@ -572,17 +578,19 @@ def y6(units="millimeters", row="done", more="", write=True):
         snap = {"drawing": "C:\\Temp\\Drawing1.dwg", "units": units, "layout": "Model", "view": {"centre": [0, 0], "height": 300.0},
                 "selection": {"count": 0, "types": {}}}
 
+        old = [{"at": f"09:{n:02}:00", "what": "Draw Line", "outcome": "done", "changes": {"added": 1}, "seconds": 0.1} for n in range(before)]
+
         def put(*activity):
             page.write_text(page_of.render({"activity": list(activity)}, snap) + more, encoding="utf-8")
 
         def draw_line(start, end):
             if write:
-                put({"at": "10:00:00", "what": "Draw Line", "risk": "CHANGE", "outcome": row, "changes": {"added": 1}, "seconds": 0.2})
+                put({"at": "10:00:00", "what": "Draw Line", "risk": "CHANGE", "outcome": row, "changes": {"added": 1}, "seconds": 0.2}, *old)
             return {"handle": "L"}
 
         def companion(stop=False):
             if not stop:
-                put()
+                put(*old)
             return {"stopped": True} if stop else {"page": str(page), "snapshot": snap}
 
         return {"autocad_companion": companion, "autocad_draw_line": draw_line, "lc.view": {"VIEWSIZE": 300.0}}
@@ -696,6 +704,7 @@ BAD: list[tuple[str, Any, str]] = [
     ("AF17", af17(paper=(863.6, 558.8)), "not 34 x 22"),
     ("AF17", af17(page=(1584, 2448)), "the PDF's page"),
     ("AF17", af17(frame=(20, 10, 24, 12)), "the frame is"),
+    ("AF17", af17(margin=5.0), "the frame is"),
     ("AF21", af21(rotation=1), "plot rotation"),
     ("AF21", af21(tall=(841, 594)), "after portrait the paper reads"),
     ("AF21", af21(limits=((841, 594),) * 3, pages=((2384, 1684),) * 3), "and the paper is wide"),
@@ -719,6 +728,7 @@ BAD: list[tuple[str, Any, str]] = [
     ("AG13", ag13(names="C:/Temp/elsewhere.json"), "not the file in the job folder"),
     ("Y6", y6(units="inches"), "it reads inches"),
     ("Y6", y6(write=False), "the newest line of the page"),
+    ("Y6", y6(write=False, before=3), "not one new row"),
     ("Y6", y6(row="failed"), "the newest line of the page"),
     ("Y6", y6(more="<script>1</script>"), "run or fetch something"),
     ("AH5", boxes(behind_joined=(500,)), "with join the back box's edge"),
@@ -730,7 +740,7 @@ BAD: list[tuple[str, Any, str]] = [
     ("AH12", ah12(left=[{"type": "AcDbPolyline"}, {"type": "AcDbBlockReference"}]), "after one Ctrl+Z"),
     ("BD1", bd1(blocks=("LC-BD1-TILE",)), "still attached"),
     ("BD1", bd1(words="the image is missing"), "the refusal does not name"),
-    ("BD1", bd1(after=" 1 object(s) were erased while this job ran"), "counted an erase"),
+    ("BD1", bd1(after=NOTE), "counted an erase"),
 ]
 
 NOT_RUN: list[tuple[str, Any, str]] = [
@@ -831,3 +841,30 @@ def test_an_upright_line_is_found_only_where_it_stands():
     assert not checks.upright_at(lines, 500, 600, 1000)
     assert not checks.upright_at(lines, 1000, 0, 600)
     assert not checks.upright_at([(0, 0, 1000, 0)], 500, 0, 600)
+
+
+@pytest.mark.parametrize("before", [1, 49, 50, 60])
+def test_the_companion_page_may_be_full_already(monkeypatch, before):
+    """The page holds 50 rows: the oldest one falls off when a line is drawn."""
+    assert run(monkeypatch, "Y6", y6(before=before)).passed
+
+
+def test_a_view_of_things_the_script_cannot_read_is_not_run(monkeypatch):
+    class Part:
+        ObjectName = "AcDbArc"
+
+    class Parts:
+        Count = 1
+
+        def Item(self, _index):
+            return Part()
+
+    class Doc:
+        Blocks = type("Blocks", (), {"Item": lambda self, name: Parts()})()
+
+    async def by_hand(_ctx, _what, work):
+        return work(Doc())
+
+    monkeypatch.setattr(lc, "_by_hand", by_hand)
+    with pytest.raises(lc.Refused, match="AcDbArc"):
+        asyncio.run(checks.block_segments(ctx_with(), "F"))
