@@ -62,12 +62,13 @@ def _refuse_a_layouts_view(doc: Any, existing: Any, name: str) -> None:
 
     A sheet's saved view ("DETAIL-A") is not a model view: deleting it to
     make a model view of the same name would break whatever on the sheet uses
-    it. A view is the Model tab's only when its LayoutId is the Model layout's
-    own ObjectID. Three cases, and the view is deleted only in the first:
-    - equal to the Model layout's id: replaced;
-    - a different, real id: "is a view of a layout (a sheet)";
-    - 0, missing or unreadable: AutoCAD did not say, so nothing proves it is a
-      model view and it is not deleted either.
+    it. The view is deleted only when AutoCAD says it is the Model tab's:
+    - its LayoutId is the Model layout's own ObjectID: replaced;
+    - it is another, real id: "is a view of a layout (a sheet)";
+    - 0, missing or unreadable, which is what AutoCAD 2027 answers for a model
+      view (AV6): the plug-in reads the view's own paper space mark (D-201);
+    - no plug-in to ask, or one too old: nothing proves it is a model view, so
+      it is not deleted.
     A busy AutoCAD is not "cannot be read": it goes up as it is (D-100).
     """
     try:
@@ -85,7 +86,14 @@ def _refuse_a_layouts_view(doc: Any, existing: Any, name: str) -> None:
         ids, which = set(), 0
     if which and which in ids:
         return
-    if which and ids:
+    sheet = bool(which and ids)
+    if not sheet:
+        found, _ = plugin_read("view_space", {"name": name})
+        paper = (found or {}).get("paper_space")
+        if paper is False:
+            return
+        sheet = paper is True
+    if sheet:
         raise AutocadError(
             f"'{name}' is a view of a layout (a sheet), not of the model, so replace=true does not replace it "
             "and nothing was changed. Give the new view another name."
@@ -378,7 +386,7 @@ async def autocad_save_view(
     return dumps(await run(work))
 
 
-def _command_done(doc: Any) -> bool:
+def command_done(doc: Any) -> bool:
     """Whether the typed command has finished, given a moment to do so."""
     def busy() -> bool:
         try:
@@ -427,7 +435,7 @@ def _save_screen(doc: Any, clean: str, replace: bool) -> dict[str, Any]:
         except BaseException as exc:  # noqa: BLE001
             raise_if_busy(exc)
             raise AutocadError(f"AutoCAD would not take the VIEW command: {com_message(exc)}") from exc
-        if not _command_done(doc):
+        if not command_done(doc):
             try:
                 doc.SendCommand("\x1b\x1b")
             except BaseException:  # noqa: BLE001 - the refusal below says what matters

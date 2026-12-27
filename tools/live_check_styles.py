@@ -59,9 +59,11 @@ async def an2_a_note_takes_the_current_style(ctx: Context) -> str:
     made = parse(await annotate.autocad_add_multileader(landing=[o[0] + 1000, o[1] + 1000], arrows=[[o[0], o[1]]],
                                                         text="2 NOS FCU"))
     expect(not made.get("not_set"), f"something was not set: {made.get('not_set')}")
-    got = await lc.read_props(made["handle"], ["StyleName", "TextHeight"])
+    got = await lc.read_props(made["handle"], ["StyleName", "TextHeight", "ScaleFactor"])
     expect(str(got.get("StyleName")).upper() == name, f"the note is in style {got.get('StyleName')}, not {name}")
-    expect(near(got.get("TextHeight"), 125.0, 1e-6), f"its text is {got.get('TextHeight')} high, not 125 (2.5 x 50)")
+    # The note keeps the paper height and the style's scale apart, as Properties shows them.
+    high = float(got.get("TextHeight") or 0) * float(got.get("ScaleFactor") or 0)
+    expect(near(high, 125.0, 1e-6), f"its text is {got.get('TextHeight')} x scale {got.get('ScaleFactor')}, not 125 (2.5 x 50)")
     return f"the note took {name}, text 125 high (2.5 x 50), nothing in not_set. Where the line runs under the text was not looked at"
 
 

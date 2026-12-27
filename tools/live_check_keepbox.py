@@ -58,7 +58,7 @@ async def az6_show_names_what_it_cannot_select_and_isolation_ends(ctx: Context) 
     await _model_tab_in_front()
     o = lc.origin("AZ6")
     line = parse(await draw.autocad_draw_line(start=_at(o, 0, 0), end=_at(o, 1000, 0), layer="LC-AZ6"))["handle"]
-    layer = (await advanced.autocad_run_lisp(expression='(cdr (assoc 5 (tblsearch "LAYER" "LC-AZ6")))'))
+    layer = (await advanced.autocad_run_lisp(expression='(cdr (assoc 5 (entget (tblobjname "LAYER" "LC-AZ6"))))'))
     layer_handle = str(parse(layer).get("result") or "").strip('"')
     expect(layer_handle and layer_handle != "nil", f"the layer's handle could not be read: {layer_handle!r}")
     out = parse(await document.autocad_show(handles=[line, layer_handle, BOGUS_HANDLE]))

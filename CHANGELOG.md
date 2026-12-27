@@ -166,7 +166,18 @@ job it cannot do says so.
   there for text in blocks.
 - The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Seen working there.
 
-**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192)
+**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-201)
+- **A camera view has the lens you ask for, as AutoCAD measures it** **[plug-in]**. 24 mm came out as 21.5 to 26 mm, depending on the shape of
+  the window. A view you saved before keeps its size: make it again with `replace=true`.
+- **The sun can be set for India, Nepal, Iran and every other place on a half hour.** AutoCAD refused the time zone Heron gave, and nothing changed.
+- **Walls can be made** (`autocad_add_polysolid`) **[plug-in]**. AutoCAD refused every path but a single LINE. An arc
+  too tight for the wall is refused with the radius it needs.
+- **The drawing can be placed on the map** (`autocad_geo_location`) **[plug-in]**. Every placement was refused. Without a coordinate system it now
+  takes the UTM zone of the place, where a metre drawn is a metre on the ground.
+- **A jogged section shows every leg** **[plug-in]**. Only the first cut was drawn, and an angled leg would have come out too short.
+- **`autocad_save_view` with `replace=true` replaces a model view** **[plug-in]**. It was always refused.
+- **Splitting the screen** (`autocad_tiled_viewports`): `one` really goes back to one, `three_left` and `three_right` are no longer the wrong way
+  round, and a second split starts from the view you were looking at.
 - **A sheet measured in inches gets its frame, title block and viewport in the right size.** Heron took the paper's millimetres for inches.
 - **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. A style
   with its sizes in the model (DIMSCALE 1) keeps them, as before. One you made too small before with `annotative=true` stays small: draw it again.

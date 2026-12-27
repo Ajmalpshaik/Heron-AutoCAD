@@ -90,14 +90,14 @@ class TestTimezone:
         (0, 0),
         (3, 3000),      # Qatar, Saudi Arabia
         (4, 4000),      # UAE, Oman
-        (5.5, 5030),    # India
-        (5.75, 5045),   # Nepal
-        (-3.5, -3030),  # Newfoundland
+        (5.5, 5300),    # India
+        (5.75, 5450),   # Nepal
+        (-3.5, -3300),  # Newfoundland
         (-8, -8000),    # AutoCAD's initial value, US Pacific
         (13, 13000),
         (-12, -12000),
     ])
-    def test_a_utc_offset_is_hours_x_1000_plus_minutes(self, offset, code):
+    def test_a_utc_offset_is_hours_x_1000_plus_minutes_x_10(self, offset, code):
         assert render.timezone_code(offset) == code
         assert render.timezone_offset(code) == offset
 
@@ -106,11 +106,11 @@ class TestTimezone:
         with pytest.raises(AutocadError):
             render.timezone_code(offset)
 
-    @pytest.mark.parametrize("code,offset", [(3001, 3.0), (-5002, -5.0), (1003, 1.0), (9031, 9.5), (5046, 5.75)])
+    @pytest.mark.parametrize("code,offset", [(3001, 3.0), (-5002, -5.0), (1003, 1.0), (9301, 9.5), (5450, 5.75)])
     def test_a_named_place_code_keeps_its_offset(self, code, offset):
         assert render.timezone_offset(code) == offset
 
-    @pytest.mark.parametrize("code", [3010, 3020, 3050, 99000, None, "x"])
+    @pytest.mark.parametrize("code", [3010, 5030, 5045, 3500, 99000, None, "x"])
     def test_a_code_that_cannot_be_told_is_none(self, code):
         assert render.timezone_offset(code) is None
 
@@ -453,7 +453,7 @@ class TestSetSun:
     def test_only_the_place_reads_the_sun_back_without_setting_it(self, plugin):
         out = call(lighting.autocad_set_sun(latitude=9.93, longitude=76.27, utc_offset=5.5))
         assert ops(plugin) == ["list_lights", "list_lights"]
-        assert out["sun"]["timezone"] == 5030 and out["sun"]["date"] == "2026-06-21"
+        assert out["sun"]["timezone"] == 5300 and out["sun"]["date"] == "2026-06-21"
 
     def test_on_with_default_lighting_on_is_warned(self, plugin):
         plugin.doc.vars["DEFAULTLIGHTING"] = 1

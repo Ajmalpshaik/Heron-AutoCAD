@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 186 decisions, D-01 to D-197, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 188 decisions, D-01 to D-201, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -282,6 +282,8 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
+- [D-198](#d-198---a-camera-view-is-sized-as-autocad-sizes-its-own-and-half-hour-time-zones-get-autocads-codes): A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
 - [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
 - [D-169](#d-169---the-suns-angle-is-read-after-the-change-a-light-says-where-it-aims-and-can-be-changed-and-render-quality-is-one-tool): The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
@@ -369,6 +371,45 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-201 - Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
+
+**Decided:** 2026-12-27, from the live rows AR4 to AR7, AQ6, AQ11 to AQ13, AH19, AH20 and AV6. **Status:** in force; replaces the coordinate
+system and the two trial forms of D-111, the layout by legs of D-152, and in D-128 what a view without a LayoutId means. The walls, the location
+and the sections were run in AutoCAD 2027's console with the plug-in's own code. In AutoCAD itself nothing of this is run yet.
+
+1. **A wall's faces come from the plain offset of its path.** The offset that is given a plane answers `eNotImplementedYet` for polylines, arcs,
+   circles and ellipses, so no wall could be made. An arc too tight for the wall is refused by its radius before the offset: AutoCAD leaves such
+   an arc out without a word, and the wall is then not even along its path.
+2. **A drawing is placed with local coordinates.** With grid coordinates AutoCAD takes the drawing's own numbers for the map's, and ignores the
+   point, the north and the units. So every placement was refused. The reference point is the site in the system's metres.
+3. **Without a coordinate system the place gets its own UTM zone,** such as UTM84-39N for Doha. AutoCAD ignores the scale settings. In
+   WORLD-MERCATOR, the default before, 100 m drawn was 91 m on the ground at Doha and 50 m at 60 degrees north. All 120 zones were measured
+   at 12 places each: at most 0.71 m off in 100 m. The check allows 2 %, no longer 10 %, and a system that fails it is named.
+4. **A jogged section is cut leg by leg.** AutoCAD puts the cuts of the whole line on the first leg's plane, so an angled leg came out short, and
+   the second cut was left out. Each drawn leg now has a plane of its own for a moment, held between its corners. The plane that stays in the
+   drawing is still the whole line.
+5. **A saved view belongs to the model when its own paper space mark says so.** AutoCAD keeps no layout for a model view, so COM says none, and
+   `replace=true` was always refused. The plug-in reads the mark (`view_space`). An older plug-in cannot, and the refusal stays.
+6. **Split screens.** The view on screen is read before the last split is deleted, because the tile on screen belongs to that split. AutoCAD's codes
+   for "3 Left" and "3 Right" put the big one on the other side, so Heron gives the other code. Back to one is AutoCAD's own VPORTS Single: a
+   configuration of one viewport left the split as it was.
+
+## D-198 - A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
+
+**Decided:** 2026-12-27, from the live rows AE2, AE3 and AE8. **Status:** in force; replaces point 7 of D-192, and in D-86 the 36 mm frame
+and the code for minutes. Measured in AutoCAD 2027 first; the fixed plug-in is not run there yet.
+
+1. **A lens is measured over the picture's diagonal, 42 mm.** AutoCAD's own CAMERA, at 24 mm, saved a view of 9912.1 by 6608.07 for a target
+   6807.5 away: 42 mm from corner to corner. Heron worked over the width (36 mm), so its 24 mm was 21.5 mm on a nearly square window
+   and 25.9 mm on a wide one. A view put at the new size read 24.00 on screen.
+2. **`field_of_view_degrees` is what the picture shows from left to right.** It depends on the shape of the window, as the view itself does.
+3. **`LENSLENGTH` is no longer used to check a view.** Only the CAMERA command writes it. Restoring a view leaves it alone, a view of
+   CAMERA's own too. The rows AE2 and AE3 failed for that. They measure the picture now.
+4. **Camera views that are already saved stay as they are.** Heron never resizes a view nobody asked about; `replace=true` makes it again.
+5. **The TIMEZONE code is hours x 1000 plus minutes x 10:** India 5300, Nepal 5450, as in
+   [Autodesk's table](https://help.autodesk.com/cloudhelp/2027/ENU/AutoCAD-Core/files/GUID-E3E3BE84-74E4-40E5-9F44-AFBA6C3C7FEC.htm). Heron
+   wrote 5030, which AutoCAD refused, and then changed nothing. Whole hours, such as Qatar's 3000, were right.
 
 ## D-197 - A change goes into the drawing Heron checked, or nowhere
 

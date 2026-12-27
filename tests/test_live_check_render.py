@@ -115,12 +115,19 @@ class lagging:  # noqa: N801 - read as a recording, like seq()
         return {"named": kw.get("direction"), "visual_style": style, "visual_style_found": found, "zoomed": False}
 
 
+def picture(eye: list[float], target: list[float], lens: float = 24.0) -> tuple[float, float]:
+    """The width and height at 3:2 a lens shows at the target."""
+    diagonal = 42.0 * math.dist(eye, target) / lens
+    return diagonal * 3 / math.sqrt(13), diagonal * 2 / math.sqrt(13)
+
+
 def camera(name: str, eye: list[float], target: list[float], *, created: bool = True, on_screen: bool = True,
            warning: str | None = None, erased: int = 0) -> str:
+    wide, high = picture(eye, target)
     payload = {
         "created" if created else "replaced": True, "name": name, "handle": "2F1", "eye": eye, "target": target,
-        "lens_mm": 24.0, "perspective": True, "field_of_view_degrees": 73.74,
-        "distance": round(math.dist(eye, target), 6), "view_width": 9000.0, "view_height": 5400.0,
+        "lens_mm": 24.0, "perspective": True, "field_of_view_degrees": 72.11,
+        "distance": round(math.dist(eye, target), 6), "view_width": wide, "view_height": high,
         "on_screen": on_screen, "in_drawing": True,
         "note": "This does not render: press Render in AutoCAD with this view on screen.",
         "heron_changes": {"added": 0, "modified": 0, "erased": erased},
@@ -185,7 +192,8 @@ AE2 = {
     "autocad_add_camera_view": camera(AE2_NAME, AE2_EYE, AE2_TARGET),
     "autocad_list_views": seq(listed_views((AE2_NAME, way(AE2_EYE, AE2_TARGET))), listed_views()),
     "autocad_undo_last": UNDONE,
-    "autocad_get_variable": variables(PERSPECTIVE=1, LENSLENGTH=24.0, VIEWDIR=way(AE2_EYE, AE2_TARGET)),
+    "autocad_get_variable": variables(PERSPECTIVE=1, VIEWSIZE=picture(AE2_EYE, AE2_TARGET)[1], SCREENSIZE=[1500.0, 1000.0],
+                                      VIEWDIR=way(AE2_EYE, AE2_TARGET)),
 }
 
 # --- AE3 ----------------------------------------------------------------------------------------
@@ -195,7 +203,7 @@ AE3 = {
     "autocad_set_3d_view": view3d,
     "autocad_add_camera_view": camera("LC-AE3-CAM-1", AE3_EYE, AE3_TARGET),
     "autocad_zoom": {"zoomed": "extents"},
-    "autocad_get_variable": variables(PERSPECTIVE=1, LENSLENGTH=24.0,
+    "autocad_get_variable": variables(PERSPECTIVE=1, VIEWSIZE=picture(AE3_EYE, AE3_TARGET)[1], SCREENSIZE=[1500.0, 1000.0],
                                       VIEWDIR=Steps([[-1.0, -1.0, 1.0], way(AE3_EYE, AE3_TARGET)])),
 }
 
@@ -265,11 +273,11 @@ AE7 = {
 
 # --- AE8 ----------------------------------------------------------------------------------------
 
-KOCHI = sun("2026-06-21", "10:00:00", lat=9.93, lon=76.27, zone=5030)
+KOCHI = sun("2026-06-21", "10:00:00", lat=9.93, lon=76.27, zone=5300)
 AE8 = {
     "autocad_set_sun": seq(sun_set(KOCHI, what=["LATITUDE", "LONGITUDE", "TIMEZONE"]),
-                           sun_set({**KOCHI, "timezone": 5045}, what=["TIMEZONE"])),
-    "autocad_get_variable": variables(TIMEZONE=Steps([5030, 5045]), LATITUDE=9.93, LONGITUDE=76.27),
+                           sun_set({**KOCHI, "timezone": 5450}, what=["TIMEZONE"])),
+    "autocad_get_variable": variables(TIMEZONE=Steps([5300, 5450]), LATITUDE=9.93, LONGITUDE=76.27),
 }
 
 # --- AE10 ---------------------------------------------------------------------------------------
@@ -309,10 +317,10 @@ AE13 = {
 # Each row: the good recording, and what in it goes wrong for the FAIL.
 SAMPLES: dict[str, tuple[dict, dict]] = {
     "AE1": (AE1, {"autocad_set_3d_view": lagging()}),
-    "AE2": (AE2, {"autocad_get_variable": variables(PERSPECTIVE=1, LENSLENGTH=50.0,
-                                                    VIEWDIR=way(AE2_EYE, AE2_TARGET))}),
-    "AE3": (AE3, {"autocad_get_variable": variables(PERSPECTIVE=1, LENSLENGTH=50.0,
-                                                    VIEWDIR=Steps([[-1.0, -1.0, 1.0], way(AE3_EYE, AE3_TARGET)]))}),
+    "AE2": (AE2, {"autocad_get_variable": variables(PERSPECTIVE=1, VIEWSIZE=picture(AE2_EYE, AE2_TARGET, 21.47)[1],
+                                                    SCREENSIZE=[1500.0, 1000.0], VIEWDIR=way(AE2_EYE, AE2_TARGET))}),
+    "AE3": (AE3, {"autocad_get_variable": variables(PERSPECTIVE=1, VIEWSIZE=picture(AE3_EYE, AE3_TARGET, 50.0)[1],
+                                                    SCREENSIZE=[1500.0, 1000.0], VIEWDIR=Steps([[-1.0, -1.0, 1.0], way(AE3_EYE, AE3_TARGET)]))}),
     "AE4": (AE4, {"autocad_list_views": seq(
         listed_views(("LC-AE4-CAM-1", way(AE4_FIRST, AE4_TARGET))),
         listed_views(("LC-AE4-CAM-2", way(AE4_THIRD, AE4_TARGET))),
@@ -321,7 +329,7 @@ SAMPLES: dict[str, tuple[dict, dict]] = {
     "AE6": (AE6, {"autocad_get_variable": variables(VIEWDIR=Steps([TURNED, [0.0, 0.0, 1.0]]), LATITUDE=25.29,
                                                     LONGITUDE=51.53, TIMEZONE=3000)}),
     "AE7": (AE7, {"autocad_set_sun": sun_set(WINTER, made=False)}),
-    "AE8": (AE8, {"autocad_get_variable": variables(TIMEZONE=Steps([5030, 5030]), LATITUDE=9.93, LONGITUDE=76.27)}),
+    "AE8": (AE8, {"autocad_get_variable": variables(TIMEZONE=Steps([5300, 5300]), LATITUDE=9.93, LONGITUDE=76.27)}),
     "AE10": (AE10, {"autocad_list_lights": seq(lights(ON10), lights(OFF10), lights(OFF10), lights(OFF10))}),
     "AE13": (AE13, {"autocad_switch_lights": done(SWITCHED, "DONE - 1 changed.")}),
 }
@@ -374,6 +382,14 @@ def test_ae1_says_when_the_read_lags_one_behind(monkeypatch):
     assert "lags one behind" in verdict.evidence
 
 
+def test_ae2_a_view_sized_for_another_lens_fails(monkeypatch):
+    """Heron's 24 mm was sized over the picture's width: that of a 21.5 mm lens on a nearly square screen (D-198)."""
+    old = json.loads(camera(AE2_NAME, AE2_EYE, AE2_TARGET).split("\n\n", 1)[1])
+    old["view_width"], old["view_height"] = picture(AE2_EYE, AE2_TARGET, 21.47)
+    result = play(monkeypatch, CHECKS["AE2"], {**AE2, "autocad_add_camera_view": done(old)})
+    assert not result.passed and "21.47 mm lens, not 24" in result.evidence
+
+
 def test_ae3_restores_the_view_by_hand(monkeypatch, typed):
     assert play(monkeypatch, CHECKS["AE3"], AE3).passed
     assert typed == ["_.-VIEW _Restore LC-AE3-CAM-1\n"]
@@ -383,7 +399,8 @@ def _ae2_perspective(first: int, *reads: int, warned: bool | None = None) -> dic
     """AE2 with PERSPECTIVE read as ``first`` after each of the two camera views, then as ``reads`` in Realistic."""
     warning = WIREFRAME_WARNING if (not first if warned is None else warned) else None
     return {**AE2, "autocad_add_camera_view": camera(AE2_NAME, AE2_EYE, AE2_TARGET, warning=warning),
-            "autocad_get_variable": variables(PERSPECTIVE=Steps([first, first, *reads]), LENSLENGTH=24.0,
+            "autocad_get_variable": variables(PERSPECTIVE=Steps([first, first, *reads]),
+                                              VIEWSIZE=picture(AE2_EYE, AE2_TARGET)[1], SCREENSIZE=[1500.0, 1000.0],
                                               VIEWDIR=way(AE2_EYE, AE2_TARGET))}
 
 
@@ -454,12 +471,12 @@ def test_ae8_a_code_autocad_refuses_passes_when_not_set_says_so(monkeypatch):
     refusing = {
         **AE8,
         "autocad_set_sun": seq(sun_set(KOCHI, what=["LATITUDE", "LONGITUDE", "TIMEZONE"]),
-                               sun_set(KOCHI, what=[], not_set=["TIMEZONE (AutoCAD refused 5045)"])),
-        "autocad_get_variable": variables(TIMEZONE=Steps([5030, 5030]), LATITUDE=9.93, LONGITUDE=76.27),
+                               sun_set(KOCHI, what=[], not_set=["TIMEZONE (AutoCAD refused 5450)"])),
+        "autocad_get_variable": variables(TIMEZONE=Steps([5300, 5300]), LATITUDE=9.93, LONGITUDE=76.27),
     }
     verdict = play(monkeypatch, CHECKS["AE8"], refusing)
     assert verdict.passed, verdict.evidence
-    assert "5045 refused" in verdict.evidence
+    assert "5450 refused" in verdict.evidence
 
 
 def test_ae13_unlocks_and_puts_the_view_back_even_when_it_fails(monkeypatch):

@@ -6,18 +6,18 @@ namespace Heron.AutoCAD.Bridge
 {
     /// <summary>
     /// A camera view's lens (D-86). AutoCAD's lens length is in millimetres on a
-    /// 35 mm camera (LENSLENGTH, 50 mm by default). Heron works the field of view
-    /// out across a 36 mm wide frame, and sizes the saved view to that field at
-    /// the target, so the lens and the view's size agree. Pure, so it is tested
-    /// offline; which way AutoCAD measures its own Field of view is checked live.
+    /// 35 mm camera (LENSLENGTH, 50 mm by default), measured over the picture's
+    /// diagonal of 42 mm: seen in the views its own CAMERA command saves (D-198).
+    /// Heron sizes the saved view that way at the target, so the lens and the
+    /// view's size agree on any shape of screen. Pure, so it is tested offline.
     /// </summary>
     public static class CameraLens
     {
         public const double Shortest = 10.0;
         public const double Longest = 600.0;
 
-        /// <summary>The frame of a 35 mm camera across, in millimetres.</summary>
-        public const double FrameWidth = 36.0;
+        /// <summary>The frame of a 35 mm camera from corner to corner, in millimetres, as AutoCAD takes it.</summary>
+        public const double FrameDiagonal = 42.0;
 
         /// <summary>Null when the lens can be used, else why not.</summary>
         public static string? Check(double lens) =>
@@ -25,14 +25,19 @@ namespace Heron.AutoCAD.Bridge
                 ? "The lens must be " + Shortest.ToString("0") + "-" + Longest.ToString("0") + " mm (24 mm is a wide room shot, 50 mm a normal eye)."
                 : null;
 
-        /// <summary>The field of view across the picture, in degrees.</summary>
-        public static double FieldOfViewDegrees(double lens) => 2.0 * Math.Atan(FrameWidth / 2.0 / lens) * 180.0 / Math.PI;
+        /// <summary>The field of view across a picture of this shape, from its left edge to its right, in degrees.</summary>
+        public static double FieldOfViewDegrees(double lens, double aspect)
+        {
+            Field(1.0, lens, aspect, out var width, out _);
+            return 2.0 * Math.Atan(width / 2.0) * 180.0 / Math.PI;
+        }
 
         /// <summary>The width and height the view sees at the target, this far from the eye.</summary>
         public static void Field(double distance, double lens, double aspect, out double width, out double height)
         {
-            width = distance * FrameWidth / lens;
-            height = width / Aspect(aspect);
+            var shape = Aspect(aspect);
+            height = distance * FrameDiagonal / lens / Math.Sqrt(1.0 + shape * shape);
+            width = height * shape;
         }
 
         /// <summary>A usable width-to-height ratio; 4:3 when the one given is not.</summary>

@@ -400,7 +400,7 @@ Use to load company standard symbols and layers in one call. The source file is 
 - Reports requested attribute tags the block does not have in "attributes_not_found" rather than failing the whole insertion.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A28 passed in AutoCAD 2027; the rest are NOT RUN (rows A28, AI1).
+**Live proof.** **PASS** in AutoCAD 2027 (rows A28, AI1).
 
 ### `autocad_list_blocks`
 

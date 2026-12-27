@@ -309,7 +309,8 @@ async def autocad_section_plane(
     straight down; on the 2D section each leg sits beside the one before at
     true size, in the order walked, and a jog (a leg running the way the
     section looks) is not drawn and takes no width - so parallel legs read as
-    one straight section, as a drawing office draws it.
+    one straight section, as a drawing office draws it. Where one solid runs on
+    round a corner, no line is drawn there; left_out_on_jogs counts those.
 
     One undo step.
 

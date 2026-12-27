@@ -221,7 +221,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 - Anything of the view that would not go back is in "warning".
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13, E34, BO1, BR1, BR2, BR8, CK18 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, CK18).
+**Live proof.** **PARTLY**: rows A13, E34, AM2, AM4, AM5, AM6, AM8, AM9, AH1, AR1, BO1, BR1, BR2, BR8, CK18 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, CK18).
 
 ### `autocad_project_notes`
 
@@ -317,7 +317,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D30, F23, J1, BQ6, BQ7, CB5 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9).
+**Live proof.** **FAIL**: a live row failed and has not passed since (rows D30, F23, J1, J4, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9). Do not rely on it.
 
 ### `autocad_saved_command`
 
@@ -492,7 +492,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**: Select and Z
 - Handles need Heron's plug-in in AutoCAD (it does the selecting).
 - The plug-in does part of the work (`show`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows M1, O3, AZ6, AD1, BR6).
+**Live proof.** **PARTLY**: rows AZ6 passed in AutoCAD 2027; the rest are NOT RUN (rows M1, O3, AZ6, AD1, BR6).
 
 ### `autocad_status`
 
@@ -557,7 +557,7 @@ Each new viewport starts from the view on screen now; click in one to make it cu
 - A split AutoCAD built another way than asked is a warning with what it did build.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AQ6, AQ7, AQ16).
+**Live proof.** **PARTLY**: rows AQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows AQ6, AQ7, AQ16).
 
 ### `autocad_undo_last`
 
