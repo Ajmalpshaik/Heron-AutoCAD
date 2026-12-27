@@ -9,7 +9,7 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 ## Now - 2026-12-27
 
-**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 190 rows have passed so far, 9 fail. AutoCAD ended
+**In short:** the plug-in from `main` was installed on 2026-12-27 and run in AutoCAD 2027. 191 rows have passed so far, 9 fail. AutoCAD ended
 by itself once: Heron's own fault, fixed and seen fixed ([#439](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/439)). Nothing of it is in
 a release. The next step needs the owner at the PC.
 
