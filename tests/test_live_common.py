@@ -20,6 +20,7 @@ from live_rows import BLANK, outline
 lc = load("live_common")
 runner = load("live_check")
 helper = load("live_second_chat")
+blocks = load("live_check_blocks")
 
 
 class _Doc:
@@ -92,7 +93,21 @@ class TestNeverACloseStraightAfterASave:
             asyncio.run(lc.close_drawing(one_drawing.ctx, "lc-x.dwg"))
         assert one_drawing.said == []
 
-    @pytest.mark.parametrize("name", ["live_check_newer_tools", "live_check_drawings", "live_check_sessions"])
+    def test_the_drawing_made_for_the_folder_check_waits_too(self, one_drawing, monkeypatch):
+        """Row Y4: it is saved and closed again, and the drawing is on disk but not open after it."""
+
+        async def made(ctx, folder, name):
+            one_drawing.said.append(("save", f"{folder}/{name}"))
+            ctx.extra.append("lc-x.dwg")
+            return one_drawing.file
+
+        one_drawing.ctx.extra = []
+        monkeypatch.setattr(lc, "other_drawing", made)
+        name = asyncio.run(blocks._closed_drawing(one_drawing.ctx, one_drawing.ctx.folder / "LC-Y4" / "a-closed.dwg"))
+        assert one_drawing.said == [("save", "LC-Y4/a-closed.dwg"), *WAITED]
+        assert name == "lc-x.dwg" and one_drawing.ctx.extra == []
+
+    @pytest.mark.parametrize("name", ["live_check_blocks", "live_check_newer_tools", "live_check_drawings", "live_check_sessions"])
     def test_the_new_files_close_and_save_only_through_the_helpers(self, name):
         words = (lc.ROOT / "tools" / f"{name}.py").read_text(encoding="utf-8")
         assert ".Close(" not in words and ".SaveAs(" not in words and "SendCommand" not in words
