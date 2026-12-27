@@ -651,7 +651,7 @@ Use these two only for what no other tool does, such as an add-in's own command.
   box is still cancelled ([D-74](DECISIONS.md)). `autocad_run_lisp` takes the same two.
 - **UNDO, U, REDO, MREDO and OOPS are never sent twice** by a retry while AutoCAD is busy ([D-76](DECISIONS.md)).
 - **Long AutoLISP is cut for you** between its top-level forms, into pieces under 700 characters, run in order as one undo
-  step. One form over 1,750 characters is refused ([D-76](DECISIONS.md),
+  step. One form over 1,450 characters is refused ([D-76](DECISIONS.md), [D-202](DECISIONS.md),
   [05 §3](05-known-limits.md#3-long-autolisp-fails-silently)).
 - **A LISP error is answered at once,** with AutoCAD's own message in `lisp_error` and the piece that stopped
   ([D-129](DECISIONS.md)).

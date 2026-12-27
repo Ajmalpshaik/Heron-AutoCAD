@@ -69,7 +69,7 @@ The dimension takes the drawing's current dimension style, so it follows the she
 - Names the specific missing argument when a dimension type needs a point that was not supplied.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB10 passed in AutoCAD 2027; the rest are NOT RUN (rows AB10, AI2).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AB10, AI2).
 
 ### `autocad_break_dimensions`
 

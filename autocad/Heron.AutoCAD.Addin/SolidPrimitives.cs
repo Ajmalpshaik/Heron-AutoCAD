@@ -167,6 +167,7 @@ namespace Heron.AutoCAD.Addin
                 if (sideError != null) throw new RunRefusal(sideError);
                 var error = PolysolidMath.Faces(width, height, side, out var first, out var second);
                 if (error != null) throw new RunRefusal(error);
+                RefuseTightArcs(shape, first, second);
 
                 Solid3d solid;
                 using (var outline = Outline(shape, first, second, closed, size))
@@ -288,6 +289,25 @@ namespace Heron.AutoCAD.Addin
             return polyline;
         }
 
+        /// <summary>An arc the wall cannot follow is refused by its radius; the curve's own up direction says which way it turns.</summary>
+        private static void RefuseTightArcs(Curve path, double first, double second)
+        {
+            var arcs = new List<(double Radius, bool Left)>();
+            if (path is Circle circle) arcs.Add((circle.Radius, circle.Normal.Z > 0));
+            else if (path is Arc arc) arcs.Add((arc.Radius, arc.Normal.Z > 0));
+            else if (path is Polyline polyline)
+                for (var i = 0; i < polyline.NumberOfVertices; i++)
+                    if (polyline.GetSegmentType(i) == SegmentType.Arc)
+                        arcs.Add((polyline.GetArcSegmentAt(i).Radius, polyline.GetBulgeAt(i) > 0 == polyline.Normal.Z > 0));
+            foreach (var (radius, left) in arcs)
+            {
+                var needed = PolysolidMath.RadiusShort(radius, left, first, second);
+                if (needed != null)
+                    throw new RunRefusal("The path turns tighter than the wall is wide: it has an arc of radius " + Math.Round(radius, 3)
+                        + ", and this wall needs " + Math.Round(needed.Value, 3) + " or more there.");
+            }
+        }
+
         /// <summary>
         /// The wall's outline as one region: the path offset to each face,
         /// joined at the ends (an open path) or one ring inside the other (a
@@ -377,7 +397,9 @@ namespace Heron.AutoCAD.Addin
             DBObjectCollection curves;
             try
             {
-                curves = path.GetOffsetCurvesGivenPlaneNormal(Vector3d.ZAxis, distance);
+                // The plain offset: the one given a plane normal answers eNotImplementedYet for
+                // polylines, arcs, circles and ellipses (AutoCAD 2027, D-201).
+                curves = path.GetOffsetCurves(distance);
             }
             catch (AcException ex)
             {
@@ -400,7 +422,7 @@ namespace Heron.AutoCAD.Addin
             DBObjectCollection curves;
             try
             {
-                curves = path.GetOffsetCurvesGivenPlaneNormal(Vector3d.ZAxis, probe);
+                curves = path.GetOffsetCurves(probe);
             }
             catch (AcException ex)
             {

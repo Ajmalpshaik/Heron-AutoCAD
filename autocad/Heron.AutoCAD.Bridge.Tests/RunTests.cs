@@ -233,6 +233,8 @@ public class RunTests
     {
         // D-110, D-111: reading the drawing's location needs no padlock; making an
         // array, or setting or removing the location, needs the Changes padlock.
+        Assert.True(PluginOperations.TryLevel("view_space", out var space));
+        Assert.Equal(Risk.Read, space);
         Assert.True(PluginOperations.TryLevel("geo_location", out var read));
         Assert.Equal(Risk.Read, read);
         foreach (var name in new[] { "associative_array", "set_geo_location" })

@@ -269,17 +269,24 @@ namespace Heron.AutoCAD.Addin
                 : NewSection(db, space, tr, plane.Origin, plane.Along, plane.Vertical, plane.Forward, size, cut: true, hatch, background, tangents: false);
             var found = new List<Entity>();
             var cut = 0;
-            foreach (var source in sources)
-            {
-                Generate(section, source, found, cut: true, hatch, background, tangents: false, out var cutThis);
-                if (cutThis) cut++;
-            }
             var dropped = 0;
             var onJogs = 0;
-            Lying where;
-            var flat = jogged != null
-                ? LayJogged(found, jogged, size, out where, ref dropped, ref onJogs)
-                : LayFlat(found, plane.Origin, plane.Right, plane.Up, plane.Forward, out where, ref dropped);
+            var where = Lying.Plane;
+            List<Entity> flat;
+            if (jogged != null)
+            {
+                var far = SectionMath.Distance(jogged.Origin, new[] { (low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2 });
+                flat = CutByLeg(db, space, tr, jogged, sources, 2 * (size + far), hatch, background, out cut, out onJogs);
+            }
+            else
+            {
+                foreach (var source in sources)
+                {
+                    Generate(section, source, found, cut: true, hatch, background, tangents: false, out var cutThis);
+                    if (cutThis) cut++;
+                }
+                flat = LayFlat(found, plane.Origin, plane.Right, plane.Up, plane.Forward, out where, ref dropped);
+            }
             if (flat.Count == 0)
                 throw new RunRefusal("The plane neither cuts nor sees any of the " + sources.Count + " solid(s). Check the points and the side it looks at (look_towards).");
             var e = Extents(flat);
@@ -559,92 +566,80 @@ namespace Heron.AutoCAD.Addin
         }
 
         /// <summary>
-        /// A jogged section's lines laid flat leg by leg (JoggedSection): a line
-        /// on a leg is turned flat by that leg's own move, so every leg sits
-        /// beside the one before at true size; a line on a jog is left out and
-        /// counted; a line on no leg (something seen beyond) is projected onto
-        /// the leg it is seen through first. Lines AutoCAD already laid flat at
-        /// one level are only moved, as for a straight section.
+        /// A jogged section, cut leg by leg (D-201). AutoCAD gives the whole line's
+        /// cuts already pushed onto the first leg's plane, so an angled leg comes out
+        /// short. So each drawn leg is cut by a straight plane of its own, bounded at
+        /// the leg's corners (the first and last reach on past theirs), and turned
+        /// flat beside the one before at true size. The planes are taken out again;
+        /// the one the modeller keeps is the whole line. Where one solid runs on
+        /// from leg to leg, both cuts end with the same line at the corner: that
+        /// line is not in the solid, so both are left out and counted.
         /// </summary>
-        private static List<Entity> LayJogged(List<Entity> lines, JoggedSection jogged, double size, out Lying where, ref int dropped, ref int onJogs)
+        private static List<Entity> CutByLeg(Database db, BlockTableRecord space, Transaction tr, JoggedSection jogged, List<Entity> sources,
+            double reach, bool hatch, bool background, out int cut, out int onCorners)
         {
-            var tolerance = 1e-6 * Math.Max(1.0, size);
-            var points = lines.Select(PointsOf).ToList();
-            where = jogged.Where(points, tolerance);
-            var flat = new List<Entity>();
-            if (where == Lying.Flat)
+            var wasCut = new HashSet<Entity>();
+            var perLeg = new List<List<Entity>>();
+            var corners = new List<double>();
+            foreach (var leg in jogged.Legs)
             {
-                var e = Extents3(lines);
-                var move = Matrix3d.Displacement(new Vector3d(-(e[0] + e[3]) / 2, -(e[1] + e[4]) / 2, -e[2]));
-                foreach (var entity in lines)
+                if (leg.IsJog) continue;
+                var line = leg.CutLine(reach);
+                Point3d from = Pt(line[0]), to = Pt(line[1]);
+                var deep = Vec(leg.Forward) * reach;
+                var section = NewSection(db, space, tr, new Point3dCollection { from, to }, Vector3d.ZAxis, Vec(leg.Forward), cut: true, hatch,
+                    background, tangents: false);
+                try
                 {
-                    entity.TransformBy(move);
-                    flat.Add(entity);
+                    section.State = SectionState.Boundary;
+                    // Boundary, named instead, can only be read.
+#pragma warning disable CS0618
+                    section.Vertices = new Point3dCollection { from, to, to + deep, from + deep };
+#pragma warning restore CS0618
                 }
-                return flat;
+                catch (AcException ex)
+                {
+                    HeronLog.Error("Bound the section plane of a leg", ex);
+                    throw new RunRefusal("AutoCAD would not hold a section plane to one leg of the line (" + ex.ErrorStatus + ").");
+                }
+                var lines = new List<Entity>();
+                foreach (var source in sources)
+                {
+                    Generate(section, source, lines, cut: true, hatch, background, tangents: false, out var cutThis);
+                    if (cutThis) wasCut.Add(source);
+                }
+                section.Erase();
+                var move = LegToSheet(leg);
+                foreach (var entity in lines) entity.TransformBy(move);
+                if (perLeg.Count > 0) corners.Add(leg.Offset);
+                perLeg.Add(lines);
             }
-            for (var i = 0; i < lines.Count; i++)
+            cut = wasCut.Count;
+            onCorners = 0;
+            var tolerance = 1e-6 * Math.Max(1.0, reach);
+            for (var i = 0; i < corners.Count; i++)
             {
-                var entity = lines[i];
-                var piece = entity;
-                var leg = jogged.LegOf(points[i], tolerance);
-                if (leg >= 0 && jogged.Legs[leg].IsJog)
-                {
-                    entity.Dispose();
-                    onJogs++;
-                    continue;
-                }
-                if (leg < 0)
-                {
-                    var middle = points[i].Count > 0 ? points[i][points[i].Count / 2] : null;
-                    leg = middle == null ? -1 : jogged.Behind(middle, tolerance);
-                    if (leg < 0 || !(entity is Curve curve))
+                var before = Ends(perLeg[i]);
+                var after = Ends(perLeg[i + 1]);
+                foreach (var pair in new[] { (Lines: perLeg[i], Own: before, Other: after), (Lines: perLeg[i + 1], Own: after, Other: before) })
+                    foreach (var line in pair.Own.Where(l => JoggedSection.RunsOn(l.Value, pair.Other.Values, corners[i], tolerance)))
                     {
-                        entity.Dispose();
-                        dropped++;
-                        continue;
+                        pair.Lines.Remove(line.Key);
+                        line.Key.Dispose();
+                        onCorners++;
                     }
-                    var l = jogged.Legs[leg];
-                    try
-                    {
-                        piece = curve.GetOrthoProjectedCurve(new Plane(Pt(l.Start), Vec(l.Forward)));
-                    }
-                    catch (AcException)
-                    {
-                        entity.Dispose();
-                        dropped++;
-                        continue;
-                    }
-                    entity.Dispose();
-                }
-                piece.TransformBy(LegToSheet(jogged.Legs[leg]));
-                flat.Add(piece);
             }
-            return flat;
+            return perLeg.SelectMany(l => l).ToList();
         }
+
+        /// <summary>The straight lines and their two ends on the sheet.</summary>
+        private static Dictionary<Entity, double[]> Ends(IEnumerable<Entity> lines) =>
+            lines.OfType<Line>().ToDictionary(l => (Entity)l, l => new[] { l.StartPoint.X, l.StartPoint.Y, l.EndPoint.X, l.EndPoint.Y });
 
         /// <summary>A leg's own move onto the sheet: its line along X from its place across the section, up along Y, never mirrored.</summary>
         private static Matrix3d LegToSheet(SectionLeg leg) =>
             Matrix3d.AlignCoordinateSystem(Pt(leg.Start), Vec(leg.Right), Vector3d.ZAxis, Vec(leg.Forward).Negate(),
                 new Point3d(leg.Offset, 0, 0), Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis);
-
-        /// <summary>Points along a line to find its leg by; a hatch, by the middle of its box (on its plane, as it is flat).</summary>
-        private static IList<double[]> PointsOf(Entity entity)
-        {
-            if (entity is Curve curve) return Samples(curve).ToList();
-            try
-            {
-                var box = entity.GeometricExtents;
-                return new List<double[]>
-                {
-                    new[] { (box.MinPoint.X + box.MaxPoint.X) / 2, (box.MinPoint.Y + box.MaxPoint.Y) / 2, (box.MinPoint.Z + box.MaxPoint.Z) / 2 },
-                };
-            }
-            catch (AcException)
-            {
-                return new List<double[]>();
-            }
-        }
 
         private static Point3dCollection Line(JoggedSection jogged)
         {

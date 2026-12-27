@@ -23,6 +23,7 @@ from ..acad.lisp_forms import (
     FORM_MAX_CHARS,
     LispTextError,
     chunk_forms,
+    refuse_long_line,
     split_forms,
 )
 from ..core import answers, gate
@@ -188,10 +189,11 @@ def lisp_wrapper(expression: str) -> str:
     error after a ``(command ...)``, which AutoLISP answers with a plain nil and
     no error, is not taken for one (LISP_CUT_SHORT). The wrapper is kept short, about 500 characters: it sits on every piece, and AutoCAD answered a 2,400-character
     call only after its 10 s wait (known limit 3), which is why one form may be
-    at most FORM_MAX_CHARS. ``(princ)`` last, so nothing is echoed into a prompt.
+    at most FORM_MAX_CHARS. On one line of more than 2,046 characters AutoCAD
+    never comes back (D-202); such a line is refused here too. ``(princ)`` last, so nothing is echoed into a prompt.
     """
     is_open = f'(> (logand (getvar "CMDACTIVE") {LISP_OPEN_COMMAND_BITS}) 0)'
-    return (
+    return refuse_long_line(
         '(progn (vl-load-com) (setq heron:c "" heron:r nil) (princ))'
         f"(setq heron:x (vl-catch-all-apply (function (lambda () (cons 0 (progn {expression})))) nil)"
         f' heron:r (if (vl-catch-all-error-p heron:x) (strcat "{LISP_ERROR_PREFIX}"'
@@ -378,7 +380,11 @@ async def autocad_send_command(
     if named:
         raise AutocadError(PUBLISH_REFUSED.format(what=named))
 
-    payload = text if text.endswith("\n") else text + "\n"
+    try:
+        # One AutoLISP form over 2,046 characters on one line freezes AutoCAD (D-202).
+        payload = refuse_long_line(text) + "\n"
+    except LispTextError as exc:
+        raise AutocadError(f"{exc} Nothing was sent.") from exc
     wanted = expectation(expect_box, press)
 
     def work() -> dict[str, Any]:
@@ -529,8 +535,8 @@ async def autocad_run_lisp(
         - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are
           rejected before anything is sent, since AutoCAD would otherwise sit
           waiting for the closing bracket.
-        - One top-level form over LISP_MAX_CHARS (1,750) characters is refused,
-          never cut: AutoCAD drops longer command-line text without a word.
+        - One top-level form over LISP_MAX_CHARS (1,450) characters is refused,
+          never cut: AutoCAD freezes on a longer line (D-202).
         - expect_box without press (or the reverse), or a plug-in older than
           1.7.0, is refused before anything is sent. Every box but the one
           named is still cancelled (D-66).

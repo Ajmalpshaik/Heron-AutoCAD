@@ -4,8 +4,8 @@ camera views, the sun, the lights and the exposure.
 Run by ``live_check.py``; see ``live_common.py`` for the rules every check keeps.
 None of Heron's tools renders (D-87), so no row here presses Render: where the
 register says "Ajmal renders", the evidence says that part was not tried. What a
-row measures instead is AutoCAD's own read-back: LENSLENGTH, PERSPECTIVE and
-VIEWDIR for a camera, LATITUDE, LONGITUDE, TIMEZONE and SUNSTATUS for the sun,
+row measures instead is AutoCAD's own read-back: PERSPECTIVE, VIEWDIR and the size
+of the picture for a camera, LATITUDE, LONGITUDE, TIMEZONE and SUNSTATUS for the sun,
 the views AutoCAD lists, and each light's on / off as the plug-in lists it.
 
 "One Ctrl+Z" is tried with Heron's own autocad_undo_last. With Ask to Keep off
@@ -42,8 +42,9 @@ HAND_WAIT_S = 5.0
 # The ten styles autocad_set_3d_view takes, in the order AE1 tries them.
 STYLES: tuple[str, ...] = tuple(solids.VISUAL_STYLES)
 
-# AutoCAD's own lens maths for a 24 mm lens on a 36 mm frame (D-86).
-FIELD_24MM = math.degrees(2 * math.atan(18.0 / 24.0))  # 73.74 degrees
+# A 35 mm camera's picture from corner to corner: AutoCAD measures a lens over it (D-198).
+DIAGONAL_MM = 42.0
+LENS_ROOM = 0.1  # the screen is whole pixels
 
 
 # ---------------------------------------------------------------------------
@@ -150,16 +151,26 @@ async def _undo() -> dict[str, Any]:
     return parse(await activity.autocad_undo_last())
 
 
+def _lens(distance: float, width: float, height: float) -> float:
+    """The lens that shows a picture of this size at this distance, as AutoCAD measures one (D-198)."""
+    return DIAGONAL_MM * distance / math.hypot(width, height)
+
+
 async def _camera_on_screen(eye: list[float], target: list[float], lens: float, where: str) -> str:
-    """The screen is the camera: PERSPECTIVE 1, LENSLENGTH the lens, VIEWDIR from the target to the eye."""
+    """The screen is the camera: PERSPECTIVE 1, the picture's size the lens's, VIEWDIR from the target to the eye.
+
+    Never LENSLENGTH: only the CAMERA command writes it. Restoring a view leaves it, a view of CAMERA's own
+    too (measured in AutoCAD 2027, 2026-12-27).
+    """
     perspective = await lc.variable("PERSPECTIVE")
-    lens_now = await lc.variable("LENSLENGTH")
     viewdir = await lc.variable("VIEWDIR")
+    height, screen = await lc.variable("VIEWSIZE"), await lc.variable("SCREENSIZE")
+    lens_now = _lens(math.hypot(*viewdir), height * screen[0] / screen[1], height)
     expect(int(perspective or 0) == 1, f"{where}: PERSPECTIVE reads {perspective}, not 1")
-    expect(near(lens_now, lens, 1e-3), f"{where}: LENSLENGTH reads {lens_now}, not {lens:g}")
+    expect(near(lens_now, lens, LENS_ROOM), f"{where}: the picture is that of a {lens_now:.2f} mm lens, not {lens:g}")
     expect(_same_way(viewdir, _way(eye, target)),
            f"{where}: VIEWDIR points {_short(viewdir)}, not {_short(_way(eye, target))} (target to eye)")
-    return f"PERSPECTIVE 1, LENSLENGTH {float(lens_now):g}, VIEWDIR along target-to-eye"
+    return f"PERSPECTIVE 1, the picture of a {lens_now:.2f} mm lens, VIEWDIR along target-to-eye"
 
 
 # ---------------------------------------------------------------------------
@@ -214,8 +225,11 @@ async def ae2_a_camera_view_is_saved_in_perspective_at_24mm(ctx: Context) -> str
         return out
 
     out = await add()
-    field = out.get("field_of_view_degrees")
-    expect(near(field, FIELD_24MM, 0.01), f"field_of_view_degrees is {field}, not {FIELD_24MM:.2f}")
+    field, far, wide, high = (float(out[k]) for k in ("field_of_view_degrees", "distance", "view_width", "view_height"))
+    expect(near(_lens(far, wide, high), 24.0, 0.01),
+           f"the view is saved at the size of a {_lens(far, wide, high):.2f} mm lens, not 24")
+    across = math.degrees(2 * math.atan(wide / 2 / far))
+    expect(near(field, across, 0.01), f"field_of_view_degrees is {field}, and the saved view is {across:.2f} wide")
     listed = (await _views()).get(name.lower())
     expect(listed is not None, f"autocad_list_views does not list {name}")
     expect(_same_way(listed.get("direction"), _way(eye, target)),
@@ -388,7 +402,7 @@ async def ae7_a_drawing_with_no_sun_gets_one(ctx: Context) -> str:
 
 async def ae8_india_and_nepal_time_zones(ctx: Context) -> str:
     found: list[str] = []
-    for offset, code, extra in ((5.5, 5030, {"latitude": 9.93, "longitude": 76.27}), (5.75, 5045, {})):
+    for offset, code, extra in ((5.5, 5300, {"latitude": 9.93, "longitude": 76.27}), (5.75, 5450, {})):
         out = parse(await lighting.autocad_set_sun(utc_offset=offset, **extra))
         _no_erase_box(out, "set_sun")
         zone = await lc.variable("TIMEZONE")

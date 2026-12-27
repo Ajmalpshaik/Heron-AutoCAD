@@ -20,7 +20,7 @@ def job(first: str, **data) -> str:
     return f"{first}\n\n{json.dumps(data)}"
 
 
-LISP_ERROR = job("NOTHING CHANGED - nothing was written", expression="(+ 1 nil)", result=None, timed_out=False,
+LISP_ERROR = job("OUTCOME UNKNOWN - AutoCAD reported a LISP error and the code stopped there", expression="(+ 1 nil)", result=None, timed_out=False,
                  lisp_error="bad argument type: numberp: nil", note="AutoCAD reported a LISP error.")
 AW1 = {"autocad_run_lisp": seq(LISP_ERROR, {"result": "3", "timed_out": False})}
 AW2_ANSWER = job("NOTHING CHANGED - nothing was written", result=None, timed_out=False, lisp_error="bad argument type: consp 5", chunks=6,
@@ -28,7 +28,7 @@ AW2_ANSWER = job("NOTHING CHANGED - nothing was written", result=None, timed_out
 AW2 = {"autocad_run_lisp": seq(AW2_ANSWER, {"result": "USUBR", "timed_out": False})}
 AW3 = {"autocad_run_lisp": {"result": None, "timed_out": False, "lisp_error": "no function definition: NO-SUCH-FUNCTION"}}
 AW4 = {"autocad_run_lisp": {"result": "nil", "timed_out": False}, "autocad_status": counts(30, 31, 32)}
-TOO_LONG = "Error: One top-level form is 1,800 characters, over the 1,750 AutoCAD takes. Split it: define helpers with defun as separate forms."
+TOO_LONG = "Error: One top-level form is 1,500 characters, over the 1,450 AutoCAD takes. Split it: define helpers with defun as separate forms."
 AW9 = {"autocad_run_lisp": seq({"result": "(1 1 1", "timed_out": False}, TOO_LONG)}
 AW11 = {
     "autocad_status": counts(30, 31),

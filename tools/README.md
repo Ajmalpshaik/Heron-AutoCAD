@@ -54,6 +54,9 @@ GitHub runs the first two for every pull request.
 | `protocol_check.py` | AutoCAD open | Starts the server the way Claude does, and talks to it the same way |
 | `memory_check.py` | A drawing open, Heron pressed | Reads how much memory AutoCAD uses over 100 rounds of Heron reads (`--rounds` for more). PASS when the last reading is within 10 % of the first (row I7) |
 
+With two AutoCADs connected, give the one to work in: `--autocad <process number>`. Without it `smoke_test.py`, `memory_check.py` and
+`protocol_check.py` list them and stop.
+
 They expect the server in `.venv`. To run `smoke_test.py` without the plug-in, set `HERON_AUTOCAD_BRIDGE=off` for that run.
 
 <details>

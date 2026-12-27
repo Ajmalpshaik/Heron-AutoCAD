@@ -109,6 +109,7 @@ namespace Heron.AutoCAD.Bridge
             // (GEOGRAPHICLOCATION): COM has a call for neither (D-110, D-111).
             ["associative_array"] = Risk.Change,
             ["geo_location"] = Risk.Read,
+            ["view_space"] = Risk.Read,
             ["set_geo_location"] = Risk.Change,
             // References and clean-up (D-84).
             ["attach_underlay"] = Risk.Change,

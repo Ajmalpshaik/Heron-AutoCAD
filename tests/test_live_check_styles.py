@@ -26,7 +26,7 @@ AN1 = {
 AN2 = {
     **AN1,
     "autocad_add_multileader": {"created": True, "handle": "M1", "leader_lines": 1, "not_set": []},
-    "lc.read_props": {"StyleName": "LC-AN1-LABEL-50", "TextHeight": 125.0},
+    "lc.read_props": {"StyleName": "LC-AN1-LABEL-50", "TextHeight": 2.5, "ScaleFactor": 50.0},
 }
 AN3_OUT = {"text_styles": [{"name": "LC-AN3-ROMANS", "created": True}],
            "multileader_styles": [{"name": "LC-AN3-TAG-DOT", "created": True, "text_style": "LC-AN3-ROMANS", "arrow": "dot",
@@ -91,7 +91,7 @@ SAMPLES = {
     "AL8": (AL8, {"lc.by_hand_set": {"error": "OutcomeUnknown: Outcome unknown: AutoCAD went busy part-way through",
                                      "seconds": 10.2}}),
     "AN1": (AN1, {"autocad_create_styles": ml("LC-AN1-LABEL-50", **{**AN1_ROW, "attachment": "middle"})}),
-    "AN2": (AN2, {"lc.read_props": {"StyleName": "LC-AN1-LABEL-50", "TextHeight": 6250.0}}),
+    "AN2": (AN2, {"lc.read_props": {"StyleName": "LC-AN1-LABEL-50", "TextHeight": 125.0, "ScaleFactor": 50.0}}),
     "AN3": (AN3, {"autocad_get_variable": seq({"value": ""}, {"value": "_DOT"})}),
     "AN5": (AN5, {"autocad_create_styles": seq(
         ml("LC-AN5-LABEL", created=True), ml("LC-AN5-LABEL", created=True),

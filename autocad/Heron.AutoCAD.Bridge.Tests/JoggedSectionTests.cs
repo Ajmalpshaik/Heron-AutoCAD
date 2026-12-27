@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Heron.AutoCAD.Bridge;
 
 namespace Heron.AutoCAD.Bridge.Tests;
@@ -68,35 +69,38 @@ public class JoggedSectionTests
     }
 
     [Fact]
-    public void A_line_on_a_leg_is_found_on_that_leg_and_a_corner_line_on_the_drawn_leg()
+    public void Each_leg_is_cut_between_its_corners_and_only_the_end_legs_reach_on()
     {
         var s = Offset();
-        Assert.Equal(0, s.LegOf(new List<double[]> { P(0, 500, 0), P(1000, 500, 1000) }, Tol));
-        Assert.Equal(2, s.LegOf(new List<double[]> { P(3000, 2500, 0), P(4000, 2500, 0) }, Tol));
-        Assert.Equal(1, s.LegOf(new List<double[]> { P(2000, 1000, 0), P(2000, 2000, 0) }, Tol));
-        // Up the corner between the first leg and the jog: on both, the drawn leg wins.
-        Assert.Equal(0, s.LegOf(new List<double[]> { P(2000, 500, 0), P(2000, 500, 1000) }, Tol));
-        // Off every leg.
-        Assert.Equal(-1, s.LegOf(new List<double[]> { P(0, 600, 0) }, Tol));
-        // On the first leg's line past its end corner, where the next leg has turned off: on no leg.
-        Assert.Equal(-1, s.LegOf(new List<double[]> { P(2100, 500, 0) }, Tol));
-        // Past the first corner and past the last: the end legs reach on, as a section plane's cut does.
-        Assert.Equal(0, s.LegOf(new List<double[]> { P(-5000, 500, 0) }, Tol));
-        Assert.Equal(2, s.LegOf(new List<double[]> { P(9000, 2500, 0) }, Tol));
+        var near = s.Legs[0].CutLine(9000);
+        Assert.Equal(s.Legs[0].Start[0] - 9000, near[0][0], 9);
+        Same(s.Legs[0].End, near[1]);
+        var far = s.Legs[2].CutLine(9000);
+        Same(s.Legs[2].Start, far[0]);
+        Assert.Equal(s.Legs[2].End[0] + 9000, far[1][0], 9);
     }
 
     [Fact]
-    public void What_is_seen_beyond_goes_on_the_nearest_leg_in_front_of_it()
+    public void A_leg_walked_leftwards_is_still_cut_from_left_to_right()
     {
-        var s = Offset();
-        Assert.Equal(0, s.Behind(P(0, 900, 300), Tol));
-        Assert.Equal(2, s.Behind(P(3500, 2900, 300), Tol));
-        // Between the two legs but over the far one: in front of the cut, not behind it.
-        Assert.Equal(-1, s.Behind(P(3500, 1500, 300), Tol));
-        // Beyond the first corner the first leg still cuts, so what is behind it there is seen through it.
-        Assert.Equal(0, s.Behind(P(-900, 900, 0), Tol));
-        // In front of every leg.
-        Assert.Equal(-1, s.Behind(P(1000, 0, 0), Tol));
+        // Walk east, look south: right on the section is west.
+        var s = Make(P(0, -100), P(0, 0), P(1000, 0), P(1000, -500), P(3000, -500));
+        foreach (var leg in s.Legs.Where(l => !l.IsJog))
+        {
+            var line = leg.CutLine(0);
+            Assert.True(SectionMath.Dot(SectionMath.Sub(line[1], line[0]), leg.Right) > 0);
+        }
+    }
+
+    [Fact]
+    public void A_solid_that_runs_on_round_the_corner_has_no_line_there()
+    {
+        var other = new[] { new[] { 2500.0, 1000, 2500, 0 }, new[] { 2500.0, 0, 3000, 0 } };
+        Assert.True(JoggedSection.RunsOn(new[] { 2500.0, 0, 2500, 1000 }, other, 2500, Tol));
+        // Another height, or another place: a real edge of one of the two.
+        Assert.False(JoggedSection.RunsOn(new[] { 2500.0, 0, 2500, 800 }, other, 2500, Tol));
+        Assert.False(JoggedSection.RunsOn(new[] { 2400.0, 0, 2400, 1000 }, other, 2500, Tol));
+        Assert.False(JoggedSection.RunsOn(new[] { 2500.0, 0, 3000, 0 }, other, 2500, Tol));
     }
 
     [Fact]
@@ -170,29 +174,5 @@ public class JoggedSectionTests
     {
         Assert.NotNull(JoggedSection.Build(new[] { P(0, 0) }, null, out _));
         Assert.NotNull(JoggedSection.Build(new[] { P(0, 0), new[] { 1.0 } }, null, out _));
-    }
-
-    [Fact]
-    public void Lines_all_on_legs_are_on_the_plane_all_level_are_flat_otherwise_spread()
-    {
-        var s = Offset();
-        var onLegs = new List<IList<double[]>>
-        {
-            new List<double[]> { P(0, 500, 0), P(1000, 500, 0) },
-            new List<double[]> { P(3000, 2500, 0), P(3000, 2500, 900) },
-        };
-        Assert.Equal(Lying.Plane, s.Where(onLegs, Tol));
-        var level = new List<IList<double[]>>
-        {
-            new List<double[]> { P(9000, 9000, 0), P(9500, 9000, 0) },
-            new List<double[]> { P(9000, 9500, 0) },
-        };
-        Assert.Equal(Lying.Flat, s.Where(level, Tol));
-        var spread = new List<IList<double[]>>
-        {
-            new List<double[]> { P(0, 500, 0), P(1000, 500, 0) },
-            new List<double[]> { P(0, 900, 0), P(0, 900, 800) },
-        };
-        Assert.Equal(Lying.Spread, s.Where(spread, Tol));
     }
 }

@@ -84,7 +84,7 @@ async def autocad_geo_location(
     ] = 0.0,
     coordinate_system: Annotated[
         str | None,
-        Field(default=None, description="A coordinate system code from AutoCAD's library, e.g. 'UTM84-39N' for Qatar. Omit for WORLD-MERCATOR, which suits the map and the sun anywhere."),
+        Field(default=None, description="A coordinate system code from AutoCAD's library, e.g. 'UTM84-39N' for Qatar. Omit for the UTM zone of the place, which is true to size there."),
     ] = None,
     coords: Annotated[str, COORDS_OPT] = "world",
 ) -> str:
@@ -93,7 +93,9 @@ async def autocad_geo_location(
     AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun
     follows the site. Before it is kept, the plug-in asks AutoCAD's own
     transform where the drawing point is, and where a point 100 m along the
-    north given is; if either reads wrong, nothing is changed.
+    north given is; if either reads wrong, nothing is changed. A coordinate
+    system that is not true to size at the site (WORLD-MERCATOR away from the
+    equator) is refused for that reason.
 
     The place is the same one the sun uses (LATITUDE, LONGITUDE, set by
     autocad_set_sun): leave latitude and longitude out to use it, or give
@@ -109,7 +111,8 @@ async def autocad_geo_location(
         point (Optional[list[float]]): the drawing point at the site.
         north_angle (float): degrees clockwise from up to true north.
         elevation (float): metres above sea level.
-        coordinate_system (Optional[str]): a coordinate system code.
+        coordinate_system (Optional[str]): a coordinate system code; the UTM
+            zone of the place when left out.
         coords (str): 'world' or 'ucs' for the point and the north angle.
 
     Returns:
