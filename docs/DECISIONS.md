@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 181 decisions, D-01 to D-193, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 183 decisions, D-01 to D-195, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -325,6 +325,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The setup program, updates and releases
 
+- [D-194](#d-194---a-release-run-started-by-hand-tries-the-update-from-older-releases): A release run started by hand tries the update from older releases
 - [D-181](#d-181---an-installed-heron-runs-checks-for-a-newer-one-and-installs-as-the-source-does-both-versions-rise-together): An installed Heron runs, checks for a newer one and installs as the source does; both versions rise together
 - [D-159](#d-159---autocad-2020-gets-its-own-build-net47-against-2020s-reference-r231-only): AutoCAD 2020 gets its own build: net47 against 2020's reference, R23.1 only
 - [D-155](#d-155---release-v190-plug-in-190-server-1110-the-reads-after-181-are-named-for-plug-in-190): Release v1.9.0: plug-in 1.9.0, server 1.11.0; the reads after 1.8.1 are named for plug-in 1.9.0
@@ -336,6 +337,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The live checks and the tests
 
+- [D-195](#d-195---a-live-check-leaves-autocad-idle-between-a-save-and-a-close-and-names-the-autocad-it-works-in): A live check leaves AutoCAD idle between a save and a close, and names the AutoCAD it works in
 - [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 - [D-157](#d-157---fixes-from-the-live-run-of-2026-12-02-where-a-batch-draws-separate-hatch-pieces-a-first-batch-that-never-starts): Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts
@@ -362,6 +364,24 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-195 - A live check leaves AutoCAD idle between a save and a close, and names the AutoCAD it works in
+
+**Decided:** 2026-12-27 ([#443](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/443)). **Status:** in force. The scripts are tested offline only.
+
+- **After a save the runner waits 1.5 seconds and makes one read before it closes that drawing.** The plug-in of 1.10.0 ends AutoCAD when a
+  drawing is closed straight after a save ([D-191](#d-191---a-closed-drawing-is-never-read-and-what-the-second-live-round-showed)), and the rows must also run with it.
+- **With two AutoCADs connected the runner needs `--autocad` and a process number.** It never picks one itself.
+- **A row about two chats starts a second Python process.** It works only in the runner's own drawing, and that row ends it.
+
+## D-194 - A release run started by hand tries the update from older releases
+
+**Decided:** 2026-12-27 ([#441](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/441)). **Status:** in force; ran on GitHub's machine, which has no AutoCAD.
+
+- **The trial installs v1.10.0, v1.9.2 and v1.8.0, each by zip and by setup, and updates them to the new build.** It checks the files, Claude's
+  entries, what the modeller saved, the refusals, the way back and the uninstall. It publishes nothing. A tag does not start it: run it by hand before a release, for it does not stop one.
+- **A zip run over a setup install also renews the setup's `Install.ps1` and `CheckForUpdate.bat`.** The trial found that the old ones stayed.
+- **Left as it is:** an old setup, then a zip, then an uninstall leaves 22 files in `Contents\R23`. The old uninstaller cannot know them.
 
 ## D-193 - The modeller can save their own start for the switches, and Windows asks for an administrator's yes
 
