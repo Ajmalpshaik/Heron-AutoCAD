@@ -396,6 +396,7 @@ namespace Heron.AutoCAD.Addin
             {
                 AcadJobHost.Activity.UndoWaiting(false);
                 wait.Stop();
+                if (!DrawingWatch.IsOpen(doc)) return; // closed while UNDO waited: there is nothing left to let go of
                 try
                 {
                     doc.CommandWillStart -= begun;
@@ -473,7 +474,7 @@ namespace Heron.AutoCAD.Addin
 
         private static int StillThere(Document doc, string[] handles)
         {
-            if (doc.IsDisposed) return 0;
+            if (doc.IsDisposed || !DrawingWatch.IsOpen(doc)) return 0;
             var left = 0;
             foreach (var text in handles)
             {

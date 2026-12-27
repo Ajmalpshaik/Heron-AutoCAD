@@ -113,7 +113,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - copy_from naming a layout that is not there lists the ones that are.
 - The plug-in does part of the work (`create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4, BT3, BT4). Do not rely on it.
+**Live proof.** **PARTLY**: rows D8, D9, BT3, BT4 passed in AutoCAD 2027; the rest are NOT RUN (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4, BT3, BT4).
 
 ### `autocad_list_layouts`
 
@@ -169,7 +169,7 @@ Use this to find a location someone already named — a detail area, a plotted r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows D18, K13, AV5, BP4). Do not rely on it.
+**Live proof.** **PARTLY**: rows D18 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, BP4).
 
 ### `autocad_manage_layouts`
 
@@ -343,7 +343,7 @@ Give two corners, or the objects the area should cover, and it is saved as an Au
 - Objects that report no extents are named rather than silently skipped.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows D18, K13, AV5, AV6, AV7, BA1, BA2). Do not rely on it.
+**Live proof.** **PARTLY**: rows D18 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, AV6, AV7, BA1, BA2).
 
 ### `autocad_sheet_set`
 

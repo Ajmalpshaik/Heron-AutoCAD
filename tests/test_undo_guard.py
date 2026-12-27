@@ -369,6 +369,18 @@ def test_what_heron_could_not_see_come_back_gets_one_step_and_is_never_called_un
     assert cad.sent == ["_.UNDO 1 "] and cad.of("heron") == ["2A"]
 
 
+def test_a_change_that_never_shows_is_undone_when_looks_leave_no_step(at_work, monkeypatch):
+    """The sun (live rows AE5, AE7, D-191): it was back, and Heron said that it was probably still there."""
+    monkeypatch.setattr(test_gate.FakeBridge, "counted", {"added": 0, "modified": 0, "erased": 0})
+    monkeypatch.setattr(NewPlugin, "looks_leave_no_step", True, raising=False)
+    cad = at_work(NewPlugin)
+    in_between("autocad_list_lights", writes=False)()
+    gate._last_change["created"] = []
+    said = undo()
+    assert '"undone"' in said and "read the setting to be sure" in said
+    assert cad.sent == ["_.UNDO 1 "] and cad.of("heron") == []
+
+
 WORK = ["draws", "makes_a_layer", "makes_a_style", "sets_the_current_layer", "moves_the_ucs", "colours_a_layer"]
 
 

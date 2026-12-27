@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 179 decisions, D-01 to D-190, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 180 decisions, D-01 to D-191, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -75,6 +75,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Keep or Discard, erasing, undo
 
+- [D-191](#d-191---a-closed-drawing-is-never-read-and-what-the-second-live-round-showed): A closed drawing is never read, and what the second live round showed
 - [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock): The banner belongs to AutoCAD's window as in Revit, and a look takes only a read lock
 - [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
@@ -308,6 +309,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The ribbon, windows, palette and Companion page
 
+- [D-191](#d-191---a-closed-drawing-is-never-read-and-what-the-second-live-round-showed): A closed drawing is never read, and what the second live round showed
 - [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock): The banner belongs to AutoCAD's window as in Revit, and a look takes only a read lock
 - [D-187](#d-187---the-plug-ins-windows-tell-the-truth-a-keep-question-once-promised-is-asked-and-a-cancelled-close-connects-again): The plug-in's windows tell the truth; a Keep question once promised is asked, and a cancelled close connects again
 - [D-170](#d-170---the-settings-window-remembers-its-place-and-nothing-else-and-each-row-says-what-its-switch-really-does): The Settings window remembers its place and nothing else, and each row says what its switch really does
@@ -359,6 +361,23 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-191 - A closed drawing is never read, and what the second live round showed
+
+**Decided:** 2026-12-27, from the first run of the plug-in with D-189 in AutoCAD 2027. **Status:** in force. The faults were seen in
+AutoCAD. **None of these fixes has run in AutoCAD yet.**
+
+1. **After a save, only the drawing's address is kept, and it is compared with the drawings still open.** Before, the plug-in waited until
+   AutoCAD was idle and then asked AutoCAD about the saved drawing. Closed by then, its memory was gone, and AutoCAD ended by itself
+   ([#439](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/439)). .NET cannot catch that error, so a `try` does not help. In the plug-in since v1.8.0. The palette's undo watcher
+   looks first whether its drawing is still open, too.
+2. **The plug-in says that its looks leave no undo step** (`looksLeaveNoStep`, true since [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock)).
+   "Undo that" after setting the sun did take it back, but answered OUTCOME UNKNOWN: AutoCAD does not count such a change, so Heron
+   suspected an empty step of its own. With this plug-in it says undone, and to read the setting to be sure. With an older one nothing
+   changes. Not chosen: looking at the plug-in's version, for a build from `main` has the number of the last release.
+3. **A scale refused because a sheet is in front says that**, not that the scale is missing in the drawing's list.
+4. **The place of the Settings window is saved when the modeller lets go of it**, not only when it closes. A crash with the window open
+   lost it. The log says so each time.
 
 ## D-190 - The first run of the old check rows: the UCS, clash volumes and copies between drawings
 

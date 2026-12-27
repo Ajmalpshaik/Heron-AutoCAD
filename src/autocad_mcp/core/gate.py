@@ -2037,6 +2037,11 @@ def sees_his_commands() -> bool:
     return isinstance(getattr(_current.bridge if _current else None, "looked_since", None), bool)
 
 
+def looks_leave_no_step() -> bool:
+    """Inside a job, after changed_by_modeller_since: does this plug-in look without leaving an undo step (D-191)?"""
+    return getattr(_current.bridge if _current else None, "looks_leave_no_step", False) is True
+
+
 def _is_there(doc: Any, handle: str) -> bool:
     try:
         doc.HandleToObject(handle)

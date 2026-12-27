@@ -915,6 +915,8 @@ namespace Heron.AutoCAD.Bridge
                 w.WriteBoolean("changedSince", before ?? true);
                 // Optional: an older server does not read it, and one step back may then be his zoom (#397).
                 if (looked.HasValue) w.WriteBoolean("lookedSince", looked.Value);
+                // Since D-189 a look locks the drawing for reading only. An older plug-in does not say this (D-191).
+                w.WriteBoolean("looksLeaveNoStep", true);
             });
         }
 

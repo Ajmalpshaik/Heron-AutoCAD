@@ -190,7 +190,10 @@ async def autocad_undo_last() -> str:
                 left.append(handle)
             except Exception as exc:  # noqa: BLE001 - gone is what we want
                 raise_if_busy(exc)
-        return {"left": left, "back": back, "steps": steps, "looks": looks}
+        # One step was the right one when nothing came after the change, also when Heron cannot see such a change
+        # (the sun, a setting) come back: that is no reason to say that it is probably still there (live row AE5).
+        unseen = back is None and steps == 1 and gate.looks_leave_no_step()
+        return {"left": left, "back": back, "steps": steps, "looks": looks, "unseen": unseen}
 
     done = await run(undo)
     if done["left"]:
@@ -199,10 +202,13 @@ async def autocad_undo_last() -> str:
             + ", ".join(done["left"][:20])
             + ". Look at the drawing before doing anything else."
         )
-    if not last.get("created") and done["looks"] and not done["back"]:
+    if not last.get("created") and done["looks"] and not done["back"] and not done["unseen"]:
         raise OutcomeUnknown(
             f"Outcome unknown: {done['steps']} UNDO step(s) were sent, but Heron saw nothing come back. Its own looks since "
             f"that change can leave empty steps in AutoCAD's undo list, so '{last['what']}' is probably still there. Look at "
             "the drawing; if it is, press Ctrl+Z once more, one step at a time."
         )
-    return dumps({"undone": last["what"], "drawing": drawing, "removed": last.get("created", [])})
+    answer = {"undone": last["what"], "drawing": drawing, "removed": last.get("created", [])}
+    if done["looks"] and done["unseen"]:
+        answer["note"] = "One undo step was taken back. AutoCAD does not count this kind of change, so read the setting to be sure."
+    return dumps(answer)
