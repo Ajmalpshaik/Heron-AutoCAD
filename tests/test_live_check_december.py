@@ -195,7 +195,7 @@ def ci3(first=None):
 
 CI4_ENTITIES = {
     "A": {"insertion_point": [100, 100, 0]}, "B": {"insertion_point": [200, 100, 0]}, "C": {"insertion_point": [300, 100, 0]},
-    "T": box([196, 102, 0], [204, 107, 0], text="300"),
+    "T": box([194.166667, 103.666667, 0], [205.833333, 108.666667, 0], text="300"),  # as AutoCAD 2027 gave it
 }
 
 

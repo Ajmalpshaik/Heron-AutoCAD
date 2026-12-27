@@ -455,6 +455,10 @@ def _set_page(
             key = ""
 
     if size_words:
+        if not plotter:
+            # Until it is told to look again, AutoCAD can list another printer's sizes for a
+            # sheet the plug-in made: DWG To PDF offered only the Windows printer's (row BL4).
+            _try(lambda: layout.RefreshPlotDeviceInfo())
         names = tuple(_try(lambda: layout.GetCanonicalMediaNames(), ()) or ())
         if not names:
             raise AutocadError(

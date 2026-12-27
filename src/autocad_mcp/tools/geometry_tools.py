@@ -310,7 +310,7 @@ async def autocad_select_connected(
 async def autocad_label_segment_lengths(
     handles: Annotated[list[str], Field(min_length=1, description="Lines, polylines or arcs to label.")],
     height: Annotated[float, Field(gt=0, description="Text height.")],
-    offset: Annotated[float | None, Field(description="Gap between line and text. Default: half the text height.")] = None,
+    offset: Annotated[float | None, Field(description="Gap between line and text. The text keeps room for letter tails below it, so numbers sit a third of the height higher. Default: half the text height.")] = None,
     precision: Annotated[int, Field(ge=0, le=8, description="Decimal places.")] = 0,
     prefix: Annotated[str, Field(description="Text before the number.")] = "",
     suffix: Annotated[str, Field(description="Text after the number.")] = "",

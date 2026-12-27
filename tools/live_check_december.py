@@ -323,8 +323,9 @@ async def ci4_place_along_and_labels_stay_on_the_sheet(ctx: Context) -> str:
     low, high = _box_of(ent)
     expect(ent.get("text") == "300", f"the label of a 300 line reads {ent.get('text')}")
     clear = min(abs(low[1] - 100), abs(high[1] - 100))
-    expect(near((low[0] + high[0]) / 2, 200, 3) and near(clear, 2, 0.5),
-           f"the label spans {low} to {high}, not centred over x 200 and 2 clear of the line at y 100")
+    # Bottom alignment keeps room for letter tails, a third of the height, below the digits.
+    expect(near((low[0] + high[0]) / 2, 200, 3) and near(clear, 2 + 5 / 3, 0.5),
+           f"the label spans {low} to {high}, not centred over x 200 and 2 (and room for tails) clear of the line at y 100")
     expect(await owner_of(ctx, label) == "LC-CI4", "the label is not on the sheet")
     expect(await _count(ctx) == before, "something was added to model space")
     return ("three blocks at x 100, 200 and 300 on the sheet's line and one label '300' over its middle, all on the sheet; "
