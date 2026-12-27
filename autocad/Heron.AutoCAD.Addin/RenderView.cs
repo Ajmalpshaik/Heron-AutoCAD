@@ -120,6 +120,8 @@ namespace Heron.AutoCAD.Addin
             if (args.Flag("look_through", true))
             {
                 // A copy that is not in the drawing: the record itself is still open in the transaction.
+                // Blank on purpose: from 2D Wireframe AutoCAD then goes to its 3D Wireframe, which shows the
+                // perspective (measured 2026-12-27). A copy of the view on screen would carry 2D Wireframe along.
                 using (var look = new ViewTableRecord())
                 {
                     Aim(look, eye, target, lens, width, height);
@@ -376,9 +378,20 @@ namespace Heron.AutoCAD.Addin
 
             if (kind.Kind == "distant")
             {
-                // Only its direction counts; the place asked for was the start of it.
+                // Only its direction counts; the place asked for was the start of it. But AutoCAD's
+                // undo did not bring Direction back (row BW3), and DXF has a place and a target only,
+                // so all three are written and say the same. The direction last.
                 way = way.GetNormal();
-                if ((light.Direction.GetNormal() - way).Length > 1e-9) todo.Add(() => light.Direction = way);
+                if ((light.Direction.GetNormal() - way).Length <= 1e-9) return;
+                var ahead = LightAim.Target(new[] { place.X, place.Y, place.Z }, new[] { way.X, way.Y, way.Z },
+                    light.Position.DistanceTo(light.TargetLocation));
+                var goal = targeted ? Point(args, "target") : new Point3d(ahead[0], ahead[1], ahead[2]);
+                todo.Add(() =>
+                {
+                    light.Position = place;
+                    light.TargetLocation = goal;
+                    light.Direction = way;
+                });
                 return;
             }
 

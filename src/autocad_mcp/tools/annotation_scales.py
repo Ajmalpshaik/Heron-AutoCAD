@@ -19,7 +19,7 @@ from typing import Annotated, Any
 from pydantic import Field
 
 from ..core.connection import get_doc, require_idle, run
-from ..core.errors import AutocadError, raise_if_busy
+from ..core.errors import AutocadError, is_busy, raise_if_busy
 from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from . import _shared
 from ._shared import PLUGIN_ONLY, before_after, in_plugin
@@ -173,6 +173,89 @@ def make_new_annotative(handles: Sequence[str]) -> dict[str, Any]:
         why = skipped[0].get("why") if skipped else "the plug-in did not make it annotative"
         out["warning"] = f"{', '.join(missing)} drawn, but not made annotative: {why}"
         out["not_annotative"] = missing
+    return out
+
+
+# What a dimension is drawn with, by its COM names. A kind that has no such size does not answer for it.
+DIMENSION_SIZES = ("TextHeight", "ArrowheadSize", "TextGap", "ExtensionLineExtend", "ExtensionLineOffset",
+                   "ExtLineFixedLen", "DimensionLineExtend", "CenterMarkSize")
+
+
+def _dimension_sizes(dimension: Any) -> dict[str, float]:
+    found: dict[str, float] = {}
+    for name in DIMENSION_SIZES:
+        try:
+            found[name] = float(getattr(dimension, name))
+        except Exception as exc:  # noqa: BLE001 - this kind of dimension does not have it
+            raise_if_busy(exc)
+    return found
+
+
+def _off(dimension: Any, sizes: dict[str, float]) -> dict[str, float]:
+    """The sizes that do not read as they should; one that cannot be read counts."""
+    now = _dimension_sizes(dimension)
+    return {name: size for name, size in sizes.items()
+            if name not in now or abs(now[name] - size) > 1e-6 * max(1.0, abs(size))}
+
+
+def _put_back(dimension: Any, sizes: dict[str, float]) -> bool:
+    """Write the sizes that changed. True when all of them read right afterwards."""
+    for name, size in _off(dimension, sizes).items():
+        try:
+            setattr(dimension, name, size)
+        except Exception as exc:  # noqa: BLE001 - read again below, and said by the caller
+            raise_if_busy(exc)
+    return not _off(dimension, sizes)
+
+
+def make_new_dimensions_annotative(dimensions: Sequence[Any], scale: float | None) -> dict[str, Any]:
+    """``make_new_annotative`` for dimensions just drawn, each with its style's sizes as its sizes on paper.
+
+    AutoCAD divides a dimension's sizes by the scale when it becomes annotative:
+    at 1:50 the style's 2.5 mm text read 0.05, so it was drawn 2.5 units high in
+    the model instead of 125 (row AB10, measured 2026-12-27). The sizes it had
+    are put back on it.
+
+    ``scale`` is the DIMSCALE a plain one would be drawn with. Over 1, or 0
+    (annotative), the style holds sizes on paper. At 1 or below it holds sizes
+    in the model, and those AutoCAD divides rightly: they are left alone.
+
+    The dimensions are drawn already, so a busy AutoCAD is said in the warning,
+    not raised: an error would send the chat round to draw them twice.
+    """
+    on_paper = scale is not None and (scale == 0 or scale > 1)
+    before: dict[str, tuple[Any, dict[str, float] | None]] = {}
+    for dimension in dimensions:
+        sizes: dict[str, float] | None = None
+        if on_paper:
+            try:
+                sizes = _dimension_sizes(dimension)
+            except Exception as exc:  # noqa: BLE001 - busy: said below
+                if not is_busy(exc):
+                    raise
+        before[str(dimension.Handle)] = (dimension, sizes)
+    out = make_new_annotative(list(before))
+    if not on_paper:
+        return out
+    plain = {str(h).upper() for h in out.get("not_annotative", [])}
+    small, busy = [], False
+    for handle, (dimension, sizes) in before.items():
+        if handle.upper() in plain:
+            continue
+        try:
+            if sizes is None or not _put_back(dimension, sizes):
+                small.append(handle)
+                busy = busy or sizes is None
+        except Exception as exc:  # noqa: BLE001 - busy: said below
+            if not is_busy(exc):
+                raise
+            small.append(handle)
+            busy = True
+    if small:
+        why = "AutoCAD was busy and the style's sizes were not all put" if busy else "AutoCAD did not take the style's sizes"
+        said = (f"{', '.join(small)} drawn and annotative, but {why} back: the text and arrows may be far too "
+                "small. Do not draw it a second time beside this one; look with autocad_preview, and if it is small, undo and draw it again.")
+        out["warning"] = f"{out['warning']} {said}" if out.get("warning") else said
     return out
 
 

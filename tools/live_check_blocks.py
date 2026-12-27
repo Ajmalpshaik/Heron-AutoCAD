@@ -316,7 +316,7 @@ async def ac7_a_table_linked_to_excel_shows_the_sheet(ctx: Context) -> str:
     out = parse(await tables.autocad_table_from_excel(path="pumps.xlsx", position=_at(o, 0, 0), cell_range="A1:D6"))
     expect(out.get("linked") is True,
            f"the table is not linked; AutoCAD answered: {out.get('not_linked_because')}. Note whether Excel is installed")
-    expect(out.get("link") == "Heron pumps Sheet1 A1:D6", f"the data link is called {out.get('link')!r}")
+    expect(out.get("link") == "Heron pumps Sheet1 A1-D6", f"the data link is called {out.get('link')!r}")
     expect(str(out.get("connection", "")).lower().endswith("pumps.xlsx!sheet1!a1:d6"),
            f"the link points at {out.get('connection')!r}, not pumps.xlsx, Sheet1, A1:D6")
     table = await _table(out["handle"])
@@ -329,7 +329,7 @@ async def ac7_a_table_linked_to_excel_shows_the_sheet(ctx: Context) -> str:
         expect(out["link"] in links, f"the Data Link Manager lists {links}, not {out['link']}")
     seen = "listed in the Data Link Manager" if links is not None else "the Data Link Manager could not be read here"
     return (f"linked: a 6 x 4 table whose cells read the 6 rows of {sheet.name} as written, every cell in the "
-            f"vertical middle; the link 'Heron pumps Sheet1 A1:D6' points at the file and range ({seen})")
+            f"vertical middle; the link 'Heron pumps Sheet1 A1-D6' points at the file and range ({seen})")
 
 
 async def ac8_a_linked_table_updates_from_the_saved_sheet(ctx: Context) -> str:
