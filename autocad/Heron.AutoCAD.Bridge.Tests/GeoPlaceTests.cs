@@ -68,14 +68,14 @@ public class GeoPlaceTests
     public void A_hundred_metres_north_reads_as_a_hundred_metres_north()
     {
         var lat = 25.29;
-        Assert.Null(GeoPlace.NorthCheck(lat, 51.53, lat + 100 / GeoPlace.MetresPerDegree, 51.53));
+        Assert.Null(GeoPlace.NorthCheck("UTM84-39N", lat, 51.53, lat + 100 / GeoPlace.MetresPerDegree, 51.53));
     }
 
     [Fact]
     public void North_the_wrong_way_is_caught()
     {
         var lat = 25.29;
-        var why = GeoPlace.NorthCheck(lat, 51.53, lat - 100 / GeoPlace.MetresPerDegree, 51.53);
+        var why = GeoPlace.NorthCheck("UTM84-39N", lat, 51.53, lat - 100 / GeoPlace.MetresPerDegree, 51.53);
         Assert.Contains("-100", why);
     }
 
@@ -84,7 +84,7 @@ public class GeoPlaceTests
     {
         var lat = 25.29;
         var east = 100 / (GeoPlace.MetresPerDegree * Math.Cos(lat * Math.PI / 180));
-        Assert.NotNull(GeoPlace.NorthCheck(lat, 51.53, lat, 51.53 + east));
+        Assert.NotNull(GeoPlace.NorthCheck("UTM84-39N", lat, 51.53, lat, 51.53 + east));
     }
 
     [Theory]
@@ -94,6 +94,37 @@ public class GeoPlaceTests
     public void The_drawing_units_read_wrong_are_caught(double factor)
     {
         var lat = 25.29;
-        Assert.NotNull(GeoPlace.NorthCheck(lat, 51.53, lat + factor * 100 / GeoPlace.MetresPerDegree, 51.53));
+        Assert.NotNull(GeoPlace.NorthCheck("UTM84-39N", lat, 51.53, lat + factor * 100 / GeoPlace.MetresPerDegree, 51.53));
+    }
+
+    [Theory]
+    [InlineData(25.29, 51.53, "UTM84-39N")]
+    [InlineData(9.93, 76.27, "UTM84-43N")]
+    [InlineData(-33.87, 151.21, "UTM84-56S")]
+    [InlineData(0, -180, "UTM84-1N")]
+    [InlineData(0, 180, "UTM84-60N")]
+    [InlineData(40.7, -74, "UTM84-18N")]
+    [InlineData(1, 6, "UTM84-32N")]
+    public void A_place_gets_the_code_of_its_own_utm_zone(double latitude, double longitude, string code)
+    {
+        Assert.Equal(code, GeoPlace.LocalSystem(latitude, longitude));
+    }
+
+    [Theory]
+    [InlineData(90.914)] // measured: WORLD-MERCATOR at Doha
+    [InlineData(50.084)] // and at 60 degrees north
+    public void A_system_not_true_to_size_there_is_refused_by_name(double metres)
+    {
+        var why = GeoPlace.NorthCheck("WORLD-MERCATOR", 25.29, 51.53, 25.29 + metres / GeoPlace.MetresPerDegree, 51.53);
+        Assert.Contains("WORLD-MERCATOR is not true to size", why);
+        Assert.Contains("Leave the coordinate system out", why);
+    }
+
+    [Theory]
+    [InlineData(100.527)] // measured: UTM84-39N at Doha
+    [InlineData(99.29)] // the worst of all 120 zones was 0.71 off
+    public void A_utm_zone_passes(double metres)
+    {
+        Assert.Null(GeoPlace.NorthCheck("UTM84-39N", 25.29, 51.53, 25.29 + metres / GeoPlace.MetresPerDegree, 51.53));
     }
 }

@@ -159,6 +159,18 @@ public class PolysolidMathTests
         Assert.Contains(words, error);
     }
 
+    [Theory]
+    [InlineData(50, true, 100, -100, 100.0)] // down the middle, either way
+    [InlineData(50, false, 100, -100, 100.0)]
+    [InlineData(150, true, 200, 0, 200.0)] // the wall on the side it turns to
+    [InlineData(150, false, 200, 0, null)] // and on the other side
+    [InlineData(150, false, 0, -200, 200.0)]
+    [InlineData(100, true, 100, -100, null)] // just enough
+    public void An_arc_the_wall_cannot_follow_says_the_radius_it_needs(double radius, bool left, double first, double second, double? needed)
+    {
+        Assert.Equal(needed, PolysolidMath.RadiusShort(radius, left, first, second));
+    }
+
     [Fact]
     public void Left_and_right_are_as_you_walk_along_the_path()
     {
