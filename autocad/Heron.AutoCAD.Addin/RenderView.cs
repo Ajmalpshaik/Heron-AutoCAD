@@ -89,15 +89,7 @@ namespace Heron.AutoCAD.Addin
             CameraLens.Field(toEye.Length, lens, aspect, out var width, out var height);
 
             var views = (ViewTable)tr.GetObject(db.ViewTableId, OpenMode.ForRead);
-            ViewTableRecord? record = null;
-            foreach (ObjectId id in views)
-            {
-                if (id.IsErased) continue;
-                var found = (ViewTableRecord)tr.GetObject(id, OpenMode.ForRead);
-                if (!string.Equals(found.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
-                record = found;
-                break;
-            }
+            var record = Saved(views, tr, name);
             var replaced = record != null;
             if (record != null)
             {
@@ -595,6 +587,32 @@ namespace Heron.AutoCAD.Addin
             if (id.IsNull || !(tr.GetObject(id, OpenMode.ForRead) is ViewportTableRecord vport))
                 throw new RunRefusal("AutoCAD gave no current model viewport. Click in the drawing once, then ask again.");
             return vport;
+        }
+
+        /// <summary>
+        /// Whether a saved view is a sheet's or the Model tab's (D-201). COM's LayoutId
+        /// does not tell for a model view: AutoCAD keeps no layout for one, however it
+        /// was saved. The record's own paper space mark does.
+        /// </summary>
+        public static RunResult ViewSpace(Database db, Transaction tr, RunArgs args)
+        {
+            var record = Saved((ViewTable)tr.GetObject(db.ViewTableId, OpenMode.ForRead), tr, args.Text("name").Trim());
+            return RunResult.Done(w =>
+            {
+                w.WriteBoolean("found", record != null);
+                if (record != null) w.WriteBoolean("paper_space", record.IsPaperspaceView);
+            });
+        }
+
+        private static ViewTableRecord? Saved(ViewTable views, Transaction tr, string name)
+        {
+            foreach (ObjectId id in views)
+            {
+                if (id.IsErased) continue;
+                var found = (ViewTableRecord)tr.GetObject(id, OpenMode.ForRead);
+                if (string.Equals(found.Name, name, StringComparison.OrdinalIgnoreCase)) return found;
+            }
+            return null;
         }
 
         private static void Aim(AbstractViewTableRecord view, Point3d eye, Point3d target, double lens, double width, double height)

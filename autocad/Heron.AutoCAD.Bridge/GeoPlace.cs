@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Heron.AutoCAD.Bridge
 {
@@ -14,7 +15,7 @@ namespace Heron.AutoCAD.Bridge
     /// </summary>
     public static class GeoPlace
     {
-        /// <summary>Metres in one degree of latitude, near enough for a 10 % check.</summary>
+        /// <summary>Metres in one degree of latitude, near enough for a 2 % check.</summary>
         public const double MetresPerDegree = 111_320.0;
 
         /// <summary>How far apart in degrees the point asked and the point read back may be (about 0.1 m).</summary>
@@ -40,6 +41,18 @@ namespace Heron.AutoCAD.Bridge
             if (double.IsNaN(longitude) || longitude < -180 || longitude > 180) return "The longitude must be -180 to 180 degrees, east positive.";
             if (Math.Abs(latitude) > 85) return "Heron sets a place up to 85 degrees north or south; the maps it uses do not reach the poles.";
             return null;
+        }
+
+        /// <summary>
+        /// The short code of a coordinate system. It is set by its code, but AutoCAD reads
+        /// it back as the whole XML definition, with the code as the system's id.
+        /// </summary>
+        public static string SystemCode(string? read)
+        {
+            var text = (read ?? "").Trim();
+            if (!text.StartsWith("<", StringComparison.Ordinal)) return text;
+            var id = Regex.Match(text, "<(?:Projected|Geodetic|Geographic|Arbitrary\\w*)CoordinateSystem\\s[^>]*?\\bid=\"([^\"]+)\"");
+            return id.Success ? id.Groups[1].Value : text;
         }
 
         /// <summary>

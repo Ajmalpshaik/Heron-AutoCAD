@@ -672,16 +672,16 @@ with a wipeout, flat views of a box, and one straight section (AH14, AH22, AH23)
 - **Two points give a vertical cut, three any plane.** With `jogged=true` (v1.9.0) the legs are all vertical cuts at
   the first corner's level. Each is laid beside the last at true size. A jog, a leg within 1 degree of the viewing
   direction, is not drawn.
-- A line that walks back across the view is refused: make two sections. What is seen beyond an angled leg goes on the
-  leg it is seen through at its middle, so a long line behind two legs may land a little off.
+- A line that walks back across the view is refused: make two sections. Each leg is cut on its own, between its corners,
+  and shows what is seen behind it there ([D-201](DECISIONS.md)). Where one solid runs on round a corner, no line is
+  drawn at the corner; `left_out_on_jogs` counts those.
 - It cuts every solid in model space, at most 1,000, unless you name some. Never surfaces, meshes or blocks.
 - **A large cut face gets a pattern only when you ask**, with `large_cut_area` (in square drawing units) and
   `large_cut_scale`, which is never guessed. A face whose area AutoCAD will not give is left and counted
   (`large_cut_unmeasured`). In no release yet; an older plug-in ignores it and the answer warns
   ([D-160](DECISIONS.md), #298, BO6 to BO9).
 - AutoCAD does not document where it puts a section's lines. Heron lays them flat by what it finds (`laid_flat_from`).
-  A curve that cannot be projected, or a hatch in that case, is dropped and counted (`dropped`; AH4, AH6, and AH19 for
-  a jogged line).
+  A curve that cannot be projected, or a hatch in that case, is dropped and counted (`dropped`; AH4, AH6).
 
 **Surfaces, meshes and super hatch**
 

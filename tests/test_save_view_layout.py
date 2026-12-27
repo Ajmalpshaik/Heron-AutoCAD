@@ -129,6 +129,30 @@ class TestAWindowView:
         assert text.startswith("Error:") and "did not say which tab" in text
         assert not zero.deleted and doc.Views.added == []
 
+    @pytest.mark.parametrize("layout_id", [0, None])
+    def test_the_plug_in_tells_a_model_view_from_a_sheets_when_com_does_not(self, drawing, monkeypatch, layout_id):
+        # Measured in AutoCAD 2027: a model view keeps no layout; only a sheet's view is marked paper space.
+        asked = []
+
+        def space(paper):
+            def read(operation, args=None):
+                asked.append((operation, args))
+                return {"found": True, "paper_space": paper}, None
+            return read
+
+        sheet = SavedView("DETAIL-A", layout_id)
+        doc = drawing(sheet)
+        monkeypatch.setattr(views, "plugin_read", space(True))
+        assert refused(asyncio.run(views.autocad_save_view(name="DETAIL-A", replace=True, **WINDOW)))
+        assert not sheet.deleted and doc.Views.added == []
+
+        model = SavedView("PUMP-AREA", layout_id)
+        doc = drawing(model)
+        monkeypatch.setattr(views, "plugin_read", space(False))
+        out = json.loads(asyncio.run(views.autocad_save_view(name="PUMP-AREA", replace=True, **WINDOW)))
+        assert out["replaced"] is True and model.deleted
+        assert asked == [("view_space", {"name": "DETAIL-A"}), ("view_space", {"name": "PUMP-AREA"})]
+
     def test_a_busy_read_of_the_layout_goes_up_and_nothing_is_deleted(self, drawing, monkeypatch):
         monkeypatch.setattr(connection.time, "sleep", lambda seconds: None)
         monkeypatch.setattr(connection, "RETRY_ATTEMPTS", 3)

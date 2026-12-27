@@ -44,19 +44,33 @@ def _tiles(doc: Any) -> list[dict[str, Any]]:
     return found
 
 
-def _copy_view(source: Any, target: Any) -> list[str]:
-    """The current view (direction, target, centre, height, width) onto the new viewport; what would not copy."""
-    not_copied: list[str] = []
-    steps = (
-        ("Direction", lambda: target.__setattr__("Direction", apoint(*point_to_list(source.Direction)[:3]))),
-        ("Target", lambda: target.__setattr__("Target", apoint(*point_to_list(source.Target)[:3]))),
-        ("Center", lambda: target.__setattr__("Center", double_array(point_to_list(source.Center)[:2]))),
-        ("Height", lambda: target.__setattr__("Height", float(source.Height))),
-        ("Width", lambda: target.__setattr__("Width", float(source.Width))),
-    )
-    for name, step in steps:
+# What makes up a view, and how COM takes each part.
+VIEW_PARTS = {
+    "Direction": lambda v: apoint(*point_to_list(v)[:3]),
+    "Target": lambda v: apoint(*point_to_list(v)[:3]),
+    "Center": lambda v: double_array(point_to_list(v)[:2]),
+    "Height": float,
+    "Width": float,
+}
+
+
+def _view_of(viewport: Any) -> dict[str, Any]:
+    """The view a viewport shows, ready to write onto another; a part AutoCAD will not read is left out."""
+    parts: dict[str, Any] = {}
+    for name, ready in VIEW_PARTS.items():
         try:
-            step()
+            parts[name] = ready(getattr(viewport, name))
+        except BaseException as exc:  # noqa: BLE001 - the split still works, from AutoCAD's default view
+            raise_if_busy(exc)
+    return parts
+
+
+def _put_view(parts: dict[str, Any], target: Any) -> list[str]:
+    """That view onto the new viewport; what would not copy."""
+    not_copied: list[str] = []
+    for name in VIEW_PARTS:
+        try:
+            setattr(target, name, parts[name])
         except BaseException as exc:  # noqa: BLE001 - the split still works, from AutoCAD's default view
             raise_if_busy(exc)
             not_copied.append(name.lower())
@@ -132,7 +146,9 @@ async def autocad_tiled_viewports(
 
         result: dict[str, Any] = {"layout": layout}
         if layout is not None:
-            current = doc.ActiveViewport
+            # Read before the old split goes: the viewport on screen after an earlier split
+            # belongs to it, and nothing can be read from it any more (AQ6).
+            view = _view_of(doc.ActiveViewport)
             try:
                 doc.Viewports.DeleteConfiguration(CONFIGURATION)
             except BaseException as exc:  # noqa: BLE001 - none left from an earlier split
@@ -140,7 +156,7 @@ async def autocad_tiled_viewports(
                 pass
             try:
                 viewport = doc.Viewports.Add(CONFIGURATION)
-                not_copied = _copy_view(current, viewport)
+                not_copied = _put_view(view, viewport)
                 code = tile_plan.LAYOUTS[layout]
                 if code is not None:
                     viewport.Split(code)

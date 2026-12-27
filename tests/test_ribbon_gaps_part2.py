@@ -311,6 +311,25 @@ class TestModelViewports:
         added = tile_doc.Viewports.added[0]
         assert tuple(added.Center.value) == (777.0, 888.0) and added.Height == 4321.0
 
+    def test_a_second_split_still_starts_from_the_view_on_screen(self, tile_doc):
+        # AQ6: the viewport on screen belongs to the last split, which is deleted before the new one is made.
+        class Gone:
+            def __getattr__(self, name):
+                raise RuntimeError("Object was erased")
+
+        on_screen = tile_doc._active
+        on_screen.Center, on_screen.Height = (777.0, 888.0), 4321.0
+
+        def delete(name):
+            on_screen.__dict__.clear()
+            on_screen.__class__ = Gone
+
+        tile_doc.Viewports.DeleteConfiguration = delete
+        out = call(model_viewports.autocad_tiled_viewports(layout="four"))
+        added = tile_doc.Viewports.added[0]
+        assert "view_not_copied" not in out
+        assert tuple(added.Center.value) == (777.0, 888.0) and added.Height == 4321.0
+
     def test_back_to_one_is_not_split(self, tile_doc):
         out = call(model_viewports.autocad_tiled_viewports(layout="one"))
         assert tile_doc.Viewports.added[0].splits == []

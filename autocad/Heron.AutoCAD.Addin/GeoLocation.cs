@@ -40,7 +40,7 @@ namespace Heron.AutoCAD.Addin
             {
                 if (id.IsNull) throw new RunRefusal("This drawing has no geographic location to remove.");
                 var old = (GeoLocationData)tr.GetObject(id, OpenMode.ForWrite);
-                var oldSystem = old.CoordinateSystem;
+                var oldSystem = GeoPlace.SystemCode(old.CoordinateSystem);
                 old.Erase();
                 return RunResult.Done(w =>
                 {
@@ -191,7 +191,7 @@ namespace Heron.AutoCAD.Addin
 
         private static void Write(Utf8JsonWriter w, GeoLocationData geo)
         {
-            w.WriteString("coordinate_system", geo.CoordinateSystem);
+            w.WriteString("coordinate_system", GeoPlace.SystemCode(geo.CoordinateSystem));
             w.WriteString("type_of_coordinates", geo.TypeOfCoordinates.ToString());
             var design = geo.DesignPoint;
             var reference = geo.ReferencePoint;

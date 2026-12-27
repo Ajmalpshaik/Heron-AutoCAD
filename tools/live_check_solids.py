@@ -238,10 +238,11 @@ async def ar11_imprint_a_rectangle_and_pull_its_pad(ctx: Context) -> str:
     gain = pulled["volume_after"] - pulled["volume_before"]
     expect(near(gain, 400 * 200 * 100, 8000), f"the pull added {gain:,.0f}, not 8,000,000 (the 400 x 200 pad, 100 high)")
     far = parse(await draw.autocad_draw_line(start=[o[0] + 5000, o[1], 500], end=[o[0] + 6000, o[1], 500], layer="LC-AR11"))
-    nothing = parse(await solid_faces.autocad_imprint_solid(handle=handle, objects=[far["handle"]]))
-    expect("Nothing new was imprinted" in str(nothing.get("note")), f"a line 5 m away gave the note {nothing.get('note')!r}")
+    # AutoCAD does not answer "nothing new": it refuses the imprint (GeneralModelingFailure, 2027).
+    said = refusal(await solid_faces.autocad_imprint_solid(handle=handle, objects=[far["handle"]]))
+    expect("must touch or cross" in said and "Nothing was changed" in said, f"a line 5 m away was refused in other words: {said[:160]}")
     return ("imprint: faces 6 to 7 and the rectangle kept; pulling the new face 100 raised the volume by 8,000,000 (only the "
-            "400 x 200 pad); a line 5 m away: 'Nothing new was imprinted'")
+            "400 x 200 pad); a line 5 m away is refused: 'It must touch or cross the solid's faces. Nothing was changed'")
 
 
 CHECKS: tuple[Check, ...] = (

@@ -460,7 +460,8 @@ release**). A plug-in too old for `run` says so, and the tool then says to updat
 | `flat_views`, `section_plane` | `autocad_flatten_views`, `autocad_section_plane` | `Section` ([D-95](DECISIONS.md)) |
 | `loft_surface`, `planar_surface`, `network_surface`, `add_mesh` | `autocad_loft`, `autocad_add_surface`, `autocad_add_mesh` | `Surface`, `PlaneSurface`, `SubDMesh` ([D-95](DECISIONS.md)) |
 | `associative_array` | `autocad_associative_array` | `AssocArray.CreateArray` ([D-110](DECISIONS.md)) |
-| `geo_location` (Read), `set_geo_location` | `autocad_get_geo_location`, `autocad_geo_location` | `GeoLocationData` ([D-111](DECISIONS.md)) |
+| `geo_location` (Read), `set_geo_location` | `autocad_get_geo_location`, `autocad_geo_location` | `GeoLocationData` ([D-111](DECISIONS.md), [D-201](DECISIONS.md)) |
+| `view_space` (Read) | `autocad_save_view(replace=true)` | A saved view's own paper space mark ([D-201](DECISIONS.md)) |
 | `publish_pdf` (Publish) | `autocad_publish_pdf` | `Publisher.PublishExecute`; an old PDF is swapped by `Bridge/PdfSwap.cs` ([D-41](DECISIONS.md), [D-91](DECISIONS.md), [D-167](DECISIONS.md)) |
 | `show` (View) | the palette's Select and Zoom, `autocad_show` | `Editor.SetImpliedSelection`, the current view |
 | `layer_state_names` (Read) | `autocad_list_layers`, `autocad_isolate_layers` | `LayerStateManager.GetLayerStateNames`, its mask and description ([D-81](DECISIONS.md)) |

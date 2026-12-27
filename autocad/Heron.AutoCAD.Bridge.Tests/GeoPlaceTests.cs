@@ -111,6 +111,16 @@ public class GeoPlaceTests
     }
 
     [Theory]
+    [InlineData("<?xml version=\"1.0\" encoding=\"UTF-16\" standalone=\"no\" ?>\n<Dictionary version=\"1.0\" xmlns=\"http://www.osgeo.org/mapguide/coordinatesystem\">\n\n  <ProjectedCoordinateSystem id=\"UTM84-39N\">\n    <Name>UTM84-39N</Name>", "UTM84-39N")]
+    [InlineData("UTM84-39N", "UTM84-39N")] // plain, should AutoCAD ever say it so
+    [InlineData("<Dictionary><Other id=\"x\"/></Dictionary>", "<Dictionary><Other id=\"x\"/></Dictionary>")] // not understood: as it is
+    [InlineData(null, "")]
+    public void The_system_is_named_by_its_code_not_its_definition(string? read, string code)
+    {
+        Assert.Equal(code, GeoPlace.SystemCode(read));
+    }
+
+    [Theory]
     [InlineData(90.914)] // measured: WORLD-MERCATOR at Doha
     [InlineData(50.084)] // and at 60 degrees north
     public void A_system_not_true_to_size_there_is_refused_by_name(double metres)

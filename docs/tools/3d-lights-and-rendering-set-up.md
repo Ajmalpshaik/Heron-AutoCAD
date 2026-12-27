@@ -639,7 +639,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 ### `autocad_geo_location`
 
 **What it does.** Place the drawing on the Earth (GEOGRAPHICLOCATION): a drawing point at a latitude and longitude, with north.
-AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows the site. Before it is kept, the plug-in asks AutoCAD's own transform where the drawing point is, and where a point 100 m along the north given is; if either reads wrong, nothing is changed. The place is the same one the sun uses (LATITUDE, LONGITUDE, set by autocad_set_sun): leave latitude and longitude out to use it, or give them and the sun's place moves to the site too. The sun's date, time and time zone are left alone.
+AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows the site. Before it is kept, the plug-in asks AutoCAD's own transform where the drawing point is, and where a point 100 m along the north given is; if either reads wrong, nothing is changed. A coordinate system that is not true to size at the site (WORLD-MERCATOR away from the equator) is refused for that reason.
 
 **The problem it solves.**
 - "the site is in Doha, grid A/1 is at 0,0, north is 12 degrees to the right" — latitude=25.29, longitude=51.53, north_angle=12.
