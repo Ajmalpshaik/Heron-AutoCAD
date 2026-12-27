@@ -37,6 +37,7 @@ from live_common import (
     refusal,
 )
 
+from autocad_mcp.acad import pictures
 from autocad_mcp.core import answers
 from autocad_mcp.core.answers import body
 from autocad_mcp.tools import (
@@ -507,6 +508,46 @@ async def br8_where_the_time_of_a_preview_goes(ctx: Context) -> str:
     finally:
         await _plan(ctx)
     return "; ".join(said) + ". The runner's own small sheet and six boxes, not a real drawing: times there will be longer"
+
+
+def _lines_off(png: bytes, corner1: list[float], corner2: list[float], upright: list[float], level: list[float]) -> float:
+    """How many pixels the worst of these long lines lies from its place in a picture of this window; 99 when one is not there."""
+    pixels = pictures.read(png)
+    expect(pixels is not None, "a close-up is not a PNG Heron can read")
+    dark = pixels[:, :, :3].min(axis=2) < 200
+    high, wide = dark.shape
+    each = pictures.density((corner1, corner2), (wide, high))
+    left = (wide - (corner2[0] - corner1[0]) * each) / 2
+    top = (high - (corner2[1] - corner1[1]) * each) / 2
+    worst = 0.0
+    for lines, share, at in (
+        (upright, dark.mean(axis=0), lambda x: left + (x - corner1[0]) * each - 0.5),
+        (level, dark.mean(axis=1), lambda y: top + (corner2[1] - y) * each - 0.5),
+    ):
+        drawn_at = [n for n, part in enumerate(share) if part > 0.6]
+        for line in lines:
+            worst = max(worst, min((abs(n - at(line)) for n in drawn_at), default=99.0))
+    return worst
+
+
+async def br9_close_ups_cut_from_one_plot(ctx: Context) -> str:
+    await _to_tab(ctx, "Model")
+    x, y = lc.origin("BR9")
+    frame = {"type": "rectangle", "corner1": [x, y], "corner2": [x + 800, y + 600]}
+    lines = [{"type": "line", "start": [x + 399, y], "end": [x + 399, y + 600]}, {"type": "line", "start": [x, y + 450], "end": [x + 800, y + 450]}]
+    await drawn(ctx, frame, *lines)
+    found, info = await picture(ctx, area="window", corner1=[x, y], corner2=[x + 800, y + 600], width_px=640, detail=2)
+    plots = info.get("plot_seconds") or []
+    expect(len(found) == 5 and len(info.get("detail") or []) == 4, f"{len(found)} picture(s) came back, not the whole and four close-ups")
+    expect(len(plots) == 2, f"the close-ups were not cut from one plot: plot_seconds is {plots}")
+    worst = 0.0
+    for shown, part in zip(found[1:], info["detail"], strict=True):
+        low, high = part["corner1"], part["corner2"]
+        upright = [at for at in (x, x + 399, x + 800) if low[0] < at < high[0]]
+        level = [at for at in (y, y + 450, y + 600) if low[1] < at < high[1]]
+        worst = max(worst, _lines_off(shown.data, low, high, upright, level))
+    expect(worst <= 1.5, f"a line in a cut close-up lies {worst:.1f} pixels from its place")
+    return f"five pictures from two plots {plots}; every line in the four close-ups within {worst:.1f} pixels of its place"
 
 
 # ---------------------------------------------------------------------------
@@ -1244,6 +1285,7 @@ CHECKS: tuple[Check, ...] = (
     Check("BR2", "BR", "a wide 3D view gets a landscape picture", br2_a_wide_3d_view_gets_a_landscape_picture),
     Check("BR4", "BR", "a window off the sheet is warned", br4_a_window_off_the_sheet_is_warned),
     Check("BR8", "BR", "where the time of a preview goes", br8_where_the_time_of_a_preview_goes),
+    Check("BR9", "BR", "close-ups cut from one plot", br9_close_ups_cut_from_one_plot),
     Check("BT1", "BT", "a window is set on a page setup", bt1_a_window_is_set_on_a_page_setup),
     Check("BT2", "BT", "a missing plot style puts the page setup back", bt2_a_missing_plot_style_puts_the_page_setup_back),
     Check("BT3", "BT", "copies keep the page setup and go last", bt3_copies_keep_the_page_setup_and_go_last, _NEW),
@@ -1299,6 +1341,7 @@ BY_EYE: dict[str, str] = {
     "BQ8": "the erase question has to be on, with a line in each of two drawings",
     "BQ9": _OLD,
     "BR3": _NO_ROW + "a copied sheet previewed in five pictures, which are looked at",
+    "BR10": "a paper size is added to the PNG plotter by hand, in AutoCAD's Plotter Manager",
     "BR5": "a chat is asked to show a sheet, and which tab is in front is looked at",
     "BR6": "a chat is asked to show a sheet between a line and its undo",
     "BR7": "two realistic pictures are compared by eye, at 10:00 and at 16:00",

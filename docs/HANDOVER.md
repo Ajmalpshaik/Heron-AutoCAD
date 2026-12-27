@@ -48,7 +48,7 @@ a release. The next step needs the owner at the PC.
 
 | Issue | What | Waits for |
 |---|---|---|
-| [#319](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/319), [#344](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/344) | A slow preview | A choice. BR8 passed: nearly all the time is AutoCAD's own plotter, and `detail=2` plots five times |
+| [#319](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/319), [#344](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/344) | A slow preview | A choice. Nearly all the time is AutoCAD's own plotter. Small previews now plot twice, not five times (D-200). At the usual width Heron would need its own plotter files in the user's AutoCAD folder: the owner's yes. A detailed 3D view (#319) is as slow as before |
 | [#328](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/328) | "Lost the COM connection" while AutoCAD runs | Group CB |
 | [#346](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/346) | Several AutoCADs at once | Rows BS2 to BS4 |
 | [#358](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/358), [#369](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/369) | Bring back and undo in the right drawing | Rows CD1 to CD4, CF1 to CF3 |

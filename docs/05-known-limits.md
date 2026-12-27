@@ -712,7 +712,7 @@ NOT RUN (groups AM and BO).
   Five plots took 16 to 17 seconds where one picture took 3.7 (#344), and a detailed 3D view about 9 (#319).
   `plot_seconds` gives the time of each plot. For a landscape sheet add the size 3300 x 2480 pixels, for an upright
   one 2480 x 3300, to `PublishToWeb PNG.pc3` (Plotter Manager, Custom Paper Sizes): `detail=2` at the usual width then
-  plots twice. Not tested in AutoCAD.
+  plots twice. Small previews (`width_px=640`) were seen doing this in AutoCAD 2027; with an added size it is not tested there.
 - **Close-ups need a plan view** in the world UCS, or a window you give. In a 3D view they are skipped with the
   reason.
 - **A long thin area leaves blank bands,** although the size nearest its shape is taken (in no release yet,

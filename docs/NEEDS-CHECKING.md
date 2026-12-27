@@ -30,13 +30,13 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **1008** rows:
+On 2026-12-27 there are **1010** rows:
 
 | Result | Rows |
 |---|---|
 | **PASS**, all in AutoCAD 2027 | **417** |
 | **FAIL** | **23** |
-| **NOT RUN** | **559** |
+| **NOT RUN** | **561** |
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
@@ -184,7 +184,7 @@ Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no rele
 | **[BT](#group-bt---window-plot-area-true-sheet-copies-tab-order-change-a-viewport-d-166-autocad-2027-this-pc)** | Window plot area, true sheet copies, change a viewport | 14 | 7 |
 | **[BU](#group-bu---a-pdf-published-again-is-really-replaced-d-167-autocad-2027-this-pc)** | A PDF published again | 7 | - |
 | [AM](#group-am---a-preview-of-a-full-sheet-what-it-covered-and-close-ups-autocad-2027-this-pc) | A preview of a whole sheet | 9 | 7 |
-| **[BR](#group-br---the-preview-fits-the-drawing-and-a-sheet-tab-opens-with-no-padlock-d-163-autocad-2027-this-pc)** | The preview's shape and time, a sheet tab in front | 8 | 4 |
+| **[BR](#group-br---the-preview-fits-the-drawing-and-a-sheet-tab-opens-with-no-padlock-d-163-autocad-2027-this-pc)** | The preview's shape and time, a sheet tab in front | 10 | 4 |
 | [I](#group-i---from-the-adn-devtech-study-xref-tree-drawing-report-multi-sheet-pdf-busy-command-autocad-2027-this-pc) | Xref tree, drawing report, several sheets in one PDF | 8 | - |
 | [AO](#group-ao---pdf-import-a-pdf-page-as-lines-autocad-2027-this-pc) | PDF Import | 10 | - |
 | [AD](#group-ad---overkill-boundary-etransmit-underlays-and-clips-autocad-2027-this-pc) | Overkill, boundary, eTransmit, underlays and clips | 15 | 2 |
@@ -1796,6 +1796,8 @@ has a title block and a viewport, and a 3D model with a sun; every padlock off; 
 | BR6 | Changes on: draw a line, `autocad_show` layout=a sheet, then `autocad_undo_last` | The line is taken back, or it refuses naming a view step in between. Never says done with the line still there | NOT RUN |
 | BR7 | 3D view, `autocad_switch_lights` default_lighting=false sun=true: `autocad_preview` area=view in the hidden style, then in realistic; in realistic again with the sun at 10:00 and at 16:00 | `visual_style` is the style on screen and `lighting_note` says it is not a render. Record whether the two realistic pictures differ | NOT RUN |
 | BR8 | Time `autocad_preview` of a sheet with detail=1 and detail=2, and of a detailed 3D view | Record `plot_seconds` and the whole call's time: it tells whether the wait is AutoCAD's plotter (#319, #344) | **PASS** 2026-12-26, AutoCAD 2027 (26.0s): sheet, detail=1: 3.3 s in all, 2.8 s of it in AutoCAD's plotter [2.8]; sheet, detail=2: 14.2 s in all, 13.7 s of it in AutoCAD's plotter [2.7, 2.7, 2.7, 2.7, 2.9]; 3D view, hidden style: 4.8 s in all, 3.1 s of it in AutoCAD's plotter [3.1]. The runner's own small sheet and six boxes, not a real drawing: times there will be longer |
+| BR9 | In the model an 800 x 600 frame with a line across and a line up: `autocad_preview` area=window on it, width_px=640, detail=2 | Five pictures, `plot_seconds` holds two times, and every line in the four close-ups is within about a pixel of its place ([D-200](DECISIONS.md)) | NOT RUN |
+| BR10 | Plotter Manager, `PublishToWeb PNG.pc3`, Custom Paper Sizes: add 3300 x 2480 pixels. Then a landscape sheet with detail=2 and no width | Five pictures, `plot_seconds` holds two times, and the close-ups are as sharp as before. Record the whole time | NOT RUN |
 
 ## Group BS - Several AutoCADs at once, and freeing the one-chat hold (D-164, D-165) (AutoCAD 2027, this PC)
 
