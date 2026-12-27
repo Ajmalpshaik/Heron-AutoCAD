@@ -721,11 +721,8 @@ CHECKS_Y: tuple[Check, ...] = (
 )
 
 EYE_Y: dict[str, str] = {
-    "Y1": "needs Publish off and then on within one row, and the runner never moves a padlock; Excel opening "
-          "the file is seen by eye (Y2 measures the file name and sheets)",
     "Y5": "needs HERONSTOP typed during the folder check, after the first drawing",
     "Y6": "needs the companion page opened in a browser and its dev tools read by eye",
-    "Y7": "needs 1:100 and a date typed in Excel itself, so Excel converts them; Heron's writer writes text only",
 }
 
 

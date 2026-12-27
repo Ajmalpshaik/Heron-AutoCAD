@@ -10,25 +10,45 @@ sees nothing (no reader for a file, a picture that cannot be read) it says "not 
 
 from __future__ import annotations
 
+import re
+import zipfile
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import live_common as lc
-from live_check_compare import build, in_its_own_drawing
+from live_check_blocks import _edit, _read_workbook, _write_workbook
+from live_check_compare import (
+    Way,
+    _attribute,
+    attributes,
+    both_ways,
+    build,
+    by_plugin,
+    how,
+    in_its_own_drawing,
+    one_way,
+    over_com,
+    same,
+    small_plan,
+)
 from live_check_early import _pdf_sheets
 from live_check_judged import _drop_sheets, _folder, _publish, _sheet
 from live_check_open_issues import data, do, drawn, picture
-from live_common import Check, Context, expect, near
+from live_common import Check, Context, Refused, expect, near
 
 from autocad_mcp.tools import (
+    attribute_sheet,
     between_drawings,
     blocks,
     draw,
+    layer_states,
     layers,
     publish,
     sheets,
     solids,
+    text_tools,
     xrefs,
 )
 from autocad_mcp.tools import document as documents
@@ -348,6 +368,324 @@ async def af18_a_missing_nested_xref_is_named(ctx: Context) -> str:
     return "the nested xref's file renamed: refused naming M-1.dwg and ARCH-PLAN|SURVEY, no PDF; put back, the folder published, one page"
 
 
+# ---------------------------------------------------------------------------
+# Y - the attribute workbook
+# ---------------------------------------------------------------------------
+
+
+async def _exported(ctx: Context) -> Path:
+    """The attribute workbook of the drawing in front, written beside it."""
+    return Path((await data(ctx, attribute_sheet.autocad_export_attribute_sheet()))["saved"])
+
+
+async def _cameras(ctx: Context, name: str, values: list[dict[str, str]]) -> list[str]:
+    """A saved drawing with a camera block placed once for each set of values. The handles."""
+    await lc.fresh(ctx, name)
+    tags = list(values[0])
+    handles = await build(ctx, [
+        {"kind": "block", "name": "LC-CAMERA", "parts": [
+            {"kind": "circle", "radius": 100}, *(_attribute(tag, 150 + 100 * n) for n, tag in enumerate(tags))]},
+        *({"kind": "insert", "block": "LC-CAMERA", "at": (1000 * n, 0), "values": one} for n, one in enumerate(values))])
+    await lc.save_active(ctx)
+    return handles[1:]
+
+
+@in_its_own_drawing
+async def y1_the_workbook_is_written_beside_the_drawing(ctx: Context) -> str:
+    tags = ["0050", "0051", "0052"]
+    handles = await _cameras(ctx, "Y1-cameras.dwg", [{"TAG": tag, "SIZE": "S"} for tag in tags])
+    path = await _exported(ctx)
+    expect(path.parent == _folder(ctx) and re.fullmatch(r"Y1-cameras - attributes - \d{4}-\d\d-\d\d\.xlsx", path.name),
+           f"it was written as {path.name}, not as '<drawing> - attributes - <date>.xlsx' beside the drawing")
+    book = _read_workbook(path)
+    expect(list(book) == ["Attributes", "As exported", "Read me"], f"its sheets are {list(book)}")
+    column = book["Attributes"][0].index("TAG")
+    got = {row[0].upper(): row[column] for row in book["Attributes"][1:]}
+    expect(got == {h.upper(): tag for h, tag in zip(handles, tags, strict=True)}, f"the tags read {got}")
+    expect(all(type(value) is str for value in got.values()), "a tag is stored as a number: Excel would drop its zeros")
+    return (f"with Publish on: {path.name} beside the drawing, sheets {', '.join(book)}; 0050, 0051 and 0052 are stored as text. Not tried: "
+            "Publish off (the runner never moves a padlock), and opening it in Excel (it was read as Heron reads it)")
+
+
+# What Excel makes of 1:100 and of 31/12/2026 typed in a cell: a number, shown as a time or a date.
+AS_TIME = ("0.111111111111111", 20)
+AS_DATE = ("46387", 14)
+
+
+def typed_in_excel(path: Path, cells: dict[str, tuple[str, int]]) -> None:
+    """Turn cells of the first sheet into the numbers Excel saves for a typed time or date: {"D2": (number, number format)}."""
+    with zipfile.ZipFile(path) as book:
+        parts = {name: book.read(name).decode("utf-8") for name in book.namelist()}
+    styles, sheet = parts["xl/styles.xml"], parts["xl/worksheets/sheet1.xml"]
+    first = int(re.search(r'<cellXfs count="(\d+)"', styles)[1])
+    formats = sorted({number_format for _, number_format in cells.values()})
+    more = "".join(f'<xf numFmtId="{f}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' for f in formats)
+    parts["xl/styles.xml"] = styles.replace(f'<cellXfs count="{first}"', f'<cellXfs count="{first + len(formats)}"').replace(
+        "</cellXfs>", more + "</cellXfs>")
+    for ref, (number, number_format) in cells.items():
+        cell = f'<c r="{ref}" s="{first + formats.index(number_format)}"><v>{number}</v></c>'
+        sheet, found = re.subn(rf'<c r="{ref}"[^>]*?(?:/>|>.*?</c>)', cell, sheet)
+        if found != 1:
+            raise Refused(f"the runner could not write cell {ref} as Excel does")
+    parts["xl/worksheets/sheet1.xml"] = sheet
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as book:
+        for name, text in parts.items():
+            book.writestr(name, text)
+
+
+@in_its_own_drawing
+async def y7_what_excel_converted_is_not_written(ctx: Context) -> str:
+    start = {"SCALE": "1:50", "DATE": "2026-01-01"}
+    scale, date, moved = await _cameras(ctx, "Y7-titles.dwg", [dict(start) for _ in range(3)])
+    path = await _exported(ctx)
+    book = _read_workbook(path)
+    heading, handles = book["Attributes"][0], [row[0].upper() for row in book["Attributes"]]
+    book["Attributes"] = _edit(book["Attributes"], {
+        (scale, "SCALE"): "typed", (date, "DATE"): "typed", (scale, "DATE"): "2026-12-31",
+        (moved, "Block"): "SOME-OTHER-BLOCK", (moved, "SCALE"): "1:20"})
+    _write_workbook(path, book)
+
+    def cell(handle: str, column: str) -> str:
+        return f"{chr(ord('A') + heading.index(column))}{handles.index(handle.upper()) + 1}"
+
+    typed_in_excel(path, {cell(scale, "SCALE"): AS_TIME, cell(date, "DATE"): AS_DATE})
+    dry = await data(ctx, attribute_sheet.autocad_apply_attribute_sheet(path=str(path), dry_run=True))
+    made = {(c["handle"].upper(), c["tag"]) for c in dry.get("excel_converted") or []}
+    expect(made == {(scale.upper(), "SCALE"), (date.upper(), "DATE")}, f"excel_converted is {dry.get('excel_converted')}")
+    expect([c["handle"].upper() for c in dry.get("other_block") or []] == [moved.upper()], f"other_block is {dry.get('other_block')}")
+    planned = [(c["handle"].upper(), c["tag"], c["new"]) for c in dry.get("changes") or []]
+    expect(planned == [(scale.upper(), "DATE", "2026-12-31")], f"the changes are {planned}, not only the one value typed as text")
+    book["Attributes"] = _edit(book["Attributes"], {(scale, "SCALE"): "1:100", (date, "DATE"): ""})
+    _write_workbook(path, book)
+    done = await data(ctx, attribute_sheet.autocad_apply_attribute_sheet(path=str(path)))
+    now = {h: (await attributes(ctx, h))["listed"] for h in (scale, date, moved)}
+    read = {h: {tag: one["text"] for tag, one in listed.items()} for h, listed in now.items()}
+    want = {scale: {"SCALE": "1:100", "DATE": "2026-12-31"}, date: start, moved: start}
+    expect(done.get("changed") == 2 and read == want, f"{done.get('changed')} written; the blocks read {read}, not {want}")
+    return ("1:100 stored as a time and a date stored as a day number are in excel_converted, the row naming another block in other_block, "
+            "none of the three in changes; with 1:100 as text it is written as 1:100. The cells were written the way Excel saves them, "
+            "not typed in Excel")
+
+
+# ---------------------------------------------------------------------------
+# BE, BK, BJ - the same write with the plug-in and over COM
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Written:
+    """One write done twice in the same drawing, each taken back before the next."""
+
+    data: dict[str, Any]
+    fast: Way
+    presses: int  # Ctrl+Z it took over COM
+
+
+async def _write_both_ways(ctx: Context, what: str, call: Callable[[], Any], operations: tuple[str, ...],
+                           read: Callable[[], Awaitable[Any]], want: Any, apart: tuple[str, ...] = ()) -> Written:
+    """The write by the plug-in, looked at, one Ctrl+Z; then over COM, looked at and taken back; the two answers are the same text."""
+    start, ways, presses = await read(), [], 0
+    for com, words in ((False, "with the plug-in"), (True, "over COM")):
+        way = await one_way(ctx, call, com)
+        found = lc.parse(way.text)
+        if com:
+            over_com(way)
+        else:
+            for operation in operations:
+                by_plugin(way, operation)
+        now = await read()
+        expect(now == want, f"{what} {words}: the drawing has {now}, not {want}")
+        presses = 1
+        await lc.by_hand_undo(ctx)
+        # AutoCAD keeps an empty step for each selection over COM (known limit 26): counted, not a fault.
+        while com and await read() != start and presses < 4 + 3 * way.selections:
+            await lc.by_hand_undo(ctx)
+            presses += 1
+        back = await read()
+        expect(back == start, f"{what} {words}: after {presses} Ctrl+Z the drawing has {back}, not {start}")
+        ways.append((way, found))
+    (fast, answer), (slow, _) = ways
+    same(fast.text, slow.text, what, apart)
+    return Written(answer, fast, presses)
+
+
+def _back(written: Written) -> str:
+    return (f"One Ctrl+Z took all of it back; over COM it took {written.presses}, with the empty steps AutoCAD keeps for its selections. "
+            "Both on the same drawing, one after the other")
+
+
+TITLES = (-4, -2)  # the two title blocks, in the handles of the small plan
+VALVES = (9, 10)  # its first two valves
+
+
+def _cells(ctx: Context, handles: list[str]) -> Callable[[], Awaitable[dict[str, dict[str, str]]]]:
+    async def read() -> dict[str, dict[str, str]]:
+        found = {}
+        for handle in handles:
+            found[handle] = {tag: one["text"] for tag, one in (await attributes(ctx, handle))["listed"].items()}
+        return found
+
+    return read
+
+
+@in_its_own_drawing
+async def be4_a_revision_is_read_and_written_the_same(ctx: Context) -> str:
+    handles = await small_plan(ctx)
+    first, second = (handles[n] for n in TITLES)
+    read = _cells(ctx, [first, second])
+    start = await read()
+
+    def call(dry_run: bool = False) -> Any:
+        return text_tools.autocad_set_attributes(values={"REV": "B"}, block_name="LC-Title", dry_run=dry_run)
+
+    dry = await both_ways(ctx, "the dry run", lambda: call(True), "block_attributes")
+    planned = {(c["handle"].upper(), c["tag"], c["old"], c["new"]) for c in dry.data.get("changes") or []}
+    expect(dry.data.get("changed") == 0 and planned == {(h.upper(), "REV", "A", "B") for h in (first, second)},
+           f"the dry run says changed {dry.data.get('changed')}, changes {sorted(planned)}")
+    expect(await read() == start, "the dry run changed the drawing")
+    want = {first: {"SHEET_NO": "M-101", "REV": "B"}, second: {"SHEET_NO": "M-102", "REV": "B"}}
+    done = await _write_both_ways(ctx, "the write", call, ("block_attributes",), read, want)
+    expect(done.data.get("changed") == 2, f"it says {done.data.get('changed')} changed")
+    return (f"the dry run lists REV A to B on both sheets and changed nothing, the same text both ways; the write put B on both sheets, the "
+            f"same text both ways. {_back(done)}. {how('block_attributes')}")
+
+
+@in_its_own_drawing
+async def bk1_a_revision_is_written_by_the_plugin(ctx: Context) -> str:
+    handles = await small_plan(ctx)
+    first, second = (handles[n] for n in TITLES)
+    want = {first: {"SHEET_NO": "M-101", "REV": "B"}, second: {"SHEET_NO": "M-102", "REV": "B"}}
+    done = await _write_both_ways(
+        ctx, "the write", lambda: text_tools.autocad_set_attributes(values={"REV": "B"}, block_name="LC-Title"),
+        ("block_attributes", "write_attributes"), _cells(ctx, [first, second]), want)
+    expect(done.data.get("changed") == 2, f"it says {done.data.get('changed')} changed")
+    return f"REV is B on both sheets, the same text both ways. {_back(done)}. {how('block_attributes', 'write_attributes')}"
+
+
+async def _edited_sheet_both_ways(ctx: Context, name: str, edited: Callable[[list[str]], dict[tuple[str, str], str]],
+                                  looked_at: tuple[int, ...], operations: tuple[str, ...], dry_run: bool = False) -> Written:
+    """The small plan's workbook with cells changed, applied both ways: only those cells, a blank one left as it was."""
+    handles = await small_plan(ctx, name)
+    await lc.save_active(ctx)
+    path = await _exported(ctx)
+    changes = edited(handles)
+    book = _read_workbook(path)
+    book["Attributes"] = _edit(book["Attributes"], changes)
+    _write_workbook(path, book)
+    read = _cells(ctx, [handles[n] for n in looked_at])
+    want = await read()
+    expect(any(not value for value in changes.values()) and set(h for h, _ in changes) <= set(want), "the check blanks no cell it looks at")
+    for (handle, tag), value in changes.items():
+        if value:
+            want[handle][tag] = value
+    count = sum(bool(value) for value in changes.values())
+    if dry_run:
+        start = await read()
+        dry = await both_ways(ctx, "the dry run", lambda: attribute_sheet.autocad_apply_attribute_sheet(path=str(path), dry_run=True),
+                              "block_attributes")
+        expect(dry.data.get("would_change") == count and dry.data.get("changed") == 0, f"the dry run would change {dry.data.get('would_change')}")
+        expect(await read() == start, "the dry run changed the drawing")
+    done = await _write_both_ways(ctx, "applying the sheet", lambda: attribute_sheet.autocad_apply_attribute_sheet(path=str(path)),
+                                  operations, read, want)
+    expect(done.data.get("changed") == count and not done.data.get("failed"), f"changed {done.data.get('changed')}, failed {done.data.get('failed')}")
+    return done
+
+
+ALL_CELLS = (*VALVES, *TITLES)
+
+
+@in_its_own_drawing
+async def be5_an_edited_sheet_is_applied_the_same(ctx: Context) -> str:
+    def edited(handles: list[str]) -> dict[tuple[str, str], str]:
+        one, two = (handles[n] for n in VALVES)
+        return {(one, "TAG"): "V-9", (two, "SIZE"): "DN65", (one, "SIZE"): ""}
+
+    done = await _edited_sheet_both_ways(ctx, "BE5-plan.dwg", edited, ALL_CELLS, ("block_attributes",), dry_run=True)
+    return ("two valves' cells edited and one emptied: the dry run would change 2 and changed nothing, the apply wrote those 2 and no other "
+            f"cell, the same text both ways. {_back(done)}. {how('block_attributes')}. The sheet was edited with Heron's writer, not Excel")
+
+
+@in_its_own_drawing
+async def bk3_an_edited_sheet_is_written_by_the_plugin(ctx: Context) -> str:
+    def edited(handles: list[str]) -> dict[tuple[str, str], str]:
+        one, two = (handles[n] for n in TITLES)
+        return {(one, "REV"): "B", (two, "REV"): "C", (two, "SHEET_NO"): ""}
+
+    done = await _edited_sheet_both_ways(ctx, "BK3-plan.dwg", edited, ALL_CELLS, ("block_attributes", "write_attributes"))
+    return ("two REV cells edited and one SHEET_NO emptied: only the two are written, the emptied one is as it was, the same text both "
+            f"ways. {_back(done)}. {how('block_attributes', 'write_attributes')}. The sheet was edited with Heron's writer, not Excel")
+
+
+async def on_layers(ctx: Context) -> dict[str, Any]:
+    """What is on each layer, in the whole drawing (spaces, blocks, attributes), the layers there are, the locked ones, the current one."""
+
+    def read(doc: Any) -> dict[str, Any]:
+        used: dict[str, int] = {}
+        for i in range(int(doc.Blocks.Count)):
+            block = doc.Blocks.Item(i)
+            for j in range(int(block.Count)):
+                one = block.Item(j)
+                for part in (one, *(one.GetAttributes() if str(one.ObjectName) == "AcDbBlockReference" else ())):
+                    if str(part.Layer).startswith("LC-"):
+                        used[str(part.Layer)] = used.get(str(part.Layer), 0) + 1
+        there = [doc.Layers.Item(i) for i in range(int(doc.Layers.Count))]
+        return {"objects": used, "layers": sorted(str(la.Name) for la in there if str(la.Name).startswith("LC-")),
+                "locked": sorted(str(la.Name) for la in there if bool(la.Lock)), "current": str(doc.ActiveLayer.Name)}
+
+    return await lc._by_hand(ctx, "read what is on each layer", read)
+
+
+OLD_LAYERS = {"objects": {"LC-OLD-A": 4, "LC-OLD-B": 4, "LC-NEW": 3}, "layers": ["LC-NEW", "LC-OLD-A", "LC-OLD-B"],
+              "locked": ["LC-OLD-A"], "current": "LC-OLD-B"}
+MERGED = {"objects": {"LC-NEW": 11}, "layers": ["LC-NEW"], "locked": [], "current": "LC-NEW"}
+
+
+async def _two_old_layers(ctx: Context) -> None:
+    """8 objects on two old layers, in model space, on a sheet, in a block and as attributes; one locked, the other current."""
+    a, b, new = {"layer": "LC-OLD-A"}, {"layer": "LC-OLD-B"}, {"layer": "LC-NEW"}
+    await lc.fresh(ctx)
+    await build(ctx, [
+        {"kind": "block", "name": "LC-Old", "parts": [{"kind": "line", "to": (100, 0), **a}, _attribute("TAG", 100, text="T", **b)]},
+        {"kind": "line", "to": (1000, 0), **a}, {"kind": "line", "at": (0, 100), "to": (1000, 100), **a},
+        {"kind": "circle", "at": (0, 1000), "radius": 100, **b}, {"kind": "line", "to": (100, 0), "sheet": 1, **a},
+        {"kind": "line", "at": (0, 200), "to": (1000, 200), **new},
+        {"kind": "insert", "block": "LC-Old", **new}, {"kind": "insert", "block": "LC-Old", "at": (500, 0), **new}])
+    await lc.by_hand_current_layer(ctx, "LC-OLD-B")
+    await lc.by_hand_lock(ctx, "LC-OLD-A")
+    found = await on_layers(ctx)
+    if found != OLD_LAYERS:
+        raise Refused(f"the runner's own drawing is not as it was meant: {found}")
+
+
+def _merge() -> Any:
+    return layer_states.autocad_merge_layers(layers=["LC-OLD-A", "LC-OLD-B"], into="LC-NEW", confirm=True)
+
+
+@in_its_own_drawing
+async def bj2_a_merge_is_the_same_both_ways(ctx: Context) -> str:
+    await _two_old_layers(ctx)
+    done = await _write_both_ways(ctx, "the merge", _merge, ("layer_objects", "merge_layers"), lambda: on_layers(ctx), MERGED)
+    expect(done.data.get("moved") == 8 and sorted(done.data.get("removed") or []) == ["LC-OLD-A", "LC-OLD-B"] and not done.data.get("kept"),
+           f"it says moved {done.data.get('moved')}, removed {done.data.get('removed')}, kept {done.data.get('kept')}")
+    return ("8 objects on two old layers (one locked, one current; in model space, on a sheet, in a block, attributes): all on the new "
+            f"layer, the old layers gone, the new one current, the same text both ways. {_back(done)}. {how('layer_objects', 'merge_layers')}. "
+            "Not tried: Ask to Keep on, with its question, its count and Discard")
+
+
+@in_its_own_drawing
+async def bj3_one_undo_brings_the_old_layers_back(ctx: Context) -> str:
+    await _two_old_layers(ctx)
+    way = await one_way(ctx, _merge, com=False)
+    by_plugin(way, "merge_layers")
+    done = lc.parse(way.text)
+    expect(done.get("moved") == 8 and await on_layers(ctx) == MERGED, f"the merge says moved {done.get('moved')}; {await on_layers(ctx)}")
+    await lc.by_hand_undo(ctx)
+    back = await on_layers(ctx)
+    expect(back == OLD_LAYERS, f"after one Ctrl+Z: {back}, not {OLD_LAYERS}")
+    return ("merged by the plug-in, then one Ctrl+Z: every object is on its old layer again (4 on each, block parts and attributes too), "
+            "both old layers are back, LC-OLD-A locked, LC-OLD-B current")
+
+
 _PUBLISH = frozenset({"publish"})
 _ERASES = frozenset({"no_erase_question"})
 
@@ -361,6 +699,14 @@ CHECKS: tuple[Check, ...] = (
     Check("AM7", "AM", "a whole sheet gets its close-ups", am7_a_whole_sheet_gets_its_close_ups_by_itself),
     Check("BD3", "BD", "a window in a 3D view is taken from plan", bd3_a_window_in_a_3d_view_is_taken_from_plan),
     Check("BD5", "BD", "a layer's handle is not a drawn object", bd5_a_layers_handle_is_not_a_drawn_object),
+    Check("BE4", "BE", "a revision is read and written the same", be4_a_revision_is_read_and_written_the_same),
+    Check("BE5", "BE", "an edited sheet is applied the same", be5_an_edited_sheet_is_applied_the_same, _PUBLISH),
+    Check("BJ2", "BJ", "a merge is the same both ways", bj2_a_merge_is_the_same_both_ways, _ERASES),
+    Check("BJ3", "BJ", "one undo brings the old layers back", bj3_one_undo_brings_the_old_layers_back, _ERASES),
+    Check("BK1", "BK", "a revision is written by the plug-in", bk1_a_revision_is_written_by_the_plugin),
+    Check("BK3", "BK", "an edited sheet is written by the plug-in", bk3_an_edited_sheet_is_written_by_the_plugin, _PUBLISH),
+    Check("Y1", "Y", "the workbook is written beside the drawing", y1_the_workbook_is_written_beside_the_drawing, _PUBLISH),
+    Check("Y7", "Y", "what Excel converted is not written", y7_what_excel_converted_is_not_written, _PUBLISH),
 )
 
 BY_EYE: dict[str, str] = {}
