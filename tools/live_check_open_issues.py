@@ -493,8 +493,9 @@ async def br8_where_the_time_of_a_preview_goes(ctx: Context) -> str:
         started = time.monotonic()
         pictures, info = await picture(ctx, **asked)
         whole, plots = time.monotonic() - started, info.get("plot_seconds")
-        # One plot for each picture, or two when all the close-ups were cut from one (#344).
-        expect(isinstance(plots, list) and len(plots) in (len(pictures), min(2, len(pictures))),
+        # One plot for each picture; two when all the close-ups were cut from one; one more when that one failed (#344).
+        close_ups = len(pictures) > 1
+        expect(isinstance(plots, list) and len(plots) in {len(pictures), 1 + close_ups, len(pictures) + close_ups},
                f"{what}: {len(pictures)} picture(s), and plot_seconds is {plots}")
         said.append(f"{what}: {whole:.1f} s in all, {sum(plots):.1f} s of it in AutoCAD's plotter {plots}")
 

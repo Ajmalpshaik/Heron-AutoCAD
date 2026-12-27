@@ -55,9 +55,19 @@ def pack(text: str) -> bytes:
 
 
 def _number(value: float) -> str:
-    """A number as these files keep it: eleven digits, then its eight bytes again, uuencoded."""
-    exact = binascii.b2a_uu(struct.pack("<d", value)).decode("ascii").rstrip("\n")
-    return f"{value:#.11g} ({exact[1:]}  )"
+    """A number as these files keep it: eleven digits, then its eight bytes and a check of them, uuencoded.
+
+    The check is a CRC-16 (polynomial A001, starting at C0C1). Found by trying: it fits each of the 40
+    different numbers in the plotter files AutoCAD 2027 installs.
+    """
+    exact = struct.pack("<d", value)
+    check = 0xC0C1
+    for byte in exact:
+        check ^= byte
+        for _ in range(8):
+            check = (check >> 1) ^ 0xA001 if check & 1 else check >> 1
+    packed = binascii.b2a_uu(exact + struct.pack(">H", check)).decode("ascii")
+    return f"{value:#.11g} ({packed[1:15]})"
 
 
 def _pointing_at(text: str, pmp_path: str) -> str:

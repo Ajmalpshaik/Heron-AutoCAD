@@ -416,9 +416,15 @@ class TestThePlotterFiles:
         assert "90.00" not in text and text.count("3055.00 x 2291.00") == 2
         assert text.startswith(PMP[:PMP.index("  size{")]) and text.endswith(PMP[PMP.index("hidden{"):])
 
-    def test_the_numbers_are_kept_twice_as_autocad_keeps_them(self):
-        # 320000 as AutoCAD 2027's own file has it; its last characters are what lay in memory.
-        assert plotter_files._number(320000.0).startswith('320000.00000 (      "($T')
+    @pytest.mark.parametrize("value, kept", [
+        (320000.0, '320000.00000 (      "($T&Z0 )'),
+        (1307921.0, "1307921.0000 (     !'U,T%>S )"),
+        (479577.0, "479577.00000 (     &1%'4$5R@)"),
+        (479892.0, "479892.00000 (     %!*'4$F] )"),
+    ])  # fmt: skip
+    def test_the_numbers_are_kept_as_autocad_keeps_them(self, value, kept):
+        # As AutoCAD 2027's own files have them. The last character carries two bits; the rest of it is chance.
+        assert plotter_files._number(value)[:-2] == kept[:-2]
 
     def test_only_old_files_of_herons_are_cleared(self, plotters):
         names = ("Heron preview 3055x2291 0123abcd.pc3", "Heron preview mine.pc3", "Office.pc3")

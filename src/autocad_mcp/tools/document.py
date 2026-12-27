@@ -2584,6 +2584,7 @@ async def autocad_preview(
         `blank_note`: the whole picture is one colour. `plot_seconds`:
         AutoCAD's time for each plot, in order: one for the first picture,
         then one for each close-up, or a single one they were all cut from.
+        One more means that single plot was tried and could not be used.
 
     Examples:
         - Use when: you have drawn something and want to see it before saying
