@@ -1,4 +1,4 @@
-"""Live rows of the oldest groups (A, D, J, K, M, N, AA, AB, AC, AE) that nobody had scripted yet.
+"""Live rows of the oldest groups (A, D, J, K, M, N, Q, AA, AB, AC, AE) that nobody had scripted yet.
 
 Run by ``live_check.py``; see ``live_common.py`` for the rules every check keeps.
 
@@ -16,6 +16,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import struct
 import zipfile
 import zlib
 from pathlib import Path
@@ -23,8 +24,13 @@ from typing import Any
 
 import live_common as lc
 from live_check_early import (
+    _along,
+    _apply,
     _at,
+    _cube,
     _folder,
+    _for_lights,
+    _light,
     _lisp,
     _pdf_sheets,
     closes_what_it_opens,
@@ -41,10 +47,11 @@ from live_check_open_issues import (
     sheet,
     viewport,
 )
-from live_common import Check, Context, Refused, expect, near, near_point
+from live_common import Check, Context, Refused, body, expect, near, near_point
 
 from autocad_mcp.acad import xlsx
 from autocad_mcp.tools import (
+    advanced,
     between_drawings,
     blocks,
     dimensions_edit,
@@ -54,11 +61,14 @@ from autocad_mcp.tools import (
     edit2d,
     labels,
     layer_states,
+    lighting,
+    materials,
     modify,
     query,
     resources,
     settings,
     sheets,
+    solids,
     tables,
     takeoff,
     views,
@@ -552,6 +562,216 @@ async def j6_a_turned_page_setup_previews_upright(ctx: Context) -> str:
 
 
 # ---------------------------------------------------------------------------
+# AE9, AE11, AE14, K5, K9, Q4 - lights, a web file, an image on a face, AutoLISP's borrowed variables
+# ---------------------------------------------------------------------------
+
+
+async def _light_facts(ctx: Context, handle: str) -> str:
+    """What the drawing itself holds of a light, not through the light list: its name, and 1 for on."""
+    return await _lisp(ctx, f'(mapcar (function (lambda (c) (cdr (assoc c (entget (handent "{handle}")))))) (list 1 290))')
+
+
+async def _lamps(ctx: Context, block: str, lamp: str) -> list[dict[str, Any]]:
+    """Two lights in model space and one in a block with three inserts: the rows the light list has of them."""
+    await _for_lights(ctx)
+    await data(ctx, lighting.autocad_add_light(position=[0, 0, 3000], intensity=1500, name="LC-POINT"))
+    await data(ctx, lighting.autocad_add_light(position=[2000, 0, 3000], intensity=800, intensity_unit="lm", kind="spot", on=False, name="LC-SPOT"))
+    inside = await data(ctx, lighting.autocad_add_light(position=[0, 5000, 3000], intensity=600, name=lamp))
+    await data(ctx, blocks.autocad_make_block(name=block, handles=[str(inside["handle"])], base_point=[0, 5000]))
+    for x in (3000, 6000):
+        await data(ctx, draw.autocad_insert_block(block_name=block, position=[x, 5000]))
+    return (await data(ctx, lighting.autocad_list_lights())).get("lights") or []
+
+
+@closes_what_it_opens
+async def ae9_the_light_list_is_what_the_drawing_holds(ctx: Context) -> str:
+    rows = {str(row.get("name")): row for row in await _lamps(ctx, "LC-AE9-LAMP", "LC-LAMP")}
+    expect(sorted(rows) == ["LC-LAMP", "LC-POINT", "LC-SPOT"], f"the list has {sorted(rows)}, not the three lights drawn")
+    want = {"LC-POINT": (True, 1500, "cd", None, None), "LC-SPOT": (False, 800, "lm", None, None), "LC-LAMP": (True, 600, "cd", "LC-AE9-LAMP", 3)}
+    for name, (on, strong, unit, block, inserts) in want.items():
+        row = rows[name]
+        got = (row.get("on"), row.get("intensity"), row.get("intensity_unit"), row.get("block"), row.get("inserts"))
+        expect(got[0] is on and near(got[1], strong, 0.01) and got[2:] == (unit, block, inserts),
+               f"{name} is listed as {got}, not {(on, strong, unit, block, inserts)}")
+        held = await _light_facts(ctx, str(row["handle"]))
+        expect(held.strip("()").split() == [name, "1" if on else "0"], f"{name} is {held} in the drawing itself (name, 1 for on)")
+    listed = await data(ctx, lighting.autocad_list_lights())
+    sun = listed.get("sun") or {}
+    own = {name: await lc.variable(name) for name in ("SUNSTATUS", "LATITUDE", "LONGITUDE", "TIMEZONE")}
+    expect(sun.get("on") is bool(int(own["SUNSTATUS"])) and int(sun.get("timezone")) == int(own["TIMEZONE"]) and all(
+        near(sun.get(key), float(own[key.upper()]), 1e-4) for key in ("latitude", "longitude")), f"the sun is listed as {sun}, and AutoCAD holds {own}")
+    said = {}
+    for value in (1, 0):
+        await lc.by_hand_variable(ctx, "DEFAULTLIGHTING", value)
+        out = await data(ctx, lighting.autocad_list_lights())
+        expect(out.get("default_lighting") is bool(value), f"with DEFAULTLIGHTING {value} it lists default_lighting {out.get('default_lighting')}")
+        said[value] = "DEFAULTLIGHTING 1" in str(out.get("warning"))
+    expect(said[1] and not said[0], f"the default lighting warning comes with 1: {said[1]}, and with 0: {said[0]}")
+    return ("three lights listed as the drawing holds them (name and on or off read from the lights themselves, intensity and unit as drawn), the "
+            f"one in the block once with its block's name and 3 inserts; the sun is {'on' if sun.get('on') else 'off'} at {sun.get('latitude')}, "
+            f"{sun.get('longitude')} as AutoCAD's own variables; the warning comes with DEFAULTLIGHTING 1 only. The sun's date and time ({sun.get('date')} "
+            f"{sun.get('time')}) and AutoCAD's two palettes were not looked at")
+
+
+@closes_what_it_opens
+async def ae11_a_light_in_a_block_goes_off_in_every_insert(ctx: Context) -> str:
+    await _lamps(ctx, "LC-AE11-LAMP", "LC-LAMP")
+
+    async def states() -> dict[str, Any]:
+        rows = (await data(ctx, lighting.autocad_list_lights())).get("lights") or []
+        return {str(row.get("name")): (row.get("on"), row.get("inserts"), str(row.get("handle"))) for row in rows}
+
+    before = await states()
+    expect(before["LC-LAMP"][:2] == (True, 3), f"the light in the block starts as {before['LC-LAMP']}")
+    out = await data(ctx, lighting.autocad_switch_lights(turn_off=["LC-LAMP"]))
+    after = await states()
+    await lc.by_hand_undo(ctx)
+    back = await states()
+    expect(out.get("changed") == 1, f"switching one light changed {out.get('changed')}")
+    expect(after["LC-LAMP"] == (False, *before["LC-LAMP"][1:]), f"after turn_off the light in the block is {after['LC-LAMP']}")
+    expect({n: s for n, s in after.items() if n != "LC-LAMP"} == {n: s for n, s in before.items() if n != "LC-LAMP"}, f"another light changed: {after}")
+    expect(back == before, f"after one Ctrl+Z the lights are {back}, not {before}")
+    await data(ctx, lighting.autocad_switch_lights(turn_off=["LC-LAMP"]))
+    held = await _light_facts(ctx, after["LC-LAMP"][2])
+    expect(held.strip("()").split() == ["LC-LAMP", "0"], f"the light in the block's definition reads {held} (name, 1 for on)")
+    return ("switched off by its name, the light is off in the block's definition itself, which all 3 inserts show, and no other light "
+            "changed; one Ctrl+Z switched it on again. The view was not looked at: that the inserts go dark on screen is not measured")
+
+
+async def ae14_exposure_and_white_balance_are_set(ctx: Context) -> str:
+    names = ("EXPVALUE", "EXPWHITEBALANCE")
+
+    async def held() -> list[Any]:
+        exposure = (await data(ctx, lighting.autocad_list_lights())).get("exposure") or {}
+        return [exposure.get("exposure"), exposure.get("white_balance")]
+
+    was = await held()
+    raw = await do(ctx, lighting.autocad_set_render_exposure(exposure=7, white_balance=4500))
+    if str(body(raw)).startswith("Error:"):
+        said = refused(raw, "RENDEREXPOSURE", "setting the exposure")
+        now = await held()
+        expect(now == was, f"it was refused, and the exposure went from {was} to {now}")
+        return f"this AutoCAD has no variable for it: refused naming RENDEREXPOSURE ('{said[:120]}'), nothing changed"
+    try:
+        out = read(raw)
+        expect(not out.get("not_set"), f"part of it was refused: {out.get('not_set')}")
+        now, own = await held(), [float(await lc.variable(name)) for name in names]
+        for got, where in ((now, "the light list says"), (own, "AutoCAD's own variables are")):
+            expect(near(got[0], 7, 1e-6) and near(got[1], 4500, 0.5), f"{where} {got}, not 7 and 4500")
+    finally:
+        for name, value in zip(names, was, strict=True):
+            await lc.by_hand_variable(ctx, name, value)
+    return (f"exposure {was[0]:g} to 7 and white balance {was[1]:g} to 4500, in the light list and in EXPVALUE and EXPWHITEBALANCE; both put "
+            "back. No render was made and the RENDEREXPOSURE palette was not looked at: brighter and cooler is for the eye")
+
+
+# A small photometric file of the runner's own: one lamp of 1000 lm, brightest straight down, nothing sideways.
+IES = """IESNA:LM-63-1995
+[TEST] LC
+[MANUFAC] LC
+TILT=NONE
+1 1000 1 5 1 1 2 0 0 0
+1 1 10
+0 22.5 45 67.5 90
+0
+400 350 200 60 0
+"""
+
+
+@closes_what_it_opens
+async def k5_a_web_light_holds_its_file(ctx: Context) -> str:
+    await _for_lights(ctx)
+    path = _folder(ctx) / "lc-k5.ies"
+    path.write_text(IES, encoding="ascii", newline="\r\n")
+    made = await data(ctx, lighting.autocad_add_light(kind="web", web_file=str(path), position=[0, 0, 3000], intensity=1000, intensity_unit="lm"))
+    held = str(made.get("web_file") or "")
+    expect(held and Path(held).name.lower() == path.name, f"the web light holds the file {held or 'none'}, not {path.name}")
+    row = await _light(ctx, str(made["handle"]))
+    expect(row.get("kind") == "web" and near(row.get("intensity"), 1000, 0.01) and row.get("intensity_unit") == "lm",
+           f"it is listed as a {row.get('kind')} light of {row.get('intensity')} {row.get('intensity_unit')}")
+    aim = [float(a) - b for a, b in zip(row.get("target") or [0, 0, 3000], (0, 0, 3000), strict=True)]
+    expect(near_point(row.get("position"), [0, 0, 3000], 1e-3) and _along(aim, [0, 0, -1]), f"it stands or aims wrong: {row}")
+    return (f"a web light of 1000 lm at 3000, aimed down, and the light itself holds {path.name} (a small file the runner wrote, not a "
+            "maker's). Properties and the web glyph on screen were not looked at")
+
+
+def _two_colours(path: Path) -> str:
+    """An image for a material: its left half red, its right half green."""
+
+    def part(kind: bytes, content: bytes) -> bytes:
+        return struct.pack(">I", len(content)) + kind + content + struct.pack(">I", zlib.crc32(kind + content))
+
+    row = b"\0" + bytes([230, 20, 20]) * 32 + bytes([20, 200, 20]) * 32
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 2, 0, 0, 0))
+                     + part(b"IDAT", zlib.compress(row * 64)) + part(b"IEND", b""))
+    return str(path)
+
+
+def _tints(shot: Any) -> tuple[float, float]:
+    """How much of a picture is clearly red, and clearly green."""
+    width, step, rows = lc._png_rows(shot if isinstance(shot, bytes) else shot.data)
+    if step < 3:
+        return 0.0, 0.0
+    red = green = 0
+    for row in rows:
+        for at in range(0, width * step, step):
+            r, g, b = row[at:at + 3]
+            red += r > 60 and r > 1.5 * max(g, b)
+            green += g > 60 and g > 1.5 * max(r, b)
+    return red / (width * len(rows)), green / (width * len(rows))
+
+
+@closes_what_it_opens
+async def k9_an_image_shows_on_the_faces(ctx: Context) -> str:
+    await lc.fresh(ctx)
+    box = await _cube(ctx, 0, 1000)
+    await data(ctx, materials.autocad_create_material(name="LC-K9-PLAIN", diffuse_rgb=[230, 20, 20]))
+    await _apply(ctx, "LC-K9-PLAIN", box)
+    await data(ctx, solids.autocad_set_3d_view(direction="sw_iso", visual_style="realistic"))
+
+    async def shares() -> tuple[float, float]:
+        pictures, _ = await picture(ctx, area="extents", width_px=300)
+        return _tints(pictures[0])
+
+    red, green = await shares()
+    if red < 0.05 or green > 0.01:
+        raise Refused(f"a plain red material does not come out red in a plotted realistic view here ({red:.0%} red, {green:.0%} green): look at the row")
+    await data(ctx, materials.autocad_create_material(name="Teak", texture=_two_colours(_folder(ctx) / "lc-k9.png"), texture_size=1000))
+    await _apply(ctx, "Teak", box)
+    red, green = await shares()
+    expect(red > 0.02 and green > 0.02, f"the red and green image is not on the faces: {red:.0%} of the picture is red and {green:.0%} green")
+    return (f"with a half red, half green image as Teak, the box in a realistic preview is {red:.0%} red and {green:.0%} green; with a plain red "
+            "material before it, it was red alone. A .png of the runner's own, not a wood photo; how it is laid on the faces was not looked at")
+
+
+# What the row does with a layer, through the drawing's own objects: no command is typed, so none can stay open.
+_LAYER_OFF = ('(progn (vl-load-com) (vla-put-LayerOn (vla-item (vla-get-Layers (vla-get-ActiveDocument (vlax-get-acad-object))) "LC-Q4") '
+              ":vlax-false) (+ 1 2))")
+
+
+async def q4_a_lisp_call_gives_the_settings_back(ctx: Context) -> str:
+    mine = {"OSMODE": 4133, "USERS1": "LC-Q4 one", "USERS2": "LC-Q4 two"}
+    await lc.by_hand_layer(ctx, "LC-Q4")
+    was = {name: await lc.by_hand_variable(ctx, name, value) for name, value in mine.items()}
+    try:
+        for what, asked, answer in (
+            ("a layer switched off", _LAYER_OFF, "3"),
+            ("a sum", "(+ 1 2)", "3"),
+            ("an error", '(car "a")', None),
+        ):
+            out = await data(ctx, advanced.autocad_run_lisp(expression=asked))
+            right = str(out.get("result")) == answer if answer else bool(out.get("lisp_error"))
+            expect(right and out.get("timed_out") is False, f"{what} answered {str(out)[:160]}")
+            now = {name: await lc.variable(name) for name in mine}
+            expect(now == mine, f"after {what} they read {now}, not {mine} as before the call")
+    finally:
+        for name, value in was.items():
+            await lc.by_hand_variable(ctx, name, value)
+    return ("OSMODE 4133 and the words in USERS1 and USERS2 were the same after a layer switched off, a sum and an error by AutoLISP, "
+            "each read through Heron. A light drawing: the heavy realistic one of Q2 was not tried")
+
+
+# ---------------------------------------------------------------------------
 # AA14, AB4, AB8 - draw order, dimension breaks, a layer frozen in one viewport
 # ---------------------------------------------------------------------------
 
@@ -919,16 +1139,22 @@ async def ac16_sheet_objects_land_on_the_other_drawing_s_sheet(ctx: Context) -> 
 
 CHECKS: tuple[Check, ...] = (
     Check("A31", "A", "Reads leave no undo step", a31_reads_leave_no_undo_step),
+    Check("AE9", "AE", "The light list is what the drawing holds", ae9_the_light_list_is_what_the_drawing_holds, _ADMIN),
+    Check("AE11", "AE", "A light in a block goes off in every insert", ae11_a_light_in_a_block_goes_off_in_every_insert, _ADMIN),
+    Check("AE14", "AE", "Exposure and white balance are set", ae14_exposure_and_white_balance_are_set),
     Check("D17", "D", "A locked viewport keeps its scale", d17_a_locked_viewport_keeps_its_scale),
     Check("D19", "D", "A plotted view and a viewport show the same", d19_a_plotted_view_and_a_viewport_show_the_same, _PUBLISH),
     Check("D20", "D", "A sheet plots at full size", d20_a_sheet_plots_at_full_size, _PUBLISH),
     Check("D22", "D", "One refused setting leaves the rest in", d22_one_refused_setting_leaves_the_rest_in),
     Check("J5", "J", "An A3 sheet is made with the PDF plotter", j5_an_a3_sheet_is_made_with_the_pdf_plotter),
     Check("J6", "J", "A turned page setup previews upright", j6_a_turned_page_setup_previews_upright),
+    Check("K5", "K", "A web light holds its file", k5_a_web_light_holds_its_file),
+    Check("K9", "K", "An image shows on the faces", k9_an_image_shows_on_the_faces),
     Check("M1", "M", "Three circles are selected and zoomed to", m1_three_circles_are_selected_and_zoomed_to),
     Check("M2", "M", "The circles alone, then everything again", m2_the_circles_alone_then_everything_again),
     Check("M8", "M", "Diagnose says HEALTHY while connected", m8_diagnose_says_healthy_while_connected),
     Check("N11", "N", "A line is erased without asking", n11_a_line_is_erased_without_asking, _ERASES),
+    Check("Q4", "Q", "A LISP call gives the settings back", q4_a_lisp_call_gives_the_settings_back, _ADMIN),
     Check("AA14", "AA", "A hatch goes behind the lines, in model space and on a sheet",
           aa14_a_hatch_goes_behind_the_lines_in_a_new_drawing, _ADMIN),
     Check("AB4", "AB", "Dimensions break where the pipes cross, and close again", ab4_dimensions_break_where_the_pipes_cross, _ADMIN),

@@ -1029,7 +1029,6 @@ BY_EYE: dict[str, str] = {
     "Q1": "needs drawing tabs switched by hand while it runs",
     "Q2": "needs a heavy realistic 3D drawing (Luxury Suite 3), which the scratch drawing is not",
     "Q3": "needs AutoCAD's Options dialog opened by hand and left open",
-    "Q4": "follows Q2 in the heavy 3D drawing",
     "Q5": "runs the Luxury Suite 3 player, not the runner",
     "R1": _RESTART,
     "R2": "needs the config file edited with AutoCAD closed, then a restart",

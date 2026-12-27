@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import inspect
 import json
+import struct
+import types
 import zlib
 from pathlib import Path
 
@@ -470,6 +472,127 @@ BAD += [
     ("J6", {"autocad_preview": seq(cornered(150, 50), cornered(50, 150))}, "with the page setup at 90: the 300 x 100"),
     ("J6", {"autocad_preview": seq(cornered(150, 50), cornered(150, 50, False, False))}, "not top left"),
     ("J6", {"lc.page_setups": {"LC-J6": {"PlotRotation": 0}}}, "rotation is 0"),
+]
+
+# -- lights, a web file, an image on a face, AutoLISP's borrowed variables -------
+
+PLACE = {"SUNSTATUS": 0, "LATITUDE": 37.795, "LONGITUDE": -122.394, "TIMEZONE": -8000}
+
+
+def lights(lamp=True, block="LC-AE9-LAMP", inserts=3, spot=False, warning="", **sun):
+    rows = [{"handle": "P1", "name": "LC-POINT", "on": True, "intensity": 1500.0, "intensity_unit": "cd"},
+            {"handle": "S1", "name": "LC-SPOT", "on": spot, "intensity": 800.0, "intensity_unit": "lm"},
+            {"handle": "B1", "name": "LC-LAMP", "on": lamp, "intensity": 600.0, "intensity_unit": "cd", "block": block, "inserts": inserts}]
+    return {"lights": rows, "default_lighting": bool(warning), "warning": warning,
+            "sun": {"on": False, "latitude": 37.795, "longitude": -122.394, "timezone": -8000, **sun}}
+
+
+DEFAULT_ON = lights(warning="Default lighting is on (DEFAULTLIGHTING 1), so the viewport shows AutoCAD's own two lights")
+DRAWN_LAMPS = {"lc.by_hand_variable": 2, "autocad_make_block": {"created": True}, "autocad_insert_block": {"handle": "I1"},
+               "autocad_add_light": seq({"handle": "P1"}, {"handle": "S1"}, {"handle": "B1"})}
+GOOD["AE9"] = {
+    **DRAWN_LAMPS, "autocad_list_lights": seq(lights(), lights(), DEFAULT_ON, lights()),
+    TYPED: seq(lisp("(LC-POINT 1)"), lisp("(LC-SPOT 0)"), lisp("(LC-LAMP 1)")), "autocad_get_variable": lambda name: {"value": PLACE[name]},
+}
+BAD += [
+    ("AE9", {"autocad_list_lights": lights(spot=True)}, "LC-SPOT is listed as"),
+    ("AE9", {"autocad_list_lights": lights(inserts=2)}, "LC-LAMP is listed as"),
+    ("AE9", {TYPED: lisp("(LC-POINT 0)")}, "in the drawing itself"),
+    ("AE9", {"autocad_list_lights": lights(latitude=0.0)}, "the sun is listed as"),
+    ("AE9", {"autocad_list_lights": seq(lights(), lights(), {**DEFAULT_ON, "warning": ""}, lights())}, "warning comes with 1: False"),
+]
+
+ON, DARK = lights(block="LC-AE11-LAMP"), lights(lamp=False, block="LC-AE11-LAMP")
+GOOD["AE11"] = {**DRAWN_LAMPS, "autocad_list_lights": seq(ON, ON, DARK, ON), "autocad_switch_lights": {"changed": 1}, "lc.by_hand_undo": None,
+                TYPED: lisp("(LC-LAMP 0)")}
+BAD += [
+    ("AE11", {"autocad_list_lights": ON}, "after turn_off the light in the block is"),
+    ("AE11", {"autocad_list_lights": seq(ON, ON, {"lights": [{**row, "on": False} for row in DARK["lights"]]}, ON)}, "another light changed"),
+    ("AE11", {"autocad_list_lights": seq(ON, ON, DARK, DARK)}, "after one Ctrl+Z"),
+    ("AE11", {TYPED: lisp("(LC-LAMP 1)")}, "definition reads"),
+]
+
+
+def exposed(exposure, balance):
+    return {"exposure": {"exposure": exposure, "white_balance": balance}}
+
+
+SET = {"EXPVALUE": 7.0, "EXPWHITEBALANCE": 4500}
+GOOD["AE14"] = {
+    "autocad_list_lights": seq(exposed(8.8, 6500.0), exposed(7.0, 4500.0)), "autocad_get_variable": lambda name: {"value": SET[name]},
+    "autocad_set_render_exposure": {"exposure": {"from": 8.8, "to": 7.0}, "white_balance": {"from": 6500.0, "to": 4500.0}},
+    "lc.by_hand_variable": 0,
+}
+NO_VARIABLE = NO + "This AutoCAD has no EXPVALUE: set it in the Render Environment & Exposure palette (RENDEREXPOSURE)."
+BAD += [
+    ("AE14", {"autocad_list_lights": exposed(8.8, 6500.0)}, "the light list says"),
+    ("AE14", {"autocad_get_variable": lambda name: {"value": {**SET, "EXPWHITEBALANCE": 6500}[name]}}, "AutoCAD's own variables are"),
+    ("AE14", {"autocad_set_render_exposure": NO_VARIABLE}, "it was refused, and the exposure went from"),
+    ("AE14", {"autocad_set_render_exposure": NO + "Something else."}, "not for RENDEREXPOSURE"),
+]
+
+
+def test_ae14_a_refusal_that_names_the_palette_passes_too(monkeypatch):
+    nothing = {"autocad_set_render_exposure": NO_VARIABLE, "autocad_list_lights": exposed(None, None)}
+    verdict = PLAYED.play(monkeypatch, "AE14", nothing)
+    assert verdict.passed and "no variable for it" in verdict.evidence
+
+
+def web_light(web_file, **light):
+    """The file has to be there and be a whole photometric file when the tool is asked."""
+    words = Path(web_file).read_text(encoding="ascii").split("TILT=NONE")[1].split()
+    angles, planes = int(words[3]), int(words[4])
+    assert len(words) == 13 + angles + planes + angles * planes
+    return {"handle": "W1", "web_file": web_file}
+
+
+WEB = {"handle": "W1", "kind": "web", "intensity": 1000.0, "intensity_unit": "lm", "position": [0, 0, 3000], "target": [0, 0, 2999]}
+GOOD["K5"] = {"lc.by_hand_variable": 2, "autocad_add_light": web_light, "autocad_list_lights": {"lights": [WEB]}}
+BAD += [
+    ("K5", {"autocad_add_light": {"handle": "W1", "web_file": ""}}, "holds the file none"),
+    ("K5", {"autocad_list_lights": {"lights": [{**WEB, "kind": "point"}]}}, "listed as a point light"),
+    ("K5", {"autocad_list_lights": {"lights": [{**WEB, "target": [0, 0, 3001]}]}}, "stands or aims wrong"),
+]
+
+
+def coloured(*stripes):
+    """A little colour PNG: one white row, then rows of these colours side by side."""
+    def part(kind, content):
+        return struct.pack(">I", len(content)) + kind + content + struct.pack(">I", zlib.crc32(kind + content))
+
+    row = b"\0" + b"".join(bytes(c) * 8 for c in stripes)
+    raw = b"\0" + b"\xff" * (len(row) - 1) + row * 9
+    head = struct.pack(">IIBBBBB", 8 * len(stripes), 10, 8, 2, 0, 0, 0)
+    return shots(types.SimpleNamespace(data=b"\x89PNG\r\n\x1a\n" + part(b"IHDR", head) + part(b"IDAT", zlib.compress(raw)) + part(b"IEND", b"")))
+
+
+PAPER, RED, GREEN, GREY = (255, 255, 255), (180, 25, 25), (25, 150, 25), (130, 130, 130)
+GOOD["K9"] = {
+    "autocad_add_solid": {"handle": "K1"}, "autocad_create_material": {"created": True}, "autocad_apply_material": {"applied": 1},
+    "lc.read_props": seq({"Material": "LC-K9-PLAIN"}, {"Material": "Teak"}), "autocad_set_3d_view": {"visual_style": "realistic"},
+    "autocad_preview": seq(coloured(PAPER, RED, RED), coloured(PAPER, RED, GREEN)),
+}
+BAD += [
+    ("K9", {"autocad_preview": seq(coloured(PAPER, RED, RED), coloured(PAPER, GREY, GREY))}, "is not on the faces"),
+    ("K9", {"autocad_preview": coloured(PAPER, RED, RED)}, "0% green"),
+]
+NOT_RUN.append(("K9", {"autocad_preview": coloured(PAPER, GREY, GREY)}, "does not come out red"))
+
+
+def test_the_two_coloured_image_is_half_red_and_half_green(tmp_path):
+    path = checks._two_colours(tmp_path / "x.png")
+    assert checks._tints(Path(path).read_bytes()) == (0.5, 0.5)
+
+
+BEFORE = {"OSMODE": 4133, "USERS1": "LC-Q4 one", "USERS2": "LC-Q4 two"}
+GOOD["Q4"] = {
+    "lc.by_hand_layer": None, "lc.by_hand_variable": "", "autocad_get_variable": lambda name: {"value": BEFORE[name]},
+    TYPED: seq(lisp("3"), lisp("3"), {"result": None, "timed_out": False, "lisp_error": "bad argument type"}),
+}
+BAD += [
+    ("Q4", {"autocad_get_variable": lambda name: {"value": {**BEFORE, "OSMODE": 0}[name]}}, "after a layer switched off they read"),
+    ("Q4", {"autocad_get_variable": lambda name: {"value": {**BEFORE, "USERS1": "HERON-PENDING"}[name]}}, "HERON-PENDING"),
+    ("Q4", {TYPED: {"result": None, "timed_out": True}}, "a layer switched off answered"),
 ]
 
 PLAYED = Mine(checks, GOOD, BAD, NOT_RUN)
