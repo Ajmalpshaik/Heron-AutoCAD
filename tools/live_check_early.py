@@ -1214,4 +1214,5 @@ BY_EYE: dict[str, str] = {
     "CM10": "Settings is turned by hand while a job runs; turn Ask to Keep off during a long sequence",
     "CM11": "the banner following the window is seen by eye; move, minimise and restore AutoCAD while it shows",
     "CM13": "the runner never closes a drawing straight after a save; save a scratch drawing and close it at once, ten times",
+    "CM14": "it closes a drawing straight after a save, which the runner never does; close a saved one with CLOSE and from LISP",
 }
