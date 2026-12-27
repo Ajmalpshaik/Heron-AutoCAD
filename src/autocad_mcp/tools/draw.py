@@ -42,7 +42,12 @@ from ._shared import (
     world_angle,
     world_coords,
 )
-from .annotation_scales import ANNOTATIVE_OPT, make_new_annotative, make_new_dimensions_annotative, require_plugin
+from .annotation_scales import (
+    ANNOTATIVE_OPT,
+    make_new_annotative,
+    make_new_dimensions_annotative,
+    require_plugin,
+)
 
 # ---------------------------------------------------------------------------
 # The UCS, for the vertex lists and angles (D-96)
