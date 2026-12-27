@@ -1449,11 +1449,15 @@ async def by_hand_bulge(ctx: Context, handle: str, vertex: int, bulge: float) ->
 
 
 async def by_hand_restore_view(ctx: Context, name: str) -> None:
-    """-VIEW, Restore, a saved view by name (no spaces in it): the command-line VIEW, which opens no box."""
+    """-VIEW, Restore, a saved view by name: the command-line VIEW, which opens no box.
+
+    Enter ends the name. A space does not: AutoCAD takes it as part of the name and
+    keeps waiting (seen 2026-12-27, a minute with the command open).
+    """
     import time
 
     def restore(doc: Any) -> None:
-        doc.SendCommand(f"_.-VIEW _R {name} ")
+        doc.SendCommand(f"_.-VIEW _R {name}\n")
         deadline = time.monotonic() + 10.0
         while int(doc.GetVariable("CMDACTIVE") or 0):
             if time.monotonic() >= deadline:

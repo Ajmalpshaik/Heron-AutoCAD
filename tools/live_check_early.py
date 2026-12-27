@@ -814,11 +814,12 @@ def _reads(row: dict[str, Any], **want: Any) -> None:
 async def k1_a_point_light_is_as_asked_and_one_undo_removes_it(ctx: Context) -> str:
     await _for_lights(ctx)
     first = await data(ctx, lighting.autocad_add_light(position=[0, 0, 3000], intensity=1500))
-    kind = (await props(ctx, first["handle"], "ObjectName")).get("ObjectName")
-    expect(kind == "AcDbLight", f"LIST would show {kind}, not AcDbLight")
+    # Nothing is read before the Ctrl+Z: a light handed out over COM leaves two steps of AutoCAD's own (measured 2026-12-27).
     await lc.by_hand_undo(ctx)
     expect(not await lc.exists(first["handle"]), "one Ctrl+Z did not remove the light")
     again = await data(ctx, lighting.autocad_add_light(position=[0, 0, 3000], intensity=1500))
+    kind = (await props(ctx, again["handle"], "ObjectName")).get("ObjectName")
+    expect(kind == "AcDbLight", f"LIST would show {kind}, not AcDbLight")
     row = await _light(ctx, again["handle"])
     _reads(row, name="Pointlight1", kind="point", on=True, shadows=True, intensity=1500.0, intensity_unit="cd",
            kelvin=3000.0)
