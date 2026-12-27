@@ -367,7 +367,7 @@ Use to load company standard symbols and layers in one call. The source file is 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows BO10, BO11, BO12). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows BO10, BO11, BO12).
 
 ### `autocad_insert_block`
 

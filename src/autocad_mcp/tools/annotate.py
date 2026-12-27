@@ -40,6 +40,7 @@ from ._shared import (
     not_flipped,
     point,
     ucs_for,
+    unmerge_top_row,
     world_coords,
 )
 from .annotation_scales import ANNOTATIVE_OPT, make_new_annotative, require_plugin
@@ -646,6 +647,8 @@ async def autocad_add_table(
                         suppressed.append(flag)
                     except BaseException as exc:  # noqa: BLE001 - the style's own rows stay
                         raise_if_busy(exc)
+            if "TitleSuppressed" in suppressed and not unmerge_top_row(table, columns):
+                not_set.append("the top row's cells (still merged into one)")
 
             for index, width in enumerate(widths):
                 try:

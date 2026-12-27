@@ -221,7 +221,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 - Anything of the view that would not go back is in "warning".
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, CK18). Do not rely on it.
+**Live proof.** **PARTLY**: rows A13, E34, BO1, BR1, BR2, BR8, CK18 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, CK18).
 
 ### `autocad_project_notes`
 
@@ -455,7 +455,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A point variable (LIMMAX, UCSORG) takes "x,y" or "x,y,z"; the wrong count of numbers is refused before anything is written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows T6, S5, BL3, BO2, CK8). Do not rely on it.
+**Live proof.** **PARTLY**: rows BO2 passed in AutoCAD 2027; the rest are NOT RUN (rows T6, S5, BL3, BO2, CK8).
 
 ### `autocad_show`
 
@@ -591,7 +591,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing or the AutoCAD is another one, when anything changed since or ...
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6). Do not rely on it.
+**Live proof.** **PARTLY**: rows BO16, BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).
 
 ### `autocad_use_autocad`
 

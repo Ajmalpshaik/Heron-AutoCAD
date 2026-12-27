@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **18** tools PASS, **67** PARTLY, **87** NOT RUN, **15** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **19** tools PASS, **72** PARTLY, **87** NOT RUN, **9** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -136,7 +136,7 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 | [`autocad_batch_labels`](tools/text-labels-and-tables.md#autocad_batch_labels) | Place many labels in one go: one trip to AutoCAD and one undo step. | Changes | PARTLY |
 | [`autocad_count_text`](tools/text-labels-and-tables.md#autocad_count_text) | Count text and tag values: how many DN50, how many of each camera type. | none | NOT RUN |
 | [`autocad_create_styles`](tools/text-labels-and-tables.md#autocad_create_styles) | Create the text, dimension, multileader and table styles a drawing needs, with real values. | Changes | PARTLY |
-| [`autocad_find_replace_text`](tools/text-labels-and-tables.md#autocad_find_replace_text) | Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables. | Changes | FAIL |
+| [`autocad_find_replace_text`](tools/text-labels-and-tables.md#autocad_find_replace_text) | Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables. | Changes | PARTLY |
 | [`autocad_find_text`](tools/text-labels-and-tables.md#autocad_find_text) | Search all text for a string: text, mtext, attributes, multileaders and tables. | none | PARTLY |
 | [`autocad_label_segment_lengths`](tools/text-labels-and-tables.md#autocad_label_segment_lengths) | Write each segment's length at its middle, above the line and readable. | Changes | NOT RUN |
 | [`autocad_list_annotation_scales`](tools/text-labels-and-tables.md#autocad_list_annotation_scales) | The drawing's annotation scales, the current one (CANNOSCALE), and which scales objects carry. | none | PASS |
@@ -175,7 +175,7 @@ Blocks and their attributes, dynamic blocks, xrefs, underlays, taking objects fr
 | [`autocad_export_attribute_sheet`](tools/blocks-attributes-and-references.md#autocad_export_attribute_sheet) | Write every block's attributes to a new Excel workbook next to the drawing, to edit and bring back. | Changes + Publish | NOT RUN |
 | [`autocad_extract_attributes`](tools/blocks-attributes-and-references.md#autocad_extract_attributes) | List every block reference's attributes as rows, for schedules. | none | NOT RUN |
 | [`autocad_get_dynamic_properties`](tools/blocks-attributes-and-references.md#autocad_get_dynamic_properties) | List a dynamic block's properties: value, allowed choices, read-only. | none | PASS |
-| [`autocad_import_from_drawing`](tools/blocks-attributes-and-references.md#autocad_import_from_drawing) | Copy blocks, layers, linetypes, text or dimension styles from another drawing into this one. | Changes | FAIL |
+| [`autocad_import_from_drawing`](tools/blocks-attributes-and-references.md#autocad_import_from_drawing) | Copy blocks, layers, linetypes, text or dimension styles from another drawing into this one. | Changes | PASS |
 | [`autocad_insert_block`](tools/blocks-attributes-and-references.md#autocad_insert_block) | Insert a block reference, optionally filling in its attributes. | Changes | PARTLY |
 | [`autocad_list_blocks`](tools/blocks-attributes-and-references.md#autocad_list_blocks) | List the block definitions available in the drawing. | none | PARTLY |
 | [`autocad_make_block`](tools/blocks-attributes-and-references.md#autocad_make_block) | Turn drawn objects into a named block (a tag block with its attributes too), and put it where they were. | Changes | PARTLY |
@@ -256,7 +256,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_press_pull_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_press_pull_faces) | Push or pull flat faces of a 3D solid (PRESSPULL on a face, SOLIDEDIT Extrude). | Changes | NOT RUN |
 | [`autocad_section_plane`](tools/3d-lights-and-rendering-set-up.md#autocad_section_plane) | Cut a section through a 3D model and draw the 2D section as a block (SECTIONPLANE, Generate Section). | Changes | PARTLY |
 | [`autocad_separate_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_separate_solid) | Separate a solid made of pieces that do not touch into one solid per piece (SOLIDEDIT Separate). | Changes | NOT RUN |
-| [`autocad_set_3d_view`](tools/3d-lights-and-rendering-set-up.md#autocad_set_3d_view) | Look at the model from a named direction, in a chosen visual style. | none | FAIL |
+| [`autocad_set_3d_view`](tools/3d-lights-and-rendering-set-up.md#autocad_set_3d_view) | Look at the model from a named direction, in a chosen visual style. | none | PARTLY |
 | [`autocad_set_render_exposure`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_exposure) | Set the render's Exposure and White balance, as in the Render Environment & Exposure palette. | Changes | NOT RUN |
 | [`autocad_set_render_quality`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_quality) | Set the render quality: draft, good or best, or a number of levels or minutes, and the light accuracy. | Changes | PASS |
 | [`autocad_set_sun`](tools/3d-lights-and-rendering-set-up.md#autocad_set_sun) | Set the sun for a daylight render: the date, the clock time and the place, then read them back. | Changes | PARTLY |
@@ -310,18 +310,18 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 | [`autocad_get_selection`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_selection) | Read whatever the user currently has selected in AutoCAD. | none | NOT RUN |
 | [`autocad_get_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_variable) | Read one AutoCAD system variable. | none | NOT RUN |
 | [`autocad_play_steps`](tools/heron-itself-looking-commands-and-settings.md#autocad_play_steps) | Play a prepared job from a file: hundreds of steps, each a real Heron call, checked before the first. | Changes | NOT RUN |
-| [`autocad_preview`](tools/heron-itself-looking-commands-and-settings.md#autocad_preview) | See the drawing: plot it to a PNG and return the picture. | none | FAIL |
+| [`autocad_preview`](tools/heron-itself-looking-commands-and-settings.md#autocad_preview) | See the drawing: plot it to a PNG and return the picture. | none | PARTLY |
 | [`autocad_project_notes`](tools/heron-itself-looking-commands-and-settings.md#autocad_project_notes) | Keep the modeller's answers for this project, so the next chat does not ask again. | none | NO ROW |
 | [`autocad_regen`](tools/heron-itself-looking-commands-and-settings.md#autocad_regen) | Regenerate the drawing display. | none | NO ROW |
 | [`autocad_run_lisp`](tools/heron-itself-looking-commands-and-settings.md#autocad_run_lisp) | Evaluate AutoLISP and return the value of its last form. | Changes + Admin | PARTLY |
 | [`autocad_saved_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_saved_command) | Save a job that worked as a named command with inputs, and run it again the same way. | Changes | NOT RUN |
 | [`autocad_send_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_send_command) | Run any AutoCAD command by sending it to the command line. | Changes + Admin | NOT RUN |
 | [`autocad_sequence`](tools/heron-itself-looking-commands-and-settings.md#autocad_sequence) | Run several AutoCAD tools in one call, in order, checked before any of them starts. | Changes | FAIL |
-| [`autocad_set_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_set_variable) | Set one AutoCAD system variable on the active drawing. | Changes + Admin | FAIL |
+| [`autocad_set_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_set_variable) | Set one AutoCAD system variable on the active drawing. | Changes + Admin | PARTLY |
 | [`autocad_show`](tools/heron-itself-looking-commands-and-settings.md#autocad_show) | Put objects, or a sheet tab, in front of the modeller. | none | NOT RUN |
 | [`autocad_status`](tools/heron-itself-looking-commands-and-settings.md#autocad_status) | Check the AutoCAD connection and report what is currently open. | none | PARTLY |
 | [`autocad_tiled_viewports`](tools/heron-itself-looking-commands-and-settings.md#autocad_tiled_viewports) | Tile the screen into 2, 3 or 4 viewports (VPORTS), back to one, or read the tiles as they are. | none | NOT RUN |
-| [`autocad_undo_last`](tools/heron-itself-looking-commands-and-settings.md#autocad_undo_last) | Undo Heron's own last change in this chat, only if nothing else changed the drawing since. | Changes | FAIL |
+| [`autocad_undo_last`](tools/heron-itself-looking-commands-and-settings.md#autocad_undo_last) | Undo Heron's own last change in this chat, only if nothing else changed the drawing since. | Changes | PARTLY |
 | [`autocad_use_autocad`](tools/heron-itself-looking-commands-and-settings.md#autocad_use_autocad) | List the AutoCADs connected to Heron, pick the one to work in, or let go of one. | none | NOT RUN |
 | [`autocad_why`](tools/heron-itself-looking-commands-and-settings.md#autocad_why) | Say why Heron cannot do a job, in plain words, and what the modeller does about it. | none | NOT RUN |
 | [`autocad_zoom`](tools/heron-itself-looking-commands-and-settings.md#autocad_zoom) | Change what the AutoCAD window is showing. | none | PARTLY |

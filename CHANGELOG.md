@@ -157,7 +157,22 @@ job it cannot do says so.
   drawings in a row.
 - "Undo that" after setting the sun says that it is undone. It said OUTCOME UNKNOWN, though the sun was back **[plug-in]**. Seen working there.
 - A scale that cannot be set because a sheet is in front says so. Not run in AutoCAD.
+- **A picture of a window, taken while you look at the drawing in 3D, leaves your view as it was.** The zoom, and in perspective the camera,
+  came back different, and nothing said so (D-196). Seen working there.
+- **Labels work in an annotative dimension style.** They failed, and left the text and a line behind. Seen working there.
+- **One Ctrl+Z takes back new text inside blocks, a draw order or a light change.** It took two, and the first seemed to do nothing. Seen working
+  there for text in blocks.
 - The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Seen working there.
+
+**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192)
+- **A sheet measured in inches gets its frame, title block and viewport in the right size.** Heron took the paper's millimetres for inches.
+- **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. A style
+  with its sizes in the model (DIMSCALE 1) keeps them, as before. One you made too small before with `annotative=true` stays small: draw it again.
+- **A table can be linked to a cell range in Excel** **[plug-in]**. AutoCAD refused the link's name for its colon. The link is now called
+  "Heron pumps Sheet1 A1-D6".
+- A table without a title no longer has its first row merged into one cell.
+- A distant light keeps its place, target and direction the same, so that undo can take the whole change back **[plug-in]**.
+- A paper size that is refused names the printer the sheet really has, and how to change it.
 
 **Install, update and the palette**
 - A newer zip run over a setup install now also renews the setup's own `Install.ps1` and `CheckForUpdate.bat`, so the Start menu's update

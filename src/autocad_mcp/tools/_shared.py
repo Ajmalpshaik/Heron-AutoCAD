@@ -272,6 +272,23 @@ def locked_layer(doc: Any, entity: Any) -> str | None:
         return None
 
 
+def unmerge_top_row(table: Any, columns: int) -> bool:
+    """Split the top row of a new table that has no title into single cells; False when AutoCAD would not.
+
+    A new table's title row is one cell merged across it. TitleSuppressed makes
+    the row an ordinary one but leaves the merge (row AC13, 2026-12-26), so the
+    first heading would cover the others.
+    """
+    if columns < 2:
+        return True
+    try:
+        table.UnmergeCells(0, 0, 0, columns - 1)  # min row, max row, min column, max column
+        return True
+    except Exception as exc:  # noqa: BLE001 - said in not_set; the table itself is made
+        raise_if_busy(exc)
+        return False
+
+
 def discard_new(obj: Any) -> bool:
     """Erase an object this tool has just made and is now refusing; True when it went.
 

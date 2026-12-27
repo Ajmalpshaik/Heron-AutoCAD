@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 183 decisions, D-01 to D-195, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 185 decisions, D-01 to D-196, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -13,7 +13,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | know why something is as it is | Pick the subject below, then the entry |
 | find one number | Search the page for `## D-59` |
 | know whether an entry still counts | Look for **replaced** or **partly replaced** behind it in the index. No mark: no later entry says it replaces it |
-| see what is newest | Start [right below the index](#d-190---the-first-run-of-the-old-check-rows-the-ucs-clash-volumes-and-copies-between-drawings) |
+| see what is newest | Start [right below the index](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms) |
 | add a decision | See [Adding an entry](#adding-an-entry) |
 
 **Good to know:**
@@ -227,6 +227,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Text, labels, tables, dimensions and blocks
 
+- [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-185](#d-185---find-text-looks-wherever-words-are-drawn-and-says-where-it-did-not): Find text looks wherever words are drawn, and says where it did not
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
 - [D-171](#d-171---a-labels-leader-is-long-enough-for-its-arrow-and-a-table-takes-column-alignment-and-margins): A label's leader is long enough for its arrow, and a table takes column alignment and margins
@@ -242,6 +243,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Sheets, viewports, previews and PDF
 
+- [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-167](#d-167---a-pdf-published-again-is-made-beside-the-old-one-checked-then-swapped-in): A PDF published again is made beside the old one, checked, then swapped in
 - [D-166](#d-166---sheets-a-page-setup-lands-whole-or-not-at-all-a-copied-sheet-is-a-true-copy-and-a-viewport-can-be-changed): Sheets: a page setup lands whole or not at all, a copied sheet is a true copy, and a viewport can be changed
 - [D-163](#d-163---the-previews-size-fits-the-drawing-an-empty-answer-is-proven-and-a-sheet-tab-opens-with-no-padlock): The preview's size fits the drawing, an empty answer is proven, and a sheet tab opens with no padlock
@@ -279,6 +281,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
+- [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
 - [D-169](#d-169---the-suns-angle-is-read-after-the-change-a-light-says-where-it-aims-and-can-be-changed-and-render-quality-is-one-tool): The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
 - [D-87](#d-87---lights-are-listed-and-switched-by-the-plug-in-the-sun-default-lighting-and-exposure-are-variables): Lights are listed and switched by the plug-in; the sun, default lighting and exposure are variables
@@ -337,6 +340,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### The live checks and the tests
 
+- [D-196](#d-196---a-preview-puts-back-the-view-that-is-on-the-screen-and-a-refresh-belongs-to-the-change-it-follows): A preview puts back the view that is on the screen, and a refresh belongs to the change it follows
 - [D-195](#d-195---a-live-check-leaves-autocad-idle-between-a-save-and-a-close-and-names-the-autocad-it-works-in): A live check leaves AutoCAD idle between a save and a close, and names the AutoCAD it works in
 - [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
@@ -364,6 +368,19 @@ An entry can stand under more than one subject. Newest first.
 - [D-05](#d-05---repository-laid-out-in-parts-like-heron-ai): Repository laid out in parts, like Heron AI
 
 ---
+
+## D-196 - A preview puts back the view that is on the screen, and a refresh belongs to the change it follows
+
+**Decided:** 2026-12-27, from the live rows BO1, BO2, BO15, BO16, BY6 and CA5. **Status:** in force; seen working in AutoCAD 2027, except the last two tools under 2.
+
+1. **A window preview from a 3D view keeps the view from AutoCAD's own variables** (VIEWDIR, TARGET, VIEWCTR, VIEWSIZE), not from COM's
+   ActiveViewport. That object still holds the view from before the last zoom or orbit. So the view came back with another zoom, a view turned
+   by hand could come back flat, and nobody was told. It goes back in this order: direction and target, zoom, perspective last. The zoom is now read
+   back too, and a zoom that does not come back is in `warning`. This changes how [D-160](#d-160---three-defects-from-the-fan-coil-cad-blocks-a-window-preview-in-3d-a-black-section-face-one-block-to-import) saves the view, not what it promises.
+2. **A regen that follows a change is made inside its undo mark.** After the mark it is an undo step of its own: the first Ctrl+Z seemed to do nothing.
+   Changed: text in blocks, draw order, switching lights, changing a light. A test looks for a regen after a mark in every tool.
+3. **A label's leader gets no arrow scale while the dimension style is annotative.** AutoCAD refuses it, so the whole label failed and its text
+   and line were left behind. The annotation scale sizes the arrowhead. `arrow_scale` is then left out of the answer, and `arrow_note` says why.
 
 ## D-195 - A live check leaves AutoCAD idle between a save and a close, and names the AutoCAD it works in
 
@@ -406,6 +423,32 @@ Tested offline only; not tested in AutoCAD.
 What it costs: with Changes, Admin and Publish in the default, a connected chat may do everything from the first minute. And an AutoCAD that
 was itself started as administrator can write the value without Windows asking, so a chat with Admin on could, too. Do not run AutoCAD as
 administrator. An uninstall leaves the value; Heron's setup has no administrator rights to remove it.
+## D-192 - What AutoCAD measured for the rows that failed: sizes and names in its own terms
+
+**Decided:** 2026-12-27, from the rows of [#437](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/437) and a measuring run in AutoCAD 2027. **Status:** in force. The causes in
+points 1, 3 and 4 were measured in AutoCAD, that of point 2 was read in the plug-in's log. The fixes have not been run there.
+
+1. **Paper read over COM is turned into the sheet's own units first.** COM gives a sheet's size and margins in millimetres, also when the
+   sheet is measured in inches. Heron took them as inches, so a viewport on an A1 of 33 inches was 811 inches wide. The standard margins
+   (20 / 10 / 10 / 10 mm) are turned into inches too. Margins you give are in the sheet's own units.
+2. **A data link's name has none of the characters AutoCAD refuses in a name.** `A1:D6` becomes `A1-D6`. AutoCAD refused the name,
+   and every cell range has a colon. That the colon is the reason is very likely, not proven.
+3. **A new annotative dimension gets its style's sizes back.** AutoCAD divides a dimension's sizes by the scale when it becomes
+   annotative: at 1:50 the 2.5 mm text read 0.05, and it was drawn 2.5 units high instead of 125. Only where
+   DIMSCALE (or the named style's own scale) is over 1 or 0: then the style holds sizes on paper. At 1 it holds sizes in the model, and
+   dividing those is right. What AutoCAD does not take back, or was too busy for, is told and not raised: the dimension is
+   drawn already. An object that was there before, made annotative with `autocad_annotation_scales`, keeps its look, as AutoCAD does it. Not
+   chosen: making the dimension's block again (measured: it changes nothing). Setting the scale factor first may be simpler; it is
+   being measured.
+4. **A distant light gets its place, its target and its direction together.** A drawing file has no field for the direction. The target
+   stayed 0,0,0, and undo did not bring the direction back. That undo now does is likely, not seen.
+5. **A table without a title gets its top row unmerged.** AutoCAD leaves the merge when the title is switched off. Seen working in AutoCAD as
+   a single step, not yet in the tool.
+6. **The camera keeps starting from a blank view.** Asked for from 2D Wireframe, AutoCAD then goes to its 3D Wireframe by itself and shows
+   the perspective. So no warning is needed there; the check was wrong. From a copy of the view on screen, 2D Wireframe would stay.
+7. **The lens is left as it is for now.** AutoCAD measures a lens over the picture's diagonal (42 mm), Heron over its width (36 mm). On
+   the wide screen of the run Heron's 24 mm was AutoCAD's 25.9 mm. Why `LENSLENGTH` stays 50 after a saved view is restored (row AE3) is not
+   known yet: a view AutoCAD saved itself did the same.
 
 ## D-191 - A closed drawing is never read, and what the second live round showed
 

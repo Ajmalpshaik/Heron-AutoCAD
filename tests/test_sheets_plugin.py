@@ -439,6 +439,77 @@ class TestAddViewport:
 # ---------------------------------------------------------------------------
 
 
+class TestASheetInInches:
+    """Rows D8 and D13, 2026-12-26: an A1 in a drawing whose layouts are in inches."""
+
+    def a1(self, margins=((0.0, 0.0), (0.0, 0.0))):
+        layout = Layout("S-01")
+        layout.PaperUnits = 0  # acInches; COM still answers the size in millimetres
+        layout.GetPaperMargins = lambda: margins
+        return layout
+
+    def test_com_reads_its_paper_in_inches(self):
+        info = sheets._paper_of(self.a1(((5.08, 12.7), (5.08, 12.7))))
+        assert info["paper"] == [33.1102, 23.3858] and info["paper_units"] == "inches"
+        assert info["margins"] == [0.2, 0.5, 0.2, 0.5]
+
+    def test_a_sheet_in_millimetres_reads_as_before(self):
+        layout = self.a1()
+        layout.PaperUnits = 1
+        info = sheets._paper_of(layout)
+        assert info["paper"] == [841.0, 594.0] and info["paper_units"] == "mm"
+
+    def test_with_no_size_from_the_plotter_the_media_name_is_turned_into_inches(self):
+        layout = self.a1()
+        layout.size = ()
+        assert sheets._paper_of(layout)["paper"] == [33.1102, 23.3858]
+
+    def test_the_default_frame_is_the_same_frame_in_inches(self):
+        sheet = sheets._sheet_of(sheets._paper_of(self.a1()), None, None)
+        assert sheet["frame"] == pytest.approx([20 / 25.4, 10 / 25.4, 831 / 25.4, 584 / 25.4], abs=1e-3)
+
+    def test_margins_given_are_in_the_sheets_own_units(self):
+        sheet = sheets._sheet_of(sheets._paper_of(self.a1()), [0.5], None)
+        assert sheet["frame"] == pytest.approx([0.5, 0.5, 32.6102, 22.8858], abs=1e-3)
+
+    def test_a_viewport_and_a_title_block_land_on_the_paper(self, drawing):
+        doc, plugin = drawing
+        layout = doc.Layouts.items[1]
+        layout.PaperUnits = 0
+        call(sheets.autocad_add_viewport(layout=layout.Name, scale="1:100", centre=[0, 0]))
+        sent = next(args for operation, args in plugin.calls if operation == "add_viewport")
+        assert sent["paper_width"] == pytest.approx(811 / 25.4, abs=1e-3)
+        call(sheets.autocad_place_title_block(layouts=[layout.Name], block="TTLB-A1"))
+        assert layout.Block.inserted[0][0] == pytest.approx((831 / 25.4, 10 / 25.4), abs=1e-3)
+
+
+class TestThePaperRefusalNamesTheRealPlotter:
+    """Row D10: a new drawing's Layout1 is on the Windows printer; the message blamed DWG To PDF."""
+
+    PRINTER = ("psk:NorthAmericaLetter", "psk:ISOA3", "psk:ISOA4")
+
+    def layout(self, plotter):
+        layout = Layout("Layout1")
+        layout.ConfigName = plotter
+        layout.GetCanonicalMediaNames = lambda: self.PRINTER
+        return layout
+
+    def page(self, layout, plotter=None):
+        return sheets._set_page(layout, plotter, "A3", None, None, None, None, None, None, None, None, None, None)
+
+    def test_a_windows_printer_is_named_with_the_way_out(self):
+        with pytest.raises(sheets.AutocadError) as refused:
+            self.page(self.layout("Office Printer"))
+        said = str(refused.value)
+        assert "the Office Printer plotter offers" in said and "psk:ISOA3" in said
+        assert "Layout1" in said and "plotter='DWG To PDF.pc3'" in said
+
+    def test_the_pdf_plotter_is_not_told_to_be_itself(self):
+        with pytest.raises(sheets.AutocadError) as refused:
+            self.page(self.layout("DWG To PDF.pc3"))
+        assert "pass plotter=" not in str(refused.value)
+
+
 def test_a_title_block_goes_into_the_layouts_block_without_switching_tabs(drawing):
     doc, _ = drawing
     out = call(sheets.autocad_place_title_block(block="TTLB-A1", layouts=["Layout1"], attributes={"dwg_no": "M-101"}))

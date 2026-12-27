@@ -20,7 +20,6 @@ namespace Heron.AutoCAD.Addin
     internal static class ExcelTables
     {
         private const string ExcelAdapter = "AcExcel";
-        private const string NamePrefix = "Heron ";
 
         public static RunResult Make(Database db, Transaction tr, RunArgs args)
         {
@@ -34,7 +33,7 @@ namespace Heron.AutoCAD.Addin
             var link = new DataLink
             {
                 DataAdapterId = ExcelAdapter,
-                Name = FreeName(links, NamePrefix + Path.GetFileNameWithoutExtension(path) + " " + sheet + " " + range),
+                Name = FreeName(links, LinkName.For(Path.GetFileNameWithoutExtension(path), sheet, range)),
                 Description = "Made by Heron AI for AutoCAD",
                 ToolTip = connection,
                 ConnectionString = connection,
