@@ -59,19 +59,11 @@ CHECKS: tuple[Check, ...] = (
 _OLD_PLUGIN = "needs a Heron plug-in older than this change installed instead of the current one"
 
 BY_EYE: dict[str, str] = {
-    "AF1": "Page Setup shows the plotter, paper and style, the tab is seen on screen, and one Ctrl+Z is pressed by hand",
-    "AF3": "needs a sheet with a title block and a viewport to copy, and the copy looked at",
-    "AF5": "Properties, the viewport's content and the status bar's annotation scale are read on screen",
-    "AF6": "which way the plan reads on the sheet decides the sign of the twist, and that is looked at",
-    "AF7": "the plan shown only inside the L, and Properties, are looked at, and one Ctrl+Z each",
     "AF8": "needs SCALELISTEDIT and annotative text seen at its height on the paper",
     "AF9": "needs one Ctrl+Z pressed by hand and, again, Discard answered with Ask to Keep on",
-    "AF10": "needs a layout tab made active by hand first, and the table seen on the sheet",
     "AF11": _OLD_PLUGIN,
-    "AF12": "needs a folder of three saved drawings and the PDF's pages looked at",
     "AF13": "needs a drawing opened and changed by hand, and a folder to publish",
     "AF14": "needs an xref file renamed in Windows and then unloaded by hand",
-    "AF15": "needs two saved drawings and the PDF's page order looked at",
     "AF16": "needs AutoCAD 2025 / 2026 and 2021-2024 machines, which are not here",
     "AF17": "needs a drawing from acad.dwt in inches and a template sheet that plots turned 90 degrees",
     "AF18": "needs a nested xref and its file renamed in Windows",

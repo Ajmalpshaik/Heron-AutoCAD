@@ -192,6 +192,6 @@ def test_a_flipped_ucs_that_still_draws_fails_ai3(monkeypatch):
 
 def test_every_ai_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(drawtools.BY_EYE)
-    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AI"}
+    moved = {c.row for c in (*load("live_check_erasing").CHECKS, *load("live_check_judged").CHECKS) if c.group == "AI"}
     assert not moved & (set(CHECKS) | set(drawtools.BY_EYE))
     assert set(CHECKS) | set(drawtools.BY_EYE) | moved == {f"AI{n}" for n in range(1, 15)}

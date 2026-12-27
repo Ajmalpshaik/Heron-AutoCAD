@@ -304,5 +304,4 @@ CHECKS: tuple[Check, ...] = (
 
 BY_EYE: dict[str, str] = {
     "AI9": "needs the server started with --no-bridge, which the runner does not do",
-    "AI14": "the fills of the section mark, north arrow, scale bar and level mark are judged by looking at them",
 }
