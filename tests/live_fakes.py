@@ -198,6 +198,10 @@ HELPERS = (
     "in_front", "objects", "drawing_facts", "has_layer", "by_hand_layer", "by_hand_erase", "by_hand_undo", "by_hand_variable",
     "by_hand_leader", "by_hand_attribute", "by_hand_look", "main_viewport", "tabs", "page_setups", "saved_page_setups",
     "dynamic_block_files", "table_cell",
+    "settle", "fresh", "bring_forward", "names_in", "layer_property", "by_hand_lock", "by_hand_current_layer", "by_hand_dim_style",
+    "view", "by_hand_view", "by_hand_twist", "by_hand_into_viewport", "by_hand_block", "block_parts", "stored_block",
+    "by_hand_text", "circles", "table_facts", "by_hand_old_curves", "is_open_for_reading_only",
+    "as_chat", "job_reached", "no_autocad_picked", "second_chat", "second_chat_runs", "end_second_chat",
 )
 
 

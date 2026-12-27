@@ -9,8 +9,10 @@ per later area: ``live_check_edits.py`` (AA), ``live_check_layers.py`` (AB),
 ``live_check_standards.py`` (AT), ``live_check_setup.py`` (AK, AY), ``live_check_plugin_reads.py`` (AU, BB, BE),
 ``live_check_keepbox.py`` (AV, AX, AZ, BC), ``live_check_textsafety.py`` (AW, BA, BF),
 ``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH), ``live_check_open_issues.py`` (BQ, BR, BT, BV, BW,
-CI, CJ, CK, CL: the open issues of December 2026) and ``live_check_heron.py`` (M to Z, AG, AJ, RV:
-Heron's own behaviour). Every check calls Heron's
+CI, CJ, CK, CL: the open issues of December 2026), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
+``live_check_drawings.py`` (CC, CF, CG and parts of CB, CD: jobs, undo, two drawings open),
+``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD)
+and ``live_check_heron.py`` (M to Z, AG, AJ, RV: Heron's own behaviour). Every check calls Heron's
 tools the way a chat does, through the gate, and **measures** the answer: a
 count, a size, a refusal's words, a value read back.
 
@@ -123,6 +125,8 @@ NEEDS: dict[str, tuple[str, bool, str]] = {
     # Which plug-in AutoCAD runs, read by plugin_kind below: not a padlock, but a row needs it the same way.
     "new_plugin": ("new_plugin", True, "the newer plug-in"),
     "old_plugin": ("old_plugin", True, "a plug-in of 1.8.0 to 1.10.0, before the newer one is installed"),
+    # Counted by live_check.ready: the runner never starts an AutoCAD, and never closes one.
+    "second_autocad": ("second_autocad", True, "a second AutoCAD open, with Heron pressed in it"),
 }
 
 NOT_THE_NEWER_PLUGIN = "not run: needs the newer plug-in"
@@ -595,12 +599,47 @@ async def save_as(ctx: Context, target: Path) -> str:
     return now
 
 
+AFTER_SAVE = 1.5  # seconds AutoCAD is left idle between a save and the close of that drawing
+SAVED_LATELY = 60.0
+
+
+def saved_lately(paths: list[str], now: float) -> bool:
+    """Whether one of these files was written in the last minute. A path of a drawing never saved is no file."""
+    for path in paths:
+        stamp = file_stamp(Path(path)) if os.path.dirname(path) else None
+        if stamp and now - stamp[1] < SAVED_LATELY:
+            return True
+    return False
+
+
+async def settle(ctx: Context, name: str | None = None) -> None:
+    """Before the runner closes its own drawing (or all of them): leave AutoCAD idle when one was saved lately.
+
+    The plug-in of 1.10.0 looks at a saved drawing again when AutoCAD is next idle, and AutoCAD
+    ended itself when the drawing was closed before that (measured 2026-12-27, D-191).
+    """
+    import asyncio
+    import time
+
+    from autocad_mcp.core.connection import get_app, run
+
+    def paths() -> list[str]:
+        app = get_app()
+        opened = [app.Documents.Item(i) for i in range(int(app.Documents.Count))]
+        return [str(doc.FullName or "") for doc in opened if is_ours(ctx, doc) and name in (None, str(doc.Name))]
+
+    if saved_lately(await run(paths), time.time()):
+        await asyncio.sleep(AFTER_SAVE)
+        await document.autocad_status()  # one read through Heron: AutoCAD answered, so it was idle
+
+
 async def close_drawing(ctx: Context, name: str) -> None:
     """Close one of the runner's own drawings without saving, as the modeller does by hand. No status check."""
     from autocad_mcp.core.connection import get_app, run
 
     if name not in ctx.extra:
         raise Failed(f"the runner closes only its own drawings, not {name}")
+    await settle(ctx, name)
 
     def close() -> None:
         app = get_app()
@@ -829,3 +868,517 @@ def file_stamp(path: Path) -> tuple[int, float] | None:
     except OSError:
         return None
     return stat.st_size, stat.st_mtime
+
+
+# ---------------------------------------------------------------------------
+# For the groups of December 2026 (BO to CG): views, blocks, tables, old curves
+# ---------------------------------------------------------------------------
+
+
+async def fresh(ctx: Context, name: str | None = None, check: bool = True) -> str:
+    """A new metric drawing of the runner's own, in front. Its name.
+
+    With ``name`` it is saved under it in the runner's folder. ``check=False``:
+    no autocad_status after it, as when the modeller opens one while Heron works.
+    """
+    import tempfile
+
+    from autocad_mcp.core.connection import get_app, run
+
+    target = None
+    if name:
+        if ctx.folder is None:
+            ctx.folder = Path(tempfile.mkdtemp(prefix="heron-live-check-"))
+        target = ctx.folder / name
+
+    def make() -> str:
+        doc = get_app().Documents.Add("acadiso.dwt")
+        if target is not None:
+            doc.SaveAs(str(target))
+        doc.Activate()
+        return str(doc.Name)
+
+    made = await run(make)
+    ctx.extra.append(made)
+    if check:
+        await recheck()
+    return made
+
+
+async def bring_forward(ctx: Context, name: str) -> None:
+    """Click on the tab of one of the runner's own drawings: in front, and no autocad_status after it."""
+    from autocad_mcp.core.connection import get_app, run
+
+    def go() -> None:
+        doc = _doc_named(ctx, get_app(), name)
+        if doc is None:
+            raise Failed(f"the drawing {name} is not open any more")
+        doc.Activate()
+
+    await run(go)
+
+
+async def names_in(ctx: Context, table: str) -> list[str]:
+    """The names in one of the drawing's tables (Blocks, Layers, TextStyles, DimStyles, SectionPlanes ...), sorted."""
+
+    def read(doc: Any) -> list[str]:
+        found = getattr(doc, table)
+        return sorted(str(found.Item(i).Name) for i in range(int(found.Count)))
+
+    return await _by_hand(ctx, f"list the drawing's {table}", read)
+
+
+async def layer_property(ctx: Context, layer: str, name: str) -> Any:
+    """One property of a layer (Material, Lock), as the Layer Properties Manager shows it."""
+    return await _by_hand(ctx, f"read a layer's {name}", lambda doc: _plain(getattr(doc.Layers.Item(layer), name)))
+
+
+async def by_hand_lock(ctx: Context, layer: str, locked: bool = True) -> None:
+    """Lock or unlock a layer in the Layer Properties Manager."""
+
+    def turn(doc: Any) -> None:
+        doc.Layers.Item(layer).Lock = locked
+
+    await _by_hand(ctx, "lock a layer", turn)
+
+
+async def by_hand_current_layer(ctx: Context, layer: str) -> None:
+    def turn(doc: Any) -> None:
+        doc.ActiveLayer = doc.Layers.Item(layer)
+
+    await _by_hand(ctx, "make a layer current", turn)
+
+
+async def by_hand_dim_style(ctx: Context, style: str) -> int:
+    """Make a dimension style current. DIMANNO after it: 1 for an annotative style."""
+
+    def turn(doc: Any) -> int:
+        doc.ActiveDimStyle = doc.DimStyles.Item(style)
+        return int(doc.GetVariable("DIMANNO"))
+
+    return await _by_hand(ctx, f"make the dimension style {style} current", turn)
+
+
+async def view(ctx: Context) -> dict[str, Any]:
+    """The view on the screen, as AutoCAD's own variables give it, rounded so two reads can be compared."""
+
+    def read(doc: Any) -> dict[str, Any]:
+        found: dict[str, Any] = {}
+        for name in ("VIEWDIR", "TARGET", "VIEWCTR", "VIEWSIZE", "VIEWTWIST", "PERSPECTIVE", "WORLDUCS"):
+            try:
+                value = _plain(doc.GetVariable(name))
+            except Exception:  # noqa: BLE001 - one this AutoCAD does not give
+                continue
+            if isinstance(value, list):
+                value = [round(float(v), 4) for v in value]
+            found[name] = round(value, 4) if isinstance(value, float) else value
+        return found
+
+    return await _by_hand(ctx, "read the view", read)
+
+
+async def by_hand_view(ctx: Context, direction: list[float], target: list[float]) -> None:
+    """Look from another side at another point, as 3DORBIT leaves the view."""
+
+    def turn(doc: Any) -> None:
+        from autocad_mcp.core.variants import apoint
+
+        port = doc.ActiveViewport
+        port.Direction = apoint(*direction)
+        port.Target = apoint(*target)
+        doc.ActiveViewport = port
+
+    await _by_hand(ctx, "turn the view", turn)
+
+
+async def by_hand_twist(ctx: Context) -> None:
+    """A plan view of the current UCS: with a turned UCS that is a twisted view, and AutoCAD asks nothing more."""
+    import time
+
+    def turn(doc: Any) -> None:
+        # Where PLAN is turned down, its answer C would start CIRCLE instead: only where it works.
+        if str(doc.GetVariable("CTAB")).lower() != "model" or int(doc.GetVariable("PERSPECTIVE") or 0):
+            raise Refused("the runner types PLAN only on the Model tab with perspective off")
+        doc.SendCommand("_.PLAN _C ")
+        deadline = time.monotonic() + 5.0
+        while int(doc.GetVariable("CMDACTIVE") or 0):
+            if time.monotonic() >= deadline:
+                doc.SendCommand("\x1b\x1b")
+                raise Refused("AutoCAD was still in the PLAN command after 5 s, and the runner pressed Esc")
+            time.sleep(0.1)
+
+    await _by_hand(ctx, "twist the view", turn)
+
+
+async def by_hand_into_viewport(ctx: Context, handle: str) -> None:
+    """Double-click into a viewport of the sheet in front."""
+
+    def enter(doc: Any) -> None:
+        doc.HandleToObject(handle).Display(True)
+        doc.MSpace = True
+
+    await _by_hand(ctx, "go into a viewport", enter)
+
+
+async def by_hand_block(ctx: Context, name: str, parts: list[dict[str, Any]]) -> None:
+    """A block definition, as BEDIT makes one, with nothing placed. An existing one gets the parts added.
+
+    A part: {"kind": "line" | "circle" | "text" | "insert", "layer", "color", and "at", "to", "radius", "text", "height", "block"}.
+    """
+
+    def make(doc: Any) -> None:
+        from autocad_mcp.core.variants import apoint
+
+        had = {str(doc.Blocks.Item(i).Name).lower() for i in range(int(doc.Blocks.Count))}
+        block = doc.Blocks.Item(name) if name.lower() in had else doc.Blocks.Add(apoint(0, 0, 0), name)
+        for part in parts:
+            at = apoint(*part.get("at", (0, 0, 0)))
+            if part["kind"] == "line":
+                one = block.AddLine(at, apoint(*part["to"]))
+            elif part["kind"] == "circle":
+                one = block.AddCircle(at, float(part["radius"]))
+            elif part["kind"] == "text":
+                one = block.AddText(part["text"], at, float(part.get("height", 100)))
+            else:
+                one = block.InsertBlock(at, part["block"], 1.0, 1.0, 1.0, 0.0)
+            if "layer" in part:
+                one.Layer = part["layer"]
+            if "color" in part:
+                one.Color = int(part["color"])
+
+    await _by_hand(ctx, "make a block", make)
+
+
+async def block_parts(ctx: Context, name: str) -> list[dict[str, Any]]:
+    """What is inside a block definition, read from AutoCAD itself: one row a part, with the properties it has."""
+
+    def read(doc: Any) -> list[dict[str, Any]]:
+        block, rows = doc.Blocks.Item(name), []
+        for i in range(int(block.Count)):
+            part, row = block.Item(i), {}
+            for what in ("ObjectName", "Layer", "Color", "TextString", "Name", "PatternName", "PatternScale"):
+                try:
+                    row[what] = _plain(getattr(part, what))
+                except Exception:  # noqa: BLE001 - this kind of part has none
+                    continue
+            rows.append(row)
+        return rows
+
+    return await _by_hand(ctx, "read a block's parts", read)
+
+
+async def stored_block(ctx: Context, handle: str) -> str:
+    """The definition a placed block shows now: its own name, or *U12 for a changed copy of a dynamic block."""
+    return await _by_hand(ctx, "read a placed block", lambda doc: str(doc.HandleToObject(handle).Name))
+
+
+async def by_hand_text(ctx: Context, words: str, at: list[float], layer: str = "0", sheet: str | None = None) -> str:
+    """A line of text drawn without Heron, in model space or on a sheet. Its handle."""
+
+    def write(doc: Any) -> str:
+        from autocad_mcp.core.variants import apoint
+
+        space = doc.Layouts.Item(sheet).Block if sheet else doc.ModelSpace
+        text = space.AddText(words, apoint(*at), 50.0)
+        text.Layer = layer
+        return str(text.Handle)
+
+    return await _by_hand(ctx, "write a text", write)
+
+
+async def circles(ctx: Context) -> list[list[float]]:
+    """The centre [x, y] of every circle in the model space of the runner's drawing, in the order they were drawn."""
+
+    def read(doc: Any) -> list[list[float]]:
+        found = []
+        space = doc.ModelSpace
+        for i in range(int(space.Count)):
+            one = space.Item(i)
+            if str(one.ObjectName) == "AcDbCircle":
+                found.append([round(float(v), 4) for v in one.Center[:2]])
+        return found
+
+    return await _by_hand(ctx, "read the circles", read)
+
+
+async def table_facts(ctx: Context, handle: str, cells: list[list[int]]) -> dict[str, Any]:
+    """A table as its Properties show it: the margins, and for each [row, column] its alignment, height and text."""
+
+    def read(doc: Any) -> dict[str, Any]:
+        table = doc.HandleToObject(handle)
+        return {
+            "horizontal": round(float(table.HorzCellMargin), 6), "vertical": round(float(table.VertCellMargin), 6),
+            "cells": [
+                {"alignment": int(table.GetCellAlignment(row, column)),
+                 "height": round(float(table.GetCellTextHeight(row, column)), 6),
+                 "text": str(table.GetText(row, column))}
+                for row, column in cells
+            ],
+        }  # fmt: skip
+
+    return await _by_hand(ctx, "read the table", read)
+
+
+async def by_hand_old_curves(ctx: Context, o: tuple[float, float]) -> dict[str, list[dict[str, Any]]]:
+    """An old-style 2D polyline, two 3D polylines and a polygon mesh. {"flat", "three_d", "mesh"}: handle, ObjectName, Length."""
+
+    def draw(doc: Any) -> dict[str, list[dict[str, Any]]]:
+        from autocad_mcp.core.variants import double_array
+
+        def at(*points: tuple[float, float, float]) -> Any:
+            return double_array([v for x, y, z in points for v in (o[0] + x, o[1] + y, z)])
+
+        def said(one: Any) -> dict[str, Any]:
+            row = {"handle": str(one.Handle), "ObjectName": str(one.ObjectName)}
+            try:
+                row["Length"] = float(one.Length)
+            except Exception:  # noqa: BLE001 - a mesh has none
+                pass
+            return row
+
+        space = doc.ModelSpace
+        return {
+            "flat": [said(space.AddPolyline(at((0, 0, 0), (1000, 0, 0), (1000, 500, 0))))],
+            "three_d": [said(space.Add3DPoly(at((0, 1000, 0), (300, 1000, 400)))),
+                        said(space.Add3DPoly(at((0, 2000, 0), (1000, 2000, 0), (1000, 2000, 700))))],
+            "mesh": [said(space.Add3DMesh(3, 3, at(*[(500.0 * i, 3000 + 500.0 * j, 100.0 * i * j)
+                                                     for i in range(3) for j in range(3)])))],
+        }  # fmt: skip
+
+    return await _by_hand(ctx, "draw the old-style curves", draw)
+
+
+async def is_open_for_reading_only(ctx: Context) -> bool:
+    return await _by_hand(ctx, "read how the drawing was opened", lambda doc: bool(doc.ReadOnly))
+
+
+# ---------------------------------------------------------------------------
+# As a chat sends it, a job on the way, and a second chat
+# ---------------------------------------------------------------------------
+
+
+def all_tools() -> None:
+    """Every tool on the server, as in a chat: autocad_play_steps and as_chat go through the server's own door."""
+    from autocad_mcp.tools import register_all
+
+    register_all()
+
+
+def words_of(result: Any) -> str:
+    """The text of what the server gives back for a call; pictures are left out."""
+    content = getattr(result, "content", result)
+    blocks = content if isinstance(content, (list, tuple)) else [content]
+    return "\n\n".join(b.text for b in blocks if isinstance(getattr(b, "text", None), str))
+
+
+async def as_chat(ctx: Context, tool: str, arguments: dict[str, Any]) -> str:
+    """One call through the server's own door, where a parameter the tool does not have is refused (D-161). Its text."""
+    from autocad_mcp.core.registry import mcp
+
+    all_tools()
+    await in_front(ctx)
+    try:
+        return words_of(await mcp.call_tool(tool, arguments, None))
+    except Exception as exc:  # noqa: BLE001 - what the chat would be told
+        return f"Error: {exc}"
+
+
+async def job_reached(path: Path, step: int, seconds: float = 12.0) -> bool:
+    """Wait until autocad_play_steps has begun that step of the job, read from Heron's own record of it. False: not in time."""
+    import asyncio
+    import time
+
+    from autocad_mcp.acad import play_record
+
+    until = time.monotonic() + seconds
+    while time.monotonic() < until:
+        record = play_record.load(Path(path))
+        if max(record.cut_off or 0, record.last) >= step:
+            return True
+        await asyncio.sleep(0.03)
+    return False
+
+
+def forget_job(path: Path) -> None:
+    """Remove Heron's record of a job the runner wrote itself."""
+    from autocad_mcp.acad import play_record
+
+    play_record.record_file(Path(path)).unlink(missing_ok=True)
+
+
+def autocads_connected() -> int:
+    """How many AutoCADs have Heron pressed. The runner never starts one."""
+    from autocad_mcp.core import sessions
+    from autocad_mcp.core.bridge import bridge_enabled
+
+    return len(sessions.connected()) if bridge_enabled() else 1
+
+
+async def no_autocad_picked() -> None:
+    """As a new chat: no AutoCAD picked for it yet."""
+    from autocad_mcp.core import gate, sessions
+
+    sessions.forget()
+    gate.reset()
+
+
+class SecondChat:
+    """Another Python process with Heron's tools in it: to the plug-in it is another chat (tools/live_second_chat.py).
+
+    Started and ended by the row that needs it; it works only in the runner's own drawing and never outlives the run.
+    """
+
+    LONGEST = 25.0  # seconds one answer may take
+
+    def __init__(self) -> None:
+        import subprocess
+        import uuid
+
+        env = {**os.environ, "HERON_CONVERSATION_ID": uuid.uuid4().hex, "PYTHONIOENCODING": "utf-8"}
+        self.process = subprocess.Popen(
+            [sys.executable, str(ROOT / "tools" / "live_second_chat.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, text=True, encoding="utf-8", env=env, cwd=str(ROOT),
+        )  # fmt: skip
+
+    def ask(self, tool: str, arguments: dict[str, Any], drawing: str) -> str:
+        assert self.process.stdin and self.process.stdout
+        self.process.stdin.write(json.dumps({"tool": tool, "arguments": arguments, "drawing": drawing}) + "\n")
+        self.process.stdin.flush()
+        line = self.process.stdout.readline()
+        if not line:
+            raise Refused("the second chat ended before it answered")
+        return str(json.loads(line)["answer"])
+
+    def end(self) -> None:
+        self.process.kill()
+        self.process.wait(timeout=10)
+
+
+_second: SecondChat | None = None
+
+
+async def second_chat(ctx: Context, tool: str, arguments: dict[str, Any] | None = None, drawing: str | None = None) -> str:
+    """One call from the second chat, started by the first of them. The answer's text.
+
+    ``drawing`` is the runner's own drawing that chat works in, by its whole path; left out, the one
+    in front here. It is needed when that chat works in another AutoCAD than the runner.
+    """
+    import asyncio
+
+    global _second
+    if drawing is None:
+        drawing = await _by_hand(ctx, "read its own drawing's name", lambda doc: str(doc.FullName or "") or str(doc.Name))
+    if _second is None:
+        _second = await asyncio.to_thread(SecondChat)
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_second.ask, tool, arguments or {}, drawing), SecondChat.LONGEST)
+    except asyncio.TimeoutError as exc:
+        await end_second_chat()
+        raise Refused(f"the second chat did not answer {tool} in {SecondChat.LONGEST:.0f} s, and was ended") from exc
+
+
+def second_chat_runs() -> bool:
+    return _second is not None
+
+
+async def end_second_chat() -> None:
+    """End the second chat's process, as Task Manager would. Nothing when there is none."""
+    import asyncio
+
+    global _second
+    chat, _second = _second, None
+    if chat is not None:
+        await asyncio.to_thread(chat.end)
+
+
+# ---------------------------------------------------------------------------
+# What a picture of autocad_preview shows, without an eye
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Ink:
+    """What is not background in a picture: the box round it in pixels, and the thickest column and row of it."""
+
+    width: int
+    height: int
+    left: int
+    right: int
+    top: int
+    bottom: int
+    column: int  # most pixels drawn in one column
+    row: int  # and in one row
+
+    @property
+    def shape(self) -> float:
+        return (self.right - self.left + 1) / (self.bottom - self.top + 1)
+
+    @property
+    def fills(self) -> float:
+        """How much of the picture's width the drawing takes."""
+        return (self.right - self.left + 1) / self.width
+
+    @property
+    def thick(self) -> float:
+        """Thickest the drawing is both ways, as a part of the picture's shorter side: a line is thin one way, an arrowhead is not."""
+        return min(self.column, self.row) / min(self.width, self.height)
+
+
+def _png_rows(png: bytes) -> tuple[int, int, list[bytes]]:
+    """(width, bytes a pixel, the rows of pixels) of a PNG as AutoCAD's plotter writes it: 8 bits, not interlaced."""
+    import zlib
+
+    if png[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    at, packed, head = 8, [], b""
+    while at + 8 <= len(png):
+        size, kind = int.from_bytes(png[at:at + 4], "big"), png[at + 4:at + 8]
+        if kind == b"IHDR":
+            head = png[at + 8:at + 8 + size]
+        elif kind == b"IDAT":
+            packed.append(png[at + 8:at + 8 + size])
+        at += size + 12
+    width, height = int.from_bytes(head[:4], "big"), int.from_bytes(head[4:8], "big")
+    if head[8] != 8 or head[12]:
+        raise ValueError("a PNG of another kind")
+    step = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[head[9]]
+    raw, line = zlib.decompress(b"".join(packed)), width * step
+    rows, before = [], bytes(line)
+    for y in range(height):
+        start = y * (line + 1)
+        how, now = raw[start], bytearray(raw[start + 1:start + 1 + line])
+        if how == 1:
+            for i in range(step, line):
+                now[i] = (now[i] + now[i - step]) & 255
+        elif how == 2:
+            now = bytearray((a + b) & 255 for a, b in zip(now, before, strict=True))
+        elif how == 3:
+            for i in range(line):
+                now[i] = (now[i] + (((now[i - step] if i >= step else 0) + before[i]) >> 1)) & 255
+        elif how == 4:
+            for i in range(line):
+                a, b, c = (now[i - step], before[i], before[i - step]) if i >= step else (0, before[i], 0)
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                now[i] = (now[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        before = bytes(now)
+        rows.append(before)
+    return width, step, rows
+
+
+def ink(picture: Any) -> Ink | None:
+    """What is drawn in one picture (an Image, or its PNG bytes); None when it is one colour. The first pixel is background."""
+    width, step, rows = _png_rows(picture if isinstance(picture, bytes) else picture.data)
+    paper = rows[0][:step]
+    empty, columns, most, ys = paper * width, [0] * width, 0, []
+    for y, row in enumerate(rows):
+        if row == empty:
+            continue
+        drawn = [x for x in range(width) if row[x * step:(x + 1) * step] != paper]
+        ys.append(y)
+        most = max(most, len(drawn))
+        for x in drawn:
+            columns[x] += 1
+    if not ys:
+        return None
+    xs = [x for x, n in enumerate(columns) if n]
+    return Ink(width, len(rows), xs[0], xs[-1], ys[0], ys[-1], max(columns), most)
