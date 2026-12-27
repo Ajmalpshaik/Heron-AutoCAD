@@ -267,7 +267,7 @@ rounding a box and listing its faces and edges (J3), and a super hatch with a wi
 | Press-pull | Moves flat faces only |
 | Loft | Makes a solid from closed outlines. Open ones are refused unless `surface=true`, which makes a surface ([32](#32-3d-for-mep-duct-runs-spools-flat-views-sections-surfaces-meshes-have-their-own-limits)) |
 | Loft and thicken | Keep their outlines and surfaces, as with DELOBJ off |
-| `autocad_thicken_surface(both_sides=true)` | AutoCAD does not say whether the thickness is shared between the two sides or added to each. Read the volume it reports (H9) |
+| `autocad_thicken_surface(both_sides=true)` | The thickness is shared between the two sides: 20 gives 10 each side (measured in AutoCAD 2027, H9) |
 | Pyramid | Stands straight up from its base. Turn or move it afterwards |
 | Polysolid | The path must be flat in plan, and the wall a plain rectangle going straight up. A path that turns tighter than the wall is wide, or crosses itself, is refused. It has no POLYSOLID grips: edit its faces, or draw it again |
 | `autocad_edit_solid_faces(action="taper")` | A positive angle should lean in, as in SOLIDEDIT, but that is not proven. Read `volume_after`: smaller is in (AR9) |
