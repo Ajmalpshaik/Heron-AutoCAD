@@ -204,8 +204,13 @@ async def ae2_a_camera_view_is_saved_in_perspective_at_24mm(ctx: Context) -> str
         expect(out.get("perspective") is True and near(out.get("lens_mm"), 24.0, 1e-3),
                f"the answer says perspective {out.get('perspective')}, lens {out.get('lens_mm')}")
         expect(out.get("in_drawing") is True, f"the view is not in the drawing's views: {out.get('warning')}")
-        expect("2D Wireframe" in str(out.get("warning") or ""),
-               f"in 2D Wireframe the answer did not warn that perspective will not show: {out.get('warning')}")
+        # From 2D Wireframe AutoCAD 2027 went to its own 3D Wireframe, in perspective (2026-12-27): the warning
+        # belongs only where the perspective does not show.
+        shows = int(await lc.variable("PERSPECTIVE") or 0) == 1
+        warned = "2D Wireframe" in str(out.get("warning") or "")
+        expect(shows or warned, f"PERSPECTIVE reads 0 and the answer does not warn of it: {out.get('warning')}")
+        expect(not (shows and warned), f"PERSPECTIVE reads 1, yet the answer says it does not show: {out.get('warning')}")
+        out["told"] = "the perspective was on at once, with no warning" if shows else "PERSPECTIVE read 0 and the answer warned"
         return out
 
     out = await add()
@@ -228,7 +233,7 @@ async def ae2_a_camera_view_is_saved_in_perspective_at_24mm(ctx: Context) -> str
         seen = await _camera_on_screen(eye, target, 24.0, f"after Realistic, then VIEW Restore {name}")
         how = f"switched to Realistic, PERSPECTIVE stayed 0 until VIEW Restore {name} typed by hand"
     return (f"{name} saved and listed as a view looking from the corner to the far wall, field_of_view_degrees "
-            f"{field}; in 2D Wireframe the answer warned; one undo step removed it, and once made again and "
+            f"{field}; asked for from 2D Wireframe, {out['told']}; one undo step removed it, and once made again and "
             f"{how}: the screen reads {seen}. AutoCAD's own Field of view and the room on "
             "screen were not looked at (no room is drawn)")
 
