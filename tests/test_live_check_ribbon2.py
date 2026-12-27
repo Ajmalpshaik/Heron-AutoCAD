@@ -229,7 +229,9 @@ def test_a_bad_answer_fails(monkeypatch, row):
 
 def test_every_aq_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(ribbon2.BY_EYE)
-    assert set(CHECKS) | set(ribbon2.BY_EYE) == {f"AQ{n}" for n in range(1, 18)}
+    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AQ"}
+    assert not moved & (set(CHECKS) | set(ribbon2.BY_EYE))
+    assert set(CHECKS) | set(ribbon2.BY_EYE) | moved == {f"AQ{n}" for n in range(1, 18)}
 
 
 def test_titles_and_reasons_are_plain_enough():
@@ -239,9 +241,10 @@ def test_titles_and_reasons_are_plain_enough():
         assert len(reason.split()) >= 4, row
 
 
-def test_the_array_rows_are_left_to_a_person_because_they_erase():
+def test_the_array_rows_erase_so_they_run_only_with_the_erase_question_off():
+    moved = {c.row: c for c in load("live_check_erasing").CHECKS}
     for row in ("AQ1", "AQ2", "AQ3", "AQ4"):
-        assert "erase" in ribbon2.BY_EYE[row]
+        assert moved[row].needs == {"no_erase_question"} and row not in ribbon2.BY_EYE
 
 
 def test_a_tiled_split_puts_the_model_tab_back_to_one_even_when_it_fails(monkeypatch):

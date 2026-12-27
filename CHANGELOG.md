@@ -195,7 +195,20 @@ job it cannot do says so.
 - **Placing a drawing on the map no longer leaves the sun somewhere else.** AutoCAD moved it by itself, and the answer said so. Seen
   working there.
 
+- **A revision cloud bulges outward** (`autocad_add_revision_cloud`, #461). Up to 1.10.0 every cloud had its arcs curving inward. A cloud
+  drawn before stays as it is: draw it again.
+- **The text in a service linetype no longer touches the dash** (`autocad_create_linetype`, #462). Wide letters such as CHWS had too small a gap.
+  A linetype made before keeps its gap: make it again with `replace=true`.
+- **AutoCAD goes on answering after a publish to PDF** (#463). Sometimes it answered no program until somebody typed or clicked.
+- **A sheet's own printer sizes are read before the page is set up** (`autocad_page_setup`, #464). Right after a new sheet or a change of printer, a size
+  the printer has was refused.
+- **A refused hatch says "nothing was changed"** when that is so. It called it a half-done job.
+- **An ordinate dimension no longer counts as lying on every other one** (`autocad_check_standards`, `autocad_checklist`, #466). It is left out of the
+  overlap check, the answer says how many were, and calls the check "not decided".
+
 **Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-199, D-201, D-205, D-206)
+- **Associative arrays work: a grid, a ring and along a path** (`autocad_associative_array`, #465, D-208) **[plug-in]**. Every one was refused before,
+  with nothing changed. Seen right in AutoCAD's own console engine only.
 - **A message with only an OK button no longer holds a job up** **[plug-in]** (#459, D-206). Heron could not close it, nor press Cancel or No on
   the newer Windows boxes.
 - A refused table cell names the Excel sheet too: AutoCAD calls the cells of a linked table "locked".

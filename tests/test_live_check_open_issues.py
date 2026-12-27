@@ -801,7 +801,7 @@ class TestAskToKeepOn:
         assert self._ready(monkeypatch, [])[0] == 2
 
     def test_only_the_undo_rows_say_they_do(self):
-        assert {check.row for check in runner.CHECKS if check.keeps} == {"CK18", "CK23"}
+        assert {check.row for check in runner.CHECKS if check.keeps} == {"CK13", "CK18", "CK23"}
 
 
 class _Doc:

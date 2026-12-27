@@ -484,8 +484,6 @@ LAYERS_AB: tuple[Check, ...] = (
 
 EYE_AB: dict[str, str] = {
     "AB4": "the gap where a pipe crosses a dimension is drawn by AutoCAD and seen on screen; no tool reads it back",
-    "AB7": ("merging with confirm removes DUCT, and a removed layer counts as an erased object (the plug-in counts "
-            "layer records), so Heron asks you to keep it erased (D-50) and the runner cannot answer"),
     "AB8": ("needs DUCT frozen in one layout viewport by hand (VP freeze), and the merge asks you about the "
             "removed layer (D-50)"),
 }

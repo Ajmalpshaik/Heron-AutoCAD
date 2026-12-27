@@ -94,6 +94,8 @@ def test_a_bad_answer_fails(monkeypatch, row):
 
 
 def test_every_ad_row_is_measured_or_excused_once():
-    rows = set(CHECKS) | set(cleanup.BY_EYE)
+    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AD"}
+    rows = set(CHECKS) | set(cleanup.BY_EYE) | moved
+    assert not moved & (set(CHECKS) | set(cleanup.BY_EYE))
     assert not set(CHECKS) & set(cleanup.BY_EYE)
     assert rows == {f"AD{n}" for n in range(1, 16)}

@@ -121,7 +121,6 @@ CHECKS: tuple[Check, ...] = (
 )
 
 BY_EYE: dict[str, str] = {
-    "AD2": "confirm=true erases the doubled lines, so Heron asks you to keep them erased (D-50)",
     "AD3": "needs a PDF, a DWF and a DGN file, and which sheet shows is seen on screen",
     "AD4": "what shows inside the clip is seen on screen",
     "AD5": "needs XCLIP > Generate polyline typed by hand, and the outline compared by eye",

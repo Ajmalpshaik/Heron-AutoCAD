@@ -154,4 +154,6 @@ def test_ar9_says_which_way_the_face_leaned(monkeypatch):
 
 def test_every_ar_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(solids.BY_EYE)
-    assert set(CHECKS) | set(solids.BY_EYE) == {f"AR{n}" for n in range(1, 15)}
+    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AR"}
+    assert not moved & (set(CHECKS) | set(solids.BY_EYE))
+    assert set(CHECKS) | set(solids.BY_EYE) | moved == {f"AR{n}" for n in range(1, 15)}

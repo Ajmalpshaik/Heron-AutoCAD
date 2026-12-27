@@ -26,9 +26,9 @@ from ..core.answers import NO_NEW_FILE
 from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_app, get_doc, one_write, require_idle, run
 from ..core.errors import AutocadError
-from ..core.gate import boxes_so_far
+from ..core.gate import boxes_so_far, quiet_sender
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
-from ._shared import in_plugin, plugin_read
+from ._shared import free_command_line, in_plugin, plugin_read
 
 # A set of many heavy sheets takes longer than the five minutes other operations are waited for. A chat whose own
 # time-out is shorter stops the call; the server still waits for AutoCAD to be done before it ends the job (D-184).
@@ -221,7 +221,13 @@ async def autocad_publish_pdf(
             "drawings": files,
         }
         with one_write():
-            done = in_plugin("publish_pdf", args, "Publishing sheets to one PDF", changes=False, timeout=PUBLISH_TIMEOUT)
+            try:
+                done = in_plugin("publish_pdf", args, "Publishing sheets to one PDF", changes=False, timeout=PUBLISH_TIMEOUT)
+            except AutocadError as exc:
+                if not str(exc).startswith("Outcome unknown"):
+                    free_command_line(quiet_sender())
+                raise
+            free_command_line(quiet_sender())
         boxes = boxes_so_far()
         if boxes:
             named = ", ".join(f"'{box.get('title', '')}'" for box in boxes)

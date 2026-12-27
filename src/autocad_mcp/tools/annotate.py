@@ -118,9 +118,9 @@ def revision_cloud(
     pts = resample(vertices, arc_length, closed)
     if len(pts) < 2:
         raise ValueError("that boundary is too small for even one arc")
-    # Anticlockwise: an arc bulging outward sweeps clockwise, so its bulge is
-    # negative. Clockwise: the other way round.
-    outward = -CLOUD_BULGE if signed_area(pts) > 0 else CLOUD_BULGE
+    # A positive bulge puts the arc to the right of the way the line runs.
+    # Anticlockwise the outside is on the right; clockwise it is on the left.
+    outward = CLOUD_BULGE if signed_area(pts) > 0 else -CLOUD_BULGE
     op: dict[str, Any] = {
         "type": "polyline",
         "points": [[round(x, 9), round(y, 9)] for x, y in pts],

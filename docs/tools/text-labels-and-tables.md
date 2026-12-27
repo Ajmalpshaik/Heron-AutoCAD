@@ -140,7 +140,7 @@ Use it when a single note serves several things — "4 No. M16 BOLTS" with an ar
 - Properties a locked style refuses come back in "not_set" rather than failing the call.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows E16, AB10, AN2, AN13 passed in AutoCAD 2027; the rest are NOT RUN (rows E16, E17, AB10, AN2, AN13).
+**Live proof.** **PASS** in AutoCAD 2027 (rows E16, E17, AB10, AN2, AN13).
 
 ### `autocad_add_table`
 
@@ -178,7 +178,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 - A text height or text style AutoCAD refuses is in "not_set" with its reason; the table keeps its style's own. So are a margin or a cell alignment it refuses.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E18, AC13, AN8, AN9, AN13, BY7 passed in AutoCAD 2027; the rest are NOT RUN (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7, BY7).
+**Live proof.** **PARTLY**: rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BY7 passed in AutoCAD 2027; the rest are NOT RUN (rows D33, E18, E19, AC13, AF10, AN8, AN9, AN13, BL7, BY7).
 
 ### `autocad_add_text`
 
@@ -336,7 +336,7 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BB7, BB8, BB9, CI11, CI13).
+**Live proof.** **PARTLY**: rows BB7, BB8, BB9, CI11 passed in AutoCAD 2027; the rest are NOT RUN (rows BB7, BB8, BB9, CI11, CI13).
 
 ### `autocad_create_styles`
 
@@ -406,7 +406,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T2, T6, T7, CA5 passed in AutoCAD 2027; the rest are NOT RUN (rows T2, T6, T7, CA5, CI6, CI10).
+**Live proof.** **PASS** in AutoCAD 2027 (rows T2, T6, T7, CA5, CI6, CI10).
 
 ### `autocad_find_text`
 
@@ -438,7 +438,7 @@ This is the fastest way to locate something described by its label — a room na
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows CL6 passed in AutoCAD 2027; the rest are NOT RUN (rows BB6, BB10, BV6, CI11, CI13, CL1, CL6).
+**Live proof.** **PARTLY**: rows BB6, BV6, CI11, CL1, CL6 passed in AutoCAD 2027; the rest are NOT RUN (rows BB6, BB10, BV6, CI11, CI13, CL1, CL6).
 
 ### `autocad_label_segment_lengths`
 
@@ -470,7 +470,7 @@ Optionally between crossings with another layer (lengths between tees and branch
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows CI4).
+**Live proof.** **PASS** in AutoCAD 2027 (rows CI4).
 
 ### `autocad_list_annotation_scales`
 
@@ -593,7 +593,7 @@ For a schedule on the sheet that needs a few values corrected or a row added, wi
 - A handle that is not a table, a cell given twice, or a cell outside the table without grow is refused before anything changes.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AC11, AC12, AV2, CE6). Do not rely on it.
+**Live proof.** **PARTLY**: rows AC11, AC12, CE6 passed in AutoCAD 2027; the rest are NOT RUN (rows AC11, AC12, AV2, CE6).
 
 ### `autocad_table_from_excel`
 
@@ -688,4 +688,4 @@ After the workbook behind a linked table was edited and saved, this reads it aga
 **Limits and versions.**
 - The plug-in does part of the work (`update_table_links`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AC8, AC12, AQ17). Do not rely on it.
+**Live proof.** **PARTLY**: rows AC8, AC12 passed in AutoCAD 2027; the rest are NOT RUN (rows AC8, AC12, AQ17).

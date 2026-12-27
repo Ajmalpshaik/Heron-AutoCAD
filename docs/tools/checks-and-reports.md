@@ -98,12 +98,12 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"checked", "passed", "source", "pass_means", "summary" {rule: count}, "findings" [...], "truncated", "unknown_rules" [names], "warning" and "not_used" (a rule or a layer value that is not checked: "passed" does not cover it) ...`
+- Technical shape of the answer: `JSON: {"checked", "passed", "source", "pass_means", "summary" {rule: count}, "findings" [...], "truncated", "unknown_rules" [names], "dimensions_not_checked" {"count", "why"} (ordinate dimensions, for the overlap rule), "warning" and ...`
 
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows U10, AG5, AT8 passed in AutoCAD 2027; the rest are NOT RUN (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
+**Live proof.** **PARTLY**: rows U10, BI1, BI2, BI3, BI4, AG5, AT8 passed in AutoCAD 2027; the rest are NOT RUN (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
 
 ### `autocad_checklist`
 
@@ -204,7 +204,7 @@ The check before working on a consultant's or client's DWG: which units it is in
 - Model space is counted up to 50,000 objects; past that the answer says so and gives the total.
 - Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows I2 passed in AutoCAD 2027; the rest are NOT RUN (rows I2, I8, AS10, AS11).
+**Live proof.** **PARTLY**: rows I2, AS10 passed in AutoCAD 2027; the rest are NOT RUN (rows I2, I8, AS10, AS11).
 
 ### `autocad_purge`
 
@@ -233,7 +233,7 @@ Purging only removes definitions nothing references, so it cannot delete visible
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows BD2, S6, CD4).
+**Live proof.** **PARTLY**: rows BD2 passed in AutoCAD 2027; the rest are NOT RUN (rows BD2, S6, CD4).
 
 ### `autocad_share_checklist`
 

@@ -291,6 +291,24 @@ class TestPageSetupScaleAndCentring:
         assert written["centred"] is False and "centred_note" in written
 
 
+class TestThePaperSizesOfTheSheetsOwnPlotter:
+    def test_the_list_is_read_afresh_when_no_plotter_is_given(self):
+        # Rows BL4 and CJ8, AutoCAD 2027: a sheet the plug-in made on DWG To PDF listed the Windows
+        # printer's sizes, so a full bleed name was refused and A3 became psk:ISOA3, "Invalid input".
+        class Stale(Offered):
+            fresh = False
+
+            def RefreshPlotDeviceInfo(self):
+                object.__setattr__(self, "fresh", True)
+
+            def GetCanonicalMediaNames(self):
+                return (A1,) if self.fresh else ("psk:ISOA1", "psk:ISOA3")
+
+        layout = Stale("E-101")
+        sheets._set_page(layout, None, "A1", None, None, None, None, None, None, None, None, None, None)
+        assert layout.CanonicalMediaName == A1
+
+
 class TestThePdfScale:
     def test_a_pdf_at_1_50_is_set_with_set_custom_scale(self, tmp_path):
         doc = PlotDoc()

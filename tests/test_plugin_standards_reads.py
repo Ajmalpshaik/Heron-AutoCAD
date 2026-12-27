@@ -271,6 +271,26 @@ class TestTheSameEitherWay:
         assert by_plugin == by_com and json.loads(by_plugin)["passed"] is True
 
 
+class TestAnOrdinateDimension:
+    """AutoCAD's box for one reaches back to 0,0, over everything in between (row BI3, #466)."""
+
+    def overlaps(self, cad, *specs):
+        cad.specs = list(specs)
+        by_plugin, by_com = both(cad, lambda: standards.autocad_check_standards(rules={"forbid_overlapping_dimensions": True}))
+        assert by_plugin == by_com
+        return json.loads(by_plugin)
+
+    def test_it_blames_no_other_dimension_and_is_not_a_pass(self, cad):
+        said = self.overlaps(cad, Entity("2D", "AcDbRotatedDimension", "A-DIMS", box=(0.0, 0.0, 100.0, 10.0)),
+                             Entity("2E", "AcDbOrdinateDimension", "A-DIMS", box=(0.0, 0.0, 30000.0, 510.0)))
+        assert said["findings"] == [] and said["passed"] is None
+        assert said["dimensions_not_checked"]["count"] == 1
+
+    def test_without_one_the_check_is_decided(self, cad):
+        said = self.overlaps(cad, Entity("2D", "AcDbRotatedDimension", "A-DIMS", box=(0.0, 0.0, 100.0, 10.0)))
+        assert said["passed"] is True and "dimensions_not_checked" not in said
+
+
 class TestWhatIsSent:
     def test_all_of_the_drawing_one_past_the_cut_off(self, cad):
         answer(standards.autocad_check_standards(rules={"forbid_entities_on_layer_0": True}))

@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **64** tools PASS, **88** PARTLY, **31** NOT RUN, **4** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **85** tools PASS, **86** PARTLY, **14** NOT RUN, **2** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -53,8 +53,8 @@ Lines, circles, polylines, hatches, standard shapes, and the coordinate system t
 |---|---|---|---|
 | [`autocad_add_construction_line`](tools/drawing-and-coordinates.md#autocad_add_construction_line) | Draw a construction line (XLINE, endless both ways) or a ray (RAY, endless one way). | Changes | PASS |
 | [`autocad_add_donut`](tools/drawing-and-coordinates.md#autocad_add_donut) | Draw donuts, or filled dots (inside 0), the same object AutoCAD's DONUT makes. | Changes | PASS |
-| [`autocad_add_hatch`](tools/drawing-and-coordinates.md#autocad_add_hatch) | Fill a closed boundary with a solid fill or a hatch pattern. | Changes | NOT RUN |
-| [`autocad_add_region`](tools/drawing-and-coordinates.md#autocad_add_region) | Turn closed outlines into regions (REGION), each with its area, perimeter and centre. | Changes | PARTLY |
+| [`autocad_add_hatch`](tools/drawing-and-coordinates.md#autocad_add_hatch) | Fill a closed boundary with a solid fill or a hatch pattern. | Changes | PARTLY |
+| [`autocad_add_region`](tools/drawing-and-coordinates.md#autocad_add_region) | Turn closed outlines into regions (REGION), each with its area, perimeter and centre. | Changes | PASS |
 | [`autocad_add_revision_cloud`](tools/drawing-and-coordinates.md#autocad_add_revision_cloud) | Draw a revision cloud, as one polyline with its arcs bulging outward. | Changes | PARTLY |
 | [`autocad_add_wipeout`](tools/drawing-and-coordinates.md#autocad_add_wipeout) | Mask an area with a wipeout, so what is behind it does not show or plot. | Changes | PASS |
 | [`autocad_batch_draw`](tools/drawing-and-coordinates.md#autocad_batch_draw) | Create many entities at once, far faster than one call per entity. | Changes | PARTLY |
@@ -85,27 +85,27 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
 | [`autocad_array_entities`](tools/editing-and-reading-objects.md#autocad_array_entities) | Repeat entities in a rectangular grid or a polar ring. | Changes | PASS |
-| [`autocad_associative_array`](tools/editing-and-reading-objects.md#autocad_associative_array) | Array objects as ONE editable array object (AutoCAD's ARRAY): along a path, in a grid or in a ring. | Changes | NOT RUN |
-| [`autocad_break_curve`](tools/editing-and-reading-objects.md#autocad_break_curve) | Break a line, arc, circle or polyline at a point (two pieces, no gap), or take out the part between two points. | Changes | PARTLY |
+| [`autocad_associative_array`](tools/editing-and-reading-objects.md#autocad_associative_array) | Array objects as ONE editable array object (AutoCAD's ARRAY): along a path, in a grid or in a ring. | Changes | FAIL |
+| [`autocad_break_curve`](tools/editing-and-reading-objects.md#autocad_break_curve) | Break a line, arc, circle or polyline at a point (two pieces, no gap), or take out the part between two points. | Changes | PASS |
 | [`autocad_copy_entities`](tools/editing-and-reading-objects.md#autocad_copy_entities) | Copy entities to a new position, optionally repeating in a row. | Changes | PASS |
 | [`autocad_delete_entities`](tools/editing-and-reading-objects.md#autocad_delete_entities) | Delete entities from the drawing, by handle or by a rule. | Changes | PARTLY |
 | [`autocad_draw_order`](tools/editing-and-reading-objects.md#autocad_draw_order) | Put objects in front of or behind the rest (send a hatch or wipeout to the back): AutoCAD's DRAWORDER. | Changes | NOT RUN |
 | [`autocad_edit_spline`](tools/editing-and-reading-objects.md#autocad_edit_spline) | Move, add or take away the fit points of a spline that is already drawn. | Changes | PASS |
 | [`autocad_edit_vertex`](tools/editing-and-reading-objects.md#autocad_edit_vertex) | Move one vertex of a polyline or one end of a line; add or remove a polyline vertex. | Changes | PASS |
-| [`autocad_explode`](tools/editing-and-reading-objects.md#autocad_explode) | Explode blocks, polylines and other compound objects into the pieces they are made of. | Changes | NOT RUN |
+| [`autocad_explode`](tools/editing-and-reading-objects.md#autocad_explode) | Explode blocks, polylines and other compound objects into the pieces they are made of. | Changes | PARTLY |
 | [`autocad_fillet_chamfer`](tools/editing-and-reading-objects.md#autocad_fillet_chamfer) | Round a corner with an arc (fillet) or cut it straight (chamfer): two objects, or a polyline's corners. | Changes | PASS |
 | [`autocad_get_entity`](tools/editing-and-reading-objects.md#autocad_get_entity) | Read every available property of one entity, including its extents. | none | PARTLY |
 | [`autocad_get_extents`](tools/editing-and-reading-objects.md#autocad_get_extents) | Find the bounding box of the drawing's geometry. | none | PARTLY |
 | [`autocad_group`](tools/editing-and-reading-objects.md#autocad_group) | Make a named group, add or remove objects, or ungroup (the objects stay). AutoCAD's GROUP and UNGROUP. | Changes | PASS |
 | [`autocad_hyperlinks`](tools/editing-and-reading-objects.md#autocad_hyperlinks) | Link objects to a file, a data sheet or a web page with a hyperlink, or take the link off (HYPERLINK). | Changes | PARTLY |
-| [`autocad_join_curves`](tools/editing-and-reading-objects.md#autocad_join_curves) | Join lines, arcs and polylines that meet end to end into one object: AutoCAD's JOIN. | Changes | NOT RUN |
+| [`autocad_join_curves`](tools/editing-and-reading-objects.md#autocad_join_curves) | Join lines, arcs and polylines that meet end to end into one object: AutoCAD's JOIN. | Changes | PARTLY |
 | [`autocad_lengthen`](tools/editing-and-reading-objects.md#autocad_lengthen) | Make a line, an arc or an open polyline longer or shorter at one end: AutoCAD's LENGTHEN Delta, Total and Percent. | Changes | PASS |
 | [`autocad_list_entities`](tools/editing-and-reading-objects.md#autocad_list_entities) | List entities in the active drawing, filtered by type, layer or colour. | none | PARTLY |
 | [`autocad_list_groups`](tools/editing-and-reading-objects.md#autocad_list_groups) | List the drawing's groups with their members. | none | PASS |
 | [`autocad_list_hyperlinks`](tools/editing-and-reading-objects.md#autocad_list_hyperlinks) | List the hyperlinks on objects: on the ones given, or on every linked object in the drawing. | none | PASS |
 | [`autocad_match_properties`](tools/editing-and-reading-objects.md#autocad_match_properties) | Copy layer, colour, linetype, lineweight, transparency (and text or dimension style) from one object to others. | Changes | PASS |
 | [`autocad_measure`](tools/editing-and-reading-objects.md#autocad_measure) | Measure a distance between points, or total lengths and areas. | none | PARTLY |
-| [`autocad_mirror_entities`](tools/editing-and-reading-objects.md#autocad_mirror_entities) | Mirror entities across a line defined by two points. | Changes | NOT RUN |
+| [`autocad_mirror_entities`](tools/editing-and-reading-objects.md#autocad_mirror_entities) | Mirror entities across a line defined by two points. | Changes | PASS |
 | [`autocad_modify_entity`](tools/editing-and-reading-objects.md#autocad_modify_entity) | Change properties of existing entities: layer, colour, linetype, lineweight, transparency, text. | Changes | PARTLY |
 | [`autocad_move_entities`](tools/editing-and-reading-objects.md#autocad_move_entities) | Move entities by a displacement, or from one point to another. | Changes | PASS |
 | [`autocad_offset_entities`](tools/editing-and-reading-objects.md#autocad_offset_entities) | Create parallel copies of lines, polylines, arcs and circles. | Changes | NO ROW |
@@ -117,7 +117,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | [`autocad_stretch`](tools/editing-and-reading-objects.md#autocad_stretch) | Stretch objects: the vertices and line ends inside a window move, the rest stay. AutoCAD's STRETCH. | Changes | PASS |
 | [`autocad_tidy_entities`](tools/editing-and-reading-objects.md#autocad_tidy_entities) | Clean up imported geometry: ByLayer overrides, one flat level, no leftovers. | Changes | PASS |
 | [`autocad_total_length`](tools/editing-and-reading-objects.md#autocad_total_length) | Total length (and area of closed shapes) for a run take-off: pipe, duct, cable. | none | PARTLY |
-| [`autocad_trim_extend`](tools/editing-and-reading-objects.md#autocad_trim_extend) | Trim objects back to cutting edges, or extend them to boundaries: AutoCAD's TRIM and EXTEND. | Changes | PARTLY |
+| [`autocad_trim_extend`](tools/editing-and-reading-objects.md#autocad_trim_extend) | Trim objects back to cutting edges, or extend them to boundaries: AutoCAD's TRIM and EXTEND. | Changes | PASS |
 
 ## Text, labels and tables
 
@@ -128,24 +128,24 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 | [`autocad_add_field_label`](tools/text-labels-and-tables.md#autocad_add_field_label) | A length or area label that stays right: an AutoCAD field linked to the object(s). | Changes | NO ROW |
 | [`autocad_add_label`](tools/text-labels-and-tables.md#autocad_add_label) | Place a label that points at something: text plus a leader with an arrow. | Changes | PASS |
 | [`autocad_add_mtext`](tools/text-labels-and-tables.md#autocad_add_mtext) | Place a wrapping block of multiline text. | Changes | NO ROW |
-| [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | PARTLY |
+| [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | PASS |
 | [`autocad_add_table`](tools/text-labels-and-tables.md#autocad_add_table) | Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text. | Changes | PARTLY |
 | [`autocad_add_text`](tools/text-labels-and-tables.md#autocad_add_text) | Place a single line of text. | Changes | PASS |
 | [`autocad_align_text`](tools/text-labels-and-tables.md#autocad_align_text) | Line up labels and notes, or space them evenly (by their extents). One undo step. | Changes | PASS |
 | [`autocad_annotation_scales`](tools/text-labels-and-tables.md#autocad_annotation_scales) | Make objects annotative, add or remove their annotation scales: AutoCAD's OBJECTSCALE. | Changes | PASS |
 | [`autocad_batch_labels`](tools/text-labels-and-tables.md#autocad_batch_labels) | Place many labels in one go: one trip to AutoCAD and one undo step. | Changes | PARTLY |
-| [`autocad_count_text`](tools/text-labels-and-tables.md#autocad_count_text) | Count text and tag values: how many DN50, how many of each camera type. | none | NOT RUN |
+| [`autocad_count_text`](tools/text-labels-and-tables.md#autocad_count_text) | Count text and tag values: how many DN50, how many of each camera type. | none | PARTLY |
 | [`autocad_create_styles`](tools/text-labels-and-tables.md#autocad_create_styles) | Create the text, dimension, multileader and table styles a drawing needs, with real values. | Changes | PARTLY |
-| [`autocad_find_replace_text`](tools/text-labels-and-tables.md#autocad_find_replace_text) | Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables. | Changes | PARTLY |
+| [`autocad_find_replace_text`](tools/text-labels-and-tables.md#autocad_find_replace_text) | Find and replace across text, mtext, attributes, multileaders, dimension overrides and tables. | Changes | PASS |
 | [`autocad_find_text`](tools/text-labels-and-tables.md#autocad_find_text) | Search all text for a string: text, mtext, attributes, multileaders and tables. | none | PARTLY |
-| [`autocad_label_segment_lengths`](tools/text-labels-and-tables.md#autocad_label_segment_lengths) | Write each segment's length at its middle, above the line and readable. | Changes | NOT RUN |
+| [`autocad_label_segment_lengths`](tools/text-labels-and-tables.md#autocad_label_segment_lengths) | Write each segment's length at its middle, above the line and readable. | Changes | PASS |
 | [`autocad_list_annotation_scales`](tools/text-labels-and-tables.md#autocad_list_annotation_scales) | The drawing's annotation scales, the current one (CANNOSCALE), and which scales objects carry. | none | PASS |
 | [`autocad_list_styles`](tools/text-labels-and-tables.md#autocad_list_styles) | List the drawing's text styles, dimension styles and loaded linetypes. | none | NO ROW |
 | [`autocad_number_tags`](tools/text-labels-and-tables.md#autocad_number_tags) | Number tags in order: CAM-001, CAM-002 ... on blocks, texts, or as new text. | Changes | NO ROW |
-| [`autocad_set_table_cells`](tools/text-labels-and-tables.md#autocad_set_table_cells) | Change cells of a table already in the drawing, by row and column, old -> new. | Changes | FAIL |
+| [`autocad_set_table_cells`](tools/text-labels-and-tables.md#autocad_set_table_cells) | Change cells of a table already in the drawing, by row and column, old -> new. | Changes | PARTLY |
 | [`autocad_table_from_excel`](tools/text-labels-and-tables.md#autocad_table_from_excel) | Show an Excel range as an AutoCAD table, linked so it can be updated when the sheet changes (Data Link). | Changes | PARTLY |
 | [`autocad_text_clean`](tools/text-labels-and-tables.md#autocad_text_clean) | Remove pasted formatting from MText (fonts, colours, heights, underline) so it follows its style. | Changes | NO ROW |
-| [`autocad_update_table_links`](tools/text-labels-and-tables.md#autocad_update_table_links) | Update tables linked to Excel from their sheets (DATALINKUPDATE), keeping Heron's table formatting. | Changes | FAIL |
+| [`autocad_update_table_links`](tools/text-labels-and-tables.md#autocad_update_table_links) | Update tables linked to Excel from their sheets (DATALINKUPDATE), keeping Heron's table formatting. | Changes | PARTLY |
 
 ## Dimensions
 
@@ -168,24 +168,24 @@ Blocks and their attributes, dynamic blocks, xrefs, underlays, taking objects fr
 | [`autocad_apply_attribute_sheet`](tools/blocks-attributes-and-references.md#autocad_apply_attribute_sheet) | Bring back an edited attribute sheet: compare it with the drawing and write only the cells that changed. | Changes | PARTLY |
 | [`autocad_attach_underlay`](tools/blocks-attributes-and-references.md#autocad_attach_underlay) | Attach a raster image or a PDF / DWF / DGN underlay (IMAGEATTACH, PDFATTACH, DWFATTACH, DGNATTACH). | Changes | NOT RUN |
 | [`autocad_attach_xref`](tools/blocks-attributes-and-references.md#autocad_attach_xref) | Reference another drawing into this one as an xref (XATTACH). | Changes | PASS |
-| [`autocad_break_at_blocks`](tools/blocks-attributes-and-references.md#autocad_break_at_blocks) | Cut the lines and polylines that run through blocks, so a symbol sits in a clean gap. | Changes | PARTLY |
+| [`autocad_break_at_blocks`](tools/blocks-attributes-and-references.md#autocad_break_at_blocks) | Cut the lines and polylines that run through blocks, so a symbol sits in a clean gap. | Changes | PASS |
 | [`autocad_clip_reference`](tools/blocks-attributes-and-references.md#autocad_clip_reference) | Clip an xref, a raster image or a PDF / DWF / DGN underlay to a rectangle or a closed polyline (XCLIP, IMAGECLIP, PDFCLIP). | Changes | NOT RUN |
 | [`autocad_copy_from_drawing`](tools/blocks-attributes-and-references.md#autocad_copy_from_drawing) | Copy objects from another open drawing into this one, at a base point (Copy with Base Point, then Paste). | Changes | PARTLY |
-| [`autocad_count_blocks`](tools/blocks-attributes-and-references.md#autocad_count_blocks) | Count block references for a quantity take-off: fittings, valves, devices. | none | PARTLY |
-| [`autocad_export_attribute_sheet`](tools/blocks-attributes-and-references.md#autocad_export_attribute_sheet) | Write every block's attributes to a new Excel workbook next to the drawing, to edit and bring back. | Changes + Publish | NOT RUN |
-| [`autocad_extract_attributes`](tools/blocks-attributes-and-references.md#autocad_extract_attributes) | List every block reference's attributes as rows, for schedules. | none | NOT RUN |
+| [`autocad_count_blocks`](tools/blocks-attributes-and-references.md#autocad_count_blocks) | Count block references for a quantity take-off: fittings, valves, devices. | none | PASS |
+| [`autocad_export_attribute_sheet`](tools/blocks-attributes-and-references.md#autocad_export_attribute_sheet) | Write every block's attributes to a new Excel workbook next to the drawing, to edit and bring back. | Changes + Publish | PARTLY |
+| [`autocad_extract_attributes`](tools/blocks-attributes-and-references.md#autocad_extract_attributes) | List every block reference's attributes as rows, for schedules. | none | PARTLY |
 | [`autocad_get_dynamic_properties`](tools/blocks-attributes-and-references.md#autocad_get_dynamic_properties) | List a dynamic block's properties: value, allowed choices, read-only. | none | PASS |
 | [`autocad_import_from_drawing`](tools/blocks-attributes-and-references.md#autocad_import_from_drawing) | Copy blocks, layers, linetypes, text or dimension styles from another drawing into this one. | Changes | PASS |
 | [`autocad_insert_block`](tools/blocks-attributes-and-references.md#autocad_insert_block) | Insert a block reference, optionally filling in its attributes. | Changes | PASS |
-| [`autocad_list_blocks`](tools/blocks-attributes-and-references.md#autocad_list_blocks) | List the block definitions available in the drawing. | none | PARTLY |
+| [`autocad_list_blocks`](tools/blocks-attributes-and-references.md#autocad_list_blocks) | List the block definitions available in the drawing. | none | PASS |
 | [`autocad_make_block`](tools/blocks-attributes-and-references.md#autocad_make_block) | Turn drawn objects into a named block (a tag block with its attributes too), and put it where they were. | Changes | PARTLY |
 | [`autocad_manage_xref`](tools/blocks-attributes-and-references.md#autocad_manage_xref) | Reload, unload, detach or bind an xref - the External References palette's actions. | Changes | PASS |
-| [`autocad_place_along`](tools/blocks-attributes-and-references.md#autocad_place_along) | Insert a block at equal spacing along a run, centred so both ends match. | Changes | NOT RUN |
+| [`autocad_place_along`](tools/blocks-attributes-and-references.md#autocad_place_along) | Insert a block at equal spacing along a run, centred so both ends match. | Changes | PASS |
 | [`autocad_place_from_csv`](tools/blocks-attributes-and-references.md#autocad_place_from_csv) | Insert blocks at coordinates from a schedule and fill their attributes from the same rows. | Changes | NO ROW |
-| [`autocad_set_attributes`](tools/blocks-attributes-and-references.md#autocad_set_attributes) | Fill block attributes: title blocks on every layout, equipment tags, schedules. | Changes | NOT RUN |
+| [`autocad_set_attributes`](tools/blocks-attributes-and-references.md#autocad_set_attributes) | Fill block attributes: title blocks on every layout, equipment tags, schedules. | Changes | PARTLY |
 | [`autocad_set_dynamic_properties`](tools/blocks-attributes-and-references.md#autocad_set_dynamic_properties) | Change a dynamic block's properties: visibility state, size, distance, flip. | Changes | PASS |
 | [`autocad_sync_attributes`](tools/blocks-attributes-and-references.md#autocad_sync_attributes) | ATTSYNC: give every insert of a block the attributes its definition has now, keeping the values already typed. | Changes | PARTLY |
-| [`autocad_xref_tree`](tools/blocks-attributes-and-references.md#autocad_xref_tree) | The whole xref tree of this drawing: each xref, the xrefs inside it, and which ones are broken. | none | FAIL |
+| [`autocad_xref_tree`](tools/blocks-attributes-and-references.md#autocad_xref_tree) | The whole xref tree of this drawing: each xref, the xrefs inside it, and which ones are broken. | none | PASS |
 
 ## Layers and linetypes
 
@@ -194,16 +194,16 @@ Layers, layer states, the office layer standard, linetypes.
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
 | [`autocad_create_layer`](tools/layers-and-linetypes.md#autocad_create_layer) | Create a layer, or update one that already exists. | Changes | PARTLY |
-| [`autocad_create_linetype`](tools/layers-and-linetypes.md#autocad_create_linetype) | Make a linetype - a plain dashed one, or a service line with its name in it. | Changes + Publish | PARTLY |
-| [`autocad_delete_layer`](tools/layers-and-linetypes.md#autocad_delete_layer) | Delete a layer, optionally deleting the geometry on it. | Changes | PARTLY |
+| [`autocad_create_linetype`](tools/layers-and-linetypes.md#autocad_create_linetype) | Make a linetype - a plain dashed one, or a service line with its name in it. | Changes + Publish | PASS |
+| [`autocad_delete_layer`](tools/layers-and-linetypes.md#autocad_delete_layer) | Delete a layer, optionally deleting the geometry on it. | Changes | PASS |
 | [`autocad_isolate_layers`](tools/layers-and-linetypes.md#autocad_isolate_layers) | Isolate the layers of some objects (or named layers): every other layer off, frozen or locked. | Changes | PARTLY |
 | [`autocad_layer_standard`](tools/layers-and-linetypes.md#autocad_layer_standard) | Load the office's own layer standard from a CSV, or say which standard is in force. | none | PARTLY |
 | [`autocad_layer_states`](tools/layers-and-linetypes.md#autocad_layer_states) | Save the drawing's layers as a named layer state, bring one back, or delete one. | Changes | PASS |
 | [`autocad_list_layers`](tools/layers-and-linetypes.md#autocad_list_layers) | List every layer with its colour, linetype, material and visibility state. | none | PARTLY |
-| [`autocad_merge_layers`](tools/layers-and-linetypes.md#autocad_merge_layers) | Merge layers into one: every object moves to the new layer, then the old layer is removed. | Changes | NOT RUN |
+| [`autocad_merge_layers`](tools/layers-and-linetypes.md#autocad_merge_layers) | Merge layers into one: every object moves to the new layer, then the old layer is removed. | Changes | PASS |
 | [`autocad_remap_layers`](tools/layers-and-linetypes.md#autocad_remap_layers) | Put an imported drawing's objects on proper layers, and make those layers properly. | Changes | PARTLY |
 | [`autocad_set_current_layer`](tools/layers-and-linetypes.md#autocad_set_current_layer) | Set the layer that new geometry goes on by default. | Changes | PASS |
-| [`autocad_set_layer_state`](tools/layers-and-linetypes.md#autocad_set_layer_state) | Turn layers on or off, freeze, lock or exclude them from plotting. | Changes | PARTLY |
+| [`autocad_set_layer_state`](tools/layers-and-linetypes.md#autocad_set_layer_state) | Turn layers on or off, freeze, lock or exclude them from plotting. | Changes | PASS |
 
 ## Sheets and printing
 
@@ -230,7 +230,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
 | [`autocad_add_camera_view`](tools/3d-lights-and-rendering-set-up.md#autocad_add_camera_view) | Make a named perspective camera view at an eye point, looking at a target, through a lens. | Changes | PASS |
-| [`autocad_add_light`](tools/3d-lights-and-rendering-set-up.md#autocad_add_light) | Add a real photometric light (point, spot, web or distant) for a render. | Changes | NOT RUN |
+| [`autocad_add_light`](tools/3d-lights-and-rendering-set-up.md#autocad_add_light) | Add a real photometric light (point, spot, web or distant) for a render. | Changes | PARTLY |
 | [`autocad_add_mesh`](tools/3d-lights-and-rendering-set-up.md#autocad_add_mesh) | Make a mesh: a MESH primitive (box, cylinder, sphere...) or a mesh made from a solid (MESHSMOOTH). | Changes | PASS |
 | [`autocad_add_polysolid`](tools/3d-lights-and-rendering-set-up.md#autocad_add_polysolid) | Make a wall-like solid of a width and height along a path (POLYSOLID). | Changes | PASS |
 | [`autocad_add_pyramid`](tools/3d-lights-and-rendering-set-up.md#autocad_add_pyramid) | Make a solid pyramid or frustum (PYRAMID), standing on the centre of its base. | Changes | PASS |
@@ -241,7 +241,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_change_light`](tools/3d-lights-and-rendering-set-up.md#autocad_change_light) | Change a light that is already there: brightness, colour, aim, place or shadows. | Changes | FAIL |
 | [`autocad_check_interference`](tools/3d-lights-and-rendering-set-up.md#autocad_check_interference) | Find where solids run through each other — a clash check. | Changes | PASS |
 | [`autocad_create_material`](tools/3d-lights-and-rendering-set-up.md#autocad_create_material) | Make a material in this drawing from its look: colour, texture, gloss, glass, glow. | Changes | PARTLY |
-| [`autocad_draw_3d_path`](tools/3d-lights-and-rendering-set-up.md#autocad_draw_3d_path) | Draw a 3D polyline: a pipe or cable route through a building, or a helix. | Changes | PARTLY |
+| [`autocad_draw_3d_path`](tools/3d-lights-and-rendering-set-up.md#autocad_draw_3d_path) | Draw a 3D polyline: a pipe or cable route through a building, or a helix. | Changes | PASS |
 | [`autocad_edit_solid_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_edit_solid_faces) | Offset, taper, move or delete faces of a 3D solid (SOLIDEDIT Face). | Changes | PASS |
 | [`autocad_extrude_profile`](tools/3d-lights-and-rendering-set-up.md#autocad_extrude_profile) | Turn a closed 2D profile into a solid: extrude it, revolve it, or sweep it along a path. | Changes | PARTLY |
 | [`autocad_fillet_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_fillet_solid_edges) | Round edges of a 3D solid (FILLETEDGE). | Changes | PARTLY |
@@ -250,19 +250,19 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_get_geo_location`](tools/3d-lights-and-rendering-set-up.md#autocad_get_geo_location) | Where the drawing is on the Earth: its geographic location, and the place the sun uses. | none | PASS |
 | [`autocad_imprint_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_imprint_solid) | Imprint lines or shapes onto a solid's faces (SOLIDEDIT Imprint), splitting the faces along them. | Changes | PASS |
 | [`autocad_list_lights`](tools/3d-lights-and-rendering-set-up.md#autocad_list_lights) | Every light in the drawing with on / off and brightness, plus the sun, default lighting and exposure. | none | PARTLY |
-| [`autocad_list_materials`](tools/3d-lights-and-rendering-set-up.md#autocad_list_materials) | List the materials in this drawing, and which objects are using them. | none | PARTLY |
+| [`autocad_list_materials`](tools/3d-lights-and-rendering-set-up.md#autocad_list_materials) | List the materials in this drawing, and which objects are using them. | none | PASS |
 | [`autocad_list_solid_faces_and_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_list_solid_faces_and_edges) | Number a solid's faces and edges, so a fillet, chamfer, shell or press-pull can pick them. | none | PASS |
 | [`autocad_loft`](tools/3d-lights-and-rendering-set-up.md#autocad_loft) | Make a solid through closed outlines in order (LOFT), or a surface through open ones. | Changes | PASS |
 | [`autocad_press_pull_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_press_pull_faces) | Push or pull flat faces of a 3D solid (PRESSPULL on a face, SOLIDEDIT Extrude). | Changes | PASS |
 | [`autocad_section_plane`](tools/3d-lights-and-rendering-set-up.md#autocad_section_plane) | Cut a section through a 3D model and draw the 2D section as a block (SECTIONPLANE, Generate Section). | Changes | PASS |
-| [`autocad_separate_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_separate_solid) | Separate a solid made of pieces that do not touch into one solid per piece (SOLIDEDIT Separate). | Changes | NOT RUN |
+| [`autocad_separate_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_separate_solid) | Separate a solid made of pieces that do not touch into one solid per piece (SOLIDEDIT Separate). | Changes | PASS |
 | [`autocad_set_3d_view`](tools/3d-lights-and-rendering-set-up.md#autocad_set_3d_view) | Look at the model from a named direction, in a chosen visual style. | none | PARTLY |
-| [`autocad_set_render_exposure`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_exposure) | Set the render's Exposure and White balance, as in the Render Environment & Exposure palette. | Changes | NOT RUN |
+| [`autocad_set_render_exposure`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_exposure) | Set the render's Exposure and White balance, as in the Render Environment & Exposure palette. | Changes | PARTLY |
 | [`autocad_set_render_quality`](tools/3d-lights-and-rendering-set-up.md#autocad_set_render_quality) | Set the render quality: draft, good or best, or a number of levels or minutes, and the light accuracy. | Changes | PASS |
 | [`autocad_set_sun`](tools/3d-lights-and-rendering-set-up.md#autocad_set_sun) | Set the sun for a daylight render: the date, the clock time and the place, then read them back. | Changes | PARTLY |
 | [`autocad_shell_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_shell_solid) | Hollow a 3D solid to a wall thickness, leaving chosen faces open (SOLIDEDIT Shell). | Changes | PASS |
 | [`autocad_slice_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_slice_solid) | Cut a solid with a plane — a real section through a model. | Changes | PARTLY |
-| [`autocad_solid_boolean`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_boolean) | Join, cut or intersect 3D solids — the real modelling step. | Changes | PARTLY |
+| [`autocad_solid_boolean`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_boolean) | Join, cut or intersect 3D solids — the real modelling step. | Changes | PASS |
 | [`autocad_solid_properties`](tools/3d-lights-and-rendering-set-up.md#autocad_solid_properties) | Volume, centroid, bounding box and moments for 3D solids — what a take-off needs. | none | PASS |
 | [`autocad_switch_lights`](tools/3d-lights-and-rendering-set-up.md#autocad_switch_lights) | Switch lights on or off, and the sun and AutoCAD's default lighting, like the Lights in Model palette. | Changes | PARTLY |
 | [`autocad_thicken_surface`](tools/3d-lights-and-rendering-set-up.md#autocad_thicken_surface) | Make a solid from a surface by giving it a thickness (THICKEN). The surface is kept. | Changes | PASS |
@@ -280,7 +280,7 @@ Check lists, standards checks, drawing reports, audit and purge.
 | [`autocad_checklist`](tools/checks-and-reports.md#autocad_checklist) | Run the modeller's own check list on the drawing: PASS, FAIL, NO DATA or NOT RUN for each line. | none | PARTLY |
 | [`autocad_checklist_report`](tools/checks-and-reports.md#autocad_checklist_report) | Save a check list result as a new Excel workbook and HTML page next to the drawing. | Changes + Publish | PARTLY |
 | [`autocad_drawing_report`](tools/checks-and-reports.md#autocad_drawing_report) | Everything a received drawing holds, in one read: units, layers, blocks, xrefs, styles, sheets and what is drawn. | none | PARTLY |
-| [`autocad_purge`](tools/checks-and-reports.md#autocad_purge) | Remove unused blocks, layers, linetypes and styles from the drawing. | Changes + Admin | NOT RUN |
+| [`autocad_purge`](tools/checks-and-reports.md#autocad_purge) | Remove unused blocks, layers, linetypes and styles from the drawing. | Changes + Admin | PARTLY |
 | [`autocad_share_checklist`](tools/checks-and-reports.md#autocad_share_checklist) | Share a check list with the team: the office list into the office folder, or a project's changes into its folder. | Changes + Publish | NOT RUN |
 
 ## Files and drawings
@@ -307,7 +307,7 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 | [`autocad_activity`](tools/heron-itself-looking-commands-and-settings.md#autocad_activity) | List what Heron did in this chat, newest first: each change, its drawing and what it made. | none | PARTLY |
 | [`autocad_companion`](tools/heron-itself-looking-commands-and-settings.md#autocad_companion) | Open the Heron Companion page: this chat's drawing, view, selection and activity in a browser beside AutoCAD. | none | NOT RUN |
 | [`autocad_gaps`](tools/heron-itself-looking-commands-and-settings.md#autocad_gaps) | Sum up Heron's own log of recent days: what ran, what failed and why, what was slow. | none | PARTLY |
-| [`autocad_get_selection`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_selection) | Read whatever the user currently has selected in AutoCAD. | none | NOT RUN |
+| [`autocad_get_selection`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_selection) | Read whatever the user currently has selected in AutoCAD. | none | PASS |
 | [`autocad_get_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_variable) | Read one AutoCAD system variable. | none | NOT RUN |
 | [`autocad_play_steps`](tools/heron-itself-looking-commands-and-settings.md#autocad_play_steps) | Play a prepared job from a file: hundreds of steps, each a real Heron call, checked before the first. | Changes | PASS |
 | [`autocad_preview`](tools/heron-itself-looking-commands-and-settings.md#autocad_preview) | See the drawing: plot it to a PNG and return the picture. | none | PARTLY |

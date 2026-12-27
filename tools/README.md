@@ -50,7 +50,7 @@ GitHub runs the first two for every pull request.
 | Script | Before you start it | What it does |
 |---|---|---|
 | `smoke_test.py` | A drawing open, Heron pressed, Changes and Admin on | A quick run through the main tools in a new drawing of its own. That drawing stays open: close it without saving |
-| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 423 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 511 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
+| `live_check.py` | Heron pressed, Changes on, Ask to Keep off | Measures 549 rows of [NEEDS-CHECKING](../docs/NEEDS-CHECKING.md) in drawings of its own. For 390 more rows it says why a person must do them. See [The live checks](#the-live-checks) |
 | `protocol_check.py` | AutoCAD open | Starts the server the way Claude does, and talks to it the same way |
 | `memory_check.py` | A drawing open, Heron pressed | Reads how much memory AutoCAD uses over 100 rounds of Heron reads (`--rounds` for more). PASS when the last reading is within 10 % of the first (row I7) |
 
@@ -62,8 +62,8 @@ They expect the server in `.venv`. To run `smoke_test.py` without the plug-in, s
 <details>
 <summary><b>The files that <code>live_check.py</code> uses (you never start these yourself)</b></summary>
 
-One file for each area of rows: `live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_drawing.py`,
-`live_check_drawings.py`, `live_check_drawtools.py`, `live_check_early.py`, `live_check_edits.py`, `live_check_heron.py`, `live_check_keepbox.py`, `live_check_layers.py`,
+One file for each area of rows: `live_check_blocks.py`, `live_check_bugfixes.py`, `live_check_cleanup.py`, `live_check_compare.py`, `live_check_december.py`, `live_check_drawing.py`,
+`live_check_drawings.py`, `live_check_drawtools.py`, `live_check_early.py`, `live_check_edits.py`, `live_check_erasing.py`, `live_check_heron.py`, `live_check_judged.py`, `live_check_keepbox.py`, `live_check_layers.py`,
 `live_check_lengthen.py`, `live_check_mep3d.py`, `live_check_newer_tools.py`, `live_check_open_issues.py`, `live_check_plugin_reads.py`,
 `live_check_reads.py`, `live_check_render.py`, `live_check_ribbon2.py`, `live_check_sessions.py`, `live_check_setup.py`, `live_check_sheets.py`,
 `live_check_solids.py`, `live_check_standards.py`, `live_check_styles.py`, `live_check_textsafety.py`.
@@ -104,7 +104,7 @@ All of it, with the results written down:
   in `%TEMP%`. At the end it closes its drawings without saving. Check lists, saved commands and notes that a row makes are named
   `lc-...`, and that row deletes them. No row starts a render.
 - **It never switches a padlock** (D-59, D-118). It reads them first. With Changes off or Ask to Keep on, it says what to change, and
-  stops. Only CK18 and CK23 also run with Ask to Keep on: you press **Keep** at each question, and nothing is written.
+  stops. Only CK13, CK18 and CK23 also run with Ask to Keep on: you press **Keep** at each question, and nothing is written.
 - **A row that needs another padlock is left out, and it says so.** `--list` shows `[needs Admin on]` or the like. Set it, and run those
   rows again.
 - **A row that needs the newer plug-in is "not run" with an older one**, never a FAIL. A plug-in built from `main` still calls itself
@@ -159,10 +159,11 @@ works in the one you name and in the other, each time in a new drawing that it c
 | Groups | What `live_check.py` does |
 |---|---|
 | A, J, L, S, **CH** | Nothing: it has no rows for them. Run them by hand and write the result in the row. CH needs a real release, not the source |
-| **BQ, BR, BT, BV, BW, CI, CJ, CK, CL** (the work made after 1.10.0) | It measures 35 rows of them. The rest are left to you: [the list below](#left-by-hand-after-the-open-issues-run) |
+| **BQ, BR, BT, BV, BW, CI, CJ, CK, CL** (the work made after 1.10.0) | It measures 67 rows of them. The other 46 are left to you: [the list below](#left-by-hand-after-the-open-issues-run) |
 | **BO, BP, BS, BY, CA, CB, CC, CD, CE, CF, CG** | It measures 75 rows of them. The other 22 are left to you: [the same list](#left-by-hand-after-the-open-issues-run) |
-| N, Q, R, X, AK, AO, AU, AX, AY, BB, BE, BG, BI, BJ, BK, BL, BX | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
-| **G, H, I, K, BM, BU, CM** (scripted 2026-12-27) | It measures 41 rows of them. For the other 30 it says why a person must do them |
+| N, Q, R, X, AK, AO, AX, AY, BX | It only writes why a row was not run (it needs an eye, a click, a restart, two AutoCADs). Run them by hand |
+| **G, H, I, K, BM, BU, CM** (scripted 2026-12-27) | It measures 42 rows of them. For the other 29 it says why a person must do them |
+| **AS, AU, BB, BE, BI, BJ, BK** (the plug-in's answer against COM's) | It measures 38 rows of them, both ways in one process and in small drawings it makes itself, not on a real project. For the rest it says why a person must do them |
 | The other groups | It measures what it can; `--list` names the rows it leaves to you |
 | B, C, BN | They need a PC with AutoCAD 2021 to 2024, 2025 or 2026, or 2020 |
 
@@ -175,8 +176,8 @@ What the script cannot do, in the order to do it. Write what you saw in the row.
 3. **"Undo that" in a chat:** CK7, CK16, CK17, CK24 and CK25. You draw, zoom and click between the steps.
 4. **The Keep box** (Ask to Keep on): CK1, CK2, CK3, CK22, then CF1 to CF3, and BO13.
 5. **The erase question** (its switch on): BQ1, BQ2 and BQ8, then CD1 to CD5.
-6. **Look at the picture or the sheet:** BR3, BR5, BR6 and BR7; BT7; CI2 and CI4.
-7. **You draw it or pick it first:** BV2 and CL5; CJ4 and CJ7; CI9 and CI13; CL1, then CL2.
+6. **Look at the picture or the sheet:** BR5, BR6 and BR7; BT7.
+7. **You draw it or pick it first:** CJ4 and CJ7; CI13.
 8. **You press Render:** BW8. The script never renders.
 9. **PDF files:** BU1 to BU6.
 10. **You press a button while a job runs:** CC4, CG9, CD6 and CD7. CG4 is run from the palette.

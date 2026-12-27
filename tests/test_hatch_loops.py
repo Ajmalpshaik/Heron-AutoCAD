@@ -221,6 +221,15 @@ def test_pieces_that_cannot_be_read_as_outlines_go_in_as_one_loop_and_a_refusal_
         _hatch(monkeypatch, doc, ["L1", "L2"])
     assert doc.ModelSpace.made == []
     assert "join end to end" in str(caught.value)
+    assert str(caught.value).endswith("nothing was kept. Nothing was changed.")  # so the first line is REFUSED (BL2)
+
+
+def test_a_refusal_after_a_hatch_got_its_layer_does_not_say_nothing_was_changed():
+    # Giving a hatch its layer can make that layer, which stays when the hatch is erased.
+    groups = [{"outer": 0, "islands": []}]
+    assert "Nothing was changed" not in draw._hatch_refused(AutocadError("no"), 1, groups, [], layer_asked=True)
+    assert "Nothing was changed" not in draw._hatch_refused(AutocadError("no"), 1, groups, ["2F"])
+    assert "Nothing was changed" in draw._hatch_refused(AutocadError("no"), 1, groups, [])
 
 
 def test_a_hatch_autocad_will_not_erase_is_named(monkeypatch):

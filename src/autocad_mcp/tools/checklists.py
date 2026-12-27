@@ -54,6 +54,7 @@ from ..core.errors import AutocadError, raise_if_busy
 from ..core.folders import heron_local
 from ..core.project_notes import project_of
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
+from .standards import ORDINATE
 from .xrefs import _try, _walk, _xref_nodes
 
 MAX_LISTS = 50
@@ -470,6 +471,8 @@ def gather(doc: Any, wanted: set[str], max_entities: int) -> dict[str, Any]:
                 }
                 if "Dimension" in kind:
                     try:
+                        if kind == ORDINATE:
+                            raise AutocadError("its box reaches back to 0,0")
                         lo, hi = entity.GetBoundingBox()
                         row["box"] = (lo[0], lo[1], hi[0], hi[1])
                     except BaseException as exc:  # noqa: BLE001

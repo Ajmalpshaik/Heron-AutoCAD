@@ -9,9 +9,11 @@ per later area: ``live_check_edits.py`` (AA), ``live_check_layers.py`` (AB),
 ``live_check_standards.py`` (AT), ``live_check_setup.py`` (AK, AY), ``live_check_plugin_reads.py`` (AU, BB, BE),
 ``live_check_keepbox.py`` (AV, AX, AZ, BC), ``live_check_textsafety.py`` (AW, BA, BF),
 ``live_check_bugfixes.py`` (BD), ``live_check_lengthen.py`` (BH), ``live_check_open_issues.py`` (BQ, BR, BT, BV, BW,
-CI, CJ, CK, CL: the open issues of December 2026), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
+CI, CJ, CK, CL: the open issues of December 2026), ``live_check_december.py`` (more rows of those BR to CL
+groups), ``live_check_newer_tools.py`` (BO, BY, CA, CE),
 ``live_check_drawings.py`` (CC, CF, CG and parts of CB, CD: jobs, undo, two drawings open),
-``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD)
+``live_check_sessions.py`` (BP, BS, BX and parts of CB, CD: what a chat sends, a second chat, a second AutoCAD),
+``live_check_compare.py`` (rows of AS, AU, BB, BE, BI, BJ, BK: the plug-in's answer against the same call over COM)
 and ``live_check_heron.py`` (M to Z, AG, AJ, RV: Heron's own behaviour). Every check calls Heron's
 tools the way a chat does, through the gate, and **measures** the answer: a
 count, a size, a refusal's words, a value read back.
@@ -1447,16 +1449,15 @@ async def by_hand_bulge(ctx: Context, handle: str, vertex: int, bulge: float) ->
 
 
 async def by_hand_restore_view(ctx: Context, name: str) -> None:
-    """-VIEW, Restore, a saved view by name (no spaces in it): the command-line VIEW, which opens no box."""
-    import time
+    """Bring a saved view back as VIEW, Restore does, with no command typed.
+
+    Typed -VIEW waited here for a key (2026-12-27: a view's name may hold spaces, so a
+    space does not end it), and nobody is there to press one at night.
+    """
 
     def restore(doc: Any) -> None:
-        doc.SendCommand(f"_.-VIEW _R {name} ")
-        deadline = time.monotonic() + 10.0
-        while int(doc.GetVariable("CMDACTIVE") or 0):
-            if time.monotonic() >= deadline:
-                doc.SendCommand("\x1b\x1b")
-                raise Refused("AutoCAD was still in -VIEW 10 s after the name, and the runner pressed Esc")
-            time.sleep(0.1)
+        port = doc.ActiveViewport
+        port.SetView(doc.Views.Item(name))
+        doc.ActiveViewport = port
 
     await _by_hand(ctx, "restore a saved view", restore)

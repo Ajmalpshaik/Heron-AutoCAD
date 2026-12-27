@@ -814,11 +814,12 @@ def _reads(row: dict[str, Any], **want: Any) -> None:
 async def k1_a_point_light_is_as_asked_and_one_undo_removes_it(ctx: Context) -> str:
     await _for_lights(ctx)
     first = await data(ctx, lighting.autocad_add_light(position=[0, 0, 3000], intensity=1500))
-    kind = (await props(ctx, first["handle"], "ObjectName")).get("ObjectName")
-    expect(kind == "AcDbLight", f"LIST would show {kind}, not AcDbLight")
+    # Nothing is read before the Ctrl+Z: a light handed out over COM leaves two steps of AutoCAD's own (measured 2026-12-27).
     await lc.by_hand_undo(ctx)
     expect(not await lc.exists(first["handle"]), "one Ctrl+Z did not remove the light")
     again = await data(ctx, lighting.autocad_add_light(position=[0, 0, 3000], intensity=1500))
+    kind = (await props(ctx, again["handle"], "ObjectName")).get("ObjectName")
+    expect(kind == "AcDbLight", f"LIST would show {kind}, not AcDbLight")
     row = await _light(ctx, again["handle"])
     _reads(row, name="Pointlight1", kind="point", on=True, shadows=True, intensity=1500.0, intensity_unit="cd",
            kelvin=3000.0)
@@ -1189,8 +1190,6 @@ CHECKS: tuple[Check, ...] = (
 BY_EYE: dict[str, str] = {
     "G10": ("it writes into Heron's support folder and AutoCAD's support file search path, which are the person's own; "
             "make HX-45, hatch with it and look in OPTIONS > Files"),
-    "G11": ("the words along the line, their clearance and their size on a plot are judged by looking; make CHWS "
-            "at 1:50, draw a long line with it and plot"),
     "H1": ("needs a plug-in older than the fillet tools, long superseded; with one installed, ask for a fillet and "
            "read the refusal"),
     "H12": ("Discard is a button a person presses in Ask to Keep; turn it on, fillet the box and super hatch, "

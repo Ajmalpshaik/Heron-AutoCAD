@@ -1267,8 +1267,13 @@ def _handle_of(entity: Any) -> str:
         return ""
 
 
-def _hatch_refused(exc: BaseException, count: int, groups: list[dict[str, Any]], left: list[str]) -> str:
-    """The refusal of a hatch AutoCAD would not make: why, and that nothing was left behind."""
+def _hatch_refused(
+    exc: BaseException, count: int, groups: list[dict[str, Any]], left: list[str], layer_asked: bool = False
+) -> str:
+    """The refusal of a hatch AutoCAD would not make: why, and that nothing was left behind.
+
+    layer_asked: a hatch had already been given its layer, which may have made that layer.
+    """
     # A refused layer or colour: only its reason, since the hatch it speaks of is erased again.
     why = exc.reason if isinstance(exc, PropertiesRefused) else str(exc) if isinstance(exc, AutocadError) else com_message(exc)
     text = f"AutoCAD would not make the hatch ({why})."
@@ -1287,6 +1292,8 @@ def _hatch_refused(exc: BaseException, count: int, groups: list[dict[str, Any]],
         )
     else:
         text += " The empty hatch it had begun was erased: nothing was kept."
+        if not layer_asked:
+            text += " Nothing was changed."  # proven, so the first line says REFUSED (row BL2)
     return text
 
 
@@ -1427,6 +1434,7 @@ async def autocad_add_hatch(
 
         made: list[Any] = []
         notes: dict[str, Any] = {}
+        layer_asked = False
         ready_properties(doc, layer)
         with undo_mark(doc):
             target = get_space(doc, space)
@@ -1443,6 +1451,7 @@ async def autocad_add_hatch(
                     if pattern_name != "SOLID":
                         entity.PatternScale = float(scale)
                         entity.PatternAngle = rad(angle)
+                    layer_asked = layer_asked or bool(layer)
                     noted = apply_properties(doc, entity, layer, aci, None)
                     notes = notes or noted
                     entity.Evaluate()
@@ -1452,7 +1461,7 @@ async def autocad_add_hatch(
                 left = [h for h in (_handle_of(e) for e in made if not discard_new(e)) if h]
                 if isinstance(exc, AutocadError) and not made:
                     raise
-                raise AutocadError(_hatch_refused(exc, len(boundaries), groups, left)) from exc
+                raise AutocadError(_hatch_refused(exc, len(boundaries), groups, left, layer_asked)) from exc
 
         if len(made) == 1:
             info = describe(made[0])
