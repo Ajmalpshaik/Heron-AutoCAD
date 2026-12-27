@@ -466,7 +466,7 @@ async def h3_upright_edges_are_rounded_and_one_undo_puts_them_back(ctx: Context)
            f"volume_after {made.get('volume_after')} is not below volume_before {made.get('volume_before')}")
     # Four upright corners, each (50 x 50 - a quarter circle of 50) x 400 high.
     rounded = BOX - 4 * (2500 - math.pi * 625) * 400
-    await _volume(ctx, box, rounded, "the box with four R50 corners")
+    await _volume(ctx, box, rounded, "the box with four R50 corners", rounded * 1e-6)
     await lc.by_hand_undo(ctx)
     await _volume(ctx, box, BOX, "after one Ctrl+Z the box")
     return f"volume {rounded:,.0f} as four R50 upright corners give, and 240,000,000 again after one Ctrl+Z; not looked at"
@@ -1214,5 +1214,5 @@ BY_EYE: dict[str, str] = {
     "CM10": "Settings is turned by hand while a job runs; turn Ask to Keep off during a long sequence",
     "CM11": "the banner following the window is seen by eye; move, minimise and restore AutoCAD while it shows",
     "CM13": "the runner never closes a drawing straight after a save; save a scratch drawing and close it at once, ten times",
-    "CM14": "it closes a drawing straight after a save, which the runner never does; close a saved one with CLOSE and from LISP",
+    "CM14": "no script row yet, it came into the register after these scripts; close a saved drawing with CLOSE and from LISP, then ask for autocad_status",
 }
