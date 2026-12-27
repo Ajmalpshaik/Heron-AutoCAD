@@ -69,7 +69,7 @@ The dimension takes the drawing's current dimension style, so it follows the she
 - Names the specific missing argument when a dimension type needs a point that was not supplied.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AB10, AI2). Do not rely on it.
+**Live proof.** **PARTLY**: rows AB10 passed in AutoCAD 2027; the rest are NOT RUN (rows AB10, AI2).
 
 ### `autocad_break_dimensions`
 
@@ -140,7 +140,7 @@ This is the dimensioning a drawing actually needs. Give the feature points along
 - A dimension AutoCAD rejects is reported in "failed" with its index; the rest of the run still lands.
 - The plug-in does part of the work (`set_annotation_scales`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows E11, AB1, AB10, Z5, S7). Do not rely on it.
+**Live proof.** **PARTLY**: rows E11, AB1, AB10 passed in AutoCAD 2027; the rest are NOT RUN (rows E11, AB1, AB10, Z5, S7).
 
 ### `autocad_space_dimensions`
 

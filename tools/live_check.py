@@ -48,6 +48,7 @@ import live_check_cleanup  # noqa: E402
 import live_check_drawing  # noqa: E402
 import live_check_drawings  # noqa: E402
 import live_check_drawtools  # noqa: E402
+import live_check_early  # noqa: E402
 import live_check_edits  # noqa: E402
 import live_check_heron  # noqa: E402
 import live_check_keepbox  # noqa: E402
@@ -1353,7 +1354,7 @@ MODULES = (
     live_check_reads, live_check_sheets, live_check_drawtools, live_check_solids, live_check_standards,
     live_check_setup, live_check_plugin_reads, live_check_keepbox, live_check_textsafety,
     live_check_bugfixes, live_check_lengthen, live_check_open_issues,
-    live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_heron,
+    live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_early, live_check_heron,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)
@@ -1361,7 +1362,7 @@ BY_EYE: dict[str, str] = {**OWN_BY_EYE, **{row: why for m in MODULES for row, wh
 
 # The groups the runner answers for: every row of each is measured here or has
 # its reason in BY_EYE (tests/test_live_check.py holds it to that). Group A is
-# the ribbon, which a person clicks; B and C need machines not here; G to L and
+# the ribbon, which a person clicks; B and C need machines not here; J, L and
 # S were written before the runner covered them.
 RUNNER_GROUPS = (
     "D", "E", "F", "M", "N", "O", "P", "Q", "R", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AE",
@@ -1370,6 +1371,7 @@ RUNNER_GROUPS = (
     "BG", "BH", "BI", "BJ", "BK", "BL", "BQ", "BR", "BT", "BV", "BW", "CI",
     "CJ", "CK", "CL",
     "BO", "BP", "BS", "BX", "BY", "CA", "CB", "CC", "CD", "CE", "CF", "CG",
+    "G", "H", "I", "K", "BM", "BU", "CM",
 )
 
 CHANGES_OFF = (

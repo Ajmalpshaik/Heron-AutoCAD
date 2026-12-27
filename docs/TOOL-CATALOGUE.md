@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **19** tools PASS, **72** PARTLY, **87** NOT RUN, **9** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **21** tools PASS, **83** PARTLY, **80** NOT RUN, **3** FAIL, **17** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -97,7 +97,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | [`autocad_get_entity`](tools/editing-and-reading-objects.md#autocad_get_entity) | Read every available property of one entity, including its extents. | none | PARTLY |
 | [`autocad_get_extents`](tools/editing-and-reading-objects.md#autocad_get_extents) | Find the bounding box of the drawing's geometry. | none | PARTLY |
 | [`autocad_group`](tools/editing-and-reading-objects.md#autocad_group) | Make a named group, add or remove objects, or ungroup (the objects stay). AutoCAD's GROUP and UNGROUP. | Changes | PASS |
-| [`autocad_hyperlinks`](tools/editing-and-reading-objects.md#autocad_hyperlinks) | Link objects to a file, a data sheet or a web page with a hyperlink, or take the link off (HYPERLINK). | Changes | NOT RUN |
+| [`autocad_hyperlinks`](tools/editing-and-reading-objects.md#autocad_hyperlinks) | Link objects to a file, a data sheet or a web page with a hyperlink, or take the link off (HYPERLINK). | Changes | PARTLY |
 | [`autocad_join_curves`](tools/editing-and-reading-objects.md#autocad_join_curves) | Join lines, arcs and polylines that meet end to end into one object: AutoCAD's JOIN. | Changes | NOT RUN |
 | [`autocad_lengthen`](tools/editing-and-reading-objects.md#autocad_lengthen) | Make a line, an arc or an open polyline longer or shorter at one end: AutoCAD's LENGTHEN Delta, Total and Percent. | Changes | NOT RUN |
 | [`autocad_list_entities`](tools/editing-and-reading-objects.md#autocad_list_entities) | List entities in the active drawing, filtered by type, layer or colour. | none | PARTLY |
@@ -128,8 +128,8 @@ Text, leaders, labels, tags, schedules as tables, text styles and annotation sca
 | [`autocad_add_field_label`](tools/text-labels-and-tables.md#autocad_add_field_label) | A length or area label that stays right: an AutoCAD field linked to the object(s). | Changes | NO ROW |
 | [`autocad_add_label`](tools/text-labels-and-tables.md#autocad_add_label) | Place a label that points at something: text plus a leader with an arrow. | Changes | PASS |
 | [`autocad_add_mtext`](tools/text-labels-and-tables.md#autocad_add_mtext) | Place a wrapping block of multiline text. | Changes | NO ROW |
-| [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | FAIL |
-| [`autocad_add_table`](tools/text-labels-and-tables.md#autocad_add_table) | Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text. | Changes | FAIL |
+| [`autocad_add_multileader`](tools/text-labels-and-tables.md#autocad_add_multileader) | One note with as many arrows as it needs: a real MULTILEADER. | Changes | PARTLY |
+| [`autocad_add_table`](tools/text-labels-and-tables.md#autocad_add_table) | Put a schedule on the drawing as a real AutoCAD table, not a grid of loose text. | Changes | PARTLY |
 | [`autocad_add_text`](tools/text-labels-and-tables.md#autocad_add_text) | Place a single line of text. | Changes | PARTLY |
 | [`autocad_align_text`](tools/text-labels-and-tables.md#autocad_align_text) | Line up labels and notes, or space them evenly (by their extents). One undo step. | Changes | PASS |
 | [`autocad_annotation_scales`](tools/text-labels-and-tables.md#autocad_annotation_scales) | Make objects annotative, add or remove their annotation scales: AutoCAD's OBJECTSCALE. | Changes | PASS |
@@ -154,9 +154,9 @@ Dimensions, dimension runs, centre marks.
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
 | [`autocad_add_centre_marks`](tools/dimensions.md#autocad_add_centre_marks) | Put a centre mark on every circle and arc: the cross a drawing office expects. | Changes | PASS |
-| [`autocad_add_dimension`](tools/dimensions.md#autocad_add_dimension) | Add a dimension annotating a distance, radius, diameter or angle. | Changes | FAIL |
+| [`autocad_add_dimension`](tools/dimensions.md#autocad_add_dimension) | Add a dimension annotating a distance, radius, diameter or angle. | Changes | PARTLY |
 | [`autocad_break_dimensions`](tools/dimensions.md#autocad_break_dimensions) | Break dimensions where other objects cross them: AutoCAD's DIMBREAK, automatic. | Changes | NOT RUN |
-| [`autocad_dimension_run`](tools/dimensions.md#autocad_dimension_run) | Dimension a whole run of features in one call: a chain, a baseline set, or ordinates. | Changes | FAIL |
+| [`autocad_dimension_run`](tools/dimensions.md#autocad_dimension_run) | Dimension a whole run of features in one call: a chain, a baseline set, or ordinates. | Changes | PARTLY |
 | [`autocad_space_dimensions`](tools/dimensions.md#autocad_space_dimensions) | Space a stack of parallel dimensions evenly off a base dimension: AutoCAD's DIMSPACE. | Changes | PASS |
 
 ## Blocks, attributes and references
@@ -217,11 +217,11 @@ Layouts, viewports, title blocks, drawing lists, page set-up, PDF.
 | [`autocad_list_layouts`](tools/sheets-and-printing.md#autocad_list_layouts) | The drawing's layouts (sheets) in tab order, with paper size, plotter and object count. | none | NO ROW |
 | [`autocad_list_views`](tools/sheets-and-printing.md#autocad_list_views) | The drawing's saved views, each with its middle, size and two corners. | none | PARTLY |
 | [`autocad_manage_layouts`](tools/sheets-and-printing.md#autocad_manage_layouts) | Sheet housekeeping: rename layouts, put tabs in order, renumber them, or copy objects onto every sheet. | Changes | NO ROW |
-| [`autocad_page_setup`](tools/sheets-and-printing.md#autocad_page_setup) | Set a sheet's plotter, paper size, plot area, scale and plot style table. | Changes | FAIL |
+| [`autocad_page_setup`](tools/sheets-and-printing.md#autocad_page_setup) | Set a sheet's plotter, paper size, plot area, scale and plot style table. | Changes | PARTLY |
 | [`autocad_place_title_block`](tools/sheets-and-printing.md#autocad_place_title_block) | Drop a title block in the corner of one sheet, or of every sheet, and fill it in. | Changes | PARTLY |
 | [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish sheets to ONE multi-page PDF, in tab order (AutoCAD's PUBLISH): of the open drawing, or of a folder or a list of drawings. | Changes + Publish | PARTLY |
 | [`autocad_save_view`](tools/sheets-and-printing.md#autocad_save_view) | Name an area of the drawing so the same location can be plotted, viewported and found again. | Changes | PARTLY |
-| [`autocad_sheet_set`](tools/sheets-and-printing.md#autocad_sheet_set) | Make a whole drawing list into sheets in one call: layouts, filled title blocks and viewports at scale. | Changes | NOT RUN |
+| [`autocad_sheet_set`](tools/sheets-and-printing.md#autocad_sheet_set) | Make a whole drawing list into sheets in one call: layouts, filled title blocks and viewports at scale. | Changes | PARTLY |
 
 ## 3D, lights and rendering set-up
 
@@ -240,7 +240,7 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 | [`autocad_chamfer_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_chamfer_solid_edges) | Bevel edges of a 3D solid (CHAMFEREDGE), measured from one face. | Changes | NOT RUN |
 | [`autocad_change_light`](tools/3d-lights-and-rendering-set-up.md#autocad_change_light) | Change a light that is already there: brightness, colour, aim, place or shadows. | Changes | FAIL |
 | [`autocad_check_interference`](tools/3d-lights-and-rendering-set-up.md#autocad_check_interference) | Find where solids run through each other — a clash check. | Changes | PARTLY |
-| [`autocad_create_material`](tools/3d-lights-and-rendering-set-up.md#autocad_create_material) | Make a material in this drawing from its look: colour, texture, gloss, glass, glow. | Changes | NOT RUN |
+| [`autocad_create_material`](tools/3d-lights-and-rendering-set-up.md#autocad_create_material) | Make a material in this drawing from its look: colour, texture, gloss, glass, glow. | Changes | PARTLY |
 | [`autocad_draw_3d_path`](tools/3d-lights-and-rendering-set-up.md#autocad_draw_3d_path) | Draw a 3D polyline: a pipe or cable route through a building, or a helix. | Changes | PARTLY |
 | [`autocad_edit_solid_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_edit_solid_faces) | Offset, taper, move or delete faces of a 3D solid (SOLIDEDIT Face). | Changes | NOT RUN |
 | [`autocad_extrude_profile`](tools/3d-lights-and-rendering-set-up.md#autocad_extrude_profile) | Turn a closed 2D profile into a solid: extrude it, revolve it, or sweep it along a path. | Changes | PARTLY |
@@ -293,7 +293,7 @@ Open, create, save, export, switch drawing, read a file without AutoCAD.
 | [`autocad_etransmit`](tools/files-and-drawings.md#autocad_etransmit) | Pack this drawing with everything it needs - AutoCAD's eTransmit. | Changes + Publish | NOT RUN |
 | [`autocad_export`](tools/files-and-drawings.md#autocad_export) | Export the active drawing to DXF, PDF, DWF or another supported format. | Changes + Publish | NOT RUN |
 | [`autocad_list_drawings`](tools/files-and-drawings.md#autocad_list_drawings) | List every drawing currently open in AutoCAD. | none | NO ROW |
-| [`autocad_open_drawing`](tools/files-and-drawings.md#autocad_open_drawing) | Open an existing drawing file and make it active. | none | NOT RUN |
+| [`autocad_open_drawing`](tools/files-and-drawings.md#autocad_open_drawing) | Open an existing drawing file and make it active. | none | PASS |
 | [`autocad_read_file`](tools/files-and-drawings.md#autocad_read_file) | Read a DXF or DWG file on disk without AutoCAD: layers, blocks and counts, text, attributes, extents. | none | NOT RUN |
 | [`autocad_save_drawing`](tools/files-and-drawings.md#autocad_save_drawing) | Save the active drawing, optionally to a new path. | Changes + Publish | PARTLY |
 | [`autocad_switch_drawing`](tools/files-and-drawings.md#autocad_switch_drawing) | Make a different open drawing the active one. | none | NOT RUN |
@@ -306,17 +306,17 @@ The connection, what Heron did, undo, saved commands, looking at the drawing, an
 |---|---|---|---|
 | [`autocad_activity`](tools/heron-itself-looking-commands-and-settings.md#autocad_activity) | List what Heron did in this chat, newest first: each change, its drawing and what it made. | none | PARTLY |
 | [`autocad_companion`](tools/heron-itself-looking-commands-and-settings.md#autocad_companion) | Open the Heron Companion page: this chat's drawing, view, selection and activity in a browser beside AutoCAD. | none | NOT RUN |
-| [`autocad_gaps`](tools/heron-itself-looking-commands-and-settings.md#autocad_gaps) | Sum up Heron's own log of recent days: what ran, what failed and why, what was slow. | none | NOT RUN |
+| [`autocad_gaps`](tools/heron-itself-looking-commands-and-settings.md#autocad_gaps) | Sum up Heron's own log of recent days: what ran, what failed and why, what was slow. | none | PARTLY |
 | [`autocad_get_selection`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_selection) | Read whatever the user currently has selected in AutoCAD. | none | NOT RUN |
 | [`autocad_get_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_get_variable) | Read one AutoCAD system variable. | none | NOT RUN |
-| [`autocad_play_steps`](tools/heron-itself-looking-commands-and-settings.md#autocad_play_steps) | Play a prepared job from a file: hundreds of steps, each a real Heron call, checked before the first. | Changes | NOT RUN |
+| [`autocad_play_steps`](tools/heron-itself-looking-commands-and-settings.md#autocad_play_steps) | Play a prepared job from a file: hundreds of steps, each a real Heron call, checked before the first. | Changes | PASS |
 | [`autocad_preview`](tools/heron-itself-looking-commands-and-settings.md#autocad_preview) | See the drawing: plot it to a PNG and return the picture. | none | PARTLY |
 | [`autocad_project_notes`](tools/heron-itself-looking-commands-and-settings.md#autocad_project_notes) | Keep the modeller's answers for this project, so the next chat does not ask again. | none | NO ROW |
 | [`autocad_regen`](tools/heron-itself-looking-commands-and-settings.md#autocad_regen) | Regenerate the drawing display. | none | NO ROW |
 | [`autocad_run_lisp`](tools/heron-itself-looking-commands-and-settings.md#autocad_run_lisp) | Evaluate AutoLISP and return the value of its last form. | Changes + Admin | PARTLY |
-| [`autocad_saved_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_saved_command) | Save a job that worked as a named command with inputs, and run it again the same way. | Changes | NOT RUN |
+| [`autocad_saved_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_saved_command) | Save a job that worked as a named command with inputs, and run it again the same way. | Changes | PARTLY |
 | [`autocad_send_command`](tools/heron-itself-looking-commands-and-settings.md#autocad_send_command) | Run any AutoCAD command by sending it to the command line. | Changes + Admin | NOT RUN |
-| [`autocad_sequence`](tools/heron-itself-looking-commands-and-settings.md#autocad_sequence) | Run several AutoCAD tools in one call, in order, checked before any of them starts. | Changes | FAIL |
+| [`autocad_sequence`](tools/heron-itself-looking-commands-and-settings.md#autocad_sequence) | Run several AutoCAD tools in one call, in order, checked before any of them starts. | Changes | PARTLY |
 | [`autocad_set_variable`](tools/heron-itself-looking-commands-and-settings.md#autocad_set_variable) | Set one AutoCAD system variable on the active drawing. | Changes + Admin | PARTLY |
 | [`autocad_show`](tools/heron-itself-looking-commands-and-settings.md#autocad_show) | Put objects, or a sheet tab, in front of the modeller. | none | NOT RUN |
 | [`autocad_status`](tools/heron-itself-looking-commands-and-settings.md#autocad_status) | Check the AutoCAD connection and report what is currently open. | none | PARTLY |
