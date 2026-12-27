@@ -661,6 +661,19 @@ if ($keep) {
     }
 }
 
+# A setup install keeps this script and the update check beside the server, and its Start menu and
+# uninstaller run them: a zip put over it renews them, or the older ones go on running.
+if (Get-ChildItem $serverDir -Filter 'unins*.exe' -ErrorAction SilentlyContinue) {
+    try {
+        foreach ($name in 'Install.ps1', 'CheckForUpdate.bat') {
+            Copy-Item -LiteralPath (Join-Path $here $name) (Join-Path $serverDir $name) -Force
+            Unblock-File -LiteralPath (Join-Path $serverDir $name)
+        }
+    } catch {
+        Write-Host "The setup's copies of Install.ps1 and CheckForUpdate.bat could not be renewed ($($_.Exception.Message))." -ForegroundColor Yellow
+    }
+}
+
 # 2. connect Claude
 try { Connect-Claude | ForEach-Object { Write-Host $_ } } catch {
     Write-Host "Heron is installed, but Claude could not be told ($($_.Exception.Message)). Run Install.bat again, or add by hand: $handEntry" -ForegroundColor Yellow

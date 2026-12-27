@@ -64,6 +64,7 @@ class Pc(Profile):
         self.bundle(folder / "HeronAutoCAD.bundle", version, *more)
         (folder / "autocad-mcp.exe").write_text(f"server {version}", encoding="ascii")
         shutil.copy(INSTALL_PS1, folder / "Install.ps1")
+        shutil.copy(INSTALL_PS1.parent / "CheckForUpdate.bat", folder / "CheckForUpdate.bat")
         return folder
 
     def installed(self) -> dict[str, str]:
@@ -266,6 +267,21 @@ def test_an_install_cut_off_half_way_is_repaired_by_the_next(pc):
     assert pc.version() == "1.1.0"
     assert (pc.server.parent / "previous" / "autocad-mcp.exe").read_text(encoding="ascii") == "server 1.0.0"
     no_leftovers(pc)
+
+
+def test_a_zip_over_a_setup_install_renews_the_scripts_the_setup_keeps(pc):
+    # The setup's Start menu entry and uninstaller run these from the server's folder.
+    scripts = ("Install.ps1", "CheckForUpdate.bat")
+    folder = pc.server.parent
+    pc.install("1.0.0")
+    assert not [name for name in scripts if (folder / name).exists()], "a zip install puts no script there"
+    (folder / "unins000.exe").write_text("x", encoding="ascii")
+    for name in scripts:
+        (folder / name).write_text("the older setup's", encoding="ascii")
+    done = pc.install("1.1.0")
+    assert done.returncode == 0, done.stdout + done.stderr
+    for name in scripts:
+        assert (folder / name).read_bytes() == (pc.root / "release 1.1.0" / name).read_bytes(), name
 
 
 def test_an_install_over_the_setup_says_how_heron_is_removed_then(pc):
