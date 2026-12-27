@@ -63,6 +63,7 @@ import live_check_newer_tools  # noqa: E402
 import live_check_older_ad  # noqa: E402
 import live_check_older_am  # noqa: E402
 import live_check_older_pc  # noqa: E402
+import live_check_older_vb  # noqa: E402
 import live_check_open_issues  # noqa: E402
 import live_check_plugin_reads  # noqa: E402
 import live_check_reads  # noqa: E402
@@ -1337,7 +1338,7 @@ MODULES = (
     live_check_setup, live_check_plugin_reads, live_check_keepbox, live_check_textsafety,
     live_check_bugfixes, live_check_lengthen, live_check_open_issues,
     live_check_newer_tools, live_check_drawings, live_check_sessions, live_check_early, live_check_erasing, live_check_heron,
-    live_check_judged, live_check_december, live_check_compare, live_check_older_pc, live_check_older_am, live_check_older_ad,
+    live_check_judged, live_check_december, live_check_compare, live_check_older_pc, live_check_older_am, live_check_older_ad, live_check_older_vb,
 )
 
 CHECKS: tuple[Check, ...] = OWN_CHECKS + tuple(c for m in MODULES for c in m.CHECKS)
