@@ -255,13 +255,15 @@ async def d13_a_viewport_comes_out_at_the_scale_asked_for(ctx: Context) -> str:
     ))
     expect(made["scale"] == "1:100", f"it reports {made['scale']}")
     expect(near(made["scale_ratio"], 0.01, 1e-9), f"the ratio is {made['scale_ratio']}")
-    expect(near(made.get("scale_set"), 0.01, 1e-6),
-           f"AutoCAD kept CustomScale at {made.get('scale_set')}, not 0.01")
+    # A sheet measured in inches with a drawing in millimetres: AutoCAD's own number is 25.4 times smaller.
+    own = 0.01 / 25.4 if made.get("scale_note") else 0.01
+    expect(near(made.get("scale_set"), own, own * 1e-4),
+           f"AutoCAD kept CustomScale at {made.get('scale_set')}, not {own:.6g}")
     paper = made["paper_rect"]
     model = made["model_window"]
     paper_w, model_w = paper[2] - paper[0], model[2] - model[0]
-    expect(near(model_w * 0.01, paper_w, 1e-3),
-           f"{model_w:g} of drawing at 1:100 is {model_w * 0.01:g} of paper, but the viewport is {paper_w:g}")
+    expect(near(model_w * own, paper_w, 1e-3),
+           f"{model_w:g} of drawing at 1:100 is {model_w * own:g} of paper, but the viewport is {paper_w:g}")
     expect(made["locked"], "the viewport did not lock")
     for note in ("twist_note", "aim_note", "lock_note"):
         expect(note not in made, f"AutoCAD refused part of it: {made.get(note)}")
