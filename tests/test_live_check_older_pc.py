@@ -425,7 +425,7 @@ def bv5(full=160, note="Only 160 given, so the chat can read the answer; 520 mat
 
 
 FOUND = {"\u00d850": ["%%c50", "\u00d850"], "45\u00b0": ["45%%d"], "\u00d880": ["%%c80"], "%%c50": ["%%c50"]}
-APART = [{"text": "\u00d850", "values": ["%%c50", "\u00f850"], "total": 2}]
+APART = [{"text": "\u00d850", "values": ["%%C50", "\u00d850"], "total": 2}]
 
 
 def ci13(found=None, apart=APART, total=3):
