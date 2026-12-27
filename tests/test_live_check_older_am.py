@@ -212,13 +212,13 @@ def aq15(extra=1, place_undone=(37.795, -122.394), eats_line=False, never=False)
     }
 
 
-def aq16(undo_answer=None, line_goes=False, split_goes=False):
-    state = {"tiles": 1, "lines": {"K"}}
+def aq16(undo_answer=None, line_goes=False, split_goes=False, note="Ctrl+Z does not take a split back: layout='one' does."):
+    state = {"tiles": 1, "lines": {"K", "F"}}
 
     def tiles(layout=None):
         if layout:
-            state["tiles"] = 2
-        return {"tiles": state["tiles"]}
+            state["tiles"] = 1 if layout == "one" else 2
+        return {"tiles": state["tiles"], "note": note}
 
     def draw(start, end):
         state["lines"].add("L")
@@ -232,7 +232,8 @@ def aq16(undo_answer=None, line_goes=False, split_goes=False):
         return undo_answer or refusal("Heron zoomed or split the view since, so Ctrl+Z would undo that first.")
 
     return {
-        "lc.by_hand_line": "K", "autocad_tiled_viewports": tiles, "lc.by_hand_undo": lambda: state.update(tiles=1), "autocad_draw_line": draw,
+        "lc.by_hand_line": seq("K", "F"), "autocad_tiled_viewports": tiles, "lc.by_hand_undo": lambda: state["lines"].discard("F"),
+        "autocad_draw_line": draw,
         "lc.exists": lambda handle: handle in state["lines"], "autocad_undo_last": last,
     }
 
@@ -538,7 +539,7 @@ def project(row, *, missing=None, status="loaded", hides=None, leave_out=None, p
                 rows = [(name, saved.format(name), str((home if rewrites else refs) / f"{name}.dwg")) for name in ("lc-child", "lc-grandchild")]
             child, grand = ({"name": n, "saved_path": s, "found_path": f, "status": status if home else "loaded", "children": []} for n, s, f in rows)
             child["children"] = [grand]
-            return {"xrefs": [child]}
+            return {"xrefs": [child, {**grand, "also_inside": ["lc-child"]}]}  # as AutoCAD lists it
 
         def lisp_path(expression):
             state["changed"] = True
@@ -571,6 +572,28 @@ def project(row, *, missing=None, status="loaded", hides=None, leave_out=None, p
     return {"with_ctx": with_ctx}
 
 
+def test_a_project_whose_pdf_stays_is_moved_away_all_the_same(tmp_path, monkeypatch):
+    refs, away = tmp_path / "refs", tmp_path / "away"
+    refs.mkdir()
+    for name in (checks.PAGE, "lc-child.dwg"):
+        (refs / name).write_text("x")
+    real = Path.rename
+
+    def rename(self, to):
+        if self == refs or self.name in held:
+            raise PermissionError
+        return real(self, to)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    held = {checks.PAGE}
+    assert asyncio.run(checks._move_away(refs, away)) is True
+    assert [p.name for p in refs.iterdir()] == [checks.PAGE] and (away / "lc-child.dwg").is_file()
+    held = {"lc-child.dwg"}
+    real(away / "lc-child.dwg", refs / "lc-child.dwg")
+    with pytest.raises(checks.Refused, match="lc-child.dwg"):
+        asyncio.run(checks._move_away(refs, away))
+
+
 # -- right answers pass, wrong ones fail --------------------------------------
 
 GOOD: dict[str, Callable[..., dict[str, Any]]] = {
@@ -600,6 +623,7 @@ BAD: list[tuple[str, dict[str, Any], str]] = [
     ("AQ15", {"never": True}, "the location is still there"),
     ("AQ15", {"place_undone": (25.29, 51.53)}, "after it, not"),
     ("AQ16", {"split_goes": True}, "it undid the split"),
+    ("AQ16", {"note": "Click in a viewport"}, "does not say what Ctrl+Z does"),
     ("AQ16", {"line_goes": True}, "the line is gone"),
     ("AQ16", {"undo_answer": DONE_UNDO}, "the line is there"),
     ("AQ17", {"new": ("10:00:01 operation update_table_links committed",)}, "does not say it touched nothing"),

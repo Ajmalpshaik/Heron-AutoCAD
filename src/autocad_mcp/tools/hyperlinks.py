@@ -53,12 +53,25 @@ def _clear(entity: Any) -> int:
     return removed
 
 
+def _add(entity: Any, url: str, description: str, place: str) -> None:
+    """Add a link with this description.
+
+    AutoCAD writes the third value of Add, an empty one too, over the description
+    (AutoCAD 2027, live row AQ8). So an empty place is left out, and the description
+    is looked at after.
+    """
+    links = entity.Hyperlinks
+    link = links.Add(url, description, place) if place else links.Add(url, description)
+    if str(link.URLDescription or "") != description:
+        link.URLDescription = description
+
+
 def _restore(entity: Any, links: list[dict[str, str]]) -> bool:
     """Put an object's links back as they were, after a set that failed half way; True when they are."""
     try:
         _clear(entity)
         for link in links:
-            entity.Hyperlinks.Add(link["url"], link["description"], link["location"])
+            _add(entity, link["url"], link["description"], link["location"])
         return _links(entity) == links
     except BaseException as exc:  # noqa: BLE001 - the caller says it could not, and what the link was
         raise_if_busy(exc)
@@ -154,7 +167,7 @@ async def autocad_hyperlinks(
                 try:
                     _clear(entity)
                     if action == "set":
-                        entity.Hyperlinks.Add(target, (description or "").strip(), place)
+                        _add(entity, target, (description or "").strip(), place)
                     after = _links(entity)
                 except BaseException as exc:  # noqa: BLE001 - report it, put the old link back, go on
                     raise_if_busy(exc)

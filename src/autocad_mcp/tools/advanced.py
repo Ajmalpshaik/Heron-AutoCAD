@@ -12,6 +12,7 @@ guards here steer callers to it.
 
 from __future__ import annotations
 
+import contextlib
 import re
 import time
 from typing import Annotated, Any
@@ -414,34 +415,37 @@ async def autocad_send_command(
         # that means the suppression would be the thing undone, not the user's
         # edit — and those commands never open a file or attribute dialog, so
         # there is nothing to suppress for them anyway.
-        saved: dict[str, Any] = {}
-        if suppress_dialogs and not manages_undo:
-            for var in ("FILEDIA", "ATTDIA"):
-                try:
-                    saved[var] = doc.GetVariable(var)
-                    doc.SetVariable(var, 0)
-                except BaseException:  # noqa: BLE001 - variable may not exist
-                    pass
+        # The two settings go in and come back inside the command's own undo group: outside it the
+        # first Ctrl+Z left them at 0 (#476).
+        with contextlib.nullcontext() if manages_undo else undo_mark(doc, writes=False):
+            saved: dict[str, Any] = {}
+            if suppress_dialogs and not manages_undo:
+                for var in ("FILEDIA", "ATTDIA"):
+                    try:
+                        saved[var] = doc.GetVariable(var)
+                        doc.SetVariable(var, 0)
+                    except BaseException:  # noqa: BLE001 - variable may not exist
+                        pass
 
-        cancelled = ""
-        try:
-            if manages_undo:
-                # No undo mark round these (see UNDO_STACK_COMMANDS), but the
-                # write is still marked: a busy signal from here on is OUTCOME
-                # UNKNOWN, never a second UNDO (#42, D-15).
-                mark_writing(UNDO_SENT_UNKNOWN.format(command=first))
-                doc.SendCommand(payload)
-            else:
-                with undo_mark(doc):
-                    type_in(doc, payload, for_the_modeller=wait_for_modeller)
-        except LeftWaiting as exc:
-            cancelled = exc.command
-        finally:
-            for var, value in saved.items():
-                try:
-                    doc.SetVariable(var, value)
-                except BaseException:  # noqa: BLE001
-                    pass
+            cancelled = ""
+            try:
+                if manages_undo:
+                    # No undo mark round these (see UNDO_STACK_COMMANDS), but the
+                    # write is still marked: a busy signal from here on is OUTCOME
+                    # UNKNOWN, never a second UNDO (#42, D-15).
+                    mark_writing(UNDO_SENT_UNKNOWN.format(command=first))
+                    doc.SendCommand(payload)
+                else:
+                    with undo_mark(doc):
+                        type_in(doc, payload, for_the_modeller=wait_for_modeller)
+            except LeftWaiting as exc:
+                cancelled = exc.command
+            finally:
+                for var, value in saved.items():
+                    try:
+                        doc.SetVariable(var, value)
+                    except BaseException:  # noqa: BLE001
+                        pass
 
         try:
             still_active = int(doc.GetVariable("CMDACTIVE")) != 0
@@ -695,55 +699,58 @@ def send_lisp_pieces(
             raise_if_busy(exc)
             previous[var] = ""
 
-    # Before the undo mark: a refusal here is still asked again, nothing sent.
-    doc.SetVariable(LISP_RESULT_VAR, LISP_SENTINEL)
-    try:
-        doc.SetVariable(LISP_CANCELLED_VAR, "")
-    except BaseException:  # noqa: BLE001
-        pass
-    # Running object snaps catch the points an expression types into
-    # (command ...) ("Too many objects selected for INTERSECT", 2026-11-05).
-    # Off for the call, and put back through COM even if the LISP fails.
-    not_put_back: list[str] = []
-    osmode = None
-    try:
-        osmode = doc.GetVariable("OSMODE")
-        doc.SetVariable("OSMODE", 0)
-    except BaseException:  # noqa: BLE001
+    # One undo group for the pieces and the settings: outside it, putting OSMODE back was a step of its own,
+    # and the first Ctrl+Z turned the modeller's running snaps off (#476).
+    with undo_mark(doc, writes=False):
+        # Not marked as writing yet: a refusal here is still asked again, nothing sent.
+        doc.SetVariable(LISP_RESULT_VAR, LISP_SENTINEL)
+        try:
+            doc.SetVariable(LISP_CANCELLED_VAR, "")
+        except BaseException:  # noqa: BLE001
+            pass
+        # Running object snaps catch the points an expression types into
+        # (command ...) ("Too many objects selected for INTERSECT", 2026-11-05).
+        # Off for the call, and put back through COM even if the LISP fails.
+        not_put_back: list[str] = []
         osmode = None
-    runs: list[dict[str, Any]] = []
-    try:
-        # One undo mark round every piece: one Ctrl+Z for the whole call.
-        with undo_mark(doc):
-            for number, chunk in enumerate(chunks, start=1):
-                if number > 1 and not _set_patiently(doc, LISP_RESULT_VAR, LISP_SENTINEL):
-                    note_busy()
-                    runs.append({"number": number, "value": LISP_SENTINEL, "answered": False,
-                                 "cancelled": "", "error": "", "sent": False})
-                    break
-                if number > 1:
-                    _set_patiently(doc, LISP_CANCELLED_VAR, "")
-                waited = ""
-                try:
-                    type_in(doc, lisp_wrapper(chunk), for_the_modeller=for_the_modeller)
-                except LeftWaiting as exc:
-                    waited = exc.command
-                except BaseException as exc:  # noqa: BLE001
-                    raise AutocadError(_refused(exc, number, total)) from exc
-                value, answered = _wait_for_result(doc)
-                cancelled = _get_patiently(doc, LISP_CANCELLED_VAR) or ""
-                error = lisp_error_in(value)
-                runs.append({"number": number, "value": value, "answered": answered,
-                             "cancelled": cancelled, "error": error, "sent": True,
-                             **({"waited": waited} if waited else {})})
-                if value == LISP_SENTINEL or cancelled or error or waited:
-                    break
-    finally:
-        if osmode is not None and not _set_patiently(doc, "OSMODE", osmode):
-            not_put_back.append(f"OSMODE (it was {osmode})")
-        for var, old in previous.items():
-            if not _set_patiently(doc, var, old):
-                not_put_back.append(var)
+        try:
+            osmode = doc.GetVariable("OSMODE")
+            doc.SetVariable("OSMODE", 0)
+        except BaseException:  # noqa: BLE001
+            osmode = None
+        runs: list[dict[str, Any]] = []
+        try:
+            # One undo mark round every piece: one Ctrl+Z for the whole call.
+            with undo_mark(doc):
+                for number, chunk in enumerate(chunks, start=1):
+                    if number > 1 and not _set_patiently(doc, LISP_RESULT_VAR, LISP_SENTINEL):
+                        note_busy()
+                        runs.append({"number": number, "value": LISP_SENTINEL, "answered": False,
+                                     "cancelled": "", "error": "", "sent": False})
+                        break
+                    if number > 1:
+                        _set_patiently(doc, LISP_CANCELLED_VAR, "")
+                    waited = ""
+                    try:
+                        type_in(doc, lisp_wrapper(chunk), for_the_modeller=for_the_modeller)
+                    except LeftWaiting as exc:
+                        waited = exc.command
+                    except BaseException as exc:  # noqa: BLE001
+                        raise AutocadError(_refused(exc, number, total)) from exc
+                    value, answered = _wait_for_result(doc)
+                    cancelled = _get_patiently(doc, LISP_CANCELLED_VAR) or ""
+                    error = lisp_error_in(value)
+                    runs.append({"number": number, "value": value, "answered": answered,
+                                 "cancelled": cancelled, "error": error, "sent": True,
+                                 **({"waited": waited} if waited else {})})
+                    if value == LISP_SENTINEL or cancelled or error or waited:
+                        break
+        finally:
+            if osmode is not None and not _set_patiently(doc, "OSMODE", osmode):
+                not_put_back.append(f"OSMODE (it was {osmode})")
+            for var, old in previous.items():
+                if not _set_patiently(doc, var, old):
+                    not_put_back.append(var)
     return runs, not_put_back
 
 

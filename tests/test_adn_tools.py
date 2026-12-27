@@ -102,6 +102,14 @@ class TestXrefTree:
         # A relative path is found from the folder of the drawing that carries it.
         assert child["found_path"].endswith("Grid.dwg")
 
+    def test_a_nested_xref_in_the_drawings_own_list_too_is_counted_once(self, project, monkeypatch):
+        # AutoCAD keeps a nested xref in the block list of the drawing that shows it (AD10, #478).
+        grid = str(project / "Grid.dwg")
+        arch = XBlock("ARCH", str(project / "Arch" / "A-101.dwg"), XDb(XBlock("GRID", grid, XDb())))
+        out = tree_of(monkeypatch, XDoc(project, arch, XBlock("GRID", grid, XDb())))
+        top = {node["name"]: node for node in out["xrefs"]}
+        assert out["count"] == 2 and top["GRID"]["also_inside"] == ["ARCH"] and "also_inside" not in top["ARCH"]
+
     def test_a_path_that_leads_nowhere_is_broken(self, project, monkeypatch):
         out = tree_of(monkeypatch, XDoc(project, XBlock("SURVEY", "D:\\Gone\\Survey.dwg")))
         assert out["broken"] == ["SURVEY"] and out["xrefs"][0]["status"] == "not found"

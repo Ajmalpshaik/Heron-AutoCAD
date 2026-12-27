@@ -826,6 +826,7 @@ _UNDO_WORDS_WANTED = {
     ("tools/sheet_set.py", "autocad_sheet_set"): "a whole set that is DONE; no undo instruction stands above it",
     ("tools/sheet_set.py", "work"): "the same",
     ("tools/xrefs.py", "work"): "a preview: nothing was changed yet",
+    ("tools/model_viewports.py", "work"): "it says that Ctrl+Z does NOT take a split of the screen back, and what does (AQ16)",
 }
 _UNDO_ADVICE = re.compile(r"ctrl\s*\+\s*z|\bundo\s*(>|back\b|once\b)", re.IGNORECASE)
 

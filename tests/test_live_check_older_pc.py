@@ -140,7 +140,8 @@ def s7(size=(WIDE, DEEP), moved=(1000 * C, 1000 * S), halves=(8e7, 4e7), ring=ma
         "autocad_extrude_profile": {"handle": "R"},
         "autocad_dimension_run": {"handles": ["D1", "D2"]},
         "lc.read_props": lambda handle, names: (
-            {"Volume": held[handle]} if handle in held else {"Measurement": dims[handle], "Rotation": math.radians(turn)}),
+            {"Volume": held[handle]} if handle in held else {"Measurement": dims[handle]}),
+        "autocad_run_lisp": {"result": f'"{math.radians(turn):.8f}"', "timed_out": False},
     }
 
 

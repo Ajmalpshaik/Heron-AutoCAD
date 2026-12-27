@@ -495,10 +495,11 @@ def boxes(behind_joined=(), flush_joined=(), behind_apart=(500,)):
 TILES = checks._tile_count(3000, 2400, (600, 300), (600, 300))
 
 
-def ah12(notch=BLANK, tiles=TILES, left=None, inside=FULL):
+def ah12(notch=BLANK, tiles=TILES, left=None, inside=FULL, inner="AcDbRasterImage", note=""):
     placed = [{"type": "AcDbPolyline"}, {"type": "AcDbBlockReference"}]
     return {"own._l_outline": "O", "lc.names_in": ["*Model_Space"], "lc.by_hand_undo": None,
-            "autocad_super_hatch": lambda **_: {"tiles": tiles, "block": "SUPERHATCH-1"}, "lc.block_parts": [{"ObjectName": "AcDbRasterImage"}] * TILES,
+            "autocad_super_hatch": lambda **_: {"tiles": tiles, "block": "SUPERHATCH-1", "note": note},
+            "lc.block_parts": lambda name: [{"ObjectName": inner}] if name.endswith("-TILE") else [{"ObjectName": "AcDbBlockReference", "Name": "SUPERHATCH-1-TILE"}] * TILES,
             "own.model_objects": seq(placed, left or placed[:1]), "autocad_preview": previews(shots(inside), shots(notch))}
 
 
@@ -734,9 +735,10 @@ BAD: list[tuple[str, Any, str]] = [
     ("AH5", boxes(behind_joined=(500,)), "with join the back box's edge"),
     ("AH5", boxes(flush_joined=(1000,)), "where the flush faces meet"),
     ("AH5", boxes(behind_apart=()), "does not show through"),
-    ("AH12", ah12(notch=FULL), "does not clip"),
+    ("AH12", ah12(notch=FULL), "does not say so"),
     ("AH12", ah12(inside=BLANK), "nothing shows inside"),
     ("AH12", ah12(tiles=9), "9 tiles"),
+    ("AH12", ah12(inner="AcDbLine"), "not the picture"),
     ("AH12", ah12(left=[{"type": "AcDbPolyline"}, {"type": "AcDbBlockReference"}]), "after one Ctrl+Z"),
     ("BD1", bd1(blocks=("LC-BD1-TILE",)), "still attached"),
     ("BD1", bd1(words="the image is missing"), "the refusal does not name"),
@@ -750,6 +752,11 @@ NOT_RUN: list[tuple[str, Any, str]] = [
     ("BK1", plan("silent"), "never asked the plug-in"),
     ("BJ3", merged(**{"own.on_layers": {"objects": {}}}), "not as it was meant"),
 ]
+
+
+def test_pictures_outside_the_outline_pass_when_the_answer_says_so(monkeypatch):
+    verdict = run(monkeypatch, "AH12", ah12(notch=FULL, note="If the outline is no rectangle, they show outside it too"))
+    assert verdict.passed and "#477" in verdict.evidence, verdict.evidence
 
 
 @pytest.mark.parametrize("row", sorted(GOOD))

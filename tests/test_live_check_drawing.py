@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import pytest
-from live_fakes import Raw, Sequence, load, play, seq
+from live_fakes import Raw, Sequence, load, play, scripted_later, seq
 
 drawing = load("live_check_drawing")
 lc = load("live_common")
@@ -369,7 +369,7 @@ def test_every_check_has_a_recording():
 
 def test_every_row_is_scripted_or_by_eye_once():
     moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AP"}
-    rows = [*CHECKS, *drawing.BY_EYE, *moved]
+    rows = [*CHECKS, *drawing.BY_EYE, *moved, *scripted_later("AP", "AM")]
     assert len(rows) == len(set(rows))
     want = {f"AP{n}" for n in range(1, 12)} | {f"AM{n}" for n in range(1, 10)}  # AM7: D-141; AM8: D-151; AM9: D-154
     assert set(rows) == want

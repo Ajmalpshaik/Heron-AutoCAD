@@ -630,7 +630,8 @@ def retarget_copies(found: dict[str, Any], staging: Path) -> tuple[dict[str, str
         sources[row["to"]] = str(copy)
         drawings.append({"file": row["to"], "changed": list(answer.get("changed") or []),
                          "kept": list(answer.get("kept") or [])})
-    paths: dict[str, Any] = {"rewritten": bool(drawings), "drawings": drawings}
+    # True only when every drawing was done: a pack whose own drawing kept its old paths said "rewritten" (#478).
+    paths: dict[str, Any] = {"rewritten": bool(drawings) and not not_rewritten, "drawings": drawings}
     if not_rewritten:
         paths["not_rewritten"] = not_rewritten
     return sources, paths
@@ -751,11 +752,20 @@ async def autocad_etransmit(
                 raise AutocadError(f"Could not write the pack at {target} ({com_message(exc)}). {NO_NEW_FILE}") from exc
         finally:
             shutil.rmtree(staging, ignore_errors=True)
+        warnings = []
         if found["missing"]:
-            result["warning"] = (
+            warnings.append(
                 f"{len(found['missing'])} file(s) the drawing names were not found and are not in the "
                 "pack; they are listed under 'missing' and in the report."
             )
+        if paths.get("not_rewritten"):
+            names = ", ".join(row["file"] for row in paths["not_rewritten"])
+            warnings.append(
+                f"These packed drawings keep the paths saved in them: {names}. On another PC AutoCAD looks for each file "
+                "by its bare name beside the drawing. On this PC it still opens the first files, not the pack's."
+            )
+        if warnings:
+            result["warning"] = " ".join(warnings)
         return result
 
     return dumps(await run(work))

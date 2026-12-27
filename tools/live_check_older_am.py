@@ -105,7 +105,11 @@ async def out_of_commands(ctx: Context, always: bool = False) -> str:
     def leave(doc: Any) -> str:
         if not int(doc.GetVariable("CMDACTIVE") or 0):
             if always:
-                doc.SendCommand("\x1b\x1b")
+                try:
+                    doc.SendCommand("\x1b\x1b")
+                except Exception as exc:  # noqa: BLE001 - AutoCAD can answer an Esc at a free prompt with this
+                    if "Invalid input" not in str(exc):
+                        raise
             return ""
         name = str(doc.GetVariable("CMDNAMES") or "a command")
         doc.SendCommand("\x1b\x1b")
@@ -358,18 +362,23 @@ async def aq8_a_second_link_replaces_the_first(ctx: Context) -> str:
             "The hover text and Ctrl+click opening the PDF were not looked at")
 
 
-def _ink_box(seen: Shot) -> list[float]:
-    """Where the drawn part lies in a picture, as shares of its width and height.
+def _ink_box(seen: Shot, low: list[float], high: list[float]) -> list[float]:
+    """Where the drawn part lies in the underlay from low to high, as shares of its width and height.
 
-    The outer 2% is left out: AutoCAD can draw the underlay's own frame there.
+    Its outer 2% is left out: AutoCAD can draw the underlay's own frame there, round a PDF and
+    not round a DWF (PDFFRAME, DWFFRAME). The picture has another shape than the sheet, so it is
+    cut to the sheet first.
     """
+    columns = slice(max(0, round((low[0] - seen.left) * seen.each)), round((high[0] - seen.left) * seen.each))
+    rows = slice(max(0, round((seen.top - high[1]) * seen.each)), round((seen.top - low[1]) * seen.each))
+    seen.dark = seen.dark[rows, columns]
     tall, wide = seen.dark.shape
     x, y = max(2, wide // 50), max(2, tall // 50)
     seen.dark = seen.dark[y:-y, x:-x]
     tall, wide = seen.dark.shape
-    columns, rows = seen.dark.any(axis=0).nonzero()[0], seen.dark.any(axis=1).nonzero()[0]
-    expect(len(columns) and len(rows), "nothing shows in the picture of the sheet")
-    return [round(float(share), 3) for share in (columns[0] / wide, columns[-1] / wide, rows[0] / tall, rows[-1] / tall)]
+    across, down = seen.dark.any(axis=0).nonzero()[0], seen.dark.any(axis=1).nonzero()[0]
+    expect(len(across) and len(down), "nothing shows in the picture of the sheet")
+    return [round(float(share), 3) for share in (across[0] / wide, across[-1] / wide, down[0] / tall, down[-1] / tall)]
 
 
 @closes_what_it_opens
@@ -397,7 +406,7 @@ async def aq10_a_dwf_of_a_sheet_shows_what_its_pdf_shows(ctx: Context) -> str:
         low, high = await _box(ctx, str(made["handle"]))
         shown = await shot(ctx, low, high)
         await lc.by_hand_erase(ctx, str(made["handle"]))
-        seen.append((_ink_box(shown), (high[0] - low[0]) / (high[1] - low[1]), float(shown.dark.mean())))
+        seen.append((_ink_box(shown, low, high), (high[0] - low[0]) / (high[1] - low[1]), float(shown.dark.mean())))
     (dwf, shape, dark), (pdf, pdf_shape, pdf_dark) = seen
     worst = max(abs(a - b) for a, b in zip(dwf, pdf, strict=True))
     expect(worst < 0.02 and abs(shape / pdf_shape - 1) < 0.02, f"the frame lies at {dwf} in the DWF and at {pdf} in the PDF (sheets {shape:.3f} and {pdf_shape:.3f})")
@@ -437,14 +446,16 @@ async def aq16_undo_never_takes_only_the_split(ctx: Context) -> str:
         return int((await data(ctx, model_viewports.autocad_tiled_viewports())).get("tiles") or 0)
 
     async def split() -> None:
-        await data(ctx, model_viewports.autocad_tiled_viewports(layout="two_vertical"))
+        out = await data(ctx, model_viewports.autocad_tiled_viewports(layout="two_vertical"))
         expect(await tiles() == 2, "the Model tab was not split in two")
+        expect("Ctrl+Z does not take a split back" in str(out.get("note")), f"the answer does not say what Ctrl+Z does: {out.get('note')}")
 
-    async def one_view() -> bool:
-        return await tiles() == 1
-
+    # AutoCAD puts no undo step down for a split made over COM: Ctrl+Z goes to the work before it.
+    first = await lc.by_hand_line([0, 900], [100, 900])
     await split()
-    count = await _presses(ctx, one_view, keeps, "the split")
+    count = await _presses(ctx, _gone(first), keeps, "the line drawn before the split")
+    await data(ctx, model_viewports.autocad_tiled_viewports(layout="one"))
+    expect(await tiles() == 1, "layout='one' did not put one viewport back")
     line = str((await data(ctx, draw.autocad_draw_line(start=[0, 500], end=[100, 500])))["handle"])
     await split()
     raw = await do(ctx, activity.autocad_undo_last())
@@ -459,7 +470,7 @@ async def aq16_undo_never_takes_only_the_split(ctx: Context) -> str:
         expect(not there, f"it says the change was undone, and the line is there: {str(body(raw))[:160]}")
         how = "took the line away and left the split"
     expect(await lc.exists(keeps), "the line drawn by hand before is gone")
-    return f"by hand the split went with {_times(count)}; after a line and a split autocad_undo_last {how}. The palette's Undo was not pressed"
+    return f"by hand {_times(count)} after a split took the line drawn before it, as the answer says; layout='one' puts one viewport back. After a line and a split autocad_undo_last {how}. The palette's Undo was not pressed"
 
 
 @closes_what_it_opens
@@ -774,7 +785,8 @@ async def aj8_another_drawing_in_front_stops_a_sequence(ctx: Context) -> str:
     if ran == 6:
         raise Refused("all six steps had been sent before the other drawing came to the front; run the row again")
     between, inside = "drawing in front changed after step" in words, "none of this input" in words
-    expect(between or inside, f"it stopped after {ran} steps and does not say the drawing in front changed: {words[-600:]}")
+    plugins = "lc-aj8-b.dwg is in front now" in words and "was not sent to AutoCAD" in words  # the plug-in saw it first
+    expect(between or inside or plugins, f"it stopped after {ran} steps and does not say the drawing in front changed: {words[-600:]}")
     stray = [await lc.objects(ctx), [name for name in await lc.names_in(ctx, "Layers") if name.startswith("LC-AJ8")]]
     expect(stray == [0, []], f"the other drawing has {stray[0]} objects and the layers {stray[1]}")
     await lc.bring_forward(ctx, ours)
@@ -975,13 +987,14 @@ async def _project(ctx: Context, row: str) -> Project:
 
 
 async def _references(ctx: Context) -> list[dict[str, Any]]:
-    """Every xref of the drawing in front, the nested ones too."""
+    """Every xref of the drawing in front, the nested ones too, each once: a row that is also inside another is left out."""
     found: list[dict[str, Any]] = []
 
     def take(rows: list[dict[str, Any]]) -> None:
         for row in rows:
-            found.append(row)
-            take(row.get("children") or [])
+            if not row.get("also_inside"):
+                found.append(row)
+                take(row.get("children") or [])
 
     take((await data(ctx, xrefs.autocad_xref_tree())).get("xrefs") or [])
     return found
@@ -1004,17 +1017,49 @@ async def _all_found(ctx: Context, project: Project, pack: Path) -> None:
         _shows(seen.at(*place), what)
 
 
-async def _move_away(folder: Path, to: Path) -> None:
-    """The project's folder under another name, all its drawings closed. AutoCAD holding a file in it is not Heron's failure."""
-    for tries_left in range(9, -1, -1):  # AutoCAD lets go of a picture or a PDF a moment after its drawing is closed
+def _is_held(path: Path) -> bool:
+    """Windows will not let the file be renamed: something has it open."""
+    aside = path.with_name(path.name + ".lc")
+    try:
+        path.rename(aside)
+        aside.rename(path)
+    except OSError:
+        return True
+    return False
+
+
+async def _move_away(folder: Path, to: Path) -> bool:
+    """The project's folder under another name, all its drawings closed; True when its PDF had to stay.
+
+    AutoCAD goes on holding a PDF after the drawing that showed it is closed. Then every other file is moved, and
+    the row looks which PDF AutoCAD opens next. Any other file that stays is no failure of Heron's: not run.
+    """
+    for tries_left in range(5, -1, -1):  # AutoCAD lets go of a picture a moment after its drawing is closed
         try:
             await asyncio.to_thread(folder.rename, to)
-            return
-        except OSError as exc:
+            return False
+        except OSError:
             if tries_left:
                 await asyncio.sleep(0.5)
-                continue
-            raise Refused(f"Windows would not rename the project's folder ({type(exc).__name__}): something still has a file in it open") from exc
+    left = []
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        there = to / path.relative_to(folder)
+        there.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            await asyncio.to_thread(path.rename, there)
+        except OSError:
+            left.append(path.name)
+    if set(left) - {PAGE}:
+        raise Refused(f"Windows would not let these files of the project be moved away: {sorted(set(left) - {PAGE})}")
+    return bool(left)
+
+
+def _pdf_words(stayed: bool, pack: Path) -> str:
+    """What is known of the PDF when the project's own could not be moved: AutoCAD holds the pack's copy open."""
+    if not stayed:
+        return ""
+    expect(_is_held(pack / PAGE), "AutoCAD did not open the pack's PDF: the page it shows is the project's own, which could not be moved away")
+    return " (the project's PDF stayed, since AutoCAD goes on holding it; it has the pack's own PDF open now)"
 
 
 @closes_what_it_opens
@@ -1034,13 +1079,14 @@ async def ad10_a_pack_opens_where_the_project_is_not(ctx: Context) -> str:
         packed.extractall(office)
     await lc.close_drawing(ctx, project.host)
     # The project's folder is not there any more, as on the other PC.
-    await _move_away(project.refs.parent, _folder(ctx) / "ad10-away")
+    stayed = await _move_away(project.refs.parent, _folder(ctx) / "ad10-away")
     (drawing,) = office.rglob(project.host)
     await lc.open_drawing(ctx, drawing)
     await lc.recheck()
     await _all_found(ctx, project, drawing.parent)
+    pdf = _pdf_words(stayed, drawing.parent)
     return (f"the zip holds {len(names)} files: the drawing, both xrefs, two pictures, the PDF, simplex.shx, PlotStyles/{project.ctb} and the report; with the "
-            "project's folder moved away, the unzipped drawing loads both xrefs from the pack and every picture, PDF and xref shows. "
+            f"project's folder moved away{pdf}, the unzipped drawing loads both xrefs from the pack and every picture, PDF and xref shows. "
             "A PNG, not a JPG; on this PC, which has the font and the .ctb itself, so finding those two on another PC was not looked at")
 
 
@@ -1087,14 +1133,15 @@ async def ad14_a_pack_has_bare_names_and_the_original_is_untouched(ctx: Context)
     expect(packed.is_file() and packed.read_bytes()[:6] == version, f"the packed drawing is not a {version!r} as the original")
     await lc.close_drawing(ctx, project.host)
     # Away with the first files: what the packed drawing shows can then only come from the pack.
-    await _move_away(project.refs, _folder(ctx) / "ad14-away")
+    stayed = await _move_away(project.refs, _folder(ctx) / "ad14-away")
     await lc.open_drawing(ctx, packed)
     await lc.recheck()
     bare = await _saved_paths(ctx)
     long = {name: path for name, path in bare.items() if os.path.basename(path) != path}
     expect(not long, f"these saved paths in the pack are not bare file names: {long}")
     await _all_found(ctx, project, pack)
-    return (f"paths.rewritten true; the packed {version.decode('ascii', 'replace')} drawing has {sorted(bare.values())} as saved paths, and with the first files moved away "
+    pdf = _pdf_words(stayed, pack)
+    return (f"paths.rewritten true; the packed {version.decode('ascii', 'replace')} drawing has {sorted(bare.values())} as saved paths, and with the first files moved away{pdf} "
             "everything loads from the pack, the xref's own picture too; the original's file and paths are unchanged and no working folder is left. Read from the drawing, not in the XREF palette. A PNG, not a JPG")
 
 

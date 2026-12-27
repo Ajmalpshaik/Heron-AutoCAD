@@ -312,6 +312,7 @@ class TestModelViewports:
         assert added.Name == "Heron" and added.splits == [1]
         assert tile_doc.Viewports.deleted == ["Heron"]
         assert out["tiles"] == 2 and out["arrangement"] == "two, side by side" and "warning" not in out
+        assert "Ctrl+Z" in out["note"] and "layout='one'" in out["note"]  # a split over COM leaves no undo step (AQ16)
         assert sum(t["current"] for t in out["viewports"]) == 1
 
     def test_the_view_on_screen_is_carried_into_the_new_viewport(self, tile_doc):
@@ -345,7 +346,7 @@ class TestModelViewports:
         call(model_viewports.autocad_tiled_viewports(layout="four"))
         out = call(model_viewports.autocad_tiled_viewports(layout="one"))
         assert tile_doc.sent == ["_.-VPORTS _SI "] and len(tile_doc.Viewports.added) == 1
-        assert out["tiles"] == 1 and out["arrangement"] == "one viewport" and "warning" not in out
+        assert out["tiles"] == 1 and out["arrangement"] == "one viewport" and "warning" not in out and "note" not in out
 
     def test_one_when_there_is_one_already_types_nothing(self, tile_doc):
         out = call(model_viewports.autocad_tiled_viewports(layout="one"))
@@ -402,10 +403,13 @@ class Links:
     def Item(self, index):
         return self.items[index]
 
-    def Add(self, name, description, location):
+    def Add(self, name, description="", location=None):
+        """As AutoCAD 2027 answers: a third value, an empty one too, is written over the description."""
         if self.refuse:
             raise OSError("On locked layer")
-        self.items.append(Link(self, name, description, location))
+        if location is not None:
+            description = location
+        self.items.append(Link(self, name, description, location or ""))
         return self.items[-1]
 
 
@@ -489,6 +493,20 @@ class TestHyperlinks:
         call(hyperlinks.autocad_hyperlinks(handles=["2A"], location="PLANT ROOM"))
         assert link_doc.objects["2A"].Hyperlinks.items[0].URLNamedLocation == "PLANT ROOM"
 
+    def test_the_description_stays_the_modellers_with_a_location_and_without(self, link_doc):
+        for place in ("", "PLANT ROOM"):
+            out = call(hyperlinks.autocad_hyperlinks(handles=["2A"], url="C:\\Submittals\\AHU-01.pdf", description="Data sheet", location=place or None))
+            link = link_doc.objects["2A"].Hyperlinks.items[0]
+            assert (link.URLDescription, link.URLNamedLocation) == ("Data sheet", place)
+            assert out["objects"][0]["after"][0]["description"] == "Data sheet"
+
+    def test_a_link_that_is_put_back_has_its_own_description(self, link_doc):
+        entity = link_doc.objects["2A"]
+        was = [{"url": "https://a", "description": "Data sheet", "location": place} for place in ("", "PLANT ROOM")]
+        for links in (was[:1], was[1:]):
+            assert hyperlinks._restore(entity, links) is True
+            assert hyperlinks._links(entity) == links
+
     def test_remove_takes_every_link_off(self, link_doc):
         link_doc.objects["2A"].Hyperlinks.Add("https://a", "", "")
         out = call(hyperlinks.autocad_hyperlinks(handles=["2A", "2B"], action="remove"))
@@ -514,10 +532,10 @@ class TestHyperlinks:
         links.Add("https://old.example", "old", "")
         real_add = links.Add
 
-        def add_once_refused(name, description, location):
+        def add_once_refused(name, *rest):
             if name == "https://new.example":
                 raise OSError("bad address")
-            return real_add(name, description, location)
+            return real_add(name, *rest)
 
         links.Add = add_once_refused
         out = call(hyperlinks.autocad_hyperlinks(handles=["2A"], url="https://new.example"))
@@ -532,7 +550,7 @@ class TestHyperlinks:
         assert "leave url" in error(hyperlinks.autocad_hyperlinks(handles=["2A"], action="remove", url="x"))
 
     def test_the_whole_drawing_is_searched_by_the_hyperlink_extended_data(self, link_doc):
-        link_doc.objects["2B"].Hyperlinks.Add("https://b", "B", "")
+        link_doc.objects["2B"].Hyperlinks.Add("https://b", "B")
         out = call(hyperlinks.autocad_list_hyperlinks())
         mode, codes, values = link_doc.SelectionSets.sel.filters[0]
         assert mode == 5 and list(codes.value) == [1001] and list(values.value) == ["PE_URL"]

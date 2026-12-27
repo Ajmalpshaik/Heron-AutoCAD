@@ -323,8 +323,11 @@ async def s7_a_turned_ucs_turns_directions_too(ctx: Context) -> str:
                f"the dimensions measure {[r.get('Measurement') for r in read]}, not 1000 and 1500 along the UCS X")
     finally:
         await data(ctx, coordinates.autocad_set_ucs(mode="world"))
-    # AutoCAD gives a dimension's Rotation as seen from the current UCS, so it is read with the world one back.
-    turned = [math.degrees(float((await props(ctx, str(h), "Rotation")).get("Rotation") or 0)) % 180 for h in run["handles"]]
+    # Over COM a turned dimension's Rotation reads 0, so its angle is read from the drawing's own data (DXF group 50, radians).
+    turned = []
+    for h in run["handles"]:
+        out = await data(ctx, advanced.autocad_run_lisp(expression=f'(rtos (cdr (assoc 50 (entget (handent "{h}")))) 2 8)'))
+        turned.append(math.degrees(float(str(out.get("result")).strip('"'))) % 180)
     expect(all(near(t, 23, 0.01) for t in turned), f"the dimension lines are turned {turned} degrees, not 23")
     return ("UCS turned 23 degrees: the box's 1000 side, the 1000 move, the cut (400 and 200 of the width), the revolved ring's "
             "volume and the 1000 and 1500 dimensions all follow the UCS X axis. The UCS is world again")

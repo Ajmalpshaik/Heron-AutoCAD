@@ -318,6 +318,7 @@ async def _save_and_close(ctx: Context, name: str) -> None:
     await lc.save_active(ctx)
     await lc.settle(ctx, name)
     await lc.close_drawing(ctx, name)
+    await lc.recheck()  # another drawing is in front now, and Heron asks for a new look at it
 
 
 async def _reference(ctx: Context, folder: str, name: str, attached: Path | None = None) -> Path:
@@ -1273,7 +1274,12 @@ async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
     found = await model_objects(ctx)
     expect(sorted(o["type"] for o in found) == ["AcDbBlockReference", "AcDbPolyline"], f"the drawing holds {[o['type'] for o in found]}")
     parts = await lc.block_parts(ctx, block)
-    expect([p["ObjectName"] for p in parts] == ["AcDbRasterImage"] * want, f"the block holds {len(parts)} parts, not {want} pictures")
+    # Each tile is a small block of its own with the one picture in it (D-95).
+    tiles = {str(p.get("Name")) for p in parts}
+    expect([p["ObjectName"] for p in parts] == ["AcDbBlockReference"] * want and len(tiles) == 1,
+           f"the block holds {len(parts)} parts, {sorted({str(p['ObjectName']) for p in parts})}, not {want} of one tile")
+    picture_in = [p["ObjectName"] for p in await lc.block_parts(ctx, *tiles)]
+    expect(picture_in == ["AcDbRasterImage"], f"the tile holds {picture_in}, not the picture")
     await lc.by_hand_undo(ctx)
     left = await model_objects(ctx)
     expect([o["type"] for o in left] == ["AcDbPolyline"] and await lc.names_in(ctx, "Blocks") == blocks_before,
@@ -1283,9 +1289,13 @@ async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
     inside, _ = await picture(ctx, area="window", corner1=[200, 200], corner2=[800, 650], detail=1)
     expect(lc.ink(inside[0]), "nothing shows inside the outline: are the pictures there?")
     notch, _ = await picture(ctx, area="window", corner1=[2200, 1700], corner2=[2800, 2150], detail=1)
-    expect(not lc.ink(notch[0]), "the pictures show in the corner the L leaves out: XCLIP does not clip them")
-    return (f"one {block} with {want} pictures 600 x 300; in a preview they show inside the L and not in the corner it leaves out, so XCLIP clips "
-            "pictures inside the block; one Ctrl+Z took it all, and it was laid once more for the pictures")
+    outside = bool(lc.ink(notch[0]))
+    expect(not outside or "show outside it" in str(out.get("note")),
+           "the pictures show in the corner the L leaves out, and the answer does not say so")
+    where = ("they also show in the corner it leaves out, as the answer's note says: AutoCAD clips a picture in a block to the rectangle round "
+             "the outline (#477)" if outside else "and not in the corner it leaves out, so XCLIP clips pictures inside the block")
+    return (f"one {block} with {want} pictures 600 x 300; in a preview they show inside the L; {where}; one Ctrl+Z took it all, "
+            "and it was laid once more for the pictures")
 
 
 # ---------------------------------------------------------------------------

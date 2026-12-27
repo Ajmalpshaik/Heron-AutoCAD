@@ -276,13 +276,14 @@ BOX = shots(outline(5, 5, 20, 10))
 EMPTY = shots(png([[255] * 40 for _ in range(24)]))
 MODEL = {"Model": {"ConfigName": "None", "PlotRotation": 0}}
 GOOD["A31"] = {
-    "lc.by_hand_line": "L0", "lc.objects": seq(1, 31, 1), "lc.page_setups": MODEL, "lc.addin_log_lines": seq(["old"], ["old", *READS * 3]),
+    "lc.by_hand_line": "L0", "lc.objects": seq(1, 31, 31, 31, 1), "lc.page_setups": MODEL, "lc.addin_log_lines": seq(["old"], ["old", *READS * 3]),
     "autocad_batch_labels": lambda height, labels: {"created": len(labels)}, "autocad_list_entities": {"count": 31},
     "autocad_get_variable": {"value": 1}, "autocad_preview": BOX, "lc.by_hand_undo": None, "lc.exists": seq(True, False),
 }
 BAD += [
-    ("A31", {"lc.objects": seq(1, 31, 31)}, "leaves 31 objects"),
-    ("A31", {"lc.exists": seq(False)}, "took the line drawn before the labels as well"),
+    ("A31", {"lc.objects": seq(1, *[31] * 7)}, "5 U after three reads leaves 31 objects"),
+    ("A31", {"lc.objects": seq(1, 31, 31, 16)}, "leaves 16 objects"),
+    ("A31", {"lc.exists": seq(False)}, "took the line drawn before them as well"),
     ("A31", {"lc.exists": seq(True, True)}, "it undid a read"),
     ("A31", {"autocad_preview": EMPTY}, "the preview is empty"),
     ("A31", {"lc.page_setups": seq(MODEL, {"Model": {"PlotRotation": 1}})}, "page setup of the Model tab changed"),

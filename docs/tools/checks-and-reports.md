@@ -103,7 +103,7 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows U10, BI1, BI2, BI3, BI4, AG5, AT8 passed in AutoCAD 2027; the rest are NOT RUN (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
+**Live proof.** **PARTLY**: rows U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8 passed in AutoCAD 2027; the rest are NOT RUN (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
 
 ### `autocad_checklist`
 
@@ -233,7 +233,7 @@ Purging only removes definitions nothing references, so it cannot delete visible
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BD2 passed in AutoCAD 2027; the rest are NOT RUN (rows BD2, S6, CD4).
+**Live proof.** **PARTLY**: rows BD2, S6 passed in AutoCAD 2027; the rest are NOT RUN (rows BD2, S6, CD4).
 
 ### `autocad_share_checklist`
 
@@ -270,4 +270,4 @@ office_list writes '<office folder>\<list>.json' (the office folder is set once 
 - A wrong check or change is refused naming the line; nothing written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows AG9, AG13, AG14).
+**Live proof.** **PARTLY**: rows AG13 passed in AutoCAD 2027; the rest are NOT RUN (rows AG9, AG13, AG14).

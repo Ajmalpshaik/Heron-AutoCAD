@@ -21,7 +21,7 @@ from ..acad.coords import as_vec3
 from ..acad.tables import validate_name
 from ..core.connection import get_doc, require_idle, run
 from ..core.errors import AutocadError, is_retryable, raise_if_busy
-from ..core.registry import dumps, mcp, tool_errors, tool_meta
+from ..core.registry import dumps, mcp, tool_errors, tool_meta, undo_mark
 from ..core.variants import set_variable
 from . import advanced
 from ._shared import COORDS_OPT, current_ucs
@@ -198,10 +198,10 @@ async def autocad_import_pdf(
             )
         if str(coords).strip().lower() == "ucs":
             ucs_point = list(as_vec3(insertion))
-            ucs_degrees = float(rotation)
+            world_degrees = float(rotation) + ucs.rotation_degrees
         else:
             ucs_point = list(ucs.to_ucs(insertion))
-            ucs_degrees = float(rotation) - ucs.rotation_degrees
+            world_degrees = float(rotation)
         world_point = list(ucs.to_world(ucs_point))
 
         try:
@@ -213,21 +213,24 @@ async def autocad_import_pdf(
         wanted = {**FIXED_FOR_CALL, "PDFIMPORTFILTER": filter_bits, "PDFIMPORTMODE": pdf.mode_value(mode)}
         layers_before = _layer_names(doc)
 
-        changed = _set_for_call(doc, wanted)
-        forms = pdf.import_forms(resolved, page, ucs_point, scale, ucs_degrees, target)
-        try:
-            runs, not_put_back = advanced.send_lisp_pieces(doc, forms)
-        except AutocadError as exc:
-            raise AutocadError(str(exc) + _restore_note(_put_back(doc, changed))) from exc
-        except BaseException as exc:  # noqa: BLE001
-            left = _put_back(doc, changed)
-            if left:
-                # Never let the call be asked again now: a second run would read these as his own.
-                raise AutocadError(
-                    "AutoCAD was too busy to start the import, so nothing was imported." + _restore_note(left)
-                ) from exc
-            raise
-        restore = _restore_note(not_put_back + _put_back(doc, changed))
+        # The settings go in and back out inside the import's own undo group: outside it, putting them back was a
+        # step of its own, and the first Ctrl+Z took no line (AO2, AW10).
+        with undo_mark(doc, writes=False):
+            changed = _set_for_call(doc, wanted)
+            forms = pdf.import_forms(resolved, page, ucs_point, scale, world_degrees, target)
+            try:
+                runs, not_put_back = advanced.send_lisp_pieces(doc, forms)
+            except AutocadError as exc:
+                raise AutocadError(str(exc) + _restore_note(_put_back(doc, changed))) from exc
+            except BaseException as exc:  # noqa: BLE001
+                left = _put_back(doc, changed)
+                if left:
+                    # Never let the call be asked again now: a second run would read these as his own.
+                    raise AutocadError(
+                        "AutoCAD was too busy to start the import, so nothing was imported." + _restore_note(left)
+                    ) from exc
+                raise
+            restore = _restore_note(not_put_back + _put_back(doc, changed))
 
         by_number = {r["number"]: r for r in runs}
         broken = next((r for r in runs if r.get("error") and r["number"] <= pdf.COMMAND_PIECE), None)

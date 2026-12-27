@@ -129,6 +129,25 @@ def setup(**kwargs):
 # ---------------------------------------------------------------------------
 
 
+class TestThePaperOnScreen:
+    """AutoCAD shows the old paper until a regen: LIMMAX of the sheet stayed 420 x 297 after portrait (AF21)."""
+
+    @pytest.fixture
+    def regens(self, sheet):
+        doc, _ = sheet
+        done = []
+        doc.Regen = done.append
+        return done
+
+    def test_the_sheet_in_front_is_drawn_again(self, sheet, regens):
+        call(sheets.autocad_page_setup(layouts=["S-01"], scale="fit"))
+        assert regens == [sheets.AC_ALL_VIEWPORTS]
+
+    def test_another_tab_in_front_is_left_alone(self, sheet, regens):
+        call(sheets.autocad_page_setup(layouts=["S-02"], scale="fit"))
+        assert regens == []
+
+
 class TestWindowPlotArea:
     def test_the_window_goes_to_autocad_as_two_numbers_a_corner(self, sheet):
         doc, _ = sheet

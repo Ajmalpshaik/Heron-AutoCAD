@@ -70,7 +70,7 @@ namespace Heron.AutoCAD.Addin
                                 Apply("image", entry.Key, image.SourceFileName, path =>
                                 {
                                     image.UpgradeOpen();
-                                    image.SourceFileName = path;
+                                    SetPicture(image, path);
                                 }, changed, kept, inPack, clashing);
                             }
                         }
@@ -133,6 +133,24 @@ namespace Heron.AutoCAD.Addin
                 }
                 w.WriteEndArray();
             });
+        }
+
+        /// <summary>
+        /// AutoCAD opens a picture as its path is written, and beside the copy there is none yet: it answers
+        /// eFileAccessErr, and has taken the path all the same. The picture keeps its size, and loads from the
+        /// pack (measured in AutoCAD 2027's console engine, #478). So the path is read back, not the error.
+        /// </summary>
+        private static void SetPicture(RasterImageDef image, string path)
+        {
+            try
+            {
+                image.SourceFileName = path;
+            }
+            catch (Autodesk.AutoCAD.Runtime.Exception exc)
+                when (exc.ErrorStatus == Autodesk.AutoCAD.Runtime.ErrorStatus.FileAccessErr
+                      && string.Equals(image.SourceFileName, path, StringComparison.OrdinalIgnoreCase))
+            {
+            }
         }
 
         private static void Apply(

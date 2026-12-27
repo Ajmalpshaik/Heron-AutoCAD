@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from live_fakes import Sequence, load, play, seq
+from live_fakes import Sequence, load, play, scripted_later, seq
 
 blocks = load("live_check_blocks")
 lc = load("live_common")
@@ -396,7 +396,7 @@ def test_every_ac_and_y_row_is_measured_or_excused():
     rows = set(re.findall(r"^\|\s*((?:AC|Y)\d+[a-z]?)\s*\|", text, re.M))
     # Measured in two files of their own, the first with the erase question off.
     moved = {c.row for name in ("live_check_erasing", "live_check_older_ad") for c in load(name).CHECKS if c.group == "AC"}
-    measured, excused = set(CHECKS) | moved, set(blocks.BY_EYE)
+    measured, excused = set(CHECKS) | moved | scripted_later("AC", "Y"), set(blocks.BY_EYE)
     assert not measured & excused, f"claimed twice: {sorted(measured & excused)}"
     assert measured | excused == rows, f"not accounted for: {sorted(rows - measured - excused)}; " \
                                        f"not in the register: {sorted((measured | excused) - rows)}"

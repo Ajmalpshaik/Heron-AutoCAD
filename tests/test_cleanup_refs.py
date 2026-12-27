@@ -985,6 +985,15 @@ class TestETransmitPaths:
         files = self.zipped(out)
         assert files["M-101.dwg"] == b"AC1032 host retargeted" and files["A-101.dwg"] == b"AC1032 arch"
         assert out["paths"]["not_rewritten"][0]["file"] == "A-101.dwg"
+        # "rewritten" was true as soon as one drawing was done, the main one not (AD14, #478).
+        assert out["paths"]["rewritten"] is False and "A-101.dwg" in out["warning"]
+        report = files["transmittal report.txt"]
+        assert b"A-101.dwg: paths not rewritten" in report and b"M-101.dwg: xref ARCH" in report
+
+    def test_the_report_names_the_drawings_when_none_was_rewritten(self, monkeypatch, tmp_path):
+        self.setup(monkeypatch, tmp_path, fail_on={"M-101.dwg", "A-101.dwg"})
+        report = self.zipped(call(cleanup.autocad_etransmit()))["transmittal report.txt"]
+        assert b"M-101.dwg: paths not rewritten" in report and b"A-101.dwg: paths not rewritten" in report
 
     def test_a_stop_writes_no_pack(self, monkeypatch, tmp_path):
         self.setup(monkeypatch, tmp_path, stop=True)

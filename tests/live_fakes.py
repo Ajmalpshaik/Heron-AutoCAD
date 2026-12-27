@@ -50,6 +50,12 @@ def load(name: str) -> Any:
     return importlib.import_module(name)
 
 
+def scripted_later(*groups: str) -> set[str]:
+    """The rows of these groups that got their script in one of the live_check_older_ files."""
+    names = ("live_check_older_ad", "live_check_older_am", "live_check_older_pc", "live_check_older_vb")
+    return {check.row for name in names for check in load(name).CHECKS if check.group in groups}
+
+
 def tool_modules() -> dict[str, Any]:
     """Every Heron tool function by name -> the module that holds it."""
     found: dict[str, Any] = {}

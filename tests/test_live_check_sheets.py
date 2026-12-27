@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from live_fakes import load, play, seq
+from live_fakes import load, play, scripted_later, seq
 
 sheets = load("live_check_sheets")
 
@@ -65,4 +65,5 @@ def test_a_refusal_that_is_allowed_fails_af4(monkeypatch):
 
 def test_every_af_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(sheets.BY_EYE)
-    assert set(CHECKS) | set(sheets.BY_EYE) == {f"AF{n}" for n in range(1, 25)} - {f"AF{n}" for n in (1, 3, 5, 6, 7, 10, 12, 15)}  # the others are measured in live_check_judged.py
+    assert not (set(CHECKS) | set(sheets.BY_EYE)) & scripted_later("AF")
+    assert set(CHECKS) | set(sheets.BY_EYE) | scripted_later("AF") == {f"AF{n}" for n in range(1, 25)} - {f"AF{n}" for n in (1, 3, 5, 6, 7, 10, 12, 15)}  # the others are measured in live_check_judged.py

@@ -766,7 +766,7 @@ async def autocad_delete_layer(
                     used = "" if entity_count else _used_in_blocks(doc, target)  # looked at above when it held objects
                     raise AutocadError(
                         f"AutoCAD would not delete the layer '{target}' ({com_message(exc)}), so it is still there. "
-                        + (f"{used} " if used else "Something still uses it, a viewport or a layer filter perhaps. ")
+                        + (f"{used} " if used else STILL_USED)
                         + erased
                     ) from exc
 
@@ -813,6 +813,14 @@ def _back_on_the_layer(entity: Any, name: str) -> None:
             entity.Layer = name
     except BaseException as exc:  # noqa: BLE001 - it is named as not gone either way
         raise_if_busy(exc)
+
+
+# An array's own hidden block stays in the drawing after the array is erased, and holds the layer (CJ4).
+STILL_USED = (
+    "Something still uses it: a viewport, a layer filter, or the hidden block an erased array leaves behind. For the "
+    "array, autocad_purge(target='blocks') frees the layer, but it takes every unused block definition with it: ask the "
+    "modeller first, then delete the empty layer again. "
+)
 
 
 def _used_in_blocks(doc: Any, layer: str) -> str:

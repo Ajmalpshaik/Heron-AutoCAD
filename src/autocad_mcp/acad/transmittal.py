@@ -164,7 +164,7 @@ def report_text(drawing: str, when: str, result: dict[str, Any], paths: dict[str
         lines.append(f"Not packed, same file name as another ({len(result['clashes'])}):")
         for row in result["clashes"]:
             lines.append(f"  {row['kind']:<10} {row['file']}")
-    if paths and paths.get("rewritten"):
+    if paths and (paths.get("drawings") or paths.get("not_rewritten")):
         lines.append("")
         lines.append("Paths in the packed drawings set to the file beside them:")
         for drawing_row in paths.get("drawings", []):

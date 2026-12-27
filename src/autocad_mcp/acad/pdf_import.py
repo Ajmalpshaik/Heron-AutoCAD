@@ -17,7 +17,7 @@ Autodesk's forums that run it with ``(command "-PDFIMPORT" "FILE" ...)``):
 3. Enter page number or [?]       -> the page
 4. Specify insertion point        -> the point, in the current UCS
 5. Specify scale factor           -> the scale
-6. Specify rotation               -> the angle, in degrees
+6. Specify rotation               -> the angle, in degrees, from the WORLD X axis (not the UCS's: AO7)
 
 What comes in is set by three system variables, put back afterwards:
 PDFIMPORTFILTER (bits that LEAVE a kind out: 1 vector geometry, 2 TrueType
@@ -188,19 +188,20 @@ def check_numbers(page: int, scale: float, rotation: float) -> None:
         raise ValueError(f"rotation must be a number of degrees, got {rotation}.")
 
 
-def command_form(path: str, page: int, ucs_point: Sequence[float], scale: float, ucs_degrees: float) -> str:
+def command_form(path: str, page: int, ucs_point: Sequence[float], scale: float, world_degrees: float) -> str:
     """The -PDFIMPORT call with every answer, as one AutoLISP form.
 
     The point is a LISP list, not text, so no running snap or comma setting
     can change it; the path is one string, so a space in it is not an Enter.
-    The angle is in degrees: the tool sets AUNITS, ANGBASE and ANGDIR to 0
+    The point is taken in the current UCS and the angle in the world, whatever
+    the UCS (measured in AutoCAD 2027). The angle is in degrees: the tool sets AUNITS, ANGBASE and ANGDIR to 0
     around the call, so the number means what it says.
     """
     x, y = float(ucs_point[0]), float(ucs_point[1])
     z = float(ucs_point[2]) if len(ucs_point) > 2 else 0.0
     answers = (
         f"{int(page)} (list {lisp_number(x)} {lisp_number(y)} {lisp_number(z)}) "
-        f"{lisp_number(scale)} {lisp_number(ucs_degrees % 360.0)}"
+        f"{lisp_number(scale)} {lisp_number(world_degrees % 360.0)}"
     )
     # Each answer only while PDFIMPORT is still asking: if it ends early (a
     # protected PDF, a bad file), the rest are never typed at the Command prompt.
@@ -268,12 +269,12 @@ TYPES_FORM = (
 )
 
 
-def import_forms(path: str, page: int, ucs_point: Sequence[float], scale: float, ucs_degrees: float,
+def import_forms(path: str, page: int, ucs_point: Sequence[float], scale: float, world_degrees: float,
                  layer: str | None) -> list[str]:
     """Every piece the tool sends, in order. Piece 2 is the command: one left open stops the rest."""
     return [
         MARK_FORM,
-        command_form(path, page, ucs_point, scale, ucs_degrees),
+        command_form(path, page, ucs_point, scale, world_degrees),
         add_form(),
         walk_form(layer),
         BOX_FORM,

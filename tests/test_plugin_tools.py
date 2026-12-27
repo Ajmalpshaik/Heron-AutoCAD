@@ -286,6 +286,15 @@ class TestSuperHatch:
         assert plugin.calls == [("super_hatch", {"boundary": "2A", "block": "PAVER", "scale": 1.0, "angle": 0.0, "layer": "L-PAVING"})]
         assert out["handle"] == "5D" and out["tiles"] == 40 and out["verified"] is True
 
+    def test_a_picture_tile_says_where_it_shows(self, plugin, tmp_path):
+        # AutoCAD clips a picture in a block to the rectangle round the outline (AH12, #477).
+        photo = tmp_path / "stone.jpg"
+        photo.write_bytes(b"x")
+        plugin.reply = {"created": True, "handle": "5D", "block": "SUPERHATCH-1", "tiles": 40}
+        out = call(superhatch.autocad_super_hatch(boundary="2A", image=str(photo), image_size=[600]))
+        assert "show outside it" in out["note"]
+        assert "note" not in call(superhatch.autocad_super_hatch(boundary="2A", block="PAVER"))
+
     def test_spacing_origin_and_angle_are_passed_in_world_terms(self, plugin):
         call(superhatch.autocad_super_hatch(boundary="2A", block="PAVER", spacing=[600, 300], origin=[100, 50], angle=30, scale=2))
         args = plugin.calls[0][1]

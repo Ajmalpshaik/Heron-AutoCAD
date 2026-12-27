@@ -214,6 +214,7 @@ class Doc:
         self.ActiveSpace = 1
         self.MSpace = False
         self.sent: list[str] = []
+        self.group, self.outside = 0, []  # undo groups open; import settings written with none open
         self.during_command: dict = {}
         self.leave_open = leave_open
         self.answers = {"walk": imported, "box": box, "types": types}
@@ -224,6 +225,8 @@ class Doc:
         return self.variables[name]
 
     def SetVariable(self, name, value):  # noqa: N802 - COM name
+        if not self.group and name in tool.FIXED_FOR_CALL | {"PDFIMPORTFILTER": 0, "PDFIMPORTMODE": 0}:
+            self.outside.append(name)
         if name == "PDFIMPORTMODE" and self.only_short:
             if type(value) is int:
                 raise RuntimeError("Error setting system variable")
@@ -250,10 +253,10 @@ class Doc:
             self.variables[LISP_RESULT_VAR] = "nil"
 
     def StartUndoMark(self):  # noqa: N802 - COM name
-        pass
+        self.group += 1
 
     def EndUndoMark(self):  # noqa: N802 - COM name
-        pass
+        self.group -= 1
 
 
 @pytest.fixture
@@ -433,9 +436,23 @@ class TestTool:
         doc = acad(ucs_x=(0.0, 1.0, 0.0), ucs_y=(-1.0, 0.0, 0.0))
         answer = call(path=write_pdf(tmp_path), insertion=[0, 100], rotation=90)
         command = next(s for s in doc.sent if "-PDFIMPORT" in s)
-        # World (0, 100) is UCS (100, 0) when the UCS is turned 90 degrees; world 90 is UCS 0.
-        assert "(list 100.0 0.0 0.0) 1.0 0.0)" in command
+        # World (0, 100) is UCS (100, 0) when the UCS is turned 90 degrees. The angle is not turned: AutoCAD
+        # takes the point in the UCS and the angle in the world (AO7, measured in AutoCAD 2027).
+        assert "(list 100.0 0.0 0.0) 1.0 90.0)" in command
         assert answer["insertion"] == [0.0, 100.0, 0.0]
+
+    def test_an_angle_in_the_ucs_is_typed_as_the_world_one(self, acad, tmp_path):
+        doc = acad(ucs_x=(0.0, 1.0, 0.0), ucs_y=(-1.0, 0.0, 0.0))
+        call(path=write_pdf(tmp_path), insertion=[100, 0], rotation=0, coords="ucs")
+        command = next(s for s in doc.sent if "-PDFIMPORT" in s)
+        assert "(list 100.0 0.0 0.0) 1.0 90.0)" in command
+
+    def test_the_settings_are_in_the_same_undo_step_as_the_page(self, acad, tmp_path):
+        # Put back after the group was closed, they were a step of their own: the first Ctrl+Z took no line (AO2, AW10).
+        doc = acad()
+        call(path=write_pdf(tmp_path))
+        assert doc.variables["PDFIMPORTFILTER"] == 5 and doc.variables["ANGBASE"] == 0.5
+        assert doc.outside == [] and doc.group == 0
 
     def test_a_page_with_nothing_to_bring_in_is_said_plainly(self, acad, tmp_path):
         acad(imported="n=0;moved=0;failed=0", box="", types="nil")
