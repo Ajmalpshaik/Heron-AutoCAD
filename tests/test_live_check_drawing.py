@@ -368,7 +368,8 @@ def test_every_check_has_a_recording():
 
 
 def test_every_row_is_scripted_or_by_eye_once():
-    rows = [*CHECKS, *drawing.BY_EYE]
+    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "AP"}
+    rows = [*CHECKS, *drawing.BY_EYE, *moved]
     assert len(rows) == len(set(rows))
     want = {f"AP{n}" for n in range(1, 12)} | {f"AM{n}" for n in range(1, 10)}  # AM7: D-141; AM8: D-151; AM9: D-154
     assert set(rows) == want
