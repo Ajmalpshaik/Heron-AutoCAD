@@ -722,7 +722,6 @@ CHECKS_Y: tuple[Check, ...] = (
 
 EYE_Y: dict[str, str] = {
     "Y5": "needs HERONSTOP typed during the folder check, after the first drawing",
-    "Y6": "needs the companion page opened in a browser and its dev tools read by eye",
 }
 
 

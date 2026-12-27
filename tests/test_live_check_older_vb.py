@@ -29,7 +29,7 @@ CHECKS = {check.row: check for check in checks.CHECKS}
 # What the module itself or another file of the runner asks AutoCAD for: "own.name" in a recording stands in for it.
 OWN = ("model_objects", "layer_handle", "build", "_sheet", "_publish", "_drop_sheets", "_pdf_sheets", "small_plan", "attributes",
        "on_layers", "one_way", "two_pages", "_paper_limits",
-       "_l_outline", "block_segments", "_inch_drawing", "_limits", "_printed")
+       "_l_outline", "block_segments", "_inch_drawing", "_limits", "_printed", "_changed_dynamic_block", "_true_colour_layer")
 
 
 def made(operations, **_):
@@ -496,6 +496,100 @@ def ah12(notch=BLANK, tiles=TILES, left=None, inside=FULL):
             "own.model_objects": seq(placed, left or placed[:1]), "autocad_preview": previews(shots(inside), shots(notch))}
 
 
+PLAN_LAYERS = {"M-DUCT": (7, 6), "M-PIPE": (7, 4), "E-POWER": (7, 4), "LC-CYAN": (4, 0)}
+
+
+def ag1(units="millimeters", colour=4, valves=4, text="DN50", rev="A", touched=False):
+    def answers(ctx):
+        def export(path):
+            Path(path).write_text("dxf")
+            return {"exported": True}
+
+        def read(path, what, block_name=None):
+            if touched:
+                Path(path).write_text("dxf, changed")
+            rows = {
+                "layers": [{"name": n, "color": colour if n == "LC-CYAN" else c, "objects": k} for n, (c, k) in PLAN_LAYERS.items()],
+                "blocks": [{"name": "LC-Valve", "placed": valves}, {"name": "LC-Title", "placed": 2}],
+                "text": [{"text": text}, {"text": "DUCT RISER\nLEVEL 1"}],
+                "attributes": [{"attributes": {"SHEET_NO": f"M-10{n}", "REV": rev}} for n in (1, 2)],
+            }
+            return {"read_by": "ezdxf, from the DXF itself", **({"rows": rows[what]} if what in rows else {
+                "units": units, "objects": {"model": 15, "layouts": {}}})}
+
+        return {"own.small_plan": [], "autocad_create_layer": {"name": "LC-CYAN"}, "autocad_export": export, "autocad_read_file": read,
+                "lc.file_stamp": lambda path: path.read_text()}
+
+    return answers
+
+
+def ag4(rows=({"name": "Door", "placed": 3},), total=3):
+    return {"own._changed_dynamic_block": lambda o: ("Door", "Width = 900"), "autocad_count_blocks": {"total": total}, "lc.save_active": None,
+            "autocad_export": {"exported": True}, "autocad_read_file": {"rows": list(rows)}}
+
+
+def found(rule, name, detail="colour 5 here, 1 in the standard"):
+    return {"rule": rule, "name": name, "detail": detail}
+
+
+def ag7(by="ezdxf, from the DXF itself", extra_stays=False, dxf_only=(), wall=True):
+    both = [found("layer_differs_from_standard", "LC-AG7-WALL")] if wall else []
+    extra = [found("layer_not_in_standard", "LC-AG7-EXTRA", "this drawing has this layer; the standard does not")]
+
+    def check(reference, flag_extra=True):
+        dxf = reference.endswith(".dxf")
+        return {"reference": {"read_by": by if dxf else "AutoCAD"},
+                "findings": [*both, *(extra if flag_extra or extra_stays else []), *(dxf_only if dxf else [])]}
+
+    return {"autocad_create_layer": {"name": "x"}, "own._true_colour_layer": None,
+            "autocad_export": {"exported": True}, "autocad_check_standards": check}
+
+
+def ag13(state="NOT RUN", source="project", write=True, names=None):
+    def answers(ctx):
+        job = ctx.folder / "ag13"
+        job.mkdir()
+        kept = job / "Heron check list changes.json"
+
+        def share(share, name, changes):
+            if write:
+                kept.write_text("{}")
+            return {"written": True, "file": str(kept)}
+
+        rows = [{"id": "xrefs_found", "state": state, "from": source, "file": names or str(kept)}, {"id": "other", "state": "PASS", "from": "office"}]
+        return {"lc.other_drawing": lambda folder, name: job / name, "lc.activate": None, "autocad_share_checklist": share,
+                "autocad_checklist": {"results": rows}}
+
+    return answers
+
+
+def y6(units="millimeters", row="done", more="", write=True):
+    """The page as the source writes it (its own render), before and after a line is drawn."""
+    from autocad_mcp.core import companion as page_of
+
+    def answers(ctx):
+        page = ctx.folder / "page.html"
+        snap = {"drawing": "C:\\Temp\\Drawing1.dwg", "units": units, "layout": "Model", "view": {"centre": [0, 0], "height": 300.0},
+                "selection": {"count": 0, "types": {}}}
+
+        def put(*activity):
+            page.write_text(page_of.render({"activity": list(activity)}, snap) + more, encoding="utf-8")
+
+        def draw_line(start, end):
+            if write:
+                put({"at": "10:00:00", "what": "Draw Line", "risk": "CHANGE", "outcome": row, "changes": {"added": 1}, "seconds": 0.2})
+            return {"handle": "L"}
+
+        def companion(stop=False):
+            if not stop:
+                put()
+            return {"stopped": True} if stop else {"page": str(page), "snapshot": snap}
+
+        return {"autocad_companion": companion, "autocad_draw_line": draw_line, "lc.view": {"VIEWSIZE": 300.0}}
+
+    return answers
+
+
 GOOD: dict[str, Any] = {
     "BD3": bd3(),
     "BD5": bd5(),
@@ -504,7 +598,12 @@ GOOD: dict[str, Any] = {
     "AF17": af17(),
     "AF21": af21(),
     "AF23": af23(),
+    "AG1": ag1(),
+    "AG4": ag4(),
+    "AG7": ag7(),
+    "AG13": ag13(),
     "AH5": boxes(),
+    "Y6": y6(),
     "AH12": ah12(),
     "BD1": bd1(),
     "AM1": {"autocad_preview": shots(FULL, **A1)},
@@ -603,6 +702,25 @@ BAD: list[tuple[str, Any, str]] = [
     ("AF23", af23(tab=1), "the tab switch alone counted 1"),
     ("AF23", af23(line=0), "one line erased counted 0"),
     ("AF23", af23(port=0), "one floating viewport"),
+    ("AG1", ag1(units="inches"), "the units are inches"),
+    ("AG1", ag1(colour=7), "the cyan layer's colour"),
+    ("AG1", ag1(valves=1), "4 valves and 2 title blocks"),
+    ("AG1", ag1(text="%%uDN50"), "the texts read"),
+    ("AG1", ag1(rev=""), "the title blocks read"),
+    ("AG1", ag1(touched=True), "size or date changed"),
+    ("AG4", ag4(rows=({"name": "Door", "placed": 2}, {"name": "*U12", "placed": 1})), "under their stored names"),
+    ("AG4", ag4(rows=({"name": "Door", "placed": 2},)), "the file says 2"),
+    ("AG7", ag7(by="AutoCAD"), "not ezdxf"),
+    ("AG7", ag7(wall=False), "not named for its colour"),
+    ("AG7", ag7(dxf_only=(found("standard_layer_missing", "ADSK"),)), "do not give the same findings"),
+    ("AG7", ag7(extra_stays=True), "still named as not in the standard"),
+    ("AG13", ag13(write=False), "there is no"),
+    ("AG13", ag13(state="PASS", source="office"), "xrefs_found is PASS from office"),
+    ("AG13", ag13(names="C:/Temp/elsewhere.json"), "not the file in the job folder"),
+    ("Y6", y6(units="inches"), "it reads inches"),
+    ("Y6", y6(write=False), "the newest line of the page"),
+    ("Y6", y6(row="failed"), "the newest line of the page"),
+    ("Y6", y6(more="<script>1</script>"), "run or fetch something"),
     ("AH5", boxes(behind_joined=(500,)), "with join the back box's edge"),
     ("AH5", boxes(flush_joined=(1000,)), "where the flush faces meet"),
     ("AH5", boxes(behind_apart=()), "does not show through"),

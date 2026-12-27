@@ -11,8 +11,10 @@ sees nothing (no reader for a file, a picture that cannot be read) it says "not 
 from __future__ import annotations
 
 import base64
+import html
 import re
 import shutil
+import time
 import zipfile
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -22,6 +24,7 @@ from typing import Any
 import live_common as lc
 from live_check_blocks import _edit, _read_workbook, _write_workbook
 from live_check_compare import (
+    MODEL_TOTAL,
     Way,
     _attribute,
     attributes,
@@ -37,9 +40,10 @@ from live_check_compare import (
 )
 from live_check_early import _pdf_sheets
 from live_check_erasing import _erased
+from live_check_heron import BEFORE_ISSUE, _finding
 from live_check_judged import _drop_sheets, _folder, _paper_limits, _publish, _sheet
 from live_check_mep3d import _l_outline, _tile_count
-from live_check_open_issues import data, do, drawn, picture
+from live_check_open_issues import _changed_dynamic_block, data, do, drawn, picture
 from live_common import Check, Context, Refused, expect, near
 
 from autocad_mcp.tools import (
@@ -48,8 +52,12 @@ from autocad_mcp.tools import (
     attribute_sheet,
     between_drawings,
     blocks,
+    checklist_share,
+    checklists,
+    companion,
     coordinates,
     draw,
+    files,
     layer_states,
     layers,
     pdf_import,
@@ -58,7 +66,9 @@ from autocad_mcp.tools import (
     sheet_set,
     sheets,
     solids,
+    standards,
     superhatch,
+    takeoff,
     text_tools,
     views,
     xrefs,
@@ -1263,6 +1273,170 @@ async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
             "pictures inside the block; one Ctrl+Z took it all")
 
 
+# ---------------------------------------------------------------------------
+# AG - files read from disk, a list shared in a job folder; Y6, the companion page
+# ---------------------------------------------------------------------------
+
+
+async def _dxf_of(ctx: Context, name: str) -> Path:
+    """The drawing in front, written out as a DXF of this name in the runner's folder."""
+    path = _folder(ctx) / f"{name}.dxf"
+    await data(ctx, documents.autocad_export(path=str(path)))
+    return path
+
+
+@in_its_own_drawing
+async def ag1_a_dxf_is_read_from_the_disk(ctx: Context) -> str:
+    async def read(what: str, **more: Any) -> dict[str, Any]:
+        return await data(ctx, files.autocad_read_file(path=str(path), what=what, **more))
+
+    await small_plan(ctx)
+    await data(ctx, layers.autocad_create_layer(name="LC-CYAN", color="cyan"))
+    path = await _dxf_of(ctx, "ag1")
+    stamp = lc.file_stamp(path)
+    plan = await read("summary")
+    expect(plan.get("read_by") == "ezdxf, from the DXF itself", f"read_by says {plan.get('read_by')}")
+    expect(plan.get("units") == "millimeters", f"the units are {plan.get('units')}, not millimeters")
+    expect(plan["objects"]["model"] == MODEL_TOTAL, f"{plan['objects']['model']} objects in model space, not the {MODEL_TOTAL} drawn")
+    on = {row["name"]: row for row in (await read("layers"))["rows"]}
+    # Drawn on them in the plan: 6 on M-DUCT, an arc and three valves on M-PIPE, nothing on the new cyan layer.
+    counts = [on.get(name, {}).get("objects") for name in ("M-DUCT", "M-PIPE", "LC-CYAN")]
+    expect(counts == [6, 4, 0], f"M-DUCT, M-PIPE and LC-CYAN hold {counts} objects, not 6, 4 and 0")
+    expect(on["LC-CYAN"].get("color") == 4, f"the cyan layer's colour reads {on['LC-CYAN'].get('color')}, not 4")
+    placed = {row["name"]: row["placed"] for row in (await read("blocks"))["rows"]}
+    expect((placed.get("LC-Valve"), placed.get("LC-Title")) == (4, 2), f"4 valves and 2 title blocks are placed, and it counts {placed}")
+    words = [row["text"] for row in (await read("text"))["rows"]]
+    expect(sorted(words) == ["DN50", "DUCT RISER\nLEVEL 1"], f"the texts read {words}")
+    tags = sorted((row["attributes"].get("SHEET_NO"), row["attributes"].get("REV"))
+                  for row in (await read("attributes", block_name="LC-Title"))["rows"])
+    expect(tags == [("M-101", "A"), ("M-102", "A")], f"the title blocks read {tags}")
+    expect(lc.file_stamp(path) == stamp, "the file's size or date changed")
+    return (f"a DXF of the runner's own plan: millimeters, {MODEL_TOTAL} objects, layers with their colour and counts, 4 valves and 2 title "
+            "blocks, both texts and the title block values as they were drawn; the file unchanged. AutoCAD was open all the time, so that it "
+            "answers with AutoCAD closed, and starts none, was not seen; nor was a real project's file")
+
+
+@in_its_own_drawing
+async def ag4_a_dynamic_block_counts_under_its_own_name(ctx: Context) -> str:
+    from autocad_mcp.acad.dxf_file import find_oda_converter
+
+    made = await lc.fresh(ctx, "LC-AG4.dwg")
+    name, change = await _changed_dynamic_block(ctx, (0.0, 0.0))
+    here = (await data(ctx, takeoff.autocad_count_blocks(block_name=name))).get("total")
+    if find_oda_converter():
+        await lc.save_active(ctx)
+        path, kind = _folder(ctx) / made, "the saved DWG, through the ODA File Converter"
+    else:
+        path, kind = await _dxf_of(ctx, "ag4"), "a DXF of it, as the ODA File Converter a DWG needs is not on this PC"
+    rows = (await data(ctx, files.autocad_read_file(path=str(path), what="blocks")))["rows"]
+    placed = {row["name"]: row["placed"] for row in rows}
+    stored = [n for n in placed if n.startswith("*")]
+    expect(not stored, f"the copies are listed under their stored names: {stored}")
+    expect(placed.get(name) == here == 3, f"three were placed: the file says {placed.get(name)} and the drawing {here} of '{name}'")
+    return f"three copies of the dynamic block '{name}', one with {change}: 3 under its own name in the file and in the drawing. Read from {kind}"
+
+
+async def _true_colour_layer(ctx: Context, name: str, rgb: tuple[int, int, int]) -> None:
+    """Give a layer a true colour, as the Layer Properties Manager does (no tool gives a layer one)."""
+
+    def paint(doc: Any) -> None:
+        layer, version = doc.Layers.Add(name), str(doc.Application.Version).split(".")[0]
+        colour = doc.Application.GetInterfaceObject(f"AutoCAD.AcCmColor.{version}")
+        colour.SetRGB(*rgb)
+        layer.TrueColor = colour
+
+    await lc._by_hand(ctx, "give a layer a true colour", paint)
+
+
+@in_its_own_drawing
+async def ag7_a_dxf_reference_says_the_same(ctx: Context) -> str:
+    async def against(path: Path, **more: Any) -> dict[str, Any]:
+        return await data(ctx, standards.autocad_check_standards(reference=str(path), **more))
+
+    def named(out: dict[str, Any]) -> list[tuple[str, str]]:
+        return sorted((str(f.get("rule")), str(f.get("name"))) for f in out.get("findings") or [] if "standard" in str(f.get("rule")))
+
+    office = await lc.fresh(ctx, "LC-AG7-OFFICE.dwg")
+    await data(ctx, layers.autocad_create_layer(name="LC-AG7-WALL", color="red"))
+    await _true_colour_layer(ctx, "LC-AG7-TRUE", (200, 100, 50))
+    dxf = await _dxf_of(ctx, "ag7")
+    await _save_and_close(ctx, office)
+    await lc.fresh(ctx)
+    await data(ctx, layers.autocad_create_layer(name="LC-AG7-WALL", color="blue"))
+    await data(ctx, layers.autocad_create_layer(name="LC-AG7-EXTRA", color="green"))
+    await _true_colour_layer(ctx, "LC-AG7-TRUE", (200, 100, 50))
+    out, dwg = await against(dxf), await against(_folder(ctx) / office)
+    by = str((out.get("reference") or {}).get("read_by"))
+    expect("ezdxf" in by, f"read_by says {by!r}, not ezdxf")
+    wall = _finding(out, "layer_differs_from_standard", "LC-AG7-WALL")
+    expect(wall and "colour" in str(wall.get("detail")).lower(), f"the blue wall layer was not named for its colour: {wall}")
+    expect(_finding(out, "layer_not_in_standard", "LC-AG7-EXTRA"), "the layer the reference does not have was not named")
+    apart = sorted(set(named(out)) ^ set(named(dwg)))
+    expect(not apart, f"the DXF and the DWG of one drawing do not give the same findings: {apart[:4]}")
+    few = await against(dxf, flag_extra=False)
+    extra = [name for rule, name in named(few) if rule.endswith("_not_in_standard")]
+    expect(not extra, f"with flag_extra=false these are still named as not in the standard: {extra}")
+    expect(_finding(few, "layer_differs_from_standard", "LC-AG7-WALL"), "with flag_extra=false the wall layer's own finding went too")
+    true = next((str(f.get("detail")) for f in out.get("findings") or [] if str(f.get("name")).upper() == "LC-AG7-TRUE"), "nothing")
+    return (f"a DXF read by: {by}; the same {len(named(out))} findings as from the DWG of that drawing; with flag_extra=false the 'not in "
+            f"standard' lines are gone and the rest stays. Of a layer with one true colour (200,100,50) in both, it says: {true[:120]}. The "
+            "reference was the runner's own drawing, not the office .dws")
+
+
+async def ag13_a_projects_changes_travel_in_its_folder(ctx: Context) -> str:
+    first = await lc.other_drawing(ctx, "ag13", "a.dwg")
+    kept = first.parent / "Heron check list changes.json"
+    try:
+        shared = await data(ctx, checklist_share.autocad_share_checklist(
+            share="project_changes", name=BEFORE_ISSUE, changes=[{"id": "xrefs_found", "on": False}]))
+        expect(kept.is_file(), f"there is no '{kept.name}' in the job folder; it says {shared.get('file')}")
+        await lc.other_drawing(ctx, "ag13", "b.dwg")
+        out = await data(ctx, checklists.autocad_checklist(action="run", name=BEFORE_ISSUE))
+    finally:
+        await lc.activate(ctx)
+    row = next((r for r in out.get("results") or [] if r.get("id") == "xrefs_found"), {})
+    expect(row.get("state") == "NOT RUN" and row.get("from") == "project", f"xrefs_found is {row.get('state')} from {row.get('from')}")
+    expect(Path(str(row.get("file"))) == kept, f"the line names {row.get('file')}, not the file in the job folder")
+    others = {r.get("from") for r in out["results"] if r.get("id") != "xrefs_found"}
+    expect(others == {"office"}, f"lines nobody changed come from {sorted(map(str, others))}")
+    return (f"'{kept.name}' is in the job folder; a second drawing there ran '{BEFORE_ISSUE}' with xrefs_found NOT RUN, from: project, naming "
+            "that file, and every other line from: office. Both drawings were on this PC: a second PC was not tried")
+
+
+async def y6_the_companion_page_follows_the_chat(ctx: Context) -> str:
+    from autocad_mcp.core import companion as page_of
+
+    was_open = page_of.enabled()
+    try:
+        out = await data(ctx, companion.autocad_companion())
+        page, snap, view = Path(out["page"]), out["snapshot"], await lc.view(ctx)
+        expect(Path(snap["drawing"]).name == ctx.scratch, f"the page is about {snap['drawing']}, not {ctx.scratch}")
+        expect((snap["units"], snap["layout"]) == ("millimeters", "Model"), f"it reads {snap['units']}, {snap['layout']}")
+        expect(near(snap["view"]["height"], view["VIEWSIZE"], 0.01), f"the view is {snap['view']['height']} high, not {view['VIEWSIZE']}")
+        first = page.read_text(encoding="utf-8")
+        for name, value in (("Drawing", snap["drawing"]), ("Units", "millimeters"), ("Layout", "Model"), ("Selection", None)):
+            shown = re.search(rf"<tr><th>{name}</th><td>(.*?)</td></tr>", first)
+            expect(shown and (value is None or html.unescape(shown[1]) == value), f"the page's {name} line reads {shown and shown[1]}")
+        o, began = lc.origin("Y6"), time.time()
+        await data(ctx, draw.autocad_draw_line(start=[o[0], o[1]], end=[o[0] + 100, o[1]]))
+        now = page.read_text(encoding="utf-8")
+        waited = page.stat().st_mtime - began
+        rows = [re.findall(r"<td>(.*?)</td>", row) for row in re.findall(r"<tr style=.*?</tr>", now)]
+        top = rows[0] if rows else []
+        expect(top[1:2] == ["Draw Line"] and top[3:5] == ["done", "+1 ~0 -0"], f"the newest line of the page is {top}")
+        expect(now.count("Draw Line</td>") == first.count("Draw Line</td>") + 1, "the line drawn is not one new row")
+        reload = re.search(r'http-equiv="refresh" content="(\d+)"', now)
+        expect(reload and int(reload[1]) <= 5, f"the page does not reload itself within 5 s: {reload and reload[1]}")
+        fetches = re.findall(r"<script|<link|<img|<iframe|\bsrc=|\bhref=|url\(|@import", now, flags=re.I)
+        expect(not fetches, f"the page would run or fetch something: {fetches}")
+    finally:
+        if not was_open:
+            await companion.autocad_companion(stop=True)
+    return (f"the page file names the drawing, millimeters, Model and the view; {max(waited, 0):.1f} s after the draw it has the row Draw Line, "
+            f"done, +1, and it reloads every {reload[1]} s; it holds no script and nothing to fetch. Not looked at: the page in a browser, its dev "
+            "tools, and the selection of 3 objects, which takes a hand")
+
+
 _PUBLISH = frozenset({"publish"})
 _ERASES = frozenset({"no_erase_question"})
 _LISP_ERASES = frozenset({"admin", "no_erase_question"})
@@ -1278,6 +1452,10 @@ CHECKS: tuple[Check, ...] = (
     Check("AF22", "AF", "a new sheet is what is shown", af22_a_new_sheet_is_what_a_preview_and_a_pdf_show, _PUBLISH),
     Check("AF23", "AF", "a tab switch is not an erase", af23_a_tab_switch_is_not_an_erase, _LISP_ERASES),
     Check("AF24", "AF", "a block's parts keep layer and colour", af24_a_blocks_parts_keep_their_layer_and_colour, _ERASES),
+    Check("AG1", "AG", "a DXF is read from the disk", ag1_a_dxf_is_read_from_the_disk, _PUBLISH),
+    Check("AG4", "AG", "a dynamic block counts by name", ag4_a_dynamic_block_counts_under_its_own_name, _PUBLISH),
+    Check("AG7", "AG", "a DXF reference says the same", ag7_a_dxf_reference_says_the_same, _PUBLISH),
+    Check("AG13", "AG", "a project's changes in its folder", ag13_a_projects_changes_travel_in_its_folder, _PUBLISH),
     Check("AH5", "AH", "joined boxes hide what is behind", ah5_joined_boxes_hide_what_is_behind),
     Check("AH12", "AH", "a picture tile shows only inside", ah12_a_picture_tile_shows_only_inside),
     Check("AM1", "AM", "a whole sheet preview shows its contents", am1_a_whole_sheet_preview_shows_what_is_in_it),
@@ -1300,6 +1478,7 @@ CHECKS: tuple[Check, ...] = (
     Check("BK1", "BK", "a revision is written by the plug-in", bk1_a_revision_is_written_by_the_plugin),
     Check("BK3", "BK", "an edited sheet is written by the plug-in", bk3_an_edited_sheet_is_written_by_the_plugin, _PUBLISH),
     Check("Y1", "Y", "the workbook is written beside the drawing", y1_the_workbook_is_written_beside_the_drawing, _PUBLISH),
+    Check("Y6", "Y", "the companion page follows the chat", y6_the_companion_page_follows_the_chat),
     Check("Y7", "Y", "what Excel converted is not written", y7_what_excel_converted_is_not_written, _PUBLISH),
 )
 
