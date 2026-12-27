@@ -137,13 +137,12 @@ P1 = {
 
 # --- T -----------------------------------------------------------------------------------------
 
-NOT_COUNTED = ("DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, "
-               "so read the answer below).")
+NEW_LAYER = "DONE - layer LC-T2-LAYER created; no drawing object was added, changed or erased."
 DRY = "NOTHING CHANGED - a dry run: it would have made 1 added, 0 changed, 0 erased; Heron went back to its UNDO mark."
 T2 = {
     "autocad_draw_line": answer("DONE - 1 added, 0 changed, 0 erased.", {"created": True, "handle": "L"}),
     "autocad_find_replace_text": answer("NOTHING CHANGED - the job ran and changed nothing in the drawing.", {"replaced": 0}),
-    "autocad_create_layer": answer(NOT_COUNTED, {"name": "LC-T2-LAYER", "created": True}),
+    "autocad_create_layer": answer(NEW_LAYER, {"name": "LC-T2-LAYER", "created": True}),
 }
 T4 = {
     "autocad_status": STATUS,
@@ -316,6 +315,7 @@ V1 = {"autocad_status": STATUS_SAME, "autocad_run_lisp": alerted(BOX_ESC), "auto
 V4 = {"autocad_batch_draw": drawn("4A"), "autocad_status": STATUS_SAME, "autocad_run_lisp": alerted(BOX_ESC), "lc.exists": True}
 V6 = {"autocad_run_lisp": alerted(BOX_ESC), "lc.addin_log_lines": seq(LOG_OLD, LOG_OLD, [*LOG_OLD, LOG_WATCH])}
 V7 = {"autocad_run_lisp": seq(alerted(BOX_ESC), alerted(BOX_ASKED), alerted(BOX_ESC))}
+V9 = {"autocad_run_lisp": alerted(BOX_ESC)}
 
 # --- AG, AJ, RV ---------------------------------------------------------------------------------
 
@@ -426,6 +426,7 @@ SAMPLES: dict[str, tuple[dict, dict]] = {
     "V4": (V4, {"lc.exists": False}),
     "V6": (V6, {"lc.addin_log_lines": seq(LOG_OLD, LOG_OLD, LOG_OLD)}),
     "V7": (V7, {"autocad_run_lisp": seq(alerted(BOX_ESC), alerted(BOX_ESC), alerted(BOX_ESC))}),
+    "V9": (V9, {"autocad_run_lisp": seq(*[alerted(BOX_ESC)] * 6, alerted(), *[alerted(BOX_ESC)] * 3)}),
     "W2": (W2, {"autocad_gaps": {"failures": []}}),
     "W3": (W3, {"autocad_why": {**W3["autocad_why"], "tool": {"tool": "autocad_draw_circle"}}}),
     "W4": (W4, {"autocad_why": {"can_run": True, "verdict": "x", "reasons": [{"reason": "x", "says": "Heron can do it.", "what_to_do": ""}]}}),

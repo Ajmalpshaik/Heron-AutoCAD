@@ -24,6 +24,8 @@ namespace Heron.AutoCAD.Bridge
         public bool Enabled { get; set; } = true;
         /// <summary>A window that never takes focus (Heron's own banner, a tooltip).</summary>
         public bool NoActivate { get; set; }
+        /// <summary>Has it a title bar? A tooltip or a drop-down list has none.</summary>
+        public bool TitleBar { get; set; }
         public DialogButton[] Buttons { get; set; } = new DialogButton[0];
     }
 
@@ -269,6 +271,20 @@ namespace Heron.AutoCAD.Bridge
             }
         }
 
+        /// <summary>
+        /// Which window is the box to look at: the one Windows calls the last active, when that is
+        /// a box Heron may close, else the first such box among AutoCAD's other windows, front one
+        /// first (D-203). Windows can name AutoCAD's own window while a box still stands and holds
+        /// everything up. A box found this way must be a standard one or have a title bar.
+        /// </summary>
+        public DialogSeen? Pick(DialogSeen? active, IEnumerable<DialogSeen> others)
+        {
+            if (active != null && Counts(active)) return active;
+            return (others ?? Enumerable.Empty<DialogSeen>()).FirstOrDefault(w => w != null && (Standard(w) || w.TitleBar) && Counts(w));
+        }
+
+        private static bool Standard(DialogSeen box) => string.Equals(box.ClassName, "#32770", StringComparison.Ordinal);
+
         /// <summary>Is this window a box Heron may close? (Not yet: has it stood long enough.)</summary>
         public bool Counts(DialogSeen front)
         {
@@ -290,7 +306,7 @@ namespace Heron.AutoCAD.Bridge
         /// <summary>Cancel, else No, else Esc. A Yes or OK button is never chosen.</summary>
         public static DialogPlan Choose(DialogSeen box)
         {
-            var standard = string.Equals(box.ClassName, "#32770", StringComparison.Ordinal);
+            var standard = Standard(box);
             var buttons = (box.Buttons ?? new DialogButton[0]).Where(b => b != null && b.Enabled).ToList();
             var cancel = buttons.FirstOrDefault(b => b.Id == IdCancel || Word(b.Text) == "cancel");
             if (cancel != null)
@@ -324,7 +340,7 @@ namespace Heron.AutoCAD.Bridge
                 return new DialogPlan
                 {
                     Handle = box.Handle, Title = Clean(box.Title), Press = DialogPress.Named, ButtonId = button.Id,
-                    StandardBox = string.Equals(box.ClassName, "#32770", StringComparison.Ordinal),
+                    StandardBox = Standard(box),
                     ButtonText = (button.Text ?? "").Replace("&", "").Trim(),
                 };
             }

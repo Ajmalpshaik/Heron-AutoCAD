@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from pathlib import Path
 from typing import Any
 
@@ -270,9 +271,9 @@ async def t2_each_answer_starts_with_its_plain_line(ctx: Context) -> str:
     found = lc.first_line(await text_tools.autocad_find_replace_text(find="LC-T2 NO SUCH WORD", replace="X"))
     expect(found.startswith("NOTHING CHANGED - "), f"a replace that found nothing starts {found!r}")
     layer = lc.first_line(await layers.autocad_create_layer(name="LC-T2-LAYER"))
-    expect(layer.startswith("DONE - no drawing object") and "not counted" in layer, f"a new layer's answer starts {layer!r}")
-    return ("DONE - 1 added, 0 changed, 0 erased.; NOTHING CHANGED for a word not there; DONE - no drawing object ... "
-            "not counted for a layer. The Changes-off line was not tried: the runner works with Changes on")
+    expect(layer == "DONE - layer LC-T2-LAYER created; no drawing object was added, changed or erased.", f"a new layer's answer starts {layer!r}")
+    return ("DONE - 1 added, 0 changed, 0 erased.; NOTHING CHANGED for a word not there; DONE - layer ... created; no drawing "
+            "object was added, changed or erased. The Changes-off line was not tried: the runner works with Changes on")
 
 
 async def t4_a_dry_run_leaves_the_drawing_as_it_was(ctx: Context) -> str:
@@ -380,13 +381,13 @@ async def u1_a_missing_title_block_is_no_data_never_pass(ctx: Context) -> str:
 async def u2_only_part_read_is_no_data_but_a_failure_is_fail(ctx: Context) -> str:
     await lc.other_drawing(ctx, "u2", "u2-big.dwg")
     o = lc.origin("U2")
-    await _draw({"type": "line", "start": _at(o, 0, 0), "end": _at(o, 1000, 0), "layer": "0"},
-                *({"type": "line", "start": _at(o, 0, 100 * i), "end": _at(o, 1000, 100 * i), "layer": "LC-U2"}
-                  for i in range(1, 30)))
+    # On layer 0 the first and the last one drawn: AutoCAD hands over the newest objects first.
+    await _draw(*({"type": "line", "start": _at(o, 0, 100 * i), "end": _at(o, 1000, 100 * i), "layer": "0" if i in (0, 29) else "LC-U2"}
+                  for i in range(30)))
     out = parse(await checklists.autocad_checklist(action="run", name=BEFORE_ISSUE, max_entities=10))
     lines = _results(out)
     layer0 = lines.get("nothing_on_layer_0") or {}
-    expect(layer0.get("state") == "FAIL", f"nothing_on_layer_0 is {layer0.get('state')}, though object 1 is on layer 0")
+    expect(layer0.get("state") == "FAIL", f"nothing_on_layer_0 is {layer0.get('state')}, though the first and the last object are on layer 0")
     clean = [lines[k] for k in ("nothing_on_defpoints", "bylayer_colour") if k in lines]
     expect(clean, "the 'before issue' list on this PC has neither nothing_on_defpoints nor bylayer_colour")
     for line in clean:
@@ -770,6 +771,20 @@ async def v7_a_named_button_is_pressed_on_that_box_only(ctx: Context) -> str:
             "the runner never moves a padlock. PURGE's own box cannot be opened here (D-142)")
 
 
+async def v9_ten_boxes_in_a_row_are_all_closed(ctx: Context) -> str:
+    slowest = 0.0
+    for n in range(1, 11):
+        began = time.monotonic()
+        out = await _alert()
+        took = time.monotonic() - began
+        lines = out.get("heron_dialogs")
+        expect(lines, f"box {n} of 10 was not closed by Heron; the job ended after {took:.1f} s. {_STUCK}")
+        _closed_by_default(out)
+        slowest = max(slowest, took)
+    expect(slowest < 5, f"every box was closed, but one took {slowest:.1f} s")
+    return f"10 boxes in 10 jobs, one right after another: every one closed by Heron and named, the slowest job {slowest:.1f} s"
+
+
 # ---------------------------------------------------------------------------
 # Group AG - standards against a reference drawing
 # ---------------------------------------------------------------------------
@@ -949,6 +964,7 @@ CHECKS: tuple[Check, ...] = (
     Check("V1", "V", "a box mid-job is closed and named", v1_a_box_mid_job_is_closed_and_named, frozenset({"admin"})),
     Check("V4", "V", "a box never gets Yes and the change stays", v4_a_box_never_gets_yes_and_the_change_stays,
           frozenset({"admin"})),
+    Check("V9", "V", "ten boxes in a row are all closed", v9_ten_boxes_in_a_row_are_all_closed, frozenset({"admin"})),
     Check("V6", "V", "the log has one dialog watch line", v6_the_log_has_one_dialog_watch_line, frozenset({"admin"})),
     Check("V7", "V", "a named button is pressed on that box only", v7_a_named_button_is_pressed_on_that_box_only,
           frozenset({"admin"})),

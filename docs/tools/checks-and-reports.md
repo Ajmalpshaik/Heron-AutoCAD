@@ -103,7 +103,7 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows AT8 passed in AutoCAD 2027; the rest are NOT RUN (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
+**Live proof.** **PARTLY**: rows U10, AT8 passed in AutoCAD 2027; the rest are NOT RUN (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
 
 ### `autocad_checklist`
 
@@ -139,7 +139,7 @@ The modeller says the checks in their own words ("nothing on layer 0", "every A1
 - A check that cannot be decided (no such title block, xrefs unreadable, only part of the objects read) is NO DATA with the reason, never a silent PASS.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows O3, U1, U3, AG9).
+**Live proof.** **PARTLY**: rows O3, U1, U3 passed in AutoCAD 2027; the rest are NOT RUN (rows O3, U1, U3, AG9).
 
 ### `autocad_checklist_report`
 
@@ -172,7 +172,7 @@ The same run as autocad_checklist (office list plus this project's changes), sav
 - A file that appeared between choosing the name and writing it is never replaced: the call stops and says so.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **NOT RUN**: built and tested offline, never run in AutoCAD (rows U6, U7).
+**Live proof.** **PARTLY**: rows U7 passed in AutoCAD 2027; the rest are NOT RUN (rows U6, U7).
 
 ### `autocad_drawing_report`
 

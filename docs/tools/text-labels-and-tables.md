@@ -373,7 +373,7 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 - The drawing's own DIM variables are put back even if a style fails.
 - The plug-in does part of the work (`multileader_style`, `table_style`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D23, AN1, AN3, AN5, AN7, AN13, CE5 passed in AutoCAD 2027; the rest are NOT RUN (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1, CE5).
+**Live proof.** **PARTLY**: rows D23, BF2, AN1, AN3, AN5, AN7, AN13, CE5 passed in AutoCAD 2027; the rest are NOT RUN (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1, CE5).
 
 ### `autocad_find_replace_text`
 
@@ -406,7 +406,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T7, CA5 passed in AutoCAD 2027; the rest are NOT RUN (rows T2, T6, T7, CA5, CI6, CI10).
+**Live proof.** **PARTLY**: rows T2, T6, T7, CA5 passed in AutoCAD 2027; the rest are NOT RUN (rows T2, T6, T7, CA5, CI6, CI10).
 
 ### `autocad_find_text`
 

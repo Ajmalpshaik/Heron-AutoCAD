@@ -29,6 +29,62 @@ public class DialogWatchTests
         return _watch.Look(box, IsOpen, from + DialogWatch.Settle);
     }
 
+    /// <summary>AutoCAD's main window as Windows names it when it calls that the last active one: no box.</summary>
+    private static DialogSeen? MainWindow => null;
+
+    [Fact]
+    public void A_box_Windows_does_not_name_as_the_active_one_is_found_and_cancelled()
+    {
+        // Seen live 2026-12-27: 0.16 s after the box opened Windows named the main window instead.
+        _watch.Begin("j1", new long[0]);
+        var box = Box(10, "AutoCAD Message", B(2, "OK"));
+        Assert.Null(_watch.Look(_watch.Pick(box, new DialogSeen[0]), IsOpen, T0));
+        var plan = _watch.Look(_watch.Pick(MainWindow, new[] { box }), IsOpen, T0 + DialogWatch.Settle);
+        Assert.NotNull(plan); // the wait goes on over the change, it does not begin again
+        Assert.Equal(10, plan!.Handle);
+    }
+
+    [Fact]
+    public void The_active_box_comes_before_any_other()
+    {
+        _watch.Begin("j1", new long[0]);
+        var front = Box(10, "In front", B(2, "Cancel"));
+        Assert.Same(front, _watch.Pick(front, new[] { Box(11, "Behind", B(2, "Cancel")) }));
+    }
+
+    [Fact]
+    public void A_box_blocked_by_the_box_on_top_of_it_is_passed_over()
+    {
+        _watch.Begin("j1", new long[0]);
+        var blocked = Box(10, "Below", B(2, "Cancel"));
+        blocked.Enabled = false;
+        var top = Box(11, "On top", B(2, "Cancel"));
+        Assert.Same(top, _watch.Pick(blocked, new[] { blocked, top }));
+    }
+
+    [Fact]
+    public void Looking_for_a_box_never_finds_what_is_no_box()
+    {
+        _watch.Begin("j1", new long[] { 20 });
+        var banner = Box(10, "Heron AI");
+        var tooltip = Box(11, "");
+        tooltip.ClassName = "HwndWrapper[tip]"; // no title bar
+        var theirs = Box(20, "Open before the job", B(2, "Cancel"));
+        var modeless = Box(12, "Find", B(2, "Cancel"));
+        modeless.OwnerDisabled = false; // AutoCAD is not held up
+        Assert.Null(_watch.Pick(MainWindow, new[] { banner, tooltip, theirs, modeless }));
+    }
+
+    [Fact]
+    public void A_box_of_another_kind_is_found_by_its_title_bar()
+    {
+        _watch.Begin("j1", new long[0]);
+        var wpf = Box(10, "Sheet Set");
+        wpf.ClassName = "HwndWrapper[acad]";
+        wpf.TitleBar = true;
+        Assert.Same(wpf, _watch.Pick(MainWindow, new[] { wpf }));
+    }
+
     [Fact]
     public void Outside_a_job_nothing_is_ever_pressed()
     {

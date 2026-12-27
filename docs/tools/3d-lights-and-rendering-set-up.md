@@ -868,7 +868,7 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 - Outlines AutoCAD cannot loft (crossing, out of order) are refused with nothing changed.
 - The plug-in does part of the work (`loft`, `loft_surface`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AH9 passed in AutoCAD 2027; the rest are NOT RUN (rows H8, T5, AH9).
+**Live proof.** **PARTLY**: rows T5, AH9 passed in AutoCAD 2027; the rest are NOT RUN (rows H8, T5, AH9).
 
 ### `autocad_press_pull_faces`
 

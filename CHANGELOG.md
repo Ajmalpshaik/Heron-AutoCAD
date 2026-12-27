@@ -166,7 +166,9 @@ job it cannot do says so.
   there for text in blocks.
 - The Settings window's place is remembered as soon as you let go of it, not only when you close it **[plug-in]**. Seen working there.
 
-**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-201, D-202)
+**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-201 to D-203)
+- **A box AutoCAD opens during a job no longer stays open until you press OK** (#454) **[plug-in]**. Heron closes such boxes, but missed about
+  one in five, and the job waited. Now it also looks for the box itself.
 - **One long AutoLISP form no longer freezes AutoCAD** (#452). From about 1,540 characters, AutoCAD 2027 never came back. Heron now
   refuses a form over 1,450 and says to split it. It allowed 1,750.
 - **A camera view has the lens you ask for, as AutoCAD measures it** **[plug-in]**. 24 mm came out as 21.5 to 26 mm, depending on the shape of
