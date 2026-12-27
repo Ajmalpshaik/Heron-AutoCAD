@@ -367,14 +367,7 @@ CHECKS: tuple[Check, ...] = (
           aq13_no_units_and_an_unknown_system_are_refused_and_remove_works),
 )
 
-_ARRAY_ERASES = ("making the array takes the source objects into it, which erases them, so Heron asks you to keep "
-                 "the change or undo the whole change (D-140) and the runner cannot answer")
-
 BY_EYE: dict[str, str] = {
-    "AQ1": _ARRAY_ERASES + "; the ARRAY tab and a stretched path are seen on screen too",
-    "AQ2": _ARRAY_ERASES + "; the comparison with ARRAYPATH is by hand",
-    "AQ3": _ARRAY_ERASES + "; ARRAYEDIT is used by hand",
-    "AQ4": _ARRAY_ERASES,
     "AQ7": "needs a sheet tab made active by hand, and Changes off, which the runner never sets",
     "AQ8": "the hover text and Ctrl+click opening the PDF are seen and clicked on screen",
     "AQ10": "the DWF is opened in Autodesk Viewer and compared with the PDF by eye, on a sheet tab made active "

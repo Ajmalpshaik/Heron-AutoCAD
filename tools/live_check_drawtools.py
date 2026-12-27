@@ -303,7 +303,6 @@ CHECKS: tuple[Check, ...] = (
 )
 
 BY_EYE: dict[str, str] = {
-    "AI7": "autocad_break_at_blocks replaces the pipe with its pieces, so Heron asks to keep the original erased (D-50), and the gap and the arc are judged on screen",
     "AI9": "needs the server started with --no-bridge, which the runner does not do",
     "AI14": "the fills of the section mark, north arrow, scale bar and level mark are judged by looking at them",
 }

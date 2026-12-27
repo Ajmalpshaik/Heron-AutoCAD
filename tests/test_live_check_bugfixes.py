@@ -75,4 +75,6 @@ def test_bd6_fails_when_a_layer_appeared(monkeypatch, tmp_path):
 
 def test_every_bd_row_is_measured_or_excused_once():
     assert not set(CHECKS) & set(bugfixes.BY_EYE)
-    assert set(CHECKS) | set(bugfixes.BY_EYE) == {f"BD{n}" for n in range(1, 7)}
+    moved = {c.row for c in load("live_check_erasing").CHECKS if c.group == "BD"}
+    assert not moved & (set(CHECKS) | set(bugfixes.BY_EYE))
+    assert set(CHECKS) | set(bugfixes.BY_EYE) | moved == {f"BD{n}" for n in range(1, 7)}
