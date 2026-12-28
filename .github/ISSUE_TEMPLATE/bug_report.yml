@@ -30,7 +30,7 @@ body:
     attributes:
       label: Heron version
       description: 'Ask Claude: "Check the AutoCAD connection." It gives the plug-in and the server version.'
-      placeholder: plug-in 1.10.0, server 1.12.0
+      placeholder: plug-in 1.11.0, server 1.13.0
   - type: input
     id: tool
     attributes:

@@ -83,7 +83,7 @@ entry in [DECISIONS](../docs/DECISIONS.md).
 | `HeronStatusWindow.cs` | Bridge Status |
 | `HeronKeepQuestion.cs`, `HeronEraseQuestion.cs` | Keep or Discard; the question after an erase (D-50). Bridge: `EraseWords.cs`, `BringBack.cs` |
 | `HeronPalette.cs` | The docked Heron palette (D-68): Activity (Select, Zoom, Undo, with the drawing events live, D-98) and Saved commands (Run through the server). Bridge: `ActivityLog.cs`, `PaletteRows.cs`, `SavedCommandList.cs`, `PaletteServer.cs`, `PaletteTexts.cs` |
-| `HeronActivityBanner.cs` | The READING / CHANGING / DONE / STOPPED card, on its own thread. Bridge: `BannerJobs.cs` |
+| `HeronActivityBanner.cs` | The READING / CHANGING / DONE / STOPPED card, on its own thread, at the top of AutoCAD's window (D-189). Bridge: `BannerJobs.cs`, `BannerPlace.cs` |
 | `HeronWindowStyle.cs`, `HeronBrand.cs`, `IconLoader.cs` | The look every Heron window shares; the icons |
 | `HeronLog.cs` | The add-in's log, one file a day. Bridge: `LogFile.cs` |
 | `Resources/*.png` | The icons, copied from Heron AI for Revit |
@@ -120,7 +120,7 @@ entry in [DECISIONS](../docs/DECISIONS.md).
 |---|---|
 | `EntityReads.cs`, `BlockReads.cs` | Whole-drawing reads in one go: objects, extents, lengths, texts, blocks and their attributes (D-114, D-127, D-134, D-138). Bridge: `EntityTally.cs`, `EntityFacts.cs`, `BlockTally.cs`, `StandardFacts.cs` |
 | `Drafting.cs` | A closed multiline, a spline by control points, its fit points, a wipeout (D-97, D-156). Bridge: `SplineCheck.cs`, `WipeoutCheck.cs` |
-| `SuperHatch.cs` | A block, an image, an xref or a wipeout tiled in a grid, inserted once and clipped to an outline like XCLIP. Bridge: `TileGrid.cs` |
+| `SuperHatch.cs` | A block, an image, an xref or a wipeout tiled in a grid, inserted once and clipped to an outline like XCLIP. Bridge: `TileGrid.cs`, `OutlineClip.cs` |
 | `Boundary.cs` | BOUNDARY without typing it: `Editor.TraceBoundary`, zoomed to a window, objects counted first (D-84) |
 | `AssociativeArrays.cs` | ARRAY's associative path, grid and ring array, checked before it is kept (D-110). Bridge: `ArrayPlan.cs` |
 | `DimensionLines.cs` | Where the line of a linear or aligned dimension is, and moving it, for even spacing (D-80) |
@@ -130,7 +130,7 @@ entry in [DECISIONS](../docs/DECISIONS.md).
 | `LayerMerging.cs` | Layers merged, all or none (D-147). Bridge: `LayerMerge.cs` |
 | `BlockAttributes.cs` | ATTSYNC (D-82) |
 | `AttributeWrites.cs` | Attribute values written, all or none (D-148). Bridge: the file of the same name |
-| `ExcelTables.cs` | Tables linked to Excel (D-83) |
+| `ExcelTables.cs` | Tables linked to Excel (D-83). Bridge: `LinkName.cs` |
 | `Sheets.cs`, `Viewports.cs` | A sheet made or copied with its page setup and its tab placed, a viewport added; a viewport already on a sheet read and changed (D-90, D-166). Bridge: `SheetMath.cs` |
 | `PublishPdf.cs` | Several sheets or drawings in one PDF (D-41, D-91, D-167). Bridge: `PublishPlan.cs`, `PdfSwap.cs` |
 | `PackedCopies.cs` | eTransmit's packed copy pointed at the files beside it (D-150). Bridge: `PackPaths.cs` |
@@ -148,6 +148,7 @@ All in `Heron.AutoCAD.Bridge/`. The files that hold the rules of one add-in file
 | `IJobHost.cs` | What the bridge asks of the add-in for a job |
 | `Risk.cs`, `Permissions.cs` | The levels of a job, and which padlock each needs |
 | `HeronPadlocks.cs` | The padlocks, Ask to Keep and the erase question, in this AutoCAD's memory only (D-59) |
+| `StartSwitches.cs` | How those switches stand when AutoCAD starts: the safe start, or the modeller's own default saved in Settings (D-193) |
 | `HeronPolicy.cs` | The Windows policy that can hold a padlock off (D-60) |
 | `HeronConfig.cs` | The switches for one call; from the settings file only the banner counts (D-73) |
 | `HeronHold.cs`, `ChatProcess.cs` | One chat at a time, and the chat's process behind it (D-165) |

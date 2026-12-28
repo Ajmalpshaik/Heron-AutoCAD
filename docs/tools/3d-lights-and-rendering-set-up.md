@@ -25,7 +25,7 @@ The view for a render, as AutoCAD's CAMERA command makes one: perspective on, th
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a camera in the living room corner looking at the kitchen, wide angle"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -66,7 +66,7 @@ The lamp is set as a lighting designer would: brightness in lumens or candela, c
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put a 10 W warm white LED downlight over the dining table"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -103,7 +103,7 @@ A mesh is faces and vertices that can be smoothed, which a render, an export to 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a mesh box 1000 x 600 x 400 at the origin, smoothness 2"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -139,7 +139,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a 200 thick, 1200 high bund wall round the tank area"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -177,7 +177,7 @@ Follows a line, arc, circle, polyline or spline drawn flat in plan, or a list of
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a 600 x 600 pyramid 900 high on the roof"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -214,7 +214,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a 2400 x 1200 x 200 concrete pad at the origin"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -233,7 +233,7 @@ AutoCAD's own calls place a solid by the centre of its bounding box, which is ha
 - radius and diameter together are refused rather than one quietly winning.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH19, AH22, S7, CO16 passed in AutoCAD 2027; the rest are NOT RUN (rows E22, E23, F1, J3, AH19, AH22, AL2, S7, CO16).
+**Live proof.** **PARTLY**: rows E22, E23, F1, J3, AH19, AH22, S7, CO16 passed in AutoCAD 2027; not run yet: AL2.
 
 ### `autocad_add_surface`
 
@@ -251,7 +251,7 @@ Planar: a flat surface filling each closed outline or region, or a rectangle fro
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a flat surface over this closed ceiling outline"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -287,7 +287,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make those beams look like steel"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -303,7 +303,7 @@ Materials change how a model *looks* — in a shaded or realistic visual style, 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows F19, F21, K8, CA3 passed in AutoCAD 2027; the rest are NOT RUN (rows F19, F20, F21, K8, CA3).
+**Live proof.** **PARTLY**: rows F19, F21, K8, CA3 passed in AutoCAD 2027; not run yet: F20.
 
 ### `autocad_chamfer_solid_edges`
 
@@ -319,7 +319,7 @@ AutoCAD chamfers the edges of one face: name the face, and by default every edge
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"chamfer the top edges of the base plate 3 mm"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -359,7 +359,7 @@ Only what you pass changes. The lights are named as in autocad_switch_lights, an
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make the south-west light stronger"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -376,9 +376,9 @@ Only what you pass changes. The lights are named as in autocad_switch_lights, an
 - lux for a point, spot or web light, or cd / lm for a distant one, is refused; so is an aim for a point light, and a place for a distant one on its own. All of the lights change, or none.
 - If a value reads back different from what was set, the answer is "Outcome unknown" and says both.
 - A light on a locked layer refuses the change: unlock the layer.
-- The plug-in does part of the work (`change_light`, `list_lights`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
+- The plug-in does part of the work (`change_light`, `list_lights`), in the plug-in since **1.11.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BW3 passed in AutoCAD 2027; the rest are NOT RUN (rows BW3, BW9).
+**Live proof.** **PARTLY**: rows BW3 passed in AutoCAD 2027; not run yet: BW9.
 
 ### `autocad_check_interference`
 
@@ -395,7 +395,7 @@ The question every coordination meeting asks: does the duct hit the beam? This p
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"does this ductwork hit the steel"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -416,7 +416,7 @@ The question every coordination meeting asks: does the duct hit the beam? This p
 ### `autocad_create_material`
 
 **What it does.** Make a material in this drawing from its look: colour, texture, gloss, glass, glow.
-For renders and realistic views: laterite walls, teak doors, granite floors, glass, and glowing LED strips. Once made, autocad_apply_material puts it on objects straight away. Only the settings given are written; everything else keeps AutoCAD's default. Give a texture its real size with texture_size (the width of one image tile in drawing units;
+For renders and realistic views: laterite walls, teak doors, granite floors, glass, and glowing LED strips. Once made, autocad_apply_material puts it on objects straight away. Only the settings given are written; everything else keeps AutoCAD's default. Give a texture its real size with texture_size (the width of one image tile in drawing units.
 
 **The problem it solves.**
 - "make a laterite stone material for the boundary wall" — diffuse_rgb=[178, 84, 52], glossiness=0.1, and a texture if there is a photo of the stone.
@@ -430,7 +430,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make a laterite stone material for the boundary wall"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -449,7 +449,7 @@ For renders and realistic views: laterite walls, teak doors, granite floors, gla
 - texture_size without a texture or bump image, or texture_height without texture_size, is refused.
 - The plug-in does part of the work (`create_material`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows K8, K9, K12, K16, K15, CC8 passed in AutoCAD 2027; the rest are NOT RUN (rows K8, K9, K10, K11, K12, K16, K15, CC8).
+**Live proof.** **PARTLY**: rows K8, K9, K12, K16, K15, CC8 passed in AutoCAD 2027; not run yet: K10, K11.
 
 ### `autocad_draw_3d_path`
 
@@ -465,7 +465,7 @@ One object, so it moves and selects as one thing, and it can be used as a path l
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"route this drain from the gully up to the stack"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -501,7 +501,7 @@ Faces are picked by a word ('top', 'front'...) or by the numbers autocad_list_so
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make the 100 hole in the plate 10 bigger all round"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -540,7 +540,7 @@ This is how every real part gets modelled — draw the section flat, then give i
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"extrude this outline 200 up"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -576,7 +576,7 @@ One undo step.
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"round the upright corners of this plinth by 25"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -595,7 +595,7 @@ One undo step.
 - A radius too big for the faces beside an edge is refused with nothing changed.
 - The plug-in does part of the work (`fillet_edges`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows H3, J3, AR10 passed in AutoCAD 2027; the rest are NOT RUN (rows H1, H3, J3, AR10).
+**Live proof.** **PARTLY**: rows H3, J3, AR10 passed in AutoCAD 2027; not run yet: H1.
 
 ### `autocad_flatten_views`
 
@@ -614,7 +614,7 @@ Each view is the solids seen square on, hidden lines removed, made as a block of
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"flatten this bracket to plan, front and side for the shop drawing"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -652,7 +652,7 @@ AutoCAD's online map (GEOMAP) then shows under the drawing, and the sun follows 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the site is in Doha, grid A/1 is at 0,0, north is 12 degrees to the right"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -716,7 +716,7 @@ A face split this way can then be pulled, offset or coloured on its own: a plint
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"imprint this rectangle on the top of the plinth so I can pull a pad up"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -769,7 +769,7 @@ Like AutoCAD's Lights in Model palette, from the chat: each light's handle, name
 - A variable this AutoCAD does not have reads as null.
 - The plug-in does part of the work (`list_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AE9, AE14, BW1, BW2 passed in AutoCAD 2027; the rest are NOT RUN (rows AE9, AE14, AV3, BW1, BW2, BW9).
+**Live proof.** **PARTLY**: rows AE9, AE14, BW1, BW2 passed in AutoCAD 2027; not run yet: AV3, BW9.
 
 ### `autocad_list_materials`
 
@@ -849,7 +849,7 @@ A rectangular-to-round duct transition, a tapered column, a hopper: draw each ou
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make a transition from the rectangular duct to the round duct"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -884,7 +884,7 @@ Raise a plinth, deepen a recess, stretch a box to a new length. One undo step.
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"pull the top of the plinth up another 150"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -923,7 +923,7 @@ A section plane is put through the points and kept in the model; the 2D section 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"cut a section A-A through the plant room along this line and put it on the right"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -959,7 +959,7 @@ The solid keeps one piece; each other piece becomes a new solid on the same laye
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the union made one solid of the two pump skids, split them apart again"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1007,7 +1007,7 @@ What you need before ``autocad_preview`` can show a 3D model usefully: a south-w
 - The visual style is set by typing the VSCURRENT command (it is a command, not a system variable). If AutoCAD does not take the option, the command is cancelled and the style is in "not_set".
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E34, E35, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15, CO23 passed in AutoCAD 2027; the rest are NOT RUN (rows E34, E35, F20, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15, CO23).
+**Live proof.** **PARTLY**: rows E34, E35, K13, AE1, BD3, AM6, AH1, BO1, BO14, BO15, CO23 passed in AutoCAD 2027; not run yet: F20.
 
 ### `autocad_set_render_exposure`
 
@@ -1024,7 +1024,7 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the render is too dark"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1042,7 +1042,7 @@ Written to AutoCAD's EXPVALUE and EXPWHITEBALANCE variables, then read back. The
 - When AutoCAD takes not one of the values, the answer is an error.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AE14, CJ11 passed in AutoCAD 2027; the rest are NOT RUN (rows AE14, AV3, CJ11).
+**Live proof.** **PARTLY**: rows AE14, CJ11 passed in AutoCAD 2027; not run yet: AV3.
 
 ### `autocad_set_render_quality`
 
@@ -1061,7 +1061,7 @@ Written to the variables behind AutoCAD's Render Presets Manager (RENDERTARGET, 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"set up the best render quality"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1097,7 +1097,7 @@ The place is the drawing's LATITUDE, LONGITUDE and TIMEZONE; the date and time l
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"set the sun for Doha, 21 June at 10 in the morning"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1131,7 +1131,7 @@ A tank, a tray, a sump, a box section: model the outside, then shell it. One und
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make this box an open-top tank with 10 mm walls"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1159,13 +1159,13 @@ This is how a 3D model becomes a section drawing: slice it at the level or on th
 **The problem it solves.**
 - "section that model at 1500 above floor level" — plane='horizontal', through=[0, 0, 1500].
 - "cut this fitting in half so I can see the bore" — plane='vertical_y', keep='both'.
-- *Not for:* you want a 2D section to dimension — slice it, then look at the cut face with autocad_set_3d_view, or take the outline off it.
+- *Not for:* you want a 2D section to dimension — autocad_section_plane. SectionSolid is not used here: its ActiveX signature is not documented anywhere we could check, and guessing it would risk your model.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"section that model at 1500 above floor level"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1198,7 +1198,7 @@ The first solid is the one that remains and is modified; the others are **consum
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"cut these four bolt holes out of the plate"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1265,7 +1265,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"night render: sun off, default lighting off, all the downlights on"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1283,7 +1283,7 @@ Name the lights or give their handles (autocad_list_lights lists them), or switc
 - A variable AutoCAD refuses is in "not_set"; the rest are set. When nothing at all was taken, the answer is an error.
 - The plug-in does part of the work (`switch_lights`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AE10, AE11, BR7 passed in AutoCAD 2027; the rest are NOT RUN (rows AE10, AE11, AE12, BR7).
+**Live proof.** **PARTLY**: rows AE10, AE11, BR7 passed in AutoCAD 2027; not run yet: AE12.
 
 ### `autocad_thicken_surface`
 
@@ -1299,7 +1299,7 @@ One undo step.
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"thicken this roof surface 200"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1336,7 +1336,7 @@ The ordinary modify tools work on the flat: they move in XY and rotate about Z. 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"lift that whole frame 3500 up"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 

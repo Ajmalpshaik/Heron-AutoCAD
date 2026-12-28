@@ -523,7 +523,7 @@ async def autocad_offset_entities(
         Field(description="Offset to both sides at once, e.g. a duct or pipe's two edges from its centreline."),
     ] = False,
 ) -> str:
-    """Create parallel copies of lines, polylines, arcs and circles.
+    """Create parallel copies of lines, polylines, arcs, circles, ellipses and splines.
 
     This is how wall thicknesses, kerbs, setbacks and pipe runs get drawn from
     a single centreline.

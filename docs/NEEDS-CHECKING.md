@@ -30,7 +30,7 @@ passed, the others are not run.
 
 ## The count
 
-On 2026-12-27 there are **1069** rows:
+On 2026-12-28 there are **1069** rows. Release 1.11.0 came out with this count:
 
 | Result | Rows |
 |---|---|
@@ -40,8 +40,7 @@ On 2026-12-27 there are **1069** rows:
 | **NO MACHINE** | **8** |
 | "Likely PASS", not counted as a pass (A8e) | **1** |
 
-The FAIL rows were run on 2026-12-27. One is caused by AutoCAD itself (CM12).
-The other eight are fixed in the code since ([D-205](DECISIONS.md), [D-208](DECISIONS.md), [D-211](DECISIONS.md)) and wait for a newer plug-in: BW3, AQ1 to AQ4, BG7, AD10 and AD14. Two of the NOT RUN rows failed before and were not run again since their
+The one FAIL is caused by AutoCAD itself (CM12). Two of the NOT RUN rows failed before and were not run again since their
 fix: X25 and AK13.
 
 <details><summary><b>How this was counted, and how to count again</b></summary>
@@ -59,9 +58,9 @@ eye: M3, M4 and X25 are NOT RUN, and A8e is "likely".
 
 ## Which groups to run first
 
-1. **Before a newer plug-in is installed: CK23 and CK18**, then BQ9, BT9, BW9, BU7, BO9, BS11 and the second half of CH2. They check
-   the new server with the older plug-in (1.10.0 or before), and cannot be done afterwards without going back.
-2. **The groups in bold in the tables below, BO to CO:** the work made after v1.10.0. They decide whether the next release is safe.
+1. **On a PC that still has 1.10.0 or older, before its update: CK23**, then BQ9, BT9, BW9, BU7, BO9, BS11 and the second half of CH2. They check
+   the new server with the older plug-in, and cannot be done afterwards without going back.
+2. **The groups in bold in the tables below, BO to CO:** the work that came with v1.11.0. Group CH needs the installed release itself.
    Which rows of them first, one by one: [HANDOVER](HANDOVER.md#the-live-rows-to-run-first).
 3. **BL and BM:** the fixes that came with v1.10.0.
 4. **BG and BC** (the box "Undo the whole change"), then **T7** (does an empty undo step stay).
@@ -93,7 +92,7 @@ NOT RUN reason never overwrites a result already written here.
 
 ## The groups by subject
 
-Click a letter to go to its rows. **In bold: made after v1.10.0**, so in no release yet. "Rows" and "PASS" are of 2026-12-27.
+Click a letter to go to its rows. **In bold: new in v1.11.0.** "Rows" and "PASS" are of 2026-12-28.
 
 ### The plug-in, its windows and its padlocks
 
@@ -597,7 +596,7 @@ RUN**. Plug-in 1.5.0 installed.
 Added on 2026-11-15 ([D-55](DECISIONS.md), [D-56](DECISIONS.md)). Built and tested offline
 (`tests/test_saved_and_release.py`); the installer's install, update, keep, rollback and update
 check were run in a throwaway user folder on this PC (AutoCAD's own check switched off for that
-run only). **Every row below is NOT RUN.**
+run only).
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -612,7 +611,7 @@ run only). **Every row below is NOT RUN.**
 Added on 2026-11-20 ([D-57](DECISIONS.md), [D-58](DECISIONS.md)). Built and tested offline
 (`tests/test_busy_autocad_1118.py`, which also registers the message filter on a real
 Windows thread). Server only: restart the server after pulling; no plug-in build is needed.
-**Every row below is NOT RUN.**
+**The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -648,7 +647,7 @@ tested offline (bridge `PadlockTests`, `ConfigTests`; `tests/test_padlock_guard.
 Added on 2026-11-21 ([D-61](DECISIONS.md), [D-62](DECISIONS.md), [D-63](DECISIONS.md)), from Heron
 AI for Revit (issues #78-#82). Built and tested offline only (`tests/test_bridge.py`,
 `tests/test_gate.py`, `tests/test_answers.py`). Server only: restart the server after pulling; no
-plug-in build is needed. **Every row below is NOT RUN.**
+plug-in build is needed.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -664,7 +663,7 @@ plug-in build is needed. **Every row below is NOT RUN.**
 
 Added on 2026-11-21 ([D-66](DECISIONS.md), issue #83). Built and tested offline
 (`DialogWatchTests.cs`, `tests/test_gate.py`). Needs the new plug-in build and a server restart.
-**Every row below is NOT RUN.**
+**The last column says which rows have run in AutoCAD.**
 
 Rows V1, V4, V6 and V7 were rewritten on 2026-11-23 ([D-142](DECISIONS.md), issue #213): Heron
 refuses OPEN, CLOSE and PURGE before sending them, so they could never open the box they tested.
@@ -688,7 +687,7 @@ NOT RUN: no live run yet. What AutoCAD names that box is read from the answer, n
 
 Added on 2026-11-21 ([D-64](DECISIONS.md), [D-65](DECISIONS.md); issues #84-#87). Built and tested
 offline (`tests/test_checklists_qa.py`). Server only: restart the server after pulling; no plug-in
-build is needed. **Every row below is NOT RUN.**
+build is needed.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -707,7 +706,7 @@ build is needed. **Every row below is NOT RUN.**
 
 Added on 2026-11-21 ([D-67](DECISIONS.md)). Built and tested offline
 (`tests/test_why_and_gaps.py`, `tests/test_find_tool.py`). Server only: restart the server after
-pulling; no plug-in build is needed. **Every row below is NOT RUN.**
+pulling; no plug-in build is needed.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -760,7 +759,7 @@ Set-up: Changes on; a chat connected in Claude Code; Heron pressed. `HERONPALETT
 Added on 2026-11-21 ([D-69](DECISIONS.md), [D-70](DECISIONS.md), [D-71](DECISIONS.md),
 [15](15-sheets-folders-companion.md)). Built and tested offline only (`tests/test_attribute_sheet.py`,
 `tests/test_check_folder.py`, `tests/test_companion.py`). Server only: restart the server after
-pulling. **Every row below is NOT RUN.**
+pulling.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -779,7 +778,7 @@ Built and tested offline (`tests/test_dim_style_run.py`, `tests/test_dimensions_
 `tests/test_layer_states.py`, `tests/test_annotation_scales.py`, `RunTests.cs`); the plug-in
 **compiles** against AutoCAD 2021-2024, 2025-2026 and 2027. Six new plug-in operations: build and
 install the plug-in (`tools/build_plugin.py`, close AutoCAD, `tools/install_plugin.py`) and restart
-the server. Changes on. **Every row below is NOT RUN.**
+the server. Changes on.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -802,7 +801,7 @@ offline only (`tests/test_render_view.py`, `RenderViewMathTests.cs`, `RunTests.c
 **compiles** for all three AutoCAD builds. Needs the plug-in built from this change (five new
 operations) and a server restart. **None of these tools renders: in every row Ajmal presses Render.**
 Use a model with a room, a few lights and a light block (the villa or Luxury Suite model).
-**Every row below is NOT RUN.**
+**The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -849,7 +848,7 @@ Added on 2026-11-21 ([D-78](DECISIONS.md), [D-79](DECISIONS.md); issues #103, #4
 #110). Built and tested offline only (`tests/test_edit2d_geometry.py`, `tests/test_edit2d_tools.py`).
 Server only, no plug-in change: restart the server after pulling. Draw the test objects by hand in
 a scratch drawing, `autocad_status` first. After each row press **Ctrl+Z once** and check the drawing
-is back as it was (one undo step). **Every row below is NOT RUN.**
+is back as it was (one undo step).
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -879,8 +878,9 @@ is back as it was (one undo step). **Every row below is NOT RUN.**
 Added on 2026-11-21 ([D-82](DECISIONS.md), [D-83](DECISIONS.md); issues #115, #117, #106). Built
 and tested offline only (`tests/test_block_attributes.py`, `tests/test_tables.py`,
 `tests/test_drawing_copy.py`); the plug-in operations `sync_attributes`, `excel_table` and
-`update_table_links` build for all three targets but have never run. Needs the plug-in rebuilt
-and reinstalled, and the server restarted. **Every row below is NOT RUN.**
+`update_table_links` build for all three targets. The last column says
+which rows have run since. Needs the plug-in rebuilt
+and reinstalled, and the server restarted.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -910,7 +910,7 @@ tested offline only (`tests/test_sheets_plugin.py`, `tests/test_sheet_arithmetic
 `SheetMathTests.cs`); the add-in **compiles** for all three AutoCAD builds. Needs the plug-in built
 from this change (three new operations, and `publish_pdf` taking drawings) and a server restart.
 Use a drawing with saved views of a plan, a title block with DWG_NO / TITLE / SCALE attributes, and a
-folder of three small saved drawings, one with an xref. **Every row below is NOT RUN.**
+folder of three small saved drawings, one with an xref.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -944,12 +944,12 @@ folder of three small saved drawings, one with an xref. **Every row below is NOT
 Added on 2026-11-21 ([D-114](DECISIONS.md), issue #74). Built and tested offline only
 (`tests/test_plugin_reads.py` compares the plug-in and COM answers on one fake drawing;
 `EntityReadsTests.cs` the plug-in's counting and filter). The plug-in operations `count_entities` and
-`entity_extents` build for all three targets but have never run. Needs the plug-in rebuilt and
+`entity_extents` build for all three targets. The last column says
+which rows have run since. Needs the plug-in rebuilt and
 reinstalled at **1.8.0 or newer** (an older one is read over COM), and the server restarted. "Over
 COM" below means the same call to a second server started with `--no-bridge` (developer use: it
 reads over COM only); the plug-in's log (`%LOCALAPPDATA%\Heron\autocad\logs`) shows
-`operation count_entities` / `operation entity_extents` when the plug-in read it. **Every row below
-is NOT RUN.**
+`operation count_entities` / `operation entity_extents` when the plug-in read it. **The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -970,11 +970,12 @@ is NOT RUN.**
 Added on 2026-11-23 ([D-127](DECISIONS.md), issues #192 and #194). Built and tested offline only
 (`tests/test_plugin_block_reads.py` compares the plug-in and COM answers on one fake drawing;
 `BlockTallyTests.cs` what the plug-in writes). The plug-in operations `block_references` and
-`block_definitions` build for all three targets but have never run. Needs the plug-in rebuilt and
+`block_definitions` build for all three targets. The last column says
+which rows have run since. Needs the plug-in rebuilt and
 reinstalled from code that has them (plug-ins 1.8.0 and 1.8.1 do not: they are read over COM), and
 the server restarted. "Over COM" means the same call to a second server started with `--no-bridge`,
 as in Group AS; the plug-in's log shows `operation block_references` / `operation block_definitions`
-when the plug-in read it. **Every row below is NOT RUN.**
+when the plug-in read it.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -994,7 +995,7 @@ Added on 2026-11-23 ([D-137](DECISIONS.md); issue #218). Built and tested offlin
 `tests/test_drawing_copy.py`, `tests/test_plugin_tools.py`, `tests/test_draw_extra.py`; bridge test
 `JobChangesTests.cs`). The last column says which rows have run in AutoCAD. The plug-in changed (the change count): build
 and install it, then restart the server. Changes on, Ask to Keep off, the erase question on. A scratch
-drawing. **Every row below is NOT RUN.**
+drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1009,7 +1010,7 @@ drawing. **Every row below is NOT RUN.**
 
 Added on 2026-11-23 ([D-139](DECISIONS.md); issue #249). Built and tested offline only
 (`tests/test_offline.py` `TestNameValidation`). The last column says which rows have run in AutoCAD. Server only (restart
-the server). Changes on. Use a scratch drawing. **Every row below is NOT RUN.**
+the server). Changes on. Use a scratch drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1021,11 +1022,12 @@ the server). Changes on. Use a scratch drawing. **Every row below is NOT RUN.**
 Added on 2026-11-23 ([D-134](DECISIONS.md), issues #195 and #197). Built and tested offline only
 (`tests/test_plugin_length_text_reads.py` compares the plug-in and COM answers on one fake drawing;
 `EntityFactsTests.cs` what the plug-in writes). The plug-in operations `entity_lengths` and
-`entity_texts` have never run. Needs the plug-in rebuilt and reinstalled from code that has them
+`entity_texts` are its part. The last column
+says which rows have run since. Needs the plug-in rebuilt and reinstalled from code that has them
 (plug-ins 1.8.0 and 1.8.1 do not: they are read over COM), and the server restarted. "Both ways" means
 the same call to a second server started with `--no-bridge`, as in Groups AS and AU; the plug-in's log
 shows `operation entity_lengths` / `operation entity_texts` when the plug-in read it. "The same text"
-means the two answers compared character by character. **Every row below is NOT RUN.**
+means the two answers compared character by character.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1044,12 +1046,12 @@ means the two answers compared character by character. **Every row below is NOT 
 
 Added on 2026-11-23 ([D-138](DECISIONS.md), issue #198). Built and tested offline only
 (`tests/test_plugin_attribute_reads.py` compares the plug-in and COM answers on one fake drawing;
-`BlockAttributeFactsTests.cs` what the plug-in writes). The plug-in operation `block_attributes` has
-never run. Needs the plug-in rebuilt and reinstalled from code that has it (plug-ins 1.8.0 and 1.8.1
+`BlockAttributeFactsTests.cs` what the plug-in writes). The plug-in operation `block_attributes` is
+its part. The last column says which rows have run since. Needs the plug-in rebuilt and reinstalled from code that has it (plug-ins 1.8.0 and 1.8.1
 do not: they are read over COM), and the server restarted. "Both ways" means the same call to a second
 server started with `--no-bridge`, as in Groups AS, AU and BB; the plug-in's log shows
 `operation block_attributes` when the plug-in read it. "The same text" means the two answers compared
-character by character. Work on a copy of the drawing for the writing rows. **Every row below is NOT RUN.**
+character by character. Work on a copy of the drawing for the writing rows.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1069,11 +1071,12 @@ character by character. Work on a copy of the drawing for the writing rows. **Ev
 Added on 2026-11-23 ([D-148](DECISIONS.md), issue #200). Built and tested offline only
 (`tests/test_plugin_attribute_writes.py` runs both tools both ways over one fake drawing and compares the
 answers and the attributes left; `AttributeWritesTests.cs` what the plug-in reads and answers). The
-plug-in operation `write_attributes` has never run. Needs the plug-in rebuilt and reinstalled from code
+plug-in operation `write_attributes` is its part. The last column
+says which rows have run since. Needs the plug-in rebuilt and reinstalled from code
 that has it (plug-ins 1.8.0 and 1.8.1 do not: the writes go over COM), and the server restarted. "Both
 ways" means the same call on a second copy of the drawing to a second server started with
 `--no-bridge`; the plug-in's log shows `operation write_attributes`. Work on copies of a real drawing.
-**Every row below is NOT RUN.**
+**The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1090,11 +1093,12 @@ ways" means the same call on a second copy of the drawing to a second server sta
 Added on 2026-11-23 ([D-147](DECISIONS.md), issue #199). Built and tested offline only
 (`tests/test_plugin_merge_layers.py` runs the merge both ways over one fake drawing and compares the
 answers and the drawings left; `LayerMergeTests.cs` what the plug-in reads and writes). The plug-in
-operations `layer_objects` and `merge_layers` have never run. Needs the plug-in rebuilt and reinstalled
+operations `layer_objects` and `merge_layers` are its part. The last column
+says which rows have run since. Needs the plug-in rebuilt and reinstalled
 from code that has them (plug-ins 1.8.0 and 1.8.1 do not: the merge goes over COM), and the server
 restarted. "Both ways" means the same call on a second copy of the drawing to a second server started
 with `--no-bridge`; the plug-in's log shows `operation layer_objects` and `operation merge_layers`. Work
-on copies of a real drawing. **Every row below is NOT RUN.**
+on copies of a real drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1115,7 +1119,7 @@ run. Needs the plug-in rebuilt and reinstalled from code that has it (plug-ins 1
 they are read over COM), and the server restarted. "Both ways" means the same call to a second server
 started with `--no-bridge`, as in Groups AS, AU, BB and BE; the plug-in's log shows
 `operation entity_properties` when the plug-in read it. "The same text" means the two answers compared
-character by character. **Every row below is NOT RUN.**
+character by character.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1133,7 +1137,7 @@ The six questions and the three variables were read from Autodesk's help **throu
 (the help site could not be opened from the session that wrote this): AO1 and AO2 prove them.
 Use a PDF printed from AutoCAD (two pages, a few lines and some TrueType text) and a scanned
 one-page PDF. `autocad_status` first. After each row press **Ctrl+Z once** and check the drawing
-is back as it was (one undo step). **Every row below is NOT RUN.**
+is back as it was (one undo step).
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1155,7 +1159,7 @@ tested offline only (`tests/test_draw_extra.py`). Server only, no plug-in change
 after pulling. Scratch drawing, `autocad_status` first. After each row press **Ctrl+Z once** and
 check the drawing is back as it was (one undo step). The COM calls and the DIVIDE / MEASURE rules
 were not checked against Autodesk's reference (D-108); each row compares with AutoCAD's own command.
-**Every row below is NOT RUN.**
+**The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1183,7 +1187,7 @@ from Autodesk's reference DLLs and the COM numbers from Autodesk's interop DLL; 
 (an array's base point and angles, a geo location's reference point) was not, so each row compares
 with AutoCAD's own command. AQ15-AQ17 were added on 2026-11-23 ([D-143](DECISIONS.md), #258, #80;
 `Bridge.Tests/OperationTransactionTests.cs`): a plug-in change, so build and install the plug-in first.
-**Every row below is NOT RUN.**
+**The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1210,7 +1214,7 @@ with AutoCAD's own command. AQ15-AQ17 were added on 2026-11-23 ([D-143](DECISION
 Added on 2026-11-21 ([D-102](DECISIONS.md), issue #41). Built and tested offline only
 (`tests/test_preview_extents.py`); server change only, no plug-in change. Restart the server first.
 Use the A1 automation room SLD from 2026-10-28 (or any A1 sheet at 1:1 with 2.5 mm text). AM1 is
-the row that says which cause #41 was. **Every row below is NOT RUN.**
+the row that says which cause #41 was.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1233,8 +1237,8 @@ were added on 2026-11-23 for hidden lines and jogged section lines (#171, [D-152
 offline in `ObscuredLinesTests.cs`, `JoggedSectionTests.cs` and `tests/test_model_views.py`). AH1-AH3
 are server only (restart the server); the rest need the plug-in built from this change (six new
 operations) installed. Changes padlock on, `autocad_status` first, a scratch drawing in mm. After
-each row press **Ctrl+Z once** and check the drawing is back as it was. **Every row below is NOT
-RUN.**
+each row press **Ctrl+Z once** and check the drawing is back as it was. **The last column says which
+rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1269,7 +1273,7 @@ tested offline (`tests/test_read_file.py`, `tests/test_shared_checklists.py`): t
 proved there on small DXF files made with ezdxf, and the compare, the refusals and the shared-file
 rules on plain data. **Set-up:** close Claude, run `.venv\Scripts\python.exe -m pip install ezdxf`
 once (a new dependency, installed by name: [05 §1](05-known-limits.md#1-reinstalling-while-the-server-runs)),
-start Claude again. Server only: no plug-in build is needed. **Every row below is NOT RUN.**
+start Claude again. Server only: no plug-in build is needed.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1295,7 +1299,7 @@ Added on 2026-11-23 ([D-129](DECISIONS.md); issues #207 and #157). Built and tes
 stand-ins (`tests/test_lisp_control_chars.py`, `tests/test_run_lisp_errors.py`, `tests/test_pdf_import.py`):
 the escaping, the wrapper's text, the answer and its first line. The last column says which rows have run in AutoCAD.
 Server only; no plug-in build. Admin on for the `autocad_run_lisp` rows, Changes on for the drawing ones.
-Use a scratch drawing. **Every row below is NOT RUN.**
+Use a scratch drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1319,7 +1323,7 @@ Use a scratch drawing. **Every row below is NOT RUN.**
 Added on 2026-11-22 ([D-120](DECISIONS.md); issue #70). Built and tested offline
 (`tests/test_layer_standard.py`): the format, the shipped example, which file wins, the CSV import,
 and the check and remap plans, on plain data and a stand-in drawing. Server only: no plug-in build
-is needed. Use a copy of a real MEP drawing. **Every row below is NOT RUN.**
+is needed. Use a copy of a real MEP drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1337,7 +1341,7 @@ is needed. Use a copy of a real MEP drawing. **Every row below is NOT RUN.**
 Added on 2026-11-21 ([D-98](DECISIONS.md); issues #48, #45). Built and tested offline only
 (`DrawingEventsTests.cs`, `tests/test_drawing_events.py`, `tests/test_quiet_pieces.py`). Needs the
 plug-in built from this change (its ping says `quietLimit`, it knows the op `drawings`), reinstalled,
-and the server restarted. **Every row below is NOT RUN.**
+and the server restarted.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1395,7 +1399,7 @@ plug-in built from this change (eight new operations) installed. Changes padlock
 `autocad_status` first, a scratch drawing in mm. After each row press **Ctrl+Z once** and check the
 drawing is back as it was. The test box for AR8-AR12 is
 `autocad_add_solid(shape="box", base=[0,0], length=1000, width=600, height=500)` (volume
-300,000,000), made again before each row. **Every row below is NOT RUN.**
+300,000,000), made again before each row.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1420,9 +1424,10 @@ Added on 2026-11-21 ([D-96](DECISIONS.md), [D-97](DECISIONS.md); issues #50, #51
 Built and tested offline only (`tests/test_draw_ucs.py`, `tests/test_batch_fills.py`,
 `tests/test_break_arcs.py`, `tests/test_drafting_plugin.py`, and the C# `SplineCheckTests`); the
 plug-in operations `close_multiline`, `add_cv_spline` and `edit_spline_fit_points` build for all three
-targets but have never run. Needs the plug-in rebuilt and reinstalled, and the server restarted. Set a
+targets. The last column says
+which rows have run since. Needs the plug-in rebuilt and reinstalled, and the server restarted. Set a
 plan UCS first for AI1-AI3: `autocad_set_ucs(mode='origin', origin=[1000,500], angle=30)`.
-**Every row below is NOT RUN.**
+**The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1447,7 +1452,7 @@ Added on 2026-11-21 ([D-104](DECISIONS.md), [D-105](DECISIONS.md); issue #68). B
 offline only (`StylePlansTests.cs`, `tests/test_create_styles_plugin.py`; the add-in compiles against
 the 2021, 2025 and 2027 reference assemblies). Needs the plug-in built from this change (it knows the
 operations `multileader_style` and `table_style`), reinstalled, and the server restarted. Work in a
-scratch metric drawing. **Every row below is NOT RUN.**
+scratch metric drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1469,7 +1474,7 @@ scratch metric drawing. **Every row below is NOT RUN.**
 
 Added on 2026-11-23 ([D-130](DECISIONS.md); issues #206, #209, #244). Built and tested offline only
 (bridge tests and Python tests). The last column says which rows have run in AutoCAD. The plug-in changed: build and
-install it first. Changes on. Use a scratch drawing with UNDO on (UNDOCTL 5). **Every row below is NOT RUN.**
+install it first. Changes on. Use a scratch drawing with UNDO on (UNDOCTL 5).
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1488,7 +1493,7 @@ Added on 2026-11-23 ([D-132](DECISIONS.md); issue #234). Built and tested offlin
 `ShowPickTests`). The last column says which rows have run in AutoCAD. The plug-in changed: build and install it first.
 Changes on, a chat connected, Heron pressed, the Heron palette open (`HERONPALETTE`). Each row also
 passes only if `addin-*.log` has no `eInvalidInput` and no `Palette select:` / `Palette zoom:` error.
-Run X3 and X25 in Group X in the same session. **Every row below is NOT RUN.**
+Run X3 and X25 in Group X in the same session.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1512,7 +1517,7 @@ Run X3 and X25 in Group X in the same session. **Every row below is NOT RUN.**
 Added on 2026-11-23 (D-128, issues #189 and #190). Built and tested offline only
 (`tests/test_busy_block_table_light_copy.py`, `tests/test_save_view_layout.py`). Server only: restart the
 server after pulling; no plug-in build is needed. To keep AutoCAD busy past the message filter's 3 s,
-open the Options dialog (OP) and leave it open. **Every row below is NOT RUN.**
+open the Options dialog (OP) and leave it open.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1538,7 +1543,7 @@ Added on 2026-11-21 ([D-100](DECISIONS.md), issue #36). Built and tested offline
 (`tests/test_busy_refusals.py` with fake COM, `tests/test_busy_sweep.py` reading the source).
 Server only: restart the server after pulling; no plug-in build is needed. To keep AutoCAD busy
 for longer than the filter's 3 s, open the Options dialog (OP) and leave it open, or start a REGEN
-of a heavy realistic 3D drawing. **Every row below is NOT RUN.**
+of a heavy realistic 3D drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1559,8 +1564,9 @@ of a heavy realistic 3D drawing. **Every row below is NOT RUN.**
 Added on 2026-11-21 for issues #112, #104, #118 and #114 (row AD13 on 2026-11-23 for #159, [D-146](DECISIONS.md); AD14, AD15 for #160, [D-150](DECISIONS.md)) ([D-84](DECISIONS.md), [D-85](DECISIONS.md),
 [05 §35](05-known-limits.md#35-overkill-boundary-etransmit-underlays-and-clips-have-their-own-limits)).
 Built and tested offline only (`tests/test_overkill.py`, `tests/test_cleanup_refs.py`); the plug-in
-parts build for all three AutoCAD versions but have never run. Needs the new plug-in installed and
-the server restarted. **Every row below is NOT RUN.**
+parts build for all three AutoCAD versions. The last column says
+which rows have run since. Needs the new plug-in installed and
+the server restarted.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1620,7 +1626,7 @@ Added on 2026-11-23 ([D-133](DECISIONS.md); issues #242 and #210). Built and tes
 (`tests/test_typed_text.py`, `tests/test_run_lisp_expect_retry.py`, the bridge test
 `A_stopped_job_is_refused_a_named_button_for_a_box`). The last column says which rows have run in AutoCAD. BA1 and BA2 are
 server only (restart the server). BA4 needs the plug-in built from this change installed. Changes on for
-BA1 and BA2, Admin on for BA3 and BA4. Use a scratch drawing. **Every row below is NOT RUN.**
+BA1 and BA2, Admin on for BA3 and BA4. Use a scratch drawing.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1633,11 +1639,11 @@ BA1 and BA2, Admin on for BA3 and BA4. Use a scratch drawing. **Every row below 
 
 Added on 2026-11-23 ([D-136](DECISIONS.md); issues #208 and #212, and the D-132 follow-up). Built and
 tested offline only (`tests/test_gate.py`, `tests/test_layer_states.py`, `tests/test_edit2d_tools.py`;
-bridge tests `EraseWordsTests.cs`, `JobChangesTests.cs`, `BridgeTests.cs`, `PaletteTests.cs`). **Nothing
-here has run in AutoCAD.** The plug-in changed: build and install it, then restart the server. Changes on,
+bridge tests `EraseWordsTests.cs`, `JobChangesTests.cs`, `BridgeTests.cs`, `PaletteTests.cs`). **The
+last column says what has run in AutoCAD.** The plug-in changed: build and install it, then restart the server. Changes on,
 **Ask to Keep off** unless a row says otherwise, the erase question on. A scratch drawing with UNDO on
 (UNDOCTL 5). "As before the job" means: the same objects, the same handles, nothing doubled (select all
-and count, or LIST at the spot). **Every row below is NOT RUN.**
+and count, or LIST at the spot).
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1658,11 +1664,10 @@ and count, or LIST at the spot). **Every row below is NOT RUN.**
 ## Group BG - Replace-shaped edits D-136 did not cover: steps of a sequence, and four more tools (D-140) (AutoCAD 2027, this PC)
 
 Added on 2026-11-23 ([D-140](DECISIONS.md); issue #255). Built and tested offline only
-(`tests/test_gate.py`, `tests/test_sequence.py`, `tests/test_saved_and_release.py`). **Nothing here has
-run in AutoCAD.** Server only (restart the server); the plug-in is the one Group BC needs (it has the
+(`tests/test_gate.py`, `tests/test_sequence.py`, `tests/test_saved_and_release.py`). **The last column
+says what has run in AutoCAD.** Server only (restart the server); the plug-in is the one Group BC needs (it has the
 "Keep the change, or undo the whole change?" box). Changes on, **Ask to Keep off**, the erase question
-on, a scratch drawing with UNDO on (UNDOCTL 5). "As before the job" is as in Group BC. **Every row below
-is NOT RUN.**
+on, a scratch drawing with UNDO on (UNDOCTL 5). "As before the job" is as in Group BC. **The last column says which rows have run in AutoCAD.**
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1701,9 +1706,9 @@ below is NOT RUN.**
 
 Added on 2026-12-02 ([D-157](DECISIONS.md)). Each row is a tool problem met while playing about 3,400
 prepared steps (a 3D house, a 23-sheet architectural set, a 13-sheet electrical SLD set) on AutoCAD
-2027 with plug-in 1.9.0 and server 1.11.0. Built and tested offline only. **Nothing here has run in
+2027 with plug-in 1.9.0 and server 1.11.0. Built and tested offline only. **The last column says what has run in
 AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a
-scratch drawing in millimetres, `autocad_status` first. **Every row below is NOT RUN.**
+scratch drawing in millimetres, `autocad_status` first.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1718,7 +1723,7 @@ scratch drawing in millimetres, `autocad_status` first. **Every row below is NOT
 
 ## Group BM - A new layer says DONE, not NOTHING CHANGED (D-158) (AutoCAD 2027, this PC)
 
-Added on 2026-12-06 ([D-158](DECISIONS.md)). Built and tested offline only. **Nothing here has run in
+Added on 2026-12-06 ([D-158](DECISIONS.md)). Built and tested offline only. **The last column says what has run in
 AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a
 scratch drawing, `autocad_status` first.
 
@@ -1728,8 +1733,8 @@ scratch drawing, `autocad_status` first.
 
 ## Group BO - A window preview in 3D, large section faces patterned, one block imported (D-160) (AutoCAD 2027, this PC)
 
-Added on 2026-12-18 ([D-160](DECISIONS.md), #297, #298, #299). Built and tested offline only. **Nothing
-here has run in AutoCAD.** Server and plug-in both changed: BO6 and BO8 need the new plug-in, BO9 the old one;
+Added on 2026-12-18 ([D-160](DECISIONS.md), #297, #298, #299). Built and tested offline only. **The
+last column says what has run in AutoCAD.** Server and plug-in both changed: BO6 and BO8 need the new plug-in, BO9 the old one;
 the rest need only the server restarted. Changes on, **Ask to Keep off**, a scratch drawing in millimetres,
 `autocad_status` first. Look at each picture yourself: these rows need an eye.
 
@@ -1754,7 +1759,7 @@ the rest need only the server restarted. Changes on, **Ask to Keep off**, a scra
 
 ## Group BP - A parameter the tool does not have is refused (D-161) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **Nothing here has run in
+Added on 2026-12-26 ([D-161](DECISIONS.md), #314). Built and tested offline only. **The last column says what has run in
 AutoCAD.** Server only (restart the server); no plug-in change. Changes on, **Ask to Keep off**, a scratch
 drawing with one line in it, `autocad_status` first. Ask the chat to send each call exactly as written.
 
@@ -1827,8 +1832,8 @@ Changes on in all three, Ask to Keep off.
 
 ## Group BT - Window plot area, true sheet copies, tab order, change a viewport (D-166) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-166](DECISIONS.md), #335, #339, #340, #342). Built and tested offline only. **Nothing
-here has run in AutoCAD.** Server and plug-in both changed: BT1 and BT2 need only the server restarted, BT3 to
+Added on 2026-12-26 ([D-166](DECISIONS.md), #335, #339, #340, #342). Built and tested offline only. **The
+last column says what has run in AutoCAD.** Server and plug-in both changed: BT1 and BT2 need only the server restarted, BT3 to
 BT8 the new plug-in, BT9 the old one. Changes on, **Ask to Keep off**, a scratch drawing in millimetres with a
 plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", paper_size="A1")`.
 
@@ -1851,7 +1856,7 @@ plan, `autocad_status` first. Start with `autocad_create_layout(name="BT-01", pa
 
 ## Group BU - A PDF published again is really replaced (D-167) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-167](DECISIONS.md), #334). Tested offline on real files only. **Nothing here has run in
+Added on 2026-12-26 ([D-167](DECISIONS.md), #334). Tested offline on real files only. **The last column says what has run in
 AutoCAD.** Plug-in and server both built from this change (BU7: the server only). Changes and Publish on, a saved
 drawing with 3 sheets, a test folder, `autocad_status` first.
 
@@ -1884,8 +1889,8 @@ The last column says which rows have run in AutoCAD. Only the server changed: re
 
 ## Group BW - The sun's angle, where lights aim, changing a light, render quality (D-169) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-169](DECISIONS.md), #321, #325, #326, #331). Built and tested offline only. **Nothing
-here has run in AutoCAD.** Server and plug-in both changed: BW1, BW7 and BW8 need only the server restarted, BW2 to
+Added on 2026-12-26 ([D-169](DECISIONS.md), #321, #325, #326, #331). Built and tested offline only. **The
+last column says what has run in AutoCAD.** Server and plug-in both changed: BW1, BW7 and BW8 need only the server restarted, BW2 to
 BW6 the new plug-in, BW9 the old one. Changes on, **Ask to Keep off**, a scratch 3D drawing on the Model tab with
 LIGHTINGUNITS 2, `autocad_status` first.
 
@@ -1904,7 +1909,7 @@ LIGHTINGUNITS 2, `autocad_status` first.
 ## Group BX - The Settings window: its place, amber ON, keyboard (D-170) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pressed offline, without AutoCAD.
-**Nothing here has run in AutoCAD.** Needs the new plug-in. The owner presses; a chat cannot.
+**No row here is whole yet;** BX1 was seen in part. Needs plug-in 1.11.0. The owner presses; a chat cannot.
 
 | Row | Do | Pass looks like | Result |
 |---|---|---|---|
@@ -1923,7 +1928,7 @@ Added on 2026-12-26 ([D-170](DECISIONS.md), #353). The window was drawn and pres
 
 ## Group BY - Label arrows, and table alignment and margins (D-171) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-171](DECISIONS.md), #336, #317). Tested offline only. **Nothing here has run in
+Added on 2026-12-26 ([D-171](DECISIONS.md), #336, #317). Tested offline only. **The last column says what has run in
 AutoCAD.** Server only (restart the server). A scratch mm drawing, `autocad_status` first, Changes on. Before
 BY1 to BY5 set DIMSCALE 25, DIMASZ 2.5 (an arrow of 62.5), a dimension style that is not annotative.
 
@@ -1959,7 +1964,7 @@ original; `autocad_status` first.
 
 ## Group CB - Status, an opened drawing, the log, a silent AutoCAD (D-175) (AutoCAD 2027, this PC)
 
-Added on 2026-12-26 ([D-175](DECISIONS.md), #306, #309, #316, #328, #359). Tested offline only. **Nothing here has run
+Added on 2026-12-26 ([D-175](DECISIONS.md), #306, #309, #316, #328, #359). Tested offline only. **The last column says what has run
 in AutoCAD.** Only the server changed: restart it. Use a **copy** of a drawing, never the original.
 
 | Row | Do | Pass looks like | Result |
@@ -2059,7 +2064,7 @@ server changed: restart it. A scratch drawing, `autocad_status` first, Changes o
 ## Group CH - Run, update check and example standard in an installed Heron (D-181) (AutoCAD 2027, this PC)
 
 Added on 2026-12-26 ([D-181](DECISIONS.md), #373 to #376). Tested offline only. **Nothing here has run in AutoCAD or on
-a real installation.** Needs a **release** of this change, not the source. CH5 to CH8 use the zip, on a PC where the
+a real installation.** Needs an installed release, 1.11.0 or newer, not the source. CH5 to CH8 use the zip, on a PC where the
 setup was not used (CH9 is the setup). Keep a copy of `%LOCALAPPDATA%\Heron\autocad\commands` first.
 
 | Row | Do | Pass looks like | Result |

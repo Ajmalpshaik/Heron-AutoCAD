@@ -1232,9 +1232,8 @@ async def autocad_slice_solid(
           plane='horizontal', through=[0, 0, 1500].
         - Use when: "cut this fitting in half so I can see the bore" —
           plane='vertical_y', keep='both'.
-        - Don't use when: you want a 2D section to dimension — slice it, then
-          look at the cut face with autocad_set_3d_view, or take the outline
-          off it. SectionSolid is not used here: its ActiveX signature is not
+        - Don't use when: you want a 2D section to dimension —
+          autocad_section_plane. SectionSolid is not used here: its ActiveX signature is not
           documented anywhere we could check, and guessing it would risk your
           model.
     """

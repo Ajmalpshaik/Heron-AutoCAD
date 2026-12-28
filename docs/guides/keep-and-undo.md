@@ -10,7 +10,7 @@ Three ways to take back what Heron did:
 
 > [!IMPORTANT]
 > **With Heron 1.10.0 or older:** once you have done anything in the drawing yourself, use **Ctrl+Z**, not "undo that" in the chat.
-> Asked a second time, "undo that" can take your own work. The next release refuses when it sees work of yours.
+> Asked a second time, "undo that" can take your own work. 1.11.0 refuses when it sees work of yours.
 
 ---
 
@@ -29,7 +29,7 @@ Without it, a change is kept at once, and you take it back with Ctrl+Z. Answer t
 
 ## When Heron erases something
 
-This question is on every time AutoCAD starts.
+This question is on every time AutoCAD starts, unless you saved [your own start](buttons-and-padlocks.md#keep-your-switches-for-every-start).
 
 | After | It asks |
 |---|---|

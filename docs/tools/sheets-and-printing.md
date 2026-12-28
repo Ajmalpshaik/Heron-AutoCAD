@@ -25,7 +25,7 @@ Say where to look — a point, a window, a saved view, or a set of objects — a
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put the ground floor on this A1 at 1:100"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -42,7 +42,7 @@ Say where to look — a point, a window, a saved view, or a set of objects — a
 - A saved view the drawing does not have is reported with the ones it has.
 - The plug-in does part of the work (`add_viewport`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AQ7, BT10 passed in AutoCAD 2027; the rest are NOT RUN (rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AF11, AF19, AQ7, AL7, S9, BT10).
+**Live proof.** **PARTLY**: rows D13, D14, D15, D16, D19, AF5, AF6, AF7, AF8, AQ7, BT10 passed in AutoCAD 2027; not run yet: AF11, AF19, AL7, S9.
 
 ### `autocad_change_viewport`
 
@@ -59,7 +59,7 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the detail grew: make its viewport taller and centre it on the detail again, still at 1:20"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -70,15 +70,15 @@ Only what you pass changes. A new size or place keeps the scale and what the vie
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: { "changed": true, "handle": str, "layout": str, "layer": str, "scale": "1:20", "scale_ratio": float (0.05), "scale_set": float (AutoCAD's CustomScale;`
+- Technical shape of the answer: `JSON: { "changed": true, "handle": str, "layout": str, "layer": str, "scale": "1:20", "scale_ratio": float (0.05), "scale_set": float (AutoCAD's CustomScale.`
 
 **Limits and versions.**
 - The sheet's own main viewport, and a handle that is not a viewport, are refused, and so are a new size or place for a clipped viewport and a new centre or twist for one that shows a 3D view.
 - If the view reads back different from what was asked, the answer is "Outcome unknown" and says both.
 - Done by Heron's plug-in in AutoCAD; an older one is told to update.
-- The plug-in does part of the work (`change_viewport`, `read_viewport`), **in no release yet**: it comes with the next one. A plug-in that does not have it refuses it, and nothing is sent.
+- The plug-in does part of the work (`change_viewport`, `read_viewport`), in the plug-in since **1.11.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows BT5, BT10, CM7, CO24 passed in AutoCAD 2027; the rest are NOT RUN (rows BT5, BT9, BT10, CM7, CO24).
+**Live proof.** **PARTLY**: rows BT5, BT10, CM7, CO24 passed in AutoCAD 2027; not run yet: BT9.
 
 ### `autocad_create_layout`
 
@@ -95,7 +95,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"add sheet E-102, A1 landscape, mono"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -113,7 +113,7 @@ Returns the sheet's arithmetic worked out — paper size, frame, the corner a ti
 - copy_from naming a layout that is not there lists the ones that are.
 - The plug-in does part of the work (`create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D8, D9, J5, AF1, AF3, AF17, AF21, AF22, AM9, BL1, BL4, BT3, BT4 passed in AutoCAD 2027; the rest are NOT RUN (rows D8, D9, J5, AF1, AF3, AF11, AF17, AF19, AF21, AF22, AM9, BL1, BL4, BT3, BT4).
+**Live proof.** **PARTLY**: rows D8, D9, J5, AF1, AF3, AF17, AF21, AF22, AM9, BL1, BL4, BT3, BT4 passed in AutoCAD 2027; not run yet: AF11, AF19.
 
 ### `autocad_list_layouts`
 
@@ -169,7 +169,7 @@ Use this to find a location someone already named — a detail area, a plotted r
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D18, K13, AV5 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, BP4).
+**Live proof.** **PARTLY**: rows D18, K13, AV5 passed in AutoCAD 2027; not run yet: BP4.
 
 ### `autocad_manage_layouts`
 
@@ -184,7 +184,7 @@ Order runs first, then renumbering (in the new tab order), then renames, then co
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put the sheets in order and renumber them"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -215,7 +215,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"set all 42 sheets to A1, DWG To PDF, monochrome, 1:1"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -233,7 +233,7 @@ This is AutoCAD's Page Setup, done to one sheet or to every sheet at once — th
 - If AutoCAD refuses a step part-way, every sheet gets its page setup back; a sheet that could not be put back is named.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D10, D11, AF21, BL4, BT1, CJ8, CO26 passed in AutoCAD 2027; the rest are NOT RUN (rows D10, D11, AF20, AF21, BL4, BT1, BT12, CJ8, CO26).
+**Live proof.** **PARTLY**: rows D10, D11, AF21, BL4, BT1, CJ8, CO26 passed in AutoCAD 2027; not run yet: AF20, BT12.
 
 ### `autocad_place_title_block`
 
@@ -250,7 +250,7 @@ The corner is worked out from the sheet's own paper size and the frame margins, 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put our A1 title block on all 42 sheets and number them"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -288,7 +288,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"publish all the sheets to one PDF for issue"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -299,7 +299,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - A save, an export, a command or AutoLISP cannot be tried with `dry_run`: a file written or a command run cannot be taken back.
-- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings A plug-in built from D-167 adds "replaced" (an earlier PDF was ...`
+- Technical shape of the answer: `JSON: {"published": true, "path": str, "count": int, "sheets": [str], "drawings": int, "pages": [{"drawing": str, "layout": str}]} # pages and drawings with folder / drawings Since plug-in 1.11.0: "replaced" (an earlier PDF was replaced) ...`
 
 **Limits and versions.**
 - A drawing never saved, or with unsaved changes, is refused: save it with autocad_save_drawing first.
@@ -307,7 +307,7 @@ Each layout is plotted with its own page setup - paper, scale, plot style - as P
 - A layout name that is not in the drawing(s) is named.
 - The plug-in does part of the work (`active_sheet`, `publish_pdf`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows I3, I4, AF12, BQ4, BU1 passed in AutoCAD 2027; the rest are NOT RUN (rows I3, I4, I5, I8, M7, AF12, BQ4, BU1, CK14).
+**Live proof.** **PARTLY**: rows I3, I4, AF12, BQ4, BU1 passed in AutoCAD 2027; not run yet: I5, I8, M7, CK14.
 
 ### `autocad_save_view`
 
@@ -324,7 +324,7 @@ Give two corners, or the objects the area should cover, and it is saved as an Au
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"remember this area, I'll plot it and also want a viewport on it"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -343,7 +343,7 @@ Give two corners, or the objects the area should cover, and it is saved as an Au
 - Objects that report no extents are named rather than silently skipped.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D18, K13, AV5, AV6, BA1, BA2 passed in AutoCAD 2027; the rest are NOT RUN (rows D18, K13, AV5, AV6, AV7, BA1, BA2).
+**Live proof.** **PARTLY**: rows D18, K13, AV5, AV6, BA1, BA2 passed in AutoCAD 2027; not run yet: AV7.
 
 ### `autocad_sheet_set`
 
@@ -361,7 +361,7 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make sheets M-101 to M-112 from this drawing list, A1, our title block, each viewport on its saved view at 1:100"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 

@@ -626,8 +626,8 @@ async def autocad_draw_point(
     """Place a single point object, useful as a survey or setting-out marker.
 
     Points render as a bare dot by default and can be effectively invisible.
-    Set PDMODE to 3 (an X) or 34 (a circled cross) via autocad_set_variable if
-    the user needs to see them.
+    If the user needs to see them, call autocad_drawing_setup with
+    point_style='x' or 'circle_x'.
 
     Args:
         position (list[float]): [x, y] or [x, y, z] location.

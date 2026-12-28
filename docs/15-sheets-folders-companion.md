@@ -8,8 +8,8 @@ Three jobs that go beyond the drawing on the screen, for modellers and coordinat
 | check every drawing in a folder before an issue | [2. Check a folder](#2-check-a-folder-of-drawings-d-70-97) |
 | see what Heron does, in a browser beside AutoCAD | [3. The Companion page](#3-the-heron-companion-page-d-71-91) |
 
-All three are in 1.10.0, the newest release. **None of them has been checked in a live AutoCAD yet**: every row about them in
-[NEEDS-CHECKING](NEEDS-CHECKING.md) (groups Y, BE and BK) is NOT RUN. Try them on a copy first.
+All three were seen working in AutoCAD 2027 ([NEEDS-CHECKING](NEEDS-CHECKING.md), groups Y, BE and BK). Not run yet: Stop Heron now in the middle of
+a folder check (Y5), writing attributes with Ask to Keep on (BK2), and an older plug-in or 2,000 blocks at once (BE9, BK7).
 
 ---
 

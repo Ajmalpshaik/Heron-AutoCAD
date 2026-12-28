@@ -23,7 +23,7 @@ Each row is matched to its block by the Handle column. A cell is written only wh
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"I filled in the tags in the Excel, put them back in the drawing"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -41,7 +41,7 @@ Each row is matched to its block by the Handle column. A cell is written only wh
 - A cell AutoCAD would not take (a locked layer): listed in 'failed'. Through Heron's plug-in the writes are one transaction: such a cell refuses the whole sheet, and nothing is written.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows Y2, BE5, BK3, BK6 passed in AutoCAD 2027; the rest are NOT RUN (rows Y2, BE5, BK3, BK6, RV2).
+**Live proof.** **PARTLY**: rows Y2, BE5, BK3, BK6 passed in AutoCAD 2027; not run yet: RV2.
 
 ### `autocad_attach_underlay`
 
@@ -54,13 +54,13 @@ The consultant's background as a PDF, a scanned survey, a site photo: it shows i
 - "put the site photo in, 42 m wide" — width=42000.
 - "attach the DGN from the civil engineer".
 - *Not for:* the file is a .dwg - autocad_attach_xref.
-- *Not for:* you want the PDF's lines as real objects - type PDFIMPORT in AutoCAD.
+- *Not for:* you want the PDF's lines as real objects - autocad_import_pdf.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"attach the architect's PDF as a background at 0,0"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -94,7 +94,7 @@ The architect's plan under the services, a survey under the site plan: the other
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"xref the architect's plan in at 0,0"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -128,7 +128,7 @@ Uses each block's extents (square to the drawing), plus 'gap'. A polyline with a
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Cut the lines and polylines that run through blocks, so a symbol sits in a clean gap."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -155,14 +155,14 @@ Show only the part of the architect's plan, the survey or the PDF that the sheet
 - "clip the architect's xref to the plant room area" — corners or a boundary polyline.
 - "crop the PDF background to the north wing" — handle of the underlay, boundary polyline.
 - "unclip the survey image" — remove=true.
-- *Not for:* you want objects cut and erased at a line - that is TRIM, not a clip.
+- *Not for:* you want objects cut and erased at a line - that is autocad_trim_extend, not a clip.
 - *Not for:* the reference is not attached yet - autocad_attach_xref or autocad_attach_underlay first.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"clip the architect's xref to the plant room area"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -198,7 +198,7 @@ The copies land in the active drawing, the one Heron checked with autocad_status
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"copy the pump skid from pump-room.dwg into this plan at 5000,2000"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -211,13 +211,13 @@ The copies land in the active drawing, the one Heron checked with autocad_status
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"copied": int, "handles": [new handles], "from", "into", "moved_by": [dx, dy, dz], "source_objects": [{handle, type, layer}] (the first 50;`
+- Technical shape of the answer: `JSON: {"copied": int, "handles": [new handles], "from", "into", "moved_by": [dx, dy, dz], "source_objects": [{handle, type, layer}] (the first 50.`
 
 **Limits and versions.**
 - A source that is not open, is this drawing, or a handle that is not in it is refused before anything is copied; so is a handle that names a layer, a style or anything else that is not a drawn object there.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AC14, BD5 passed in AutoCAD 2027; the rest are NOT RUN (rows AC14, BD5, AV4).
+**Live proof.** **PARTLY**: rows AC14, BD5 passed in AutoCAD 2027; not run yet: AV4.
 
 ### `autocad_count_blocks`
 
@@ -263,7 +263,7 @@ One row per block reference, one column per tag, with the block's handle, name a
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"give me the equipment tags in Excel so I can fill them in"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -280,7 +280,7 @@ One row per block reference, one column per tag, with the block's handle, name a
 - No block with attributes: it says so and writes nothing.
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows Y1, BE3, BE8, BK3 passed in AutoCAD 2027; the rest are NOT RUN (rows Y1, BE3, BE8, BK3, RV2).
+**Live proof.** **PARTLY**: rows Y1, BE3, BE8, BK3 passed in AutoCAD 2027; not run yet: RV2.
 
 ### `autocad_extract_attributes`
 
@@ -307,7 +307,7 @@ Use for "make a camera schedule", "list all equipment tags", or to check tag val
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows E19, BE1, BE2, BE6, BE7, BE8, BE10 passed in AutoCAD 2027; the rest are NOT RUN (rows E19, BE1, BE2, BE6, BE7, BE8, BE9, BE10, S3).
+**Live proof.** **PARTLY**: rows E19, BE1, BE2, BE6, BE7, BE8, BE10 passed in AutoCAD 2027; not run yet: BE9, S3.
 
 ### `autocad_get_dynamic_properties`
 
@@ -350,7 +350,7 @@ Use to load company standard symbols and layers in one call. The source file is 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"bring the title block and the layer standard in from our template"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -381,7 +381,7 @@ Use to load company standard symbols and layers in one call. The source file is 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put a CAM-DOME at 4500,2300 turned 90"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -434,7 +434,7 @@ Use this before autocad_insert_block to get exact names, and to see what attribu
 ### `autocad_make_block`
 
 **What it does.** Turn drawn objects into a named block (a tag block with its attributes too), and put it where they were.
-Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece) so it can be moved, copied, swapped and counted as one. Draw the part, then call this with its handles. Insert more copies with autocad_insert_block. Pipes and runs can stay as lines or polylines. With ``attributes`` the block gets attribute definitions (ATTDEF): a tag block whose value (tag, size, room number) is typed per insert. The insert put in place of the objects starts with each attribute's default;
+Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece) so it can be moved, copied, swapped and counted as one. Draw the part, then call this with its handles. Insert more copies with autocad_insert_block. Pipes and runs can stay as lines or polylines. With ``attributes`` the block gets attribute definitions (ATTDEF): a tag block whose value (tag, size, room number) is typed per insert. The insert put in place of the objects starts with each attribute's default.
 
 **The problem it solves.**
 - "make these lines into a block called BASE PLATE 250x250x12" -> handles=[...], base_point=the insertion corner.
@@ -446,7 +446,7 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make these lines into a block called BASE PLATE 250x250x12"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -465,7 +465,7 @@ Use for every separate part (fitting, elbow, clamp, plate, anchor, support piece
 - A tag with a space, a tag given twice, a constant attribute with no default, or constant and preset together are refused before anything is made.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows A25, AC1, AC2, AF24, BG6, BL5, CI2, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A25, K7, AC1, AC2, AF24, BG6, BL5, CI2, CI12).
+**Live proof.** **PARTLY**: rows A25, AC1, AC2, AF24, BG6, BL5, CI2, CI12 passed in AutoCAD 2027; not run yet: K7.
 
 ### `autocad_manage_xref`
 
@@ -476,20 +476,20 @@ Reload after the other consultant issues a new revision; unload to hide one with
 - "the architect issued a new plan, update the xref" — action='reload'.
 - "bind the xrefs before we send the drawing out" — action='bind', confirm=true.
 - "remove the old survey xref" — action='detach', confirm=true.
-- *Not for:* you want to see which xrefs there are - autocad_list_blocks lists them with their paths.
+- *Not for:* you want to see which xrefs there are - autocad_xref_tree lists them with their paths.
 - *Not for:* the drawing is not referenced in yet - attach it with autocad_attach_xref.
 
 **Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. Needs the **Changes** padlock ON (Heron tab > Settings > Changes).
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the architect issued a new plan, update the xref"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `name`: The xref's name, as autocad_list_blocks shows it.
-- Needs `action`: 'reload' brings it up to date; 'unload' hides it but keeps it; 'detach' removes it and every instance;
+- Needs `action`: 'reload' brings it up to date; 'unload' hides it but keeps it; 'detach' removes it and every instance.
 - Optional: `confirm`.
 
 **The result to expect.**
@@ -517,7 +517,7 @@ For sprinklers, lights, diffusers, supports and cameras along a corridor. Number
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"hangers every 2 m along that duct, ends matching"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -549,7 +549,7 @@ For device, pole and camera schedules, or setting-out points from a survey.
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"place all 42 cameras from this schedule, with their tags filled in"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -579,7 +579,7 @@ Same values for all, or one row per block from a list or CSV, matched by a tag o
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"fill the title block on every sheet with this drawing number and date"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -594,7 +594,7 @@ Same values for all, or one row per block from a list or CSV, matched by a tag o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows BE4, BE10, BK1, BK5, CO33 passed in AutoCAD 2027; the rest are NOT RUN (rows BE4, BE10, BK1, BK5, BK7, AZ4, CO33).
+**Live proof.** **PARTLY**: rows BE4, BE10, BK1, BK5, CO33 passed in AutoCAD 2027; not run yet: BK7, AZ4.
 
 ### `autocad_set_dynamic_properties`
 
@@ -609,7 +609,7 @@ Names are matched without regard to case. Each value is converted to the propert
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"switch those doors to the 900 leaf"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -643,7 +643,7 @@ After a block's definition changed (an attribute added, removed, moved or resize
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"I added a SIZE attribute to the valve tag block, update all the valves"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -661,7 +661,7 @@ After a block's definition changed (an attribute added, removed, moved or resize
 - A new tag that the block already has is refused before anything changes.
 - The plug-in does part of the work (`sync_attributes`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AC3, AC6, AC17, CO28 passed in AutoCAD 2027; the rest are NOT RUN (rows AC3, AC6, AC17, AV1, CO28).
+**Live proof.** **PARTLY**: rows AC3, AC6, AC17, CO28 passed in AutoCAD 2027; not run yet: AV1.
 
 ### `autocad_xref_tree`
 

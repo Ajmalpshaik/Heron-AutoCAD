@@ -130,4 +130,4 @@ def test_every_plugin_operation_has_the_release_it_first_came_in():
 def test_the_newest_operation_decides_which_plugin_a_tool_needs():
     assert maker.first_plugin(["add_light"]) == "1.8.0"
     assert maker.first_plugin(["add_light", "add_wipeout"]) == "1.9.2"
-    assert maker.first_plugin(["change_light", "add_light"]) is None
+    assert maker.first_plugin(["change_light", "add_light"]) == "1.11.0"

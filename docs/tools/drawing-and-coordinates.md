@@ -22,7 +22,7 @@ For setting-out: grid and centre references, a line at an angle to work from. Th
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a vertical setting-out line through the riser at 4500,2200"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -54,7 +54,7 @@ Each is a closed polyline of two half circles with one width: the line runs midw
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a filled 3 mm dot at every pipe junction on the schematic"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -88,25 +88,25 @@ The boundary must already exist and be closed — draw it first with autocad_dra
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"hatch that slab as concrete"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `boundary_handles`: Handles of the CLOSED entities forming the hatch boundary — closed polylines, circles or ellipses. Several separate pieces each get their own hatch;
+- Needs `boundary_handles`: Handles of the CLOSED entities forming the hatch boundary — closed polylines, circles or ellipses. Several separate pieces each get their own hatch.
 - Optional: `pattern`, `scale`, `angle`, `associative`, `layer`, `color`, `space`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "hatch", "layer": str, "pattern": str, "area": float, "islands": int}. Several pieces add "handles" (one hatch each), "hatches" ([{"handle", "area", "outer", "islands"}]) and a "note";`
+- Technical shape of the answer: `JSON: {"created": true, "handle": str, "type": "hatch", "layer": str, "pattern": str, "area": float, "islands": int}. Several pieces add "handles" (one hatch each), "hatches" ([{"handle", "area", "outer", "islands"}]) and a "note".`
 
 **Limits and versions.**
 - Names the offending handle when a boundary entity is an open shape, which is the usual cause of a failed hatch.
 - When AutoCAD refuses a loop, the hatch it had begun is erased and the refusal says nothing was kept: no empty hatch is left on layer 0.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows S4, BL2 passed in AutoCAD 2027; the rest are NOT RUN (rows G10, S4, BL2).
+**Live proof.** **PARTLY**: rows S4, BL2 passed in AutoCAD 2027; not run yet: G10.
 
 ### `autocad_add_region`
 
@@ -122,7 +122,7 @@ A region is a flat face: its area and centre can be read, it can be extruded, an
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make that slab outline a region so I can take its area and centre"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -154,7 +154,7 @@ Say what to cloud: a boundary, a rectangle, or an object — clouding round an o
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"cloud this detail, revision B"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -188,7 +188,7 @@ A WIPEOUT, in the space that is current (model or the active layout). Typical: c
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"mask the hatch behind this tag"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -224,25 +224,25 @@ Use this whenever you are drawing more than about ten things — a floor plan, a
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"draw this 20 x 15 m grid at 1 m spacing"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `operations`: Entities to create, in order. Each is an object with a 'type' and that type's fields, plus optional 'layer' and 'color'. Angles are DEGREES;
+- Needs `operations`: Entities to create, in order. Each is an object with a 'type' and that type's fields, plus optional 'layer' and 'color'. Angles are DEGREES.
 - Optional: `return_handles`, `coords`, `space`, `quiet`.
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: { "created": int, # entities actually made "failed": int, # operations AutoCAD rejected "requested": int, "handles": [str], # in order;`
+- Technical shape of the answer: `JSON: { "created": int, # entities actually made "failed": int, # operations AutoCAD rejected "requested": int, "handles": [str], # in order.`
 
 **Limits and versions.**
 - An unknown operation type, or a missing required field, is reported with its index before the batch runs.
 - If AutoCAD rejects individual operations (locked layer, degenerate geometry), "failed" counts them and "created" reflects what did land.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, BL1, BL5, CE1, CI8, CI12 passed in AutoCAD 2027; the rest are NOT RUN (rows A8c, A22, A21, D4, D7, E36, N8, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, S1, BL1, BL5, CE1, CI8, CI12, CK4).
+**Live proof.** **PARTLY**: rows A8c, A22, A21, D4, D7, E36, AW11, AJ6, AJ7, AJ8, AI4, AI5, AI6, AI7, BL1, BL5, CE1, CI8, CI12 passed in AutoCAD 2027; not run yet: N8, S1, CK4.
 
 ### `autocad_convert_points`
 
@@ -288,7 +288,7 @@ For a hatch acad.pat does not have: an insulation or sleeve pattern, an office-s
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make a hatch of 45 degree lines 3 apart for the insulation"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -322,7 +322,7 @@ DIVIDE leaves the ends of an open run free (N parts give N - 1 marks); on a clos
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"divide that duct run into 6 equal parts with points so I can snap the diffusers"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -352,7 +352,7 @@ Angles are degrees counter-clockwise from East, matching how AutoCAD displays th
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the top half of a circle"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -386,7 +386,7 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"a 300 dia hole at 2000,1500"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -403,7 +403,7 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 - Returns an error if neither radius nor diameter is given, or if both are, rather than silently picking one.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T4 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, AL3).
+**Live proof.** **PARTLY**: rows T4 passed in AutoCAD 2027; not run yet: AL3.
 
 ### `autocad_draw_ellipse`
 
@@ -416,7 +416,7 @@ Taking diameter directly avoids the halving mistakes that arise when a drawing c
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"an oval access panel 600 by 400"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -451,7 +451,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"draw a 5 m line along X from the origin"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -468,7 +468,7 @@ Coordinates are in the drawing's own units — call autocad_status first if you 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AQ16, RV3, BL2, BQ6, CJ10 passed in AutoCAD 2027; the rest are NOT RUN (rows L5, L7, V3, W5, AQ16, RV3, BG1, BL2, BP4, BQ6, CJ10).
+**Live proof.** **PARTLY**: rows AQ16, RV3, BL2, BQ6, CJ10 passed in AutoCAD 2027; not run yet: L5, L7, V3, W5, BG1, BP4.
 
 ### `autocad_draw_multiline`
 
@@ -485,7 +485,7 @@ One object for a run of wall, a double-line duct or a road in plan, with its sty
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"draw a 200 mm wall along these points"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -509,7 +509,7 @@ One object for a run of wall, a double-line duct or a road in plan, with its sty
 ### `autocad_draw_point`
 
 **What it does.** Place a single point object, useful as a survey or setting-out marker.
-Points render as a bare dot by default and can be effectively invisible. Set PDMODE to 3 (an X) or 34 (a circled cross) via autocad_set_variable if the user needs to see them.
+Points render as a bare dot by default and can be effectively invisible. If the user needs to see them, call autocad_drawing_setup with point_style='x' or 'circle_x'.
 
 **The problem it solves.**
 - "mark the survey points from this list" -> one call each, after autocad_drawing_setup sets a point style you can see.
@@ -519,7 +519,7 @@ Points render as a bare dot by default and can be effectively invisible. Set PDM
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"mark the survey points from this list"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -551,7 +551,7 @@ A polyline is one object, so it can be offset, filleted and area-measured as a u
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"outline a 10 x 5 m room"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -581,7 +581,7 @@ A polyline is one object, so it can be offset, filleted and area-measured as a u
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"draw a 2400 x 1200 panel at the origin"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -616,12 +616,12 @@ By fit points (the SPLINE command's default): the curve goes through every point
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"draw a flexible duct from the grille to the diffuser"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `points`: In order, as [[x, y], ...] or [[x, y, z], ...]. With method 'fit_points' (the default) the curve passes through every one;
+- Needs `points`: In order, as [[x, y], ...] or [[x, y, z], ...]. With method 'fit_points' (the default) the curve passes through every one.
 - Optional: `closed`, `start_tangent`, `end_tangent`, `layer`, `color`, `linetype`, `space`, `coords`, `method`, `degree`.
 
 **The result to expect.**
@@ -653,7 +653,7 @@ Give the drawing scale once and the settings that hang off it follow — DIMSCAL
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"set DIMSCALE and LTSCALE for 1:50"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -686,7 +686,7 @@ Call this before giving coordinates read off the modeller's screen. Every coordi
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. Ask Claude, for example: *"my UCS is rotated"*
+2. Ask Claude, for example: *"Report the drawing's current UCS: is it moved, turned or tilted?"*
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
@@ -718,7 +718,7 @@ For the vendor's general arrangement, the consultant's layout or an old drawing 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"bring the AHU vendor drawing in as lines at 0,0"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -756,12 +756,12 @@ This is the "simple words to complex geometry" path. Give the shape's name and t
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"draw a 200 flange with 8 x M16 holes on a 160 PCD"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
-- Needs `shape`: Which shape to draw. Each line below is the name and the settings it must be given;
+- Needs `shape`: Which shape to draw. Each line below is the name and the settings it must be given.
 - Needs `settings`: The shape's settings, e.g. {"outer_diameter": 200, "bolt_count": 8, "pitch_diameter": 160, "hole_diameter": 18, "bore": 100}.
 - Optional: `layer`, `color`, `centreline_layer`, `coords`, `space`.
 
@@ -792,7 +792,7 @@ What the modeller sees: the UCS icon moves and turns, and from then on they type
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put the origin on grid A1 and turn it to the wall"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -828,7 +828,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"fill the terrace outline with the 600 x 300 paver block"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -847,7 +847,7 @@ Paving, cladding panels, a tiled ceiling, a grating: any block, laid in a grid f
 - More than 10,000 tiles (2,000 image tiles) is refused: make the spacing or scale bigger.
 - The plug-in does part of the work (`super_hatch`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows H10, BD1, BD6, AH12, AH13, AH14 passed in AutoCAD 2027; the rest are NOT RUN (rows H10, I6, BD1, BD6, AH12, AH13, AH14).
+**Live proof.** **PARTLY**: rows H10, BD1, BD6, AH12, AH13, AH14 passed in AutoCAD 2027; not run yet: I6.
 
 ### `autocad_trace_boundary`
 
@@ -865,7 +865,7 @@ For a room or zone outline to measure its area, hatch it or label it. Done by th
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make a boundary round the plant room so I can get its area"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 

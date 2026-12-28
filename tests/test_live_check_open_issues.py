@@ -727,7 +727,7 @@ class TestUndoRows:
 
 
 class TestWhichPlugin:
-    """1.10.0 and a build from main carry one number: the ping's hold tells them apart."""
+    """1.10.0 and a build from main before 1.11.0 carry one number: the ping's hold tells them apart."""
 
     def _kind(self, monkeypatch, version, ping=None):
         from autocad_mcp.core import bridge, diagnose, sessions

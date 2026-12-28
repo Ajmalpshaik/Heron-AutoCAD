@@ -18,9 +18,9 @@ New here? Read the short guide first: [3D and render](guides/3d-and-render.md).
 
 **The levels in the tables:** *Read* and *View* work with every padlock off. *Change* needs **Changes** on.
 
-**Next release** marks what is not in 1.10.0, the newest release. Most of this page has not been checked in a live AutoCAD yet, so try it in a test
-drawing first. What has been checked, and with what result: [NEEDS-CHECKING](NEEDS-CHECKING.md) (groups E, F, H and AH for shapes and 3D, AB for
-dimensions, K, AE and BW for the render set-up).
+**Since 1.11.0** marks what 1.10.0 and older do not have. Most of this page was seen working in AutoCAD 2027. Not run yet: glass and glowing
+materials in a render (K10, K11), a light inside a block (K7), a time limit for a render (BW8), and a few more. Row by row:
+[NEEDS-CHECKING](NEEDS-CHECKING.md) (groups E, F, H and AH for shapes and 3D, AB for dimensions, K, AE and BW for the render set-up).
 
 ---
 
@@ -285,7 +285,7 @@ autocad_section_plane(points=[[2500, -1000], [2500, 5000]], insert_at=[8000, 0])
 - **Three points at one level** give a plan cut that looks down, with north up.
 - **A section line with jogs:** `jogged=true`, and the points are its corners in plan. On the sheet each leg stands beside the last at true size, and
   the jogs are not drawn.
-- **A big cut face prints as a black block?** `large_cut_area` and `large_cut_scale` give it a line pattern. **Next release.**
+- **A big cut face prints as a black block?** `large_cut_area` and `large_cut_scale` give it a line pattern. **Since 1.11.0.**
 
 <details>
 <summary><b>For developers: a flat view is a section that cuts nothing</b></summary>
@@ -312,16 +312,16 @@ dashed.
 
 | Step | Tool | Level | Good to know |
 |---|---|---|---|
-| Materials | `autocad_create_material`, `autocad_apply_material`, `autocad_list_materials` | Change, Change, Read | A picture on a material needs its real size (`texture_size`), or it looks flat. Apply by handle or by layer. **Next release:** `autocad_create_layer` can give a layer its `material` |
+| Materials | `autocad_create_material`, `autocad_apply_material`, `autocad_list_materials` | Change, Change, Read | A picture on a material needs its real size (`texture_size`), or it looks flat. Apply by handle or by layer. **Since 1.11.0** `autocad_create_layer` can give a layer its `material` |
 | Camera | `autocad_add_camera_view` | Change | `eye` and `target`, each with its height. `lens`: 24 for a whole room, 50 is normal |
 | Save the angle on screen | `autocad_save_view(from_screen=true)` | Change | For a view you turned by hand |
 | Lights | `autocad_add_light` | Change | A point, a spot, a web (from the maker's `.ies` file) or a distant light, in lumens, candela or lux. The drawing must use photometric lights (`LIGHTINGUNITS` 2) |
-| | `autocad_change_light` | Change | A light that is there: brightness, colour, aim, place, shadows. **Next release** |
+| | `autocad_change_light` | Change | A light that is there: brightness, colour, aim, place, shadows. **Since 1.11.0** |
 | | `autocad_switch_lights` | Change | On and off: lights by name, all lights, the sun, AutoCAD's default lighting |
 | | `autocad_list_lights` | Read | Every light, and why a render may come out dark |
 | Sun | `autocad_set_sun` | Change | Date, clock time, `latitude`, `longitude`, `utc_offset`, summer time |
 | Brightness | `autocad_set_render_exposure` | Change | `exposure` -6 to 21: **lower is brighter**. `white_balance` 1000 to 20000 |
-| Quality | `autocad_set_render_quality` | Change | `draft`, `good`, `best`, or a number of levels or minutes. **Next release** |
+| Quality | `autocad_set_render_quality` | Change | `draft`, `good`, `best`, or a number of levels or minutes. **Since 1.11.0** |
 
 Then save the drawing and press **Render** in AutoCAD. You choose the picture's size in pixels there. For the place on the map, `autocad_geo_location`
 puts a location marker in the drawing.

@@ -21,8 +21,8 @@ New here? Read the short guide first: [Sheets and PDF](guides/sheets-and-pdf.md)
 
 **The levels in the tables:** *Read* works with every padlock off. *Change* needs **Changes** on. *Publish* needs **Changes** and **Publish** on.
 
-**Next release** marks what is not in 1.10.0, the newest release. Most of this page has not been checked in a live AutoCAD yet: what has been, and
-with what result, is in [NEEDS-CHECKING](NEEDS-CHECKING.md) (groups D, AF, BT and BU).
+**Since 1.11.0** marks what 1.10.0 and older do not have. Most of this page was seen working in AutoCAD 2027. What was not run yet is in
+[NEEDS-CHECKING](NEEDS-CHECKING.md) (groups D, AF, BT and BU), for example a PDF replaced on a network drive or in OneDrive (BU6).
 
 ---
 
@@ -116,7 +116,7 @@ Ask in this order. Each line is what you say in the chat:
 | `autocad_page_setup` | Change | AutoCAD's Page Setup, on some sheets (`layouts`) or on all (`all_layouts`): plotter, paper, plot area, scale, plot style table, lineweights. Only what you give is changed |
 | `autocad_place_title_block` | Change | The title block in the corner of one sheet or of every sheet, with its `attributes` filled. `per_layout_attributes` gives each sheet its own number |
 | `autocad_add_viewport` | Change | A viewport at a real scale, on the area you name, locked. It can be turned, and clipped to a shape |
-| `autocad_change_viewport` | Change | A viewport that is already there: its size, place, scale, area, turn or lock. **Next release** |
+| `autocad_change_viewport` | Change | A viewport that is already there: its size, place, scale, area, turn or lock. **Since 1.11.0** |
 | `autocad_list_layouts` | Read | Every sheet in tab order, with its paper size and plotter |
 | `autocad_manage_layouts` | Change | Renames, renumbers and reorders sheets, and copies objects from one sheet to others |
 | `autocad_sheet_set` | Change | All the sheets of a drawing list in one call: [section 8](#8-a-whole-drawing-list-in-one-call) |
@@ -135,7 +135,7 @@ block is no longer true.
 
 ### Change a viewport
 
-**Next release.** With 1.10.0 or older, change the viewport by hand.
+**Since 1.11.0.** With 1.10.0 or older, change the viewport by hand.
 
 > Set that viewport to 1:20.
 
@@ -171,8 +171,7 @@ missing. So annotative text and dimensions show at their paper size. Give anothe
 > The plan is on a 23 degree grid. Make it read upright on the sheet.
 
 `align_to_ucs=true` takes the turn from the drawing's UCS. Or give it yourself: `twist` turns the picture anticlockwise, so a plan on a 23 degree
-grid reads square at `twist=-23`. **Look at the result**: which way it turns comes from AutoCAD's own rules, and has not been checked live yet
-([NEEDS-CHECKING](NEEDS-CHECKING.md) AF6).
+grid reads square at `twist=-23`. Both ways were measured right in AutoCAD 2027 ([NEEDS-CHECKING](NEEDS-CHECKING.md) AF6).
 
 ### The frame and the title block
 
@@ -192,8 +191,8 @@ tells the rectangle it used.
 |---|---|
 | rename, reorder or renumber sheets | `autocad_manage_layouts` with `rename`, `order`, or `renumber_prefix`, `renumber_start` and `renumber_pad` |
 | copy objects from one sheet to others, for example a note | `autocad_manage_layouts` with `copy_handles` and `copy_to` |
-| copy a whole sheet with everything on it | `autocad_create_layout` with `copy_from`. **Next release:** the copy keeps the sheet's page setup, and its tab goes last, or where `after` or `position` says. In 1.10.0 check the copy's page setup |
-| see a sheet on the screen | `autocad_show(layout="M-101")`. **Next release** |
+| copy a whole sheet with everything on it | `autocad_create_layout` with `copy_from`. **Since 1.11.0** the copy keeps the sheet's page setup, and its tab goes last, or where `after` or `position` says. In 1.10.0 check the copy's page setup |
+| see a sheet on the screen | `autocad_show(layout="M-101")`. **Since 1.11.0** |
 
 <details>
 <summary><b>For developers: what the plug-in does and what Python does</b></summary>
@@ -325,7 +324,7 @@ autocad_sequence(steps=[
 |---|---|
 | a few steps that belong together | `autocad_sequence` |
 | hundreds of objects | `autocad_batch_draw`. It is far faster |
-| a prepared job in a file, with hundreds of steps | `autocad_play_steps`. **Next release.** It has no single undo, so save the drawing first ([D-176](DECISIONS.md)) |
+| a prepared job in a file, with hundreds of steps | `autocad_play_steps`. **Since 1.11.0.** It has no single undo, so save the drawing first ([D-176](DECISIONS.md)) |
 
 ---
 
@@ -417,11 +416,12 @@ go in name order, M-2 before M-10, each with its sheets in tab order. `layouts` 
 named, and nothing is published. The xrefs of an xref are checked too. An unloaded xref is left as it is. Save the drawing, mend the path with
 `autocad_manage_xref`, or unload the xref, then publish again. A plug-in too old to publish many drawings is refused before anything is published.
 
-**Replacing a PDF** needs `overwrite=true`. **Next release:** the new PDF is made beside the old one, and takes its place only when it is whole. If
+**Replacing a PDF** needs `overwrite=true`. **Since 1.11.0** the new PDF is made beside the old one, and takes its place only when it is whole. If
 the old one is open in a viewer, the new one is kept as `<name> (new).pdf`, and the answer says so ([D-167](DECISIONS.md)). With 1.10.0 or older, use
 a new file name each time.
 
-**A long set.** 1.10.0 waits only 5 minutes: [what to do then](TROUBLESHOOTING.md#a-pdf-that-takes-more-than-5-minutes). The next release waits 30.
+**A long set.** 1.10.0 waits only 5 minutes: [what to do then](TROUBLESHOOTING.md#a-pdf-that-takes-more-than-5-minutes). 1.11.0 waits 30; a set that
+long has not been run in AutoCAD yet (CK14).
 
 ---
 

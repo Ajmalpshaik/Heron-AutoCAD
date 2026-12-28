@@ -141,7 +141,7 @@ def _cut(text: str, limit: int) -> str:
     head = text[:limit]
     stop = max(head.rfind(". "), head.rfind("; "))
     if stop > limit // 2:
-        return head[: stop + 1]
+        return head[:stop] + "."
     return head[: head.rfind(" ")].rstrip(",;:") + " ..."
 
 
@@ -162,13 +162,13 @@ def _body_paragraph(body: str) -> str:
 def _sample_request(row: dict[str, Any]) -> str:
     for line in row["use_when"]:
         found = _QUOTED.search(line)
-        if found:
+        if found and "_" not in found.group(1) and " says " not in line[: found.start()]:
             return found.group(1).strip()
     return row["summary"]
 
 
 def _no_autocad(description: str) -> bool:
-    return bool(re.search(r"works with autocad closed|needs no autocad|answers even with autocad closed|autocad is closed", description, re.I))
+    return bool(re.search(r"works with autocad closed|needs no autocad|answers (?:even )?with autocad closed|autocad is closed", description, re.I))
 
 
 def _sentence(text: str) -> str:
@@ -205,7 +205,8 @@ def _proof_text(row: dict[str, Any]) -> str:
         return f"**PASS** in AutoCAD {', '.join(proof['passed_in']) or '(version not recorded)'} (rows {rows})."
     if state == "PARTLY":
         passed = ", ".join(r["row"] for r in proof["rows"] if r["state"] == "PASS")
-        return f"**PARTLY**: rows {passed} passed in AutoCAD {', '.join(proof['passed_in']) or '?'}; the rest are NOT RUN (rows {rows})."
+        others = ", ".join(r["row"] for r in proof["rows"] if r["state"] != "PASS")
+        return f"**PARTLY**: rows {passed} passed in AutoCAD {', '.join(proof['passed_in']) or '?'}; not run yet: {others}."
     if state == "FAIL":
         return f"**FAIL**: a live row failed and has not passed since (rows {rows}). Do not rely on it."
     if state == "NOT RUN":
@@ -236,7 +237,7 @@ OPERATIONS_SINCE: dict[str | None, frozenset[str]] = {
     "1.9.2": frozenset({
         "add_wipeout",
     }),
-    None: frozenset({
+    "1.11.0": frozenset({
         "change_light", "change_viewport", "read_viewport", "save_screen_view", "view_space",
     }),
 }
@@ -251,8 +252,10 @@ def first_plugin(operations: list[str]) -> str | None:
     return found
 
 
-def _plugin_text(row: dict[str, Any]) -> str:
+def _plugin_text(row: dict[str, Any], no_acad: bool = False) -> str:
     plugin = row["plugin"]
+    if no_acad and plugin["role"] not in ("operations", "when_there"):
+        return "The work needs neither AutoCAD nor the plug-in."
     if plugin["role"] == "operations":
         ops = ", ".join(f"`{o}`" for o in plugin["operations"]) or "its own steps"
         since = first_plugin(plugin["operations"]) if plugin["operations"] else "1.8.0"
@@ -271,6 +274,10 @@ def _plugin_text(row: dict[str, Any]) -> str:
 ONE_UNDO = "It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark."
 STEP_UNDO = "Each step that ran is an undo step of its own. `dry_run=true` checks every step and runs none"
 OWN_UNDO = {
+    **dict.fromkeys(
+        ("autocad_remap_layers", "autocad_tidy_entities"),
+        "It is one undo step. It only reports at first: `dry_run` is on by itself, and `dry_run=false` does the work.",
+    ),
     "autocad_sequence": f"{STEP_UNDO}.",
     "autocad_saved_command": f"{STEP_UNDO}; with *save* or *delete* it says what would change and changes nothing.",
     "autocad_play_steps": "There is no single undo: each step is a call of its own, with its own padlock. `dry_run=true` checks the file "
@@ -306,7 +313,7 @@ def tool_section(row: dict[str, Any], description: str) -> list[str]:
         steps = ["Nothing to prepare: AutoCAD may be closed. (With AutoCAD open, the drawing it names is the one Heron reads.)"]
     if level in ("change", "publish", "admin"):
         padlocks = " and ".join(f"**{p}**" for p in row["padlocks_needed"])
-        steps.append(f"In **Settings**, turn {padlocks} ON (each asks first). They are all OFF when AutoCAD starts.")
+        steps.append(f"In **Settings**, turn {padlocks} ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.")
     steps.append(f"Ask Claude, for example: *\"{sample}\"*")
     if level in ("change", "publish", "admin"):
         steps.append("Read the first line of the answer, then ask for a preview to look at the result.")
@@ -332,7 +339,7 @@ def tool_section(row: dict[str, Any], description: str) -> list[str]:
     limits: list[str] = []
     for item in re.findall(r"^- (.+?)(?=^- |\Z)", parts.get("Error Handling", ""), re.M | re.S)[:3]:
         limits.append(_cut(item, 240))
-    limits.append(_plugin_text(row))
+    limits.append(_plugin_text(row, no_acad))
     lines += ["", "**Limits and versions.**"] + [f"- {x}" for x in limits]
     lines += ["", f"**Live proof.** {_proof_text(row)}", ""]
     return lines

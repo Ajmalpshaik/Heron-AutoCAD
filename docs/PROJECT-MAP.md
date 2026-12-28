@@ -10,7 +10,7 @@ Which folder owns what, where a change starts, and which source wins when two di
 | which file holds a setting | [D](#d-configuration-files) |
 | what to believe when two pages disagree | [E](#e-which-source-wins) |
 
-Which *document* covers what is in [README.md](README.md). This page describes the code in `main`, which is ahead of the newest release.
+Which *document* covers what is in [README.md](README.md). This page describes the code of 1.11.0.
 
 ---
 
@@ -101,7 +101,7 @@ To add a tool or change the plug-in, follow the steps in [CONTRIBUTING](../CONTR
 | [`autocad/Directory.Build.props`](../autocad/Directory.Build.props) | The plug-in's version, and the C# settings its projects share |
 | [`src/autocad_mcp/core/releases.py`](../src/autocad_mcp/core/releases.py) | Which plug-in and server were released together: one line for each release ([how](../CONTRIBUTING.md#a-release)) |
 | [`src/autocad_mcp/core/shipped.py`](../src/autocad_mcp/core/shipped.py) | The files besides Python that a release must carry ([D-181](DECISIONS.md)) |
-| `%APPDATA%\Heron\autocad\heron-autocad.config` | The banner on or off, nothing else. The padlocks live in AutoCAD's memory ([D-59](DECISIONS.md)), and AutoCAD never connects at start ([D-73](DECISIONS.md)) |
+| `%APPDATA%\Heron\autocad\heron-autocad.config` | The banner on or off, nothing else. The padlocks live in AutoCAD's memory ([D-59](DECISIONS.md)); a start the modeller saved is in the registry ([D-193](DECISIONS.md)). AutoCAD never connects at start ([D-73](DECISIONS.md)) |
 | [`.claude/settings.json`](../.claude/settings.json), [`.claude/hooks/guard_padlocks.py`](../.claude/hooks/guard_padlocks.py) | The guard for Claude Code: it refuses to write the file above, or the Windows policy key |
 
 `.mcp.json` and `.codex/config.toml` hold the full path of `.venv\Scripts\autocad-mcp.exe` on the owner's PC. Put your own path in when you clone. The one

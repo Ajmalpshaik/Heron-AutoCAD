@@ -3,7 +3,8 @@
 What to ask for in 3D, and how to get a drawing ready to render. All of it needs **Changes**, except looking.
 
 > [!NOTE]
-> Most 3D tools and the whole render set-up are **not checked live yet**. Try them in a test drawing first.
+> Most 3D tools and most of the render set-up were seen working, **in AutoCAD 2027 only**. How a finished render then looks was
+> not checked. Try them in a test drawing first.
 > [What was checked](../NEEDS-CHECKING.md)
 
 ---
@@ -45,7 +46,7 @@ With two points, a section looks to the **left** when you walk from the first po
 2. **Camera.** *"A camera in the corner of the room, 1600 high, looking at the window, 24 mm lens."*
 3. **Light.** *"Sun for Doha, 21 June, 10 in the morning"*, or *"Put a warm light over the table."*
 4. **Brightness.** *"The picture is too dark. Change the exposure."*
-5. **Quality** (next release). *"Set the render quality to good."*
+5. **Quality** (since 1.11.0). *"Set the render quality to good."*
 6. **Save the drawing**, then press **Render** in AutoCAD.
 
 > [!TIP]

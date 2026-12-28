@@ -52,7 +52,7 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"eTransmit this drawing to send to the consultant"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -70,7 +70,7 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 - Files not found are listed under 'missing', never guessed.
 - The plug-in does part of the work (`list_dependencies`, `retarget_pack_paths`), in the plug-in since **1.9.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AD10, AD11, AD14, CM8 passed in AutoCAD 2027; the rest are NOT RUN (rows AD10, AD11, AD14, AD15, CM8).
+**Live proof.** **PARTLY**: rows AD10, AD11, AD14, CM8 passed in AutoCAD 2027; not run yet: AD15.
 
 ### `autocad_export`
 
@@ -88,7 +88,7 @@ The format comes from the file extension. DXF, WMF, SAT, BMP, EPS and STL are wr
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"give me this drawing as a DXF"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -157,7 +157,7 @@ Use before autocad_switch_drawing when more than one file is open, so the target
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"opened": true, "name": str, "path": str, "units": str, "read_only": bool, "model_space_entities": int, "ucs_advice": str (only when its UCS is not the world one), "checked": bool} # true: its units count as checked, draw at once;`
+- Technical shape of the answer: `JSON: {"opened": true, "name": str, "path": str, "units": str, "read_only": bool, "model_space_entities": int, "ucs_advice": str (only when its UCS is not the world one), "checked": bool} # true: its units count as checked, draw at once.`
 
 **Limits and versions.**
 - Returns a path error naming the resolved path if the file does not exist, before AutoCAD is contacted at all.
@@ -191,15 +191,15 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"file", "read_by", "note", ...}. summary: {"format", "units", "extents" {"min", "max", "from"}, "layers", "objects", "model_by_type", "text", "blocks", "most_placed_blocks", "layouts", "xrefs"};`
+- Technical shape of the answer: `JSON: {"file", "read_by", "note", ...}. summary: {"format", "units", "extents" {"min", "max", "from"}, "layers", "objects", "model_by_type", "text", "blocks", "most_placed_blocks", "layouts", "xrefs"}.`
 
 **Limits and versions.**
 - A DWG with no ODA File Converter on this PC is refused with the three ways round it; nothing is downloaded.
 - A damaged DXF is read in recover mode and the answer says so; the file is never changed.
 - A file over 250 MB, a locked file or a missing one is refused, saying why.
-- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+- The work needs neither AutoCAD nor the plug-in.
 
-**Live proof.** **PARTLY**: rows AG1, AG4 passed in AutoCAD 2027; the rest are NOT RUN (rows AG1, AG2, AG4, AG15).
+**Live proof.** **PARTLY**: rows AG1, AG4 passed in AutoCAD 2027; not run yet: AG2, AG15.
 
 ### `autocad_save_drawing`
 
@@ -213,7 +213,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Save the active drawing, optionally to a new path."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -229,7 +229,7 @@ Works with AutoCAD closed, and never changes the file. A DXF is read directly. A
 - A never-saved drawing with no path given returns an error asking for one, rather than triggering AutoCAD's blocking Save As dialog.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D30, T5, BQ4 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, T5, X26, BQ4).
+**Live proof.** **PARTLY**: rows D30, T5, BQ4 passed in AutoCAD 2027; not run yet: X26.
 
 ### `autocad_switch_drawing`
 

@@ -59,7 +59,7 @@ These files keep it so, and are not tests themselves:
 | `conftest.py` | For every test: switches the bridge off, and moves `%LOCALAPPDATA%` and `%APPDATA%` to a temp folder. Off Windows it puts the stand-ins in `winstubs/` on the path. On Windows it puts a limit on the wait in Python's own `socketpair`, where full runs stood still ([D-179](../docs/DECISIONS.md)) |
 | `no_autocad.py`, `childguard/` | Close every road to a real AutoCAD that is open, for the tests and for a Python script a test starts (`childguard/sitecustomize.py`). So fake the drawing, or mark the test `live` (D-179) |
 | `fake_autocad.py` | A real Windows process that stands in for one AutoCAD |
-| `live_fakes.py` | Plays recorded AutoCAD answers into a live check |
+| `live_fakes.py`, `live_rows.py`, `recordings/` | Play recorded AutoCAD answers into a live check |
 | `winstubs/` | Stand-ins for pywin32, used **only** where it is not installed ([README](winstubs/README.md), [D-72](../docs/DECISIONS.md)) |
 
 ---
@@ -84,6 +84,7 @@ entry in [DECISIONS](../docs/DECISIONS.md) and "#41" an issue. Click a subject t
 | `test_several_autocads.py`, `test_sessions.py` | Two and three AutoCADs: each reached by its process, a busy one, one that is gone, the words to choose by, a job staying where it began, letting go of the hold (D-49, D-164, D-165) |
 | `test_other_session_words.py` | The refusal "another AutoCAD session" names both drawings and the call that clears it |
 | `test_drawing_events.py`, `test_opened_drawing_is_checked.py` | The wrong-drawing guard reads the plug-in's document events (D-98); a drawing Heron opened is ready, every other opening still needs `autocad_status` (D-175) |
+| `test_closed_drawing_never_read.py`, `test_job_stays_in_its_drawing.py` | A drawing that was closed is never read again (D-191); a change goes into the drawing the gate checked, or nowhere (D-197) |
 | `test_stopped_call.py` | A call the chat stops at every point, a question left open, the chat's program closing (D-184) |
 | `test_tools_tell_the_gate.py`, `test_writes_are_told.py` | A tool that writes tells the gate so, and a failed file job never says "press Ctrl+Z" (D-184) |
 | `test_diagnose.py` | Diagnose Heron, and `autocad_show` |
@@ -113,6 +114,7 @@ entry in [DECISIONS](../docs/DECISIONS.md) and "#41" an issue. Click a subject t
 | `test_change_counts.py` | What was counted is named by type and never pinned on the job; the one reason an undo is refused; one undo instruction (D-162) |
 | `test_before_after.py` | Old -> new for each object on the modify, attribute, find-replace, dynamic block, layer and variable tools; no undo step when nothing differs |
 | `test_undo_guard.py`, `test_undo_in_the_right_drawing.py` | Undo Heron's last change is refused when anything of the modeller's came in between that Heron can see (D-184); UNDO Back and the look after it, only in the drawing with Heron's mark (D-179) |
+| `test_undo_groups.py`, `test_regen_inside_undo_mark.py` | One job is one undo step, with the settings Heron puts in for it (D-211) and its regen (D-196) |
 | `test_honest_log.py` | A failure that comes back as an answer is logged as one; a change undone whole counts nothing (D-175) |
 | `test_quiet.py`, `test_progress.py` | Quiet answers (#44); the "still working" notes |
 | `test_unknown_inputs.py`, `test_unused_names.py` | A parameter the tool does not have is refused (D-161); a name inside a list that it does not read is refused, or named in the answer (D-178) |
@@ -126,7 +128,8 @@ entry in [DECISIONS](../docs/DECISIONS.md) and "#41" an issue. Click a subject t
 
 | File | Covers |
 |---|---|
-| `test_batch_chunks.py`, `test_quiet_pieces.py`, `test_lisp_split.py` | AutoLISP sent in short pieces, never loaded from a file, cut only between its forms (D-76, D-98) |
+| `test_batch_chunks.py`, `test_quiet_pieces.py`, `test_lisp_split.py`, `test_lisp_long_lines.py` | AutoLISP sent in short pieces, never loaded from a file, cut only between its forms (D-76, D-98); no line that AutoCAD freezes on (D-202) |
+| `test_left_open.py` | A command left waiting is ended by Heron, one that works is left alone, and views need no typing (D-210) |
 | `test_batch_fills.py`, `test_batch_space.py`, `test_batch_ucs_same.py`, `test_batch_first_start.py` | The batch's text, hatch and dimension steps (D-96); the space asked for; the same object in world and in a set UCS (D-182); a batch typed but never started is sent once more |
 | `test_lisp_control_chars.py`, `test_typed_text.py` | Text can never end its AutoLISP string early (#207); control characters refused on the command line (D-133) |
 | `test_run_lisp_errors.py`, `test_run_lisp_guard.py`, `test_run_lisp_expect_retry.py` | A LISP error answered at once with AutoCAD's own message; no command left open; a named button asked for once |
@@ -164,6 +167,7 @@ entry in [DECISIONS](../docs/DECISIONS.md) and "#41" an issue. Click a subject t
 | `test_takeoff.py`, `test_geometry.py`, `test_geometry_tools.py` | Counts, lengths and areas; the geometry behind them; field labels, blocks along a run and from a CSV |
 | `test_polyline_kinds.py`, `test_old_polyline_corners.py` | 2D and 3D polylines told apart (D-179); the corners of the three kinds of polyline (D-182) |
 | `test_edit2d_geometry.py`, `test_edit2d_tools.py`, `test_edit2d_lengthen.py`, `test_break_arcs.py` | The 2D edits (D-78, D-79, D-144); breaks at blocks on arcs (D-97) |
+| `test_offset_side.py` | An offset goes to the side it says, whatever the curve (D-212) |
 | `test_delete_by_rule.py` | Erasing by handle as always, and by a rule: refusals, the agreed count, what stays (D-174) |
 | `test_overkill.py`, `test_cleanup_refs.py`, `test_convert.py`, `test_flatten_heights.py` | Overkill (#112); boundary, eTransmit, underlays and clips; an import made into a shop drawing; `flatten_z` (D-182) |
 | `test_own_space.py` | Blocks along a run and length labels stay on the sheet they are on (D-182) |
@@ -230,6 +234,7 @@ entry in [DECISIONS](../docs/DECISIONS.md) and "#41" an issue. Click a subject t
 | File | Covers |
 |---|---|
 | `test_find_tool.py`, `test_tool_index.py`, `test_tool_catalogue.py`, `test_export_capabilities.py` | The right tool found in a modeller's words; every tool has its "Use when"; the catalogue pages are not stale; the list for Heron AI's registry (D-122) |
+| `test_help_names_real_inputs.py` | The help a chat reads names only inputs and tools that exist |
 | `test_plugin_bundle.py`, `test_installer.py`, `test_installer_polish.py`, `test_brand_and_installer.py`, `test_signing.py` | The bundle, the installer refusing while AutoCAD runs, the one-file setup (D-99), the brand colours, signing prepared but not used |
 | `test_install_files.py`, `test_install_connect.py` | The real `Install.ps1` in made-up user folders: install, update, go back, remove, a failure half-way put back, the update check (D-181); connecting Claude (D-126) |
 | `test_installed_server.py`, `test_releases.py` | The server as one `.exe`, and the files a release must carry (D-181); which plug-in and server belong together, and that a raised version needs its line (D-175) |
@@ -251,11 +256,16 @@ without AutoCAD: a good recorded answer must give PASS and a bad one FAIL. A rec
 | File | Covers |
 |---|---|
 | `test_live_check.py`, `test_live_results.py` | The runner agrees with the register; writing results back without damaging it |
+| `test_live_common.py`, `test_which_autocad.py` | What the live checks share; the check scripts never choose between two connected AutoCADs |
+| `test_live_findings_1226.py`, `test_live_rows_1226.py` | What the live run of 2026-12-26 found (D-190) |
 | `test_live_check_edits.py`, `test_live_check_lengthen.py`, `test_live_check_layers.py`, `test_live_check_blocks.py`, `test_live_check_cleanup.py` | 2D edits, lengthen, layers, blocks and tables, clean-up |
 | `test_live_check_drawing.py`, `test_live_check_drawtools.py`, `test_live_check_styles.py`, `test_live_check_standards.py`, `test_live_check_textsafety.py` | Drawing tools, styles, the layer standard, text safety |
 | `test_live_check_sheets.py`, `test_live_check_mep3d.py`, `test_live_check_solids.py`, `test_live_check_render.py`, `test_live_check_ribbon2.py` | Sheets, 3D for MEP, solids, render set-up, arrays and viewports |
 | `test_live_check_heron.py`, `test_live_check_keepbox.py`, `test_live_check_bugfixes.py`, `test_live_check_open_issues.py` | Heron's own behaviour, views and show, bugs the runner found, rows for issues that are still open |
 | `test_live_check_reads.py`, `test_live_check_plugin_reads.py`, `test_live_check_setup.py` | The plug-in's reads; groups where the runner only writes the reason a row was not run |
+| `test_live_check_early.py`, `test_live_check_older_ad.py`, `test_live_check_older_am.py`, `test_live_check_older_pc.py`, `test_live_check_older_vb.py`, `test_live_check_erasing.py`, `test_live_check_december.py` | Rows of the older groups and of December 2026; the rows that erase |
+| `test_live_check_newer_tools.py`, `test_live_check_drawings.py`, `test_live_check_sessions.py`, `test_live_check_wording.py` | The newer groups: tools, jobs and undo, several AutoCADs and chats, Heron's own words |
+| `test_live_check_compare.py`, `test_live_check_everyday.py`, `test_live_check_judged.py` | The plug-in's answer against COM's; the everyday tools (CN, CO); rows that were once left to an eye |
 
 </details>
 

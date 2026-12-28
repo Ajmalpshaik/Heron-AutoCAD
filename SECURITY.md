@@ -29,7 +29,7 @@ leaves your PC like everything else you give to Claude. Heron has no online serv
   `HERONSTOP`.
 - **All padlocks are off at every AutoCAD start**, unless you saved another start yourself. Only your click turns one on. No file and no
   chat can do it.
-- **Next release: your own default.** "Make this my default" in Settings keeps your switches for every start. Windows asks for an
+- **Since 1.11.0: your own default.** "Make this my default" in Settings keeps your switches for every start. Windows asks for an
   administrator's yes first, so no chat can save one for you. With Admin and Publish in it, a connected chat may do everything from the
   first minute. Do not run AutoCAD as administrator: Windows then no longer asks.
 - **Your office can hold a padlock off** with a Windows policy. No chat can lift that.
@@ -71,14 +71,14 @@ Every other problem: [open an issue](https://github.com/Ajmalpshaik/Heron-AutoCA
 ## Proof in the code
 
 Folders: **B** = `autocad/Heron.AutoCAD.Bridge/`, **A** = `autocad/Heron.AutoCAD.Addin/`, **S** = `src/autocad_mcp/`.
-"D-59" is the entry in [DECISIONS](docs/DECISIONS.md) with the reason. *Next release* = in the code, in no release yet.
+"D-59" is the entry in [DECISIONS](docs/DECISIONS.md) with the reason. *Since 1.11.0* = 1.10.0 and older do not have it.
 
 | Guard | Where |
 |---|---|
 | AutoCAD starts disconnected, and no file can change that (D-73) | A `HeronApplication.cs`, B `HeronConfig.cs` |
 | The connection is open to the current Windows user only. A new random session token at every connect, compared in constant time | B `BridgeServer.cs`, `BridgeIdentity.cs` |
 | Padlocks are off at every start and live in that AutoCAD's memory only (D-59) | B `HeronPadlocks.cs`, `Permissions.cs` |
-| The modeller's own default for the switches, which only an administrator's yes can save (D-193) | B `StartSwitches.cs`, A `HeronActions.cs` |
+| The modeller's own default for the switches, which only an administrator's yes can save (D-193). *Since 1.11.0* | B `StartSwitches.cs`, A `HeronActions.cs` |
 | A Windows policy can hold a padlock off (D-60) | B `HeronPolicy.cs` |
 | Each tool's level is written in the code, never taken from the request | S `core/risk.py` |
 | One chat at a time for each AutoCAD | B `HeronHold.cs` |
@@ -87,13 +87,13 @@ Folders: **B** = `autocad/Heron.AutoCAD.Bridge/`, **A** = `autocad/Heron.AutoCAD
 | A change that AutoCAD interrupted is never run again: "Outcome unknown" (D-15) | S `core/connection.py` |
 | One undo group for each call (a sequence or a played job: one for each step), and Keep or Discard | S `core/registry.py`, A `HeronKeepQuestion.cs` |
 | `autocad_delete_entities`, `autocad_delete_layer`, `autocad_merge_layers` and `autocad_overkill` need `confirm=true` | S `tools/modify.py`, `tools/layers.py`, `tools/layer_states.py`, `tools/cleanup.py` |
-| Erasing by a rule also needs the count the modeller agreed to (D-174). *Next release* | S `tools/_erase_rule.py` |
+| Erasing by a rule also needs the count the modeller agreed to (D-174). *Since 1.11.0* | S `tools/_erase_rule.py` |
 | The question after anything was erased, on at every start (D-50) | A `HeronEraseQuestion.cs` |
 | No saving, plotting or exporting through a command or AutoLISP (D-47) | S `tools/advanced.py`, B `PublishGuard.cs`, A `PublishVeto.cs` |
-| Commands that open a dialog box are refused; a box that opens in a job is cancelled, never answered with OK or Yes unless the call named that box and button (D-66, D-74) | S `tools/advanced.py`, B `DialogWatch.cs` |
+| Commands that open a dialog box are refused; a box that opens in a job is cancelled, never answered with Yes unless the call named that box and button. OK or Close is pressed only on a message that has no other button and that Esc did not close (D-66, D-74, D-206) | S `tools/advanced.py`, B `DialogWatch.cs` |
 | Text from a chat cannot break out of an AutoLISP string (D-129) | S `acad/lisp.py` |
-| A prepared job played from a file has no special rights: each step asks for its own padlock (D-176). *Next release* | S `tools/play_steps.py` |
-| An option a tool does not have is refused, so a misspelt `dryrun=true` can never run for real (D-161). *Next release* | S `core/inputs.py` |
+| A prepared job played from a file has no special rights: each step asks for its own padlock (D-176). *Since 1.11.0* | S `tools/play_steps.py` |
+| An option a tool does not have is refused, so a misspelt `dryrun=true` can never run for real (D-161). *Since 1.11.0* | S `core/inputs.py` |
 | Every call is written to the audit log, which is never pruned | S `core/audit.py` |
 
 ### Secrets

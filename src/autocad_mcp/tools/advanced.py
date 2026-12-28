@@ -338,8 +338,9 @@ async def autocad_send_command(
     """Run any AutoCAD command by sending it to the command line.
 
     This is the escape hatch for anything the typed tools do not cover —
-    BOUNDARY, MEASUREGEOM, custom LISP commands, third-party add-in commands.
-    TRIM, EXTEND, FILLET, CHAMFER, BREAK, JOIN and STRETCH have their own tools.
+    custom LISP commands, third-party add-in commands.
+    TRIM, EXTEND, FILLET, CHAMFER, BREAK, JOIN, STRETCH, BOUNDARY
+    (autocad_trace_boundary) and MEASUREGEOM (autocad_measure) have their own tools.
 
     The command runs as if the user typed it, so it needs every argument the
     interactive command would ask for, separated by \\n. A command left waiting

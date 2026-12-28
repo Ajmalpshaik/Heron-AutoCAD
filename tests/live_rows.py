@@ -16,11 +16,13 @@ from typing import Any
 
 from live_fakes import Raw, Verdict, lc, play
 
+from autocad_mcp.core.releases import RELEASES
+
 
 def ctx_with(**padlocks: Any) -> lc.Context:
     return lc.Context(version="27.0", padlocks={
         "changes": True, "admin": True, "publish": True, "ask_to_keep": False, "erase_question": False,
-        "plugin": "1.10.0", "new_plugin": True, "second_autocad": True, **padlocks,
+        "plugin": RELEASES[-1][0], "new_plugin": True, "second_autocad": True, **padlocks,
     })  # fmt: skip
 
 

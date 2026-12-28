@@ -5,7 +5,8 @@ What each version of Heron brings, newest first, in plain words. The long techni
 
 | Version | Date | In one line |
 |---|---|---|
-| [Unreleased](#unreleased) | not out yet | Several AutoCADs at once, long prepared jobs, better finding, and an undo that leaves your work alone |
+| [Unreleased](#unreleased) | not out yet | Nothing yet |
+| [1.11.0](#1110---2026-12-28---several-autocads-long-jobs-and-an-undo-that-leaves-your-work-alone) | 2026-12-28 | Several AutoCADs at once, long prepared jobs, better finding, and an undo that leaves your work alone |
 | [1.10.0](#1100---2026-12-13---a-build-for-autocad-2020-and-safer-batches) | 2026-12-13 | A build for AutoCAD 2020, and safer batches |
 | [1.9.2](#192---2026-12-03---wipeouts-flat-views-and-sections-work-again) | 2026-12-03 | Wipeouts, flat views and sections work again |
 | [1.9.1](#191---2026-12-01---the-same-tools-as-190) | 2026-12-01 | The same tools as 1.9.0 |
@@ -21,7 +22,7 @@ What each version of Heron brings, newest first, in plain words. The long techni
 > **Three things do not work in 1.8.0 to 1.10.0.** **AutoCAD can close by itself** when a drawing is saved and closed at once: wait a few
 > seconds between the two (#439). **Check for a newer Heron** says that no release is out: look at the
 > [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases) yourself, once. **Run** in the Heron palette fails: ask Claude to run the
-> saved command. All three are fixed for the next release (#439, #374, #373).
+> saved command. All three work from 1.11.0 on (#439, #374, #373): update once.
 
 - **A release has two numbers.** The plug-in inside AutoCAD and the server for the chat are counted separately. A release is named after its plug-in.
 - **Not run in AutoCAD** means that only offline tests passed. What has been checked since, and in which AutoCAD, is in
@@ -29,13 +30,22 @@ What each version of Heron brings, newest first, in plain words. The long techni
 
 ## Unreleased
 
-In the code, in **no release yet**: an installed Heron (v1.10.0 or older) has none of this until the next
-release is out and installed. **Tested offline only, unless a line says that it was seen working in
-AutoCAD.** Which check passed, and in which AutoCAD, is in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) (groups BO to CO).
+Nothing yet.
 
-**[plug-in]** = needs the plug-in of that next release too, not only the server. The other lines come with the
-server. The setup brings both ([how to update](docs/INSTALL.md#8-update)). An older plug-in keeps working: a
-job it cannot do says so.
+## 1.11.0 - 2026-12-28 - Several AutoCADs, long jobs, and an undo that leaves your work alone
+
+Plug-in 1.11.0, server 1.13.0. **Install both together: the setup does that** ([how to update](docs/INSTALL.md#8-update)).
+**[plug-in]** = the part inside AutoCAD does this. With an older plug-in, a job it cannot do says so.
+
+**How far it was checked.** In AutoCAD 2027 only, on one PC. Of the 1069 live checks 768 passed, 1 fails (CM12, AutoCAD's own doing), and **291 have never
+been run**. The builds for AutoCAD 2020 to 2026 are made and tested without AutoCAD. A line that does not say "seen working" may be tested without
+AutoCAD only: which check passed is in [NEEDS-CHECKING](docs/NEEDS-CHECKING.md), groups BO to CO for this release.
+
+**Known and not solved:**
+- `autocad_publish_pdf` with `include_model` can leave out of the *Model* page what was drawn last (#486). The answer says so. `autocad_export` makes that PDF right.
+- AutoCAD ended by itself once, inside its own PDF publisher (#487). About 40 more PDFs did not bring it back, and the cause is not known. Save before you publish.
+
+**Look at these before you update:** the first list under [Changed](#changed) says where Heron now stops, or leaves something alone, and used to go on.
 
 ### In short
 
@@ -221,7 +231,7 @@ job it cannot do says so.
 - **Ctrl+Z after an AutoLISP or typed command job no longer changes your settings** (#476). The first press took nothing back and left your running
   snaps off, or no file and attribute windows. Now one press takes the job. If yours are off: set your snaps in Drafting Settings, `FILEDIA` 1, `ATTDIA` 1.
 - **A pack of a drawing with pictures has bare file names as saved paths** (`autocad_etransmit`, #478) **[plug-in]**. The drawings kept their old full paths, and the
-  answer said they were rewritten. Not yet seen working in AutoCAD. The answer now names each drawing whose paths were not rewritten.
+  answer said they were rewritten. Seen working in AutoCAD 2027. The answer now names each drawing whose paths were not rewritten.
 - **A PDF page comes in as lines** (`autocad_import_pdf`, #471, #475). AutoCAD 2027 refused every import. It is one Ctrl+Z, and in a turned UCS the page
   has the angle you ask for.
 - **A link keeps its description** (`autocad_hyperlinks`, #473). Up to 1.10.0 it was always lost: set the link again to give it one.
@@ -241,22 +251,23 @@ job it cannot do says so.
 - **An ordinate dimension no longer counts as lying on every other one** (`autocad_check_standards`, `autocad_checklist`, #466). It is left out of the
   overlap check, the answer says how many were, and calls the check "not decided".
 
-**Found in the two live runs and fixed since, not yet seen working in AutoCAD** (D-192, D-198, D-199, D-201, D-205, D-206)
+**Found in the two live runs and fixed since** (D-192, D-198, D-199, D-201, D-205, D-206)
 - **Associative arrays work: a grid, a ring and along a path** (`autocad_associative_array`, #465, D-208) **[plug-in]**. Every one was refused before,
-  with nothing changed. Seen right in AutoCAD's own console engine only.
+  with nothing changed. Seen working in AutoCAD 2027.
 - **A message with only an OK button no longer holds a job up** **[plug-in]** (#459, D-206). Heron could not close it, nor press Cancel or No on
   the newer Windows boxes.
-- A refused table cell names the Excel sheet too: AutoCAD calls the cells of a linked table "locked".
-- One Ctrl+Z after turning a distant light takes the direction back too, as Heron reads it **[plug-in]**.
+- A refused table cell names the Excel sheet too: AutoCAD calls the cells of a linked table "locked". Seen working in AutoCAD 2027.
+- One Ctrl+Z after turning a distant light takes the direction back too, as Heron reads it **[plug-in]**. Seen working in AutoCAD 2027.
 - **Splitting the screen** (`autocad_tiled_viewports`): `one` really goes back to one, `three_left` and `three_right` are no longer the wrong way
-  round, and a second split starts from the view you were looking at.
+  round, and a second split starts from the view you were looking at. The arrangements were seen right in AutoCAD 2027.
 - **A sheet measured in inches gets its frame, title block and viewport in the right size.** Heron took the paper's millimetres for inches.
+  Seen right in AutoCAD 2027 for the frame and the viewport.
 - **A viewport on a sheet measured in inches has the scale you asked for** when the drawing is in millimetres (#421) **[plug-in]**. 1:50 came out
   25.4 times off. If you typed 1:1270 to get 1:50 there, type 1:50 now.
-- **"A3" finds the A3 of a printer that calls it `psk:ISOA3`,** and never takes Super A3 or A3 Extra for it (#421) **[plug-in]**.
+- **"A3" finds the A3 of a printer that calls it `psk:ISOA3`,** and never takes Super A3 or A3 Extra for it (#421) **[plug-in]**. Not run in AutoCAD.
 - A job whose start was never answered no longer stays in AutoCAD for up to 20 minutes (#421) **[plug-in]**.
 - **A new annotative dimension has the text and arrow size of its style on paper.** At 1:50 it was drawn 50 times too small. A style
-  with its sizes in the model (DIMSCALE 1) keeps them, as before. One you made too small before with `annotative=true` stays small: draw it again.
+  with its sizes in the model (DIMSCALE 1) keeps them, as before. One you made too small before with `annotative=true` stays small: draw it again. Seen working in AutoCAD 2027.
 - A table without a title no longer has its first row merged into one cell.
 - A distant light keeps its place, target and direction the same, so that undo can take the whole change back **[plug-in]**.
 - A paper size that is refused names the printer the sheet really has, and how to change it.
@@ -291,9 +302,9 @@ job it cannot do says so.
   AutoCAD does not let move (a locked layer) is now named in the answer.
 - A profile that lies flat in the plane of its route is refused with the way to stand it up. The message spoke of a "revolve".
 
-**Found in that run and fixed since, not yet seen working in AutoCAD**
+**Found in that run and fixed since**
 - **A view saved from two corners or from objects shows that area.** Up to now it had the right size, but the middle of the screen
-  as its middle. Save such views again: `autocad_save_view` with `replace=true`.
+  as its middle. Save such views again: `autocad_save_view` with `replace=true`. Seen working in AutoCAD 2027.
 - When AutoCAD refuses the annotation scale, Heron says why: the scale is not in the drawing's own list, as in every drawing
   made from an inch template.
 

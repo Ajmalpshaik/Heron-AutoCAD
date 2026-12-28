@@ -19,8 +19,8 @@
 </p>
 
 > [!WARNING]
-> **This is an early release (v1.10.0), for testing. It is not a finished product.**
-> Most tools have not been checked in a real AutoCAD yet, and the files are not code-signed. Use it on drawings
+> **This is an early release (v1.11.0), for testing. It is not a finished product.**
+> It was checked in AutoCAD 2027 only, and not every part of it. The files are not code-signed. Use it on drawings
 > you can afford to undo. [What has really been checked](#what-has-really-been-checked)
 
 ---
@@ -58,7 +58,8 @@ You see the work appear in your drawing. **Ctrl+Z** takes it back.
 
 You need Windows, the **full AutoCAD 2020 to 2027** (not AutoCAD LT), and Claude (Claude Code or the Claude Desktop app).
 
-1. **Download** the setup from the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases).
+1. **Download** the setup from the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases): take the one marked **Latest**
+   (v1.11.0 or newer).
 2. **Close AutoCAD and Claude**, then double-click the setup. No administrator password is needed.
 3. **Start AutoCAD** and press **Heron** on the new Heron tab. The heron turns orange.
 4. **Ask Claude:** *"Check the AutoCAD connection and tell me what's open."*
@@ -74,7 +75,8 @@ You already have Heron? See [Update](docs/INSTALL.md#8-update).
 | <img src="autocad/Heron.AutoCAD.Addin/Resources/BridgeDisconnected.png" alt="black heron" width="36"> | **Heron**, black | Not connected: no chat can see your drawing |
 | <img src="autocad/Heron.AutoCAD.Addin/Resources/Settings.png" alt="settings wheel" width="36"> | **Settings** | The padlocks: what Heron may do |
 
-Three padlocks decide what is allowed. **All three are off every time AutoCAD starts.**
+Three padlocks decide what is allowed. **All three are off every time AutoCAD starts**, unless you saved
+[your own start](docs/guides/buttons-and-padlocks.md#keep-your-switches-for-every-start) (since 1.11.0).
 
 | Padlock | Off | On |
 |---|---|---|
@@ -100,8 +102,9 @@ More: [Security](SECURITY.md) and the [Disclaimer](DISCLAIMER.md).
 
 ## What has really been checked
 
-**Only AutoCAD 2027 has been checked live, and only for some of the tools.** For 2020 to 2026 the plug-in is built but was never
-run, because there is no PC with those versions here. A piece counts as checked only when a row in
+**Only AutoCAD 2027 has been checked live, on one PC.** Of the 1069 checks 768 passed, 1 failed (AutoCAD's own doing), and 291 have
+never been run. For 2020 to 2026 the plug-in is built but was never run, because there is no PC with those versions here.
+A piece counts as checked only when a row in
 [NEEDS-CHECKING](docs/NEEDS-CHECKING.md) says PASS.
 
 <details>
@@ -111,13 +114,13 @@ run, because there is no PC with those versions here. A piece counts as checked 
 
 | Piece | State | Where that comes from |
 |---|---|---|
-| Python server, run from this folder (`.venv`) | **Checked live, AutoCAD 2027 only** | Group A: the PASS rows from A2 to A30 (2026-10-26 / 27) |
-| Plug-in for AutoCAD 2027 (.NET 10) | **Checked live** for the rows marked PASS; many later rows not yet | PASS rows in groups A, D, J, L, AH and AK, 2026-10-26 to 2026-12-03. Every other row is NOT RUN, and so is everything made after v1.9.2 |
+| Python server, run from this folder (`.venv`) | **Checked live, AutoCAD 2027 only** | The PASS rows, 2026-10-26 to 2026-12-28 |
+| Plug-in for AutoCAD 2027 (.NET 10) | **Checked live** for the rows marked PASS; the others not yet | The PASS rows, 2026-10-26 to 2026-12-28. No PASS yet for the docked palette (X), the padlocks after a restart and the Windows policy (R), and the newer Settings window (BX) |
 | Plug-in for AutoCAD 2025 / 2026 (.NET 8) | **Built, never run**: no PC with that AutoCAD | Group B: NO MACHINE |
 | Plug-in for AutoCAD 2021 to 2024 (.NET Framework 4.8) | **Built, never run**: no PC with that AutoCAD | Group C: NO MACHINE |
 | Plug-in for AutoCAD 2020 (.NET Framework 4.7) | **Built, never run**: no PC with that AutoCAD | Group BN: NO MACHINE |
 | Server as one `autocad-mcp.exe` (what the setup installs) | **Built, not checked live** with a drawing; it starts and lists its tools | No PASS row |
-| Installer (`Install.bat`, `Rollback.bat`, `CheckForUpdate.bat`) | **Not checked live**: tried only in a test user folder | Group P: NOT RUN |
+| Installer (`Install.bat`, `Rollback.bat`, `CheckForUpdate.bat`) | **Not checked live**: tried in a test user folder and, without AutoCAD, on GitHub's Windows machine | P2 to P5 and group CH: NOT RUN |
 | One-file setup (`HeronAutoCAD-<version>-setup.exe`) | **Checked once on a real PC** (v1.8.0, run quietly: the files landed and the plug-in loaded in AutoCAD 2027). Its pages, Windows' warnings, an update and an uninstall were seen only on GitHub's Windows machine or not at all | AK12, AK14 PASS; AK1 to AK11 NOT RUN |
 | Claude Code connection through this folder's `.mcp.json` | **Checked live, AutoCAD 2027** | A2: Claude asked AutoCAD and got the answer |
 | Claude Code and Claude Desktop entries written by the installer | **Claude Code: checked once** on a real PC. Claude Desktop: not yet | AK15, AK16 PASS; AK13 NOT RUN |
@@ -128,7 +131,7 @@ run, because there is no PC with those versions here. A piece counts as checked 
 
 ## For developers
 
-This page describes the code, which is ahead of the newest release: see "Unreleased" in the [CHANGELOG](CHANGELOG.md).
+This page describes v1.11.0: plug-in 1.11.0 with server 1.13.0. What is new in it is in the [CHANGELOG](CHANGELOG.md).
 
 | Part | What it does | Folder |
 |---|---|---|
