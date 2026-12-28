@@ -20,9 +20,7 @@ checks = load("live_check_everyday")
 lc = load("live_common")
 runner = load("live_check")
 
-# Written after the recording: AutoCAD ended before they could be recorded. They join it at their next run.
-NOT_RECORDED = {f"CO{n}" for n in range(35, 41)}
-CHECKS = {check.row: check for check in checks.CHECKS if check.row not in NOT_RECORDED}
+CHECKS = {check.row: check for check in checks.CHECKS}
 RECORDED = json.loads((Path(__file__).parent / "recordings" / "everyday.json").read_text(encoding="utf-8"))
 # What is read together with something the row looks at, and says nothing by itself.
 NOT_JUDGED = {("CN3", "EndPoint")}
@@ -59,6 +57,8 @@ def run(monkeypatch: Any, tmp_path: Path, row: str, recorded: dict[str, list[Any
     with monkeypatch.context() as patch:
         patch.setattr(lc, "_by_hand", by_hand)
         patch.setattr(checks, "_attributes_of", attributes)
+        if "pdf_lines" in left:
+            patch.setattr(checks, "pdf_lines", lambda _path: left["pdf_lines"].pop(0))
         verdict = play(patch, CHECKS[row], answers, ctx)
     assert ctx.extra == [], f"{row} left drawings open: {ctx.extra}"
     return verdict
@@ -68,7 +68,7 @@ def other_than(value: Any) -> Any:
     if isinstance(value, bool):
         return not value
     if isinstance(value, (int, float)):
-        return value + 7
+        return value + 7 - 3 * value if abs(value) > 1e6 else value + 7
     if isinstance(value, str):
         return value + "?"
     if isinstance(value, list):
@@ -89,7 +89,7 @@ def read_back() -> list[tuple[str, str, int, Any]]:
                 if name == "lc.read_props":
                     found += [(row, name, n, key) for key in item if (row, key) not in NOT_JUDGED]
                 elif name in ("lc.exists", "lc.objects", "lc.by_hand_read", "lc.names_in", "lc.drawing_names", "attributes_of", "lc.layer_property",
-                              "lc.has_layer", "lc.block_parts", "lc.table_facts") or (
+                              "lc.has_layer", "lc.block_parts", "lc.table_facts", "pdf_lines") or (
                         name.startswith("by_hand:read")):
                     found.append((row, name, n, None))
     return found
@@ -131,8 +131,7 @@ def test_the_recording_holds_nothing_of_a_pc():
 
 
 def test_the_runner_has_every_row_and_what_it_needs():
-    assert set(CHECKS) == set(RECORDED) == {f"CN{n}" for n in range(1, 18)} | {f"CO{n}" for n in range(1, 35)} <= {check.row for check in runner.CHECKS}
-    assert {check.row for check in checks.CHECKS} == set(CHECKS) | NOT_RECORDED
+    assert set(CHECKS) == set(RECORDED) == {f"CN{n}" for n in range(1, 18)} | {f"CO{n}" for n in range(1, 41)} <= {check.row for check in runner.CHECKS}
     assert {check.row for check in checks.CHECKS if check.needs} == {"CN14"} and checks.BY_EYE == {}
     assert all(name[3:] in HELPERS for recorded in RECORDED.values() for name in recorded if name.startswith("lc."))
     assert isinstance(seq(1), Sequence)

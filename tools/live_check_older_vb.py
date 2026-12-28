@@ -1259,6 +1259,16 @@ JPG = (
 )
 
 
+async def _pictures_in(ctx: Context, block: str, laid: int, crossed: int) -> set[str]:
+    """The block holds that many pictures: whole ones in a small block of their own (D-95), those the outline crosses by themselves."""
+    parts = await lc.block_parts(ctx, block)
+    tiles = {str(p.get("Name")) for p in parts if p["ObjectName"] == "AcDbBlockReference"}
+    kinds = [p["ObjectName"] for p in parts]
+    expect(sorted(kinds) == ["AcDbBlockReference"] * (laid - crossed) + ["AcDbRasterImage"] * crossed and len(tiles) == 1,
+           f"the block holds {len(parts)} parts, {sorted(set(kinds))}, not {laid - crossed} of one tile and {crossed} pictures with their own clip")
+    return tiles
+
+
 @in_its_own_drawing
 async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
     await lc.fresh(ctx)
@@ -1267,21 +1277,16 @@ async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
     outline = await _l_outline((0.0, 0.0), "LC-AH12")
     blocks_before = await lc.names_in(ctx, "Blocks")
     out = await data(ctx, superhatch.autocad_super_hatch(boundary=outline, image=str(tile), image_size=[600]))
-    # A plug-in after 1.10.0 clips the 3 pictures the L's inner edge crosses, and leaves out the 3 beyond it (#477).
+    # A plug-in after 1.10.0 leaves out the pictures beyond the L's inner corner (#477): 3 across and 4 up, since
+    # that corner, 1200,1200, is a corner of a picture too. So none is cut here; those are looked at below.
     clipped = bool(out.get("pictures_clipped"))
-    crossed, beyond = (3, 3) if clipped else (0, 0)
-    want = _tile_count(3000, 2400, (600, 300), (600, 300)) - beyond
+    want = _tile_count(3000, 2400, (600, 300), (600, 300)) - (12 if clipped else 0)
     expect(out.get("tiles") == want, f"{out.get('tiles')} tiles, not {want} of 600 x 300 (the picture is 40 x 20) over 3000 x 2400")
     block = str(out.get("block"))
     expect(re.fullmatch(r"SUPERHATCH-\d+", block), f"the block is called {block}")
     found = await model_objects(ctx)
     expect(sorted(o["type"] for o in found) == ["AcDbBlockReference", "AcDbPolyline"], f"the drawing holds {[o['type'] for o in found]}")
-    parts = await lc.block_parts(ctx, block)
-    # Each tile is a small block of its own with the one picture in it (D-95).
-    tiles = {str(p.get("Name")) for p in parts if p["ObjectName"] == "AcDbBlockReference"}
-    kinds = [p["ObjectName"] for p in parts]
-    expect(sorted(kinds) == ["AcDbBlockReference"] * (want - crossed) + ["AcDbRasterImage"] * crossed and len(tiles) == 1,
-           f"the block holds {len(parts)} parts, {sorted(set(kinds))}, not {want - crossed} of one tile and {crossed} pictures with their own clip")
+    tiles = await _pictures_in(ctx, block, want, 0)
     picture_in = [p["ObjectName"] for p in await lc.block_parts(ctx, *tiles)]
     expect(picture_in == ["AcDbRasterImage"], f"the tile holds {picture_in}, not the picture")
     await lc.by_hand_undo(ctx)
@@ -1289,18 +1294,22 @@ async def ah12_a_picture_tile_shows_only_inside(ctx: Context) -> str:
     expect([o["type"] for o in left] == ["AcDbPolyline"] and await lc.names_in(ctx, "Blocks") == blocks_before,
            f"after one Ctrl+Z the drawing holds {[o['type'] for o in left]}")
     # Looked at only now: a preview may leave steps of its own on AutoCAD's undo list.
-    await data(ctx, superhatch.autocad_super_hatch(boundary=outline, image=str(tile), image_size=[600]))
+    again = await data(ctx, superhatch.autocad_super_hatch(boundary=outline, image=str(tile), image_size=[700]))
+    # 700 x 350: 26 of the 35 touch the L, and 11 of those cross its edge.
+    more, crossed = (26, 11) if clipped else (_tile_count(3000, 2400, (700, 350), (700, 350)), 0)
+    expect(again.get("tiles") == more, f"{again.get('tiles')} tiles, not {more} of 700 x 350 over 3000 x 2400")
+    await _pictures_in(ctx, str(again.get("block")), more, crossed)
     inside, _ = await picture(ctx, area="window", corner1=[200, 200], corner2=[800, 650], detail=1)
     expect(lc.ink(inside[0]), "nothing shows inside the outline: are the pictures there?")
-    notch, _ = await picture(ctx, area="window", corner1=[2200, 1700], corner2=[2800, 2150], detail=1)
+    notch, _ = await picture(ctx, area="window", corner1=[1300, 1250], corner2=[2700, 2300], detail=1)
     outside = bool(lc.ink(notch[0]))
     expect(not (outside and clipped), "the pictures show in the corner the L leaves out, though each has its own clip")
     expect(not outside or "show outside it" in str(out.get("note")),
            "the pictures show in the corner the L leaves out, and the answer does not say so")
     where = ("they also show in the corner it leaves out, as the answer's note says: AutoCAD clips a picture in a block to the rectangle round "
-             "the outline (#477)" if outside else f"and not in the corner it leaves out, with {crossed} of them clipped by themselves")
-    return (f"one {block} with {want} pictures 600 x 300; in a preview they show inside the L; {where}; one Ctrl+Z took it all, "
-            "and it was laid once more for the pictures")
+             "the outline (#477)" if outside else "and not in the corner it leaves out")
+    return (f"one {block} with {want} pictures 600 x 300, and one Ctrl+Z took it all; laid again 700 x 350, {more} pictures of which {crossed} have a clip "
+            f"of their own: in a preview they show inside the L; {where}")
 
 
 # ---------------------------------------------------------------------------

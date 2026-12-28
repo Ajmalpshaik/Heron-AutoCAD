@@ -786,6 +786,17 @@ class TestPublishSeveralDrawings:
         assert "drawings" not in plugin.published()[0]
         assert [op for op, _ in plugin.calls] == ["publish_pdf"]  # no probe for the open drawing
 
+    @pytest.mark.parametrize(("plots", "published", "said"), [(1, ["Model", "A1"], True), (0, ["Model", "A1"], False), (1, ["A1"], False)])
+    def test_a_model_page_of_the_extents_is_named(self, pdf, monkeypatch, plots, published, said):
+        # AutoCAD's publisher leaves out what was drawn last there, and nothing before the save puts it right (#486).
+        plugin, _, _, tmp_path = pdf
+        tabs = [type("L", (), {"Name": "A1", "ModelType": False, "PlotType": 1})(), type("L", (), {"Name": "Model", "ModelType": True, "PlotType": plots})()]
+        layouts = type("T", (), {"Count": 2, "Item": lambda self, index: tabs[index]})()
+        monkeypatch.setattr(publish, "get_doc", lambda: type("D", (), {"Layouts": layouts})())
+        monkeypatch.setattr(_shared, "plugin_runner", lambda: lambda operation, args, timeout=None: {**plugin(operation, args), "sheets": published})
+        answer = call(publish.autocad_publish_pdf(path=str(tmp_path / "set.pdf"), include_model=True))
+        assert ("autocad_export" in answer.get("note", "")) is said
+
     def test_an_older_plug_in_is_refused_before_it_publishes_the_wrong_drawing(self, pdf):
         # It would drop "drawings" and publish the open drawing in their place (review, #67).
         plugin, folder, _, tmp_path = pdf

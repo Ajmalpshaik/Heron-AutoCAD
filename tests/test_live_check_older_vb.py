@@ -495,11 +495,14 @@ def boxes(behind_joined=(), flush_joined=(), behind_apart=(500,)):
 TILES = checks._tile_count(3000, 2400, (600, 300), (600, 300))
 
 
-def ah12(notch=BLANK, tiles=TILES, left=None, inside=FULL, inner="AcDbRasterImage", note=""):
+def ah12(notch=BLANK, tiles=TILES, left=None, inside=FULL, inner="AcDbRasterImage", note="", again=35, own=0, **more):
     placed = [{"type": "AcDbPolyline"}, {"type": "AcDbBlockReference"}]
+    whole = [{"ObjectName": "AcDbBlockReference", "Name": "SUPERHATCH-1-TILE"}]
     return {"own._l_outline": "O", "lc.names_in": ["*Model_Space"], "lc.by_hand_undo": None,
-            "autocad_super_hatch": lambda **_: {"tiles": tiles, "block": "SUPERHATCH-1", "note": note},
-            "lc.block_parts": lambda name: [{"ObjectName": inner}] if name.endswith("-TILE") else [{"ObjectName": "AcDbBlockReference", "Name": "SUPERHATCH-1-TILE"}] * TILES,
+            "autocad_super_hatch": lambda **said: {"tiles": tiles if said["image_size"] == [600] else again,
+                                                   "block": "SUPERHATCH-1" if said["image_size"] == [600] else "SUPERHATCH-2", "note": note, **more},
+            "lc.block_parts": lambda name: [{"ObjectName": inner}] if name.endswith("-TILE") else whole * tiles if name == "SUPERHATCH-1"
+            else whole * (again - own) + [{"ObjectName": "AcDbRasterImage", "Name": ""}] * own,
             "own.model_objects": seq(placed, left or placed[:1]), "autocad_preview": previews(shots(inside), shots(notch))}
 
 
@@ -754,20 +757,15 @@ NOT_RUN: list[tuple[str, Any, str]] = [
 ]
 
 
-def ah12_clipped(own=3, **more):
-    """As a plug-in after 1.10.0 answers: 34 whole tiles, 3 pictures with their own clip, 3 left out (#477)."""
-    answers = ah12(tiles=37, **more)
-    laid = answers["autocad_super_hatch"]
-    answers["autocad_super_hatch"] = lambda **said: {**laid(**said), "pictures_clipped": True}
-    parts = [{"ObjectName": "AcDbBlockReference", "Name": "SUPERHATCH-1-TILE"}] * (37 - own) + [{"ObjectName": "AcDbRasterImage", "Name": ""}] * own
-    answers["lc.block_parts"] = lambda name: [{"ObjectName": "AcDbRasterImage"}] if name.endswith("-TILE") else parts
-    return answers
+def ah12_clipped(own=11, **more):
+    """As a plug-in after 1.10.0 answers: 12 of 40 left out, then 15 whole tiles and 11 pictures with their own clip (#477)."""
+    return ah12(tiles=28, again=26, own=own, pictures_clipped=True, **more)
 
 
 def test_pictures_with_their_own_clip_stay_inside(monkeypatch):
     verdict = run(monkeypatch, "AH12", ah12_clipped())
-    assert verdict.passed and "3 of them clipped" in verdict.evidence, verdict.evidence
-    for answers, words in ((ah12_clipped(notch=FULL), "though each has its own clip"), (ah12_clipped(own=2), "34 of one tile and 3")):
+    assert verdict.passed and "26 pictures of which 11" in verdict.evidence, verdict.evidence
+    for answers, words in ((ah12_clipped(notch=FULL), "though each has its own clip"), (ah12_clipped(own=10), "15 of one tile and 11")):
         verdict = run(monkeypatch, "AH12", answers)
         assert not verdict.passed and words in verdict.evidence, verdict.evidence
 

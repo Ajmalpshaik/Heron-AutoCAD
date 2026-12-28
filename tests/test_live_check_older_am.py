@@ -31,7 +31,7 @@ lc = load("live_common")
 runner = load("live_check")
 
 CHECKS = {check.row: check for check in checks.CHECKS}
-OWN = ("settings", "sheet_objects", "links_of", "out_of_commands", "layer_as", "layer_facts", "flat_solid", "by_kind", "dress", "_staging")
+OWN = ("settings", "sheet_objects", "links_of", "out_of_commands", "layer_as", "layer_facts", "flat_solid", "by_kind", "dress", "_staging", "_model_in_front")
 
 
 FILE_STAMP = lc.file_stamp  # the rows that write files have real ones, in a temporary folder
@@ -555,6 +555,8 @@ def project(row, *, missing=None, status="loaded", hides=None, leave_out=None, p
 
         def dark(x, y):
             starts, size = SQUARES
+            if state.get("sheet", True):
+                return np.zeros_like(x, dtype=bool)  # the drawing was saved with its sheet in front, and that is empty
             grid = within([1600, 0], [1952.8, 352.8])(x, y) if hides != "pdf" else np.zeros_like(x, dtype=bool)
             for start in starts:
                 if start != hides:
@@ -566,7 +568,7 @@ def project(row, *, missing=None, status="loaded", hides=None, leave_out=None, p
             "autocad_create_layout": {"created": True}, "autocad_etransmit": etransmit, "autocad_xref_tree": tree, "autocad_run_lisp": lisp_path,
             "autocad_preview": seen(dark), "lc.open_drawing": opened,
             "lc.save_active": lambda: state.update(changed=False),
-            "own": {"flat_solid": "S", "dress": "acad.ctb", "by_kind": {"AcDbRasterImage": ["IMG"], "AcDbPdfReference": ["PDF"]}, "_staging": staging},
+            "own": {"flat_solid": "S", "dress": "acad.ctb", "by_kind": {"AcDbRasterImage": ["IMG"], "AcDbPdfReference": ["PDF"]}, "_staging": staging, "_model_in_front": lambda *_: state.update(sheet=False)},
         }
 
     return {"with_ctx": with_ctx}

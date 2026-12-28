@@ -1000,6 +1000,13 @@ async def _references(ctx: Context) -> list[dict[str, Any]]:
     return found
 
 
+async def _model_in_front(ctx: Context) -> None:
+    def leave(doc: Any) -> None:
+        doc.ActiveLayout = doc.Layouts.Item("Model")
+
+    await lc._by_hand(ctx, "put model space in front", leave)
+
+
 async def _all_found(ctx: Context, project: Project, pack: Path) -> None:
     """The packed drawing in front loads both xrefs from the pack, and every black square shows."""
     rows = await _references(ctx)
@@ -1012,6 +1019,8 @@ async def _all_found(ctx: Context, project: Project, pack: Path) -> None:
     low, high = project.pdf_box
     places = {"the xref": (150, 150, 100), "the xref inside it": (550, 150, 100), "the picture": (950, 150, 100), "the xref's own picture": (1350, 150, 100),
               "the PDF": ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (high[0] - low[0]) / 4)}
+    # The drawing was saved with its sheet in front, and a preview shows the space that is in front.
+    await _model_in_front(ctx)
     seen = await shot(ctx, [-50, -50], [high[0] + 50, max(350, high[1] + 50)], width_px=1200)
     for what, place in places.items():
         _shows(seen.at(*place), what)

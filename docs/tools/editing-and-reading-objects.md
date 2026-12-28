@@ -77,7 +77,7 @@ The array stays associative: in AutoCAD the modeller clicks it and edits the cou
 - An array AutoCAD builds somewhere other than asked is refused, and nothing is changed.
 - The plug-in does part of the work (`associative_array`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AQ1, BG7). Do not rely on it.
+**Live proof.** **PASS** in AutoCAD 2027 (rows AQ1, BG7).
 
 ### `autocad_break_curve`
 

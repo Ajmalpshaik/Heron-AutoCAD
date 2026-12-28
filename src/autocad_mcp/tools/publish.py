@@ -25,10 +25,11 @@ from ..core import releases
 from ..core.answers import NO_NEW_FILE
 from ..core.bridge import OLD_PLUGIN
 from ..core.connection import get_app, get_doc, one_write, require_idle, run
-from ..core.errors import AutocadError
+from ..core.errors import AutocadError, raise_if_busy
 from ..core.gate import boxes_so_far, quiet_sender
 from ..core.registry import dumps, mcp, tool_errors, tool_meta
 from ._shared import free_command_line, in_plugin, plugin_read
+from .document import AC_EXTENTS
 
 # A set of many heavy sheets takes longer than the five minutes other operations are waited for. A chat whose own
 # time-out is shorter stops the call; the server still waits for AutoCAD to be done before it ends the job (D-184).
@@ -139,7 +140,8 @@ async def autocad_publish_pdf(
              A plug-in built from D-167 adds "replaced" (an earlier PDF was
              replaced), "size_bytes", and "leftover" when Heron could not remove
              its temporary folder. "warning" says AutoCAD opened a box that
-             Heron closed: look at the PDF first.
+             Heron closed: look at the PDF first. "note" says the Model page
+             can lack what was drawn last: pass it on.
 
     Examples:
         - Use when: "publish all the sheets to one PDF for issue".
@@ -220,6 +222,7 @@ async def autocad_publish_pdf(
             "overwrite": bool(overwrite),
             "drawings": files,
         }
+        behind = None if files else _model_on_extents(doc)
         with one_write():
             try:
                 done = in_plugin("publish_pdf", args, "Publishing sheets to one PDF", changes=False, timeout=PUBLISH_TIMEOUT)
@@ -235,6 +238,11 @@ async def autocad_publish_pdf(
                 f"AutoCAD opened {named} while it published and Heron closed it without a yes, so a sheet may "
                 "be missing or wrong. Open the PDF and look at every page before it is issued."
             )
+        if behind and behind.lower() in {str(sheet).lower() for sheet in done.get("sheets") or []}:
+            done["note"] = (
+                f"The page of '{behind}' can lack what was drawn last: its page setup plots the extents, and AutoCAD's publisher "
+                "takes the extents it had before. Look at that page. autocad_export makes a complete PDF of model space."
+            )
         return done
 
     result = await run(work)
@@ -249,6 +257,23 @@ async def autocad_publish_pdf(
             "Heron, and publish again."
         )
     return dumps(result)
+
+
+def _model_on_extents(doc: Any) -> str | None:
+    """The Model tab's name when its page setup plots the extents, else None.
+
+    AutoCAD's publisher takes the extents it had before for that page. In AutoCAD 2027 it lacked what was drawn last,
+    whatever was done before the save: a regen, a zoom to the extents, the plot area set again, another tab and back,
+    or publishing twice (#486). autocad_export plots it right.
+    """
+    try:
+        for index in range(int(doc.Layouts.Count)):
+            layout = doc.Layouts.Item(index)
+            if bool(layout.ModelType):
+                return str(layout.Name) if int(layout.PlotType) == AC_EXTENTS else None
+    except BaseException as exc:  # noqa: BLE001 - not known: nothing is said of it
+        raise_if_busy(exc)
+    return None
 
 
 def _open_drawings() -> list[tuple[str, bool]]:

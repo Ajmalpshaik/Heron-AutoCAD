@@ -3061,5 +3061,337 @@ null
 "lc.settle": [
 null
 ]
+},
+"CO35": {
+"lc.fresh": [
+"Drawing56.dwg"
+],
+"lc.by_hand_read": [
+1.0,
+1.0,
+2.5,
+2,
+4,
+0,
+0,
+0,
+0.0,
+1,
+1,
+0,
+0,
+2,
+1.0,
+1.0,
+2.5,
+2,
+4,
+0,
+0,
+0,
+0.0,
+1,
+1,
+0,
+0,
+2,
+50.0,
+1.0,
+125.0,
+2,
+1,
+1,
+2,
+35,
+30.0,
+0,
+0,
+1,
+1,
+2,
+[
+42000.0,
+29700.0
+]
+],
+"autocad_drawing_setup": [
+"NOTHING CHANGED - a dry run: the drawing is as it was; the answer says what the job would do.\n\n{\n  \"dry_run\": true,\n  \"changed\": [\n    {\n      \"variable\": \"LUPREC\",\n      \"from\": 4,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"AUNITS\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"AUPREC\",\n      \"from\": 0,\n      \"to\": 2\n    },\n    {\n      \"variable\": \"DIMSCALE\",\n      \"from\": 1.0,\n      \"to\": 50.0\n    },\n    {\n      \"variable\": \"CANNOSCALE\",\n      \"from\": \"1:1\",\n      \"to\": \"1:50\"\n    },\n    {\n      \"variable\": \"TEXTSIZE\",\n      \"from\": 2.5,\n      \"to\": 125.0\n    },\n    {\n      \"variable\": \"PDSIZE\",\n      \"from\": 0.0,\n      \"to\": 30.0\n    },\n    {\n      \"variable\": \"PSLTSCALE\",\n      \"from\": 1,\n      \"to\": 0\n    },\n    {\n      \"variable\": \"MSLTSCALE\",\n      \"from\": 1,\n      \"to\": 0\n    },\n    {\n      \"variable\": \"LWDISPLAY\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"MIRRTEXT\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"PDMODE\",\n      \"from\": 0,\n      \"to\": 35\n    },\n    {\n      \"variable\": \"LIMMAX\",\n      \"from\": [\n        420.0,\n        297.0\n      ],\n      \"to\": [\n        42000.0,\n        29700.0\n      ]\n    }\n  ],\n  \"unchanged\": [\n    \"DIMASSOC\",\n    \"LIMMIN\",\n    \"LUNITS\"\n  ],\n  \"failed\": [],\n  \"osnaps_now\": [\n    \"endpoint\",\n    \"midpoint\",\n    \"center\",\n    \"quadrant\",\n    \"intersection\",\n    \"perpendicular\",\n    \"nearest\"\n  ],\n  \"scale\": \"1:50\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - LUPREC 4 -> 1, AUNITS 0 -> 1, AUPREC 0 -> 2 and 10 more; no drawing object was added, changed or erased.\n\n{\n  \"dry_run\": false,\n  \"changed\": [\n    {\n      \"variable\": \"LUPREC\",\n      \"from\": 4,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"AUNITS\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"AUPREC\",\n      \"from\": 0,\n      \"to\": 2\n    },\n    {\n      \"variable\": \"DIMSCALE\",\n      \"from\": 1.0,\n      \"to\": 50.0\n    },\n    {\n      \"variable\": \"CANNOSCALE\",\n      \"from\": \"1:1\",\n      \"to\": \"1:50\"\n    },\n    {\n      \"variable\": \"TEXTSIZE\",\n      \"from\": 2.5,\n      \"to\": 125.0\n    },\n    {\n      \"variable\": \"PDSIZE\",\n      \"from\": 0.0,\n      \"to\": 30.0\n    },\n    {\n      \"variable\": \"PSLTSCALE\",\n      \"from\": 1,\n      \"to\": 0\n    },\n    {\n      \"variable\": \"MSLTSCALE\",\n      \"from\": 1,\n      \"to\": 0\n    },\n    {\n      \"variable\": \"LWDISPLAY\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"MIRRTEXT\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"PDMODE\",\n      \"from\": 0,\n      \"to\": 35\n    },\n    {\n      \"variable\": \"LIMMAX\",\n      \"from\": [\n        420.0,\n        297.0\n      ],\n      \"to\": [\n        42000.0,\n        29700.0\n      ]\n    }\n  ],\n  \"unchanged\": [\n    \"DIMASSOC\",\n    \"LIMMIN\",\n    \"LUNITS\"\n  ],\n  \"failed\": [],\n  \"before_after\": [\n    {\n      \"variable\": \"LUPREC\",\n      \"property\": \"value\",\n      \"from\": 4,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"AUNITS\",\n      \"property\": \"value\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"AUPREC\",\n      \"property\": \"value\",\n      \"from\": 0,\n      \"to\": 2\n    },\n    {\n      \"variable\": \"DIMSCALE\",\n      \"property\": \"value\",\n      \"from\": 1.0,\n      \"to\": 50.0\n    },\n    {\n      \"variable\": \"CANNOSCALE\",\n      \"property\": \"value\",\n      \"from\": \"1:1\",\n      \"to\": \"1:50\"\n    },\n    {\n      \"variable\": \"TEXTSIZE\",\n      \"property\": \"value\",\n      \"from\": 2.5,\n      \"to\": 125.0\n    },\n    {\n      \"variable\": \"PDSIZE\",\n      \"property\": \"value\",\n      \"from\": 0.0,\n      \"to\": 30.0\n    },\n    {\n      \"variable\": \"PSLTSCALE\",\n      \"property\": \"value\",\n      \"from\": 1,\n      \"to\": 0\n    },\n    {\n      \"variable\": \"MSLTSCALE\",\n      \"property\": \"value\",\n      \"from\": 1,\n      \"to\": 0\n    },\n    {\n      \"variable\": \"LWDISPLAY\",\n      \"property\": \"value\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"MIRRTEXT\",\n      \"property\": \"value\",\n      \"from\": 0,\n      \"to\": 1\n    },\n    {\n      \"variable\": \"PDMODE\",\n      \"property\": \"value\",\n      \"from\": 0,\n      \"to\": 35\n    },\n    {\n      \"variable\": \"LIMMAX\",\n      \"property\": \"value\",\n      \"from\": [\n        420.0,\n        297.0\n      ],\n      \"to\": [\n        42000.0,\n        29700.0\n      ]\n    }\n  ],\n  \"osnaps_now\": [\n    \"endpoint\",\n    \"midpoint\",\n    \"center\",\n    \"quadrant\",\n    \"intersection\",\n    \"perpendicular\",\n    \"nearest\"\n  ],\n  \"scale\": \"1:50\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"lc.settle": [
+null
+]
+},
+"CO36": {
+"lc.fresh": [
+"Drawing57.dwg"
+],
+"autocad_batch_draw": [
+"DONE - 6 added, 0 changed, 0 erased.\n\n{\n  \"created\": 6,\n  \"failed\": 0,\n  \"requested\": 6,\n  \"handles\": [\n    \"2D7\",\n    \"2D8\",\n    \"2D9\",\n    \"2DA\",\n    \"2DB\",\n    \"2DC\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.078,\n  \"entities_per_second\": 76.9,\n  \"heron_changes\": {\n    \"added\": 6,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_move_entities": [
+"DONE - 0 added, 1 changed, 0 erased. Changed: 1 circle.\n\n{\n  \"moved\": 1,\n  \"handles\": [\n    \"2D8\"\n  ],\n  \"displacement\": [\n    0.0,\n    0.0,\n    500.0\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"circle\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D8\"\n      ]\n    }\n  ]\n}",
+"DONE - 0 added, 1 changed, 0 erased. Changed: 1 circle.\n\n{\n  \"moved\": 1,\n  \"handles\": [\n    \"2DA\"\n  ],\n  \"displacement\": [\n    0.0,\n    0.0,\n    500.0\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"circle\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DA\"\n      ]\n    }\n  ]\n}"
+],
+"autocad_draw_3d_path": [
+"DONE - 2 added, 2 changed, 0 erased. Changed: 2 polyline points.\n\n{\n  \"created\": true,\n  \"handle\": \"2DD\",\n  \"type\": \"polyline3d\",\n  \"layer\": \"0\",\n  \"shape\": \"path\",\n  \"vertex_count\": 2,\n  \"length\": 500.0,\n  \"start\": [\n    0.0,\n    0.0,\n    0.0\n  ],\n  \"end\": [\n    0.0,\n    0.0,\n    500.0\n  ],\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 2,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"polyline point\",\n      \"count\": 2,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DE\",\n        \"2DF\"\n      ]\n    }\n  ]\n}"
+],
+"autocad_loft": [
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E1\",\n  \"type\": \"3dsolid\",\n  \"layer\": \"0\",\n  \"sections\": 2,\n  \"volume\": 15707963.267949,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E6\",\n  \"type\": \"3dsolid\",\n  \"layer\": \"0\",\n  \"sections\": 2,\n  \"volume\": 20223178.088597,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"lc.read_props": [
+{
+"Volume": 15707963.267948963
+},
+{
+"Volume": 20223178.088596936
+}
+],
+"autocad_draw_spline": [
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E4\",\n  \"type\": \"spline\",\n  \"layer\": \"0\",\n  \"fit_points\": 3,\n  \"closed\": false,\n  \"length\": 511.175269,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E5\",\n  \"type\": \"spline\",\n  \"layer\": \"0\",\n  \"fit_points\": 3,\n  \"closed\": false,\n  \"length\": 511.175269,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"lc.settle": [
+null
+]
+},
+"CO37": {
+"lc.fresh": [
+"Drawing58.dwg"
+],
+"autocad_add_mesh": [
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D7\",\n  \"type\": \"AcDbSubDMesh\",\n  \"layer\": \"0\",\n  \"mesh\": \"pyramid\",\n  \"smoothness\": 0,\n  \"faces\": 108,\n  \"vertices\": 92,\n  \"watertight\": true,\n  \"volume\": 2598076.211353,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D8\",\n  \"type\": \"AcDbSubDMesh\",\n  \"layer\": \"0\",\n  \"mesh\": \"pyramid\",\n  \"smoothness\": 0,\n  \"faces\": 108,\n  \"vertices\": 98,\n  \"watertight\": true,\n  \"volume\": 3500000,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D9\",\n  \"type\": \"AcDbSubDMesh\",\n  \"layer\": \"0\",\n  \"mesh\": \"torus\",\n  \"smoothness\": 0,\n  \"faces\": 2304,\n  \"vertices\": 2304,\n  \"watertight\": true,\n  \"volume\": 98133620.287483,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"lc.read_props": [
+{
+"ObjectName": "AcDbSubDMesh"
+},
+{
+"ObjectName": "AcDbSubDMesh"
+},
+{
+"ObjectName": "AcDbSubDMesh"
+}
+],
+"lc.settle": [
+null
+]
+},
+"CO38": {
+"lc.fresh": [
+"Drawing59.dwg"
+],
+"autocad_add_solid": [
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2D7\",\n  \"type\": \"3dsolid\",\n  \"layer\": \"0\",\n  \"shape\": \"box\",\n  \"base\": [\n    0.0,\n    0.0,\n    0.0\n  ],\n  \"centre\": [\n    0.0,\n    0.0,\n    200.0\n  ],\n  \"volume\": 240000000.0,\n  \"verified\": true,\n  \"bounding_box\": {\n    \"min\": [\n      -500.0,\n      -300.0,\n      0.0\n    ],\n    \"max\": [\n      500.0,\n      300.0,\n      400.0\n    ]\n  },\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_flatten_views": [
+"DONE - 21 added, 3 changed, 0 erased. Changed: 3 section planes.\n\n{\n  \"created\": true,\n  \"handle\": \"2EC\",\n  \"type\": \"block\",\n  \"layer\": \"0\",\n  \"views\": [\n    {\n      \"view\": \"front\",\n      \"block\": \"LC-CO38-first-FRONT\",\n      \"handle\": \"2EC\",\n      \"insert\": [\n        5500,\n        200,\n        0\n      ],\n      \"box\": [\n        5000,\n        0,\n        6000,\n        400\n      ],\n      \"lines\": 4\n    },\n    {\n      \"view\": \"top\",\n      \"block\": \"LC-CO38-first-TOP\",\n      \"handle\": \"2F4\",\n      \"insert\": [\n        5500,\n        -600,\n        0\n      ],\n      \"box\": [\n        5000,\n        -900,\n        6000,\n        -300\n      ],\n      \"lines\": 4\n    },\n    {\n      \"view\": \"right\",\n      \"block\": \"LC-CO38-first-RIGHT\",\n      \"handle\": \"2FC\",\n      \"insert\": [\n        4400,\n        200,\n        0\n      ],\n      \"box\": [\n        4100,\n        0,\n        4700,\n        400\n      ],\n      \"lines\": 4\n    }\n  ],\n  \"projection\": \"first\",\n  \"gap\": 300,\n  \"solids\": 1,\n  \"joined\": false,\n  \"laid_flat_from\": [\n    \"plane\"\n  ],\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 21,\n    \"modified\": 3,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"section plane\",\n      \"count\": 3,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DA\",\n        \"2DF\",\n        \"2E2\"\n      ]\n    }\n  ]\n}",
+"DONE - 21 added, 3 changed, 0 erased. Changed: 3 section planes.\n\n{\n  \"created\": true,\n  \"handle\": \"30D\",\n  \"type\": \"block\",\n  \"layer\": \"0\",\n  \"views\": [\n    {\n      \"view\": \"front\",\n      \"block\": \"LC-CO38-third-FRONT\",\n      \"handle\": \"30D\",\n      \"insert\": [\n        15500,\n        200,\n        0\n      ],\n      \"box\": [\n        15000,\n        0,\n        16000,\n        400\n      ],\n      \"lines\": 4\n    },\n    {\n      \"view\": \"top\",\n      \"block\": \"LC-CO38-third-TOP\",\n      \"handle\": \"315\",\n      \"insert\": [\n        15500,\n        1000,\n        0\n      ],\n      \"box\": [\n        15000,\n        700,\n        16000,\n        1300\n      ],\n      \"lines\": 4\n    },\n    {\n      \"view\": \"right\",\n      \"block\": \"LC-CO38-third-RIGHT\",\n      \"handle\": \"31D\",\n      \"insert\": [\n        16600,\n        200,\n        0\n      ],\n      \"box\": [\n        16300,\n        0,\n        16900,\n        400\n      ],\n      \"lines\": 4\n    }\n  ],\n  \"projection\": \"third\",\n  \"gap\": 300,\n  \"solids\": 1,\n  \"joined\": false,\n  \"laid_flat_from\": [\n    \"plane\"\n  ],\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 21,\n    \"modified\": 3,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"section plane\",\n      \"count\": 3,\n      \"during\": \"\",\n      \"handles\": [\n        \"2FD\",\n        \"300\",\n        \"303\"\n      ]\n    }\n  ]\n}"
+],
+"lc.settle": [
+null
+]
+},
+"CO39": {
+"lc.fresh": [
+"Drawing60.dwg"
+],
+"autocad_batch_draw": [
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": 1,\n  \"failed\": 0,\n  \"requested\": 1,\n  \"handles\": [\n    \"2D7\"\n  ],\n  \"completed\": true,\n  \"space\": \"model\",\n  \"layout\": \"Model\",\n  \"layers_created\": [],\n  \"elapsed_seconds\": 0.046,\n  \"entities_per_second\": 21.7,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_make_block": [
+"DONE - 13 added, 0 changed, 1 erased. Erased: 1 circle.\n\n{\n  \"created\": true,\n  \"block\": \"LC-TB\",\n  \"handle\": \"2E0\",\n  \"objects\": 1,\n  \"space\": \"model\",\n  \"attributes\": [\n    {\n      \"tag\": \"NO\",\n      \"default\": \"-\",\n      \"invisible\": false,\n      \"constant\": false,\n      \"preset\": false\n    },\n    {\n      \"tag\": \"NAME\",\n      \"default\": \"-\",\n      \"invisible\": false,\n      \"constant\": false,\n      \"preset\": false\n    },\n    {\n      \"tag\": \"SCALE\",\n      \"default\": \"-\",\n      \"invisible\": false,\n      \"constant\": false,\n      \"preset\": false\n    },\n    {\n      \"tag\": \"REV\",\n      \"default\": \"-\",\n      \"invisible\": false,\n      \"constant\": false,\n      \"preset\": false\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 13,\n    \"modified\": 0,\n    \"erased\": 1\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"erased\",\n      \"type\": \"circle\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2D7\"\n      ]\n    }\n  ],\n  \"heron_note\": \"1 object(s) were erased while this job ran (1 circle), and they stay erased without asking: the erase question (Ask before keeping erased objects) is off in Heron's Settings. That is every erase in that time, the modeller's own work too. Tell the modeller what was erased; Ctrl+Z takes back AutoCAD's newest step, which may be their own, so look first.\"\n}"
+],
+"autocad_create_layout": [
+"DONE - 3 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"layout\": \"LC-CO39-T\",\n  \"tab_order\": 3,\n  \"page_setup\": {\n    \"plotter\": \"DWG To PDF.pc3\",\n    \"paper_size\": \"ISO full bleed A3 (420.00 x 297.00 MM)\",\n    \"orientation\": \"landscape\",\n    \"plot_rotation\": \"0\",\n    \"plot_area\": \"layout\",\n    \"scale\": \"1:1\",\n    \"centred\": false\n  },\n  \"made_by\": \"plugin\",\n  \"paper\": {\n    \"media\": \"ISO_full_bleed_A3_(420.00_x_297.00_MM)\",\n    \"plotter\": \"DWG To PDF.pc3\",\n    \"paper\": [\n      420.0,\n      297.0\n    ],\n    \"margins\": [\n      0.0,\n      0.0,\n      0.0,\n      0.0\n    ],\n    \"printable\": [\n      0.0,\n      0.0,\n      420.0,\n      297.0\n    ],\n    \"plot_rotation_degrees\": 0,\n    \"paper_units\": \"mm\"\n  },\n  \"sheet\": {\n    \"paper\": [\n      420.0,\n      297.0\n    ],\n    \"orientation\": \"landscape\",\n    \"printable\": [\n      0.0,\n      0.0,\n      420.0,\n      297.0\n    ],\n    \"frame\": [\n      20.0,\n      10.0,\n      410.0,\n      287.0\n    ],\n    \"drawing_space\": [\n      20.0,\n      10.0,\n      410.0,\n      287.0\n    ],\n    \"drawing_space_size\": [\n      390.0,\n      277.0\n    ],\n    \"title_block_at\": [\n      410.0,\n      10.0\n    ]\n  },\n  \"activated\": true,\n  \"heron_changes\": {\n    \"added\": 3,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_place_title_block": [
+"DONE - 6 added, 0 changed, 0 erased.\n\n{\n  \"block\": \"LC-TB\",\n  \"count\": 1,\n  \"placed\": [\n    {\n      \"layout\": \"LC-CO39-T\",\n      \"handle\": \"2F0\",\n      \"block\": \"LC-TB\",\n      \"at\": [\n        410.0,\n        10.0\n      ],\n      \"frame\": [\n        20.0,\n        10.0,\n        410.0,\n        287.0\n      ],\n      \"attributes_set\": [],\n      \"attributes_not_found\": [],\n      \"replaced\": 0\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 6,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_sheet_set": [
+"DONE - 19 added, 1 changed, 0 erased. Changed: 1 viewport.\n\n{\n  \"count\": 2,\n  \"complete\": true,\n  \"sheets\": [\n    {\n      \"number\": \"M-1\",\n      \"layout\": \"M-1\",\n      \"title\": \"PLAN\",\n      \"made_by\": \"plugin\",\n      \"scale\": \"1:50\",\n      \"fitted\": false,\n      \"viewport\": \"306\",\n      \"model_window\": [\n        -7750.0,\n        -5425.0,\n        11750.0,\n        8425.0\n      ],\n      \"title_block\": \"2FB\",\n      \"title_block_from\": \"template\",\n      \"attributes_set\": [\n        \"NO\",\n        \"NAME\",\n        \"SCALE\",\n        \"REV\"\n      ],\n      \"attributes_not_found\": []\n    },\n    {\n      \"number\": \"M-2\",\n      \"layout\": \"M-2\",\n      \"title\": \"COVER\",\n      \"made_by\": \"plugin\",\n      \"scale\": null,\n      \"fitted\": false,\n      \"viewport\": null,\n      \"title_block\": \"30E\",\n      \"title_block_from\": \"template\",\n      \"attributes_set\": [\n        \"NO\",\n        \"NAME\",\n        \"REV\"\n      ],\n      \"attributes_not_found\": []\n    }\n  ],\n  \"undo\": \"One Ctrl+Z takes back every sheet this call made.\",\n  \"heron_changes\": {\n    \"added\": 19,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"viewport\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2ED\"\n      ]\n    }\n  ]\n}"
+],
+"attributes_of": [
+[
+{
+"tag": "NO",
+"text": "M-1",
+"invisible": false,
+"position": [
+410.0,
+10.0,
+0.0
+],
+"height": 3.0
+},
+{
+"tag": "NAME",
+"text": "PLAN",
+"invisible": false,
+"position": [
+410.0,
+20.0,
+0.0
+],
+"height": 3.0
+},
+{
+"tag": "SCALE",
+"text": "1:50",
+"invisible": false,
+"position": [
+410.0,
+30.0,
+0.0
+],
+"height": 3.0
+},
+{
+"tag": "REV",
+"text": "P01",
+"invisible": false,
+"position": [
+410.0,
+40.0,
+0.0
+],
+"height": 3.0
+}
+],
+[
+{
+"tag": "NO",
+"text": "M-2",
+"invisible": false,
+"position": [
+410.0,
+10.0,
+0.0
+],
+"height": 3.0
+},
+{
+"tag": "NAME",
+"text": "COVER",
+"invisible": false,
+"position": [
+410.0,
+20.0,
+0.0
+],
+"height": 3.0
+},
+{
+"tag": "SCALE",
+"text": "-",
+"invisible": false,
+"position": [
+410.0,
+30.0,
+0.0
+],
+"height": 3.0
+},
+{
+"tag": "REV",
+"text": "P01",
+"invisible": false,
+"position": [
+410.0,
+40.0,
+0.0
+],
+"height": 3.0
+}
+]
+],
+"lc.read_props": [
+{
+"CustomScale": 0.02,
+"DisplayLocked": false,
+"Layer": "LC-VP"
+}
+],
+"lc.tabs": [
+[
+"Layout1",
+"Layout2",
+"LC-CO39-T",
+"M-1",
+"M-2"
+],
+[
+"Layout1",
+"Layout2",
+"LC-CO39-T",
+"M-1",
+"M-2"
+]
+],
+"lc.settle": [
+null
+]
+},
+"CO40": {
+"lc.fresh": [
+"lc-co40.dwg"
+],
+"autocad_create_layout": [
+"DONE - 3 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"layout\": \"LC-CO40\",\n  \"tab_order\": 3,\n  \"page_setup\": {\n    \"plotter\": \"DWG To PDF.pc3\",\n    \"paper_size\": \"ISO full bleed A3 (420.00 x 297.00 MM)\",\n    \"orientation\": \"landscape\",\n    \"plot_rotation\": \"0\",\n    \"plot_area\": \"layout\",\n    \"scale\": \"1:1\",\n    \"centred\": false\n  },\n  \"made_by\": \"plugin\",\n  \"paper\": {\n    \"media\": \"ISO_full_bleed_A3_(420.00_x_297.00_MM)\",\n    \"plotter\": \"DWG To PDF.pc3\",\n    \"paper\": [\n      420.0,\n      297.0\n    ],\n    \"margins\": [\n      0.0,\n      0.0,\n      0.0,\n      0.0\n    ],\n    \"printable\": [\n      0.0,\n      0.0,\n      420.0,\n      297.0\n    ],\n    \"plot_rotation_degrees\": 0,\n    \"paper_units\": \"mm\"\n  },\n  \"sheet\": {\n    \"paper\": [\n      420.0,\n      297.0\n    ],\n    \"orientation\": \"landscape\",\n    \"printable\": [\n      0.0,\n      0.0,\n      420.0,\n      297.0\n    ],\n    \"frame\": [\n      20.0,\n      10.0,\n      410.0,\n      287.0\n    ],\n    \"drawing_space\": [\n      20.0,\n      10.0,\n      410.0,\n      287.0\n    ],\n    \"drawing_space_size\": [\n      390.0,\n      277.0\n    ],\n    \"title_block_at\": [\n      410.0,\n      10.0\n    ]\n  },\n  \"activated\": true,\n  \"heron_changes\": {\n    \"added\": 3,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_page_setup": [
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"count\": 1,\n  \"layouts\": [\n    {\n      \"name\": \"LC-CO40\",\n      \"written\": {\n        \"plot_area\": \"extents\",\n        \"scale\": \"fit\"\n      },\n      \"paper\": {\n        \"media\": \"ISO_full_bleed_A3_(420.00_x_297.00_MM)\",\n        \"plotter\": \"DWG To PDF.pc3\",\n        \"paper\": [\n          420.0,\n          297.0\n        ],\n        \"margins\": [\n          0.0,\n          0.0,\n          0.0,\n          0.0\n        ],\n        \"printable\": [\n          0.0,\n          0.0,\n          420.0,\n          297.0\n        ],\n        \"plot_rotation_degrees\": 0,\n        \"paper_units\": \"mm\"\n      }\n    }\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_draw_line": [
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E2\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E3\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E4\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E5\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E6\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E7\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2E8\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2EA\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2EC\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 1 added, 0 changed, 0 erased.\n\n{\n  \"created\": true,\n  \"handle\": \"2EE\",\n  \"type\": \"line\",\n  \"layer\": \"0\",\n  \"length\": 111.803399,\n  \"angle_degrees\": 26.565051,\n  \"verified\": true,\n  \"heron_changes\": {\n    \"added\": 1,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"autocad_save_drawing": [
+"DONE - 0 added, 1 changed, 0 erased. Changed: 1 viewport. This job writes a file and asks for no edit: the count is what changed while it ran, by AutoCAD itself or by the modeller.\n\n{\n  \"saved\": true,\n  \"path\": \"FOLDER\\\\lc-co40.dwg\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"viewport\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DE\"\n      ]\n    }\n  ]\n}",
+"DONE - 0 added, 1 changed, 0 erased. Changed: 1 viewport. This job writes a file and asks for no edit: the count is what changed while it ran, by AutoCAD itself or by the modeller.\n\n{\n  \"saved\": true,\n  \"path\": \"FOLDER\\\\lc-co40.dwg\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"viewport\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DE\"\n      ]\n    }\n  ]\n}",
+"DONE - 0 added, 1 changed, 0 erased. Changed: 1 viewport. This job writes a file and asks for no edit: the count is what changed while it ran, by AutoCAD itself or by the modeller.\n\n{\n  \"saved\": true,\n  \"path\": \"FOLDER\\\\lc-co40.dwg\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"viewport\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DE\"\n      ]\n    }\n  ]\n}",
+"DONE - 0 added, 1 changed, 0 erased. Changed: 1 viewport. This job writes a file and asks for no edit: the count is what changed while it ran, by AutoCAD itself or by the modeller.\n\n{\n  \"saved\": true,\n  \"path\": \"FOLDER\\\\lc-co40.dwg\",\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"viewport\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DE\"\n      ]\n    }\n  ]\n}"
+],
+"autocad_publish_pdf": [
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"published\": true,\n  \"path\": \"FOLDER\\\\lc-co40-sheet-1.pdf\",\n  \"replaced\": false,\n  \"size_bytes\": 1863,\n  \"count\": 1,\n  \"sheets\": [\n    \"LC-CO40\"\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"published\": true,\n  \"path\": \"FOLDER\\\\lc-co40-sheet-2.pdf\",\n  \"replaced\": false,\n  \"size_bytes\": 1881,\n  \"count\": 1,\n  \"sheets\": [\n    \"LC-CO40\"\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"published\": true,\n  \"path\": \"FOLDER\\\\lc-co40-sheet-3.pdf\",\n  \"replaced\": false,\n  \"size_bytes\": 1898,\n  \"count\": 1,\n  \"sheets\": [\n    \"LC-CO40\"\n  ],\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - 2 added, 1 changed, 0 erased. Changed: 1 viewport. This job writes a file and asks for no edit: the count is what changed while it ran, by AutoCAD itself or by the modeller.\n\n{\n  \"published\": true,\n  \"path\": \"FOLDER\\\\lc-co40-both.pdf\",\n  \"replaced\": false,\n  \"size_bytes\": 5330,\n  \"count\": 4,\n  \"sheets\": [\n    \"Model\",\n    \"Layout1\",\n    \"Layout2\",\n    \"LC-CO40\"\n  ],\n  \"note\": \"The page of 'Model' can lack what was drawn last: its page setup plots the extents, and AutoCAD's publisher takes the extents it had before. Look at that page. autocad_export makes a complete PDF of model space.\",\n  \"heron_changes\": {\n    \"added\": 2,\n    \"modified\": 1,\n    \"erased\": 0\n  },\n  \"heron_objects\": [\n    {\n      \"what\": \"modified\",\n      \"type\": \"viewport\",\n      \"count\": 1,\n      \"during\": \"\",\n      \"handles\": [\n        \"2DE\"\n      ]\n    }\n  ]\n}"
+],
+"by_hand:put model space in front": [
+null
+],
+"autocad_export": [
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"exported\": true,\n  \"path\": \"FOLDER\\\\lc-co40-model-4.pdf\",\n  \"format\": \"pdf\",\n  \"layout\": \"Model\",\n  \"paper\": \"ISO A4 (210.00 x 297.00 MM)\",\n  \"area\": \"extents\",\n  \"size_bytes\": 1974,\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"exported\": true,\n  \"path\": \"FOLDER\\\\lc-co40-model-5.pdf\",\n  \"format\": \"pdf\",\n  \"layout\": \"Model\",\n  \"paper\": \"ISO A4 (210.00 x 297.00 MM)\",\n  \"area\": \"extents\",\n  \"size_bytes\": 1991,\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"exported\": true,\n  \"path\": \"FOLDER\\\\lc-co40-model-6.pdf\",\n  \"format\": \"pdf\",\n  \"layout\": \"Model\",\n  \"paper\": \"ISO A4 (210.00 x 297.00 MM)\",\n  \"area\": \"extents\",\n  \"size_bytes\": 2001,\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}",
+"DONE - no drawing object was added, changed or erased (layers, styles and settings are not counted, so read the answer below).\n\n{\n  \"exported\": true,\n  \"path\": \"FOLDER\\\\lc-co40-model-7.pdf\",\n  \"format\": \"pdf\",\n  \"layout\": \"Model\",\n  \"paper\": \"ISO A4 (210.00 x 297.00 MM)\",\n  \"area\": \"extents\",\n  \"size_bytes\": 2013,\n  \"heron_changes\": {\n    \"added\": 0,\n    \"modified\": 0,\n    \"erased\": 0\n  }\n}"
+],
+"by_hand:set model space to plot its extents": [
+null
+],
+"lc.settle": [
+null
+],
+"pdf_lines": [
+1,
+2,
+3,
+4,
+5,
+6,
+7
+]
 }
 }
