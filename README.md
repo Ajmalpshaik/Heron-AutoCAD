@@ -58,8 +58,8 @@ You see the work appear in your drawing. **Ctrl+Z** takes it back.
 
 You need Windows, the **full AutoCAD 2020 to 2027** (not AutoCAD LT), and Claude (Claude Code or the Claude Desktop app).
 
-1. **Download** the setup from the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases): take **v1.11.0**, also when it is
-   marked *Pre-release*.
+1. **Download** the setup from the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases): take the one marked **Latest**
+   (v1.11.0 or newer).
 2. **Close AutoCAD and Claude**, then double-click the setup. No administrator password is needed.
 3. **Start AutoCAD** and press **Heron** on the new Heron tab. The heron turns orange.
 4. **Ask Claude:** *"Check the AutoCAD connection and tell me what's open."*

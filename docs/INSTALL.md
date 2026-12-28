@@ -51,8 +51,8 @@ The size on disk is not measured yet.
 
 ## 2. Download
 
-1. Open the **[releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases)**. Pick **v1.11.0**. It comes out as a
-   **Pre-release** first, so the mark **Latest** may still be on v1.10.0.
+1. Open the **[releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases)**. Pick the release marked **Latest**
+   (v1.11.0 or newer).
 2. Under **Assets**, download **`HeronAutoCAD-1.11.0-setup.exe`**.
 
 | File | What it is |

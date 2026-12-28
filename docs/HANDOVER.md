@@ -15,11 +15,11 @@ AutoCAD ended once during a check, inside its own publisher ([#487](https://gith
 
 | | |
 |---|---|
-| **Newest release** | [v1.11.0](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases/tag/v1.11.0) of 2026-12-28 (plug-in 1.11.0, server 1.13.0), on the owner's word. A tag publishes a *pre-release*: the owner decides when it becomes *Latest* |
+| **Newest release** | [v1.11.0](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases/tag/v1.11.0) of 2026-12-28 (plug-in 1.11.0, server 1.13.0), on the owner's word, marked *Latest* |
 | **What is in it** | [The CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-212 in [DECISIONS](DECISIONS.md) |
 | **Only in `main`** | Nothing yet |
 | **Checked in AutoCAD** | 2027 only, and only the rows marked PASS: [the count](NEEDS-CHECKING.md#the-count) |
-| **Trial of a release** | On 2026-12-26 GitHub's clean Windows built the package and passed all 61 checks of install, install again, refusals and uninstall. No AutoCAD there, nothing published. The update from v1.8.0, v1.9.2 and v1.10.0 was tried there too on 2026-12-27, and worked ([#441](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/441)) |
+| **Trial of a release** | On 2026-12-28 GitHub's clean Windows built 1.11.0, installed it, and updated to it from v1.8.0, v1.9.2 and v1.10.0, each by the setup and by the zip: no check failed ([the run](https://github.com/Ajmalpshaik/Heron-AutoCAD/actions/runs/52235859068)). There is no AutoCAD on that machine |
 
 ## What is left, in this order
 
@@ -41,7 +41,6 @@ AutoCAD ended once during a check, inside its own publisher ([#487](https://gith
 | **Should Heron refuse to save over another drawing**, unless you say "overwrite"? Today it replaces the file and says nothing. Recommended: yes | [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360) |
 | **Should a saved command stop at a step that only looked** (a delete without `confirm=true`)? Today the next steps still run, and the answer names that step | [D-186](DECISIONS.md), point 1 |
 | **The office's own layer list**, filled in on your PC. It never goes into this public repository | [#70](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/70) |
-| **v1.11.0 as the full release** (*Latest*), or a pre-release for now | A PC with AutoCAD on it should run its setup first |
 
 ## The open issues
 
