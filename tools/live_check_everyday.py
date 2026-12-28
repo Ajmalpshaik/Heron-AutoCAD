@@ -1114,7 +1114,7 @@ def pdf_lines(path: Path) -> int:
 @closes_what_it_opens
 async def co40_a_pdf_of_the_extents_holds_what_was_drawn_last(ctx: Context) -> str:
     await lc.fresh(ctx, "lc-co40.dwg")
-    folder = _folder(ctx, "co40")
+    folder = _folder(ctx)
     await data(ctx, sheets.autocad_create_layout(name="LC-CO40", paper_size="A3", orientation="landscape"))
     await data(ctx, sheets.autocad_page_setup(layouts=["LC-CO40"], plot_area="extents", scale="fit"))
     got: dict[str, list[int]] = {"published": [], "exported": [], "exported, set to extents": []}
@@ -1122,7 +1122,7 @@ async def co40_a_pdf_of_the_extents_holds_what_was_drawn_last(ctx: Context) -> s
         for space in ("paper", "model"):
             await data(ctx, draw.autocad_draw_line(start=[n * 1000, n * 700], end=[n * 1000 + 100, n * 700 + 50], space=space))
         await data(ctx, document.autocad_save_drawing())
-        pdf = folder / f"sheet-{n}.pdf"
+        pdf = folder / f"lc-co40-sheet-{n}.pdf"
         await data(ctx, publish.autocad_publish_pdf(path=str(pdf), layouts=["LC-CO40"]))
         got["published"].append(pdf_lines(pdf))
 
@@ -1137,12 +1137,16 @@ async def co40_a_pdf_of_the_extents_holds_what_was_drawn_last(ctx: Context) -> s
         if n == 6:
             await lc._by_hand(ctx, "set model space to plot its extents", model_set_to_extents)
         await data(ctx, draw.autocad_draw_line(start=[n * 1000, n * 700], end=[n * 1000 + 100, n * 700 + 50]))
-        pdf = folder / f"model-{n}.pdf"
+        pdf = folder / f"lc-co40-model-{n}.pdf"
         await data(ctx, document.autocad_export(path=str(pdf)))
         got["exported" if n < 6 else "exported, set to extents"].append(pdf_lines(pdf))
     want = {"published": [1, 2, 3], "exported": [4, 5], "exported, set to extents": [6, 7]}
     expect(got == want, f"lines in the PDFs: {got}, not {want}")
-    return "a sheet in front, published after each of three lines, and model space, exported after each of four more: every PDF holds every line drawn so far"
+    await data(ctx, document.autocad_save_drawing())
+    both = await data(ctx, publish.autocad_publish_pdf(path=str(folder / "lc-co40-both.pdf"), include_model=True))
+    expect("autocad_export" in str(both.get("note")), f"published with model space on its extents, the answer does not say what can be missing: {both.get('note')}")
+    return ("a sheet in front, published after each of three lines, and model space, exported after each of four more: every PDF holds every line drawn so far; "
+            "with model space published too, the answer says its page can lack what was drawn last")
 
 
 @in_a_metric_drawing

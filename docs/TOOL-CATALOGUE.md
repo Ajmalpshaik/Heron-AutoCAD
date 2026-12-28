@@ -4,7 +4,7 @@
 
 Every one of Heron's **204** tools, in plain words, grouped by the job it does. Pick a group, then click a tool: its page says what it does, the problem it solves, how to use it step by step, what it needs from you, the result to expect, its limits, and whether anyone has seen it work in a real AutoCAD.
 
-> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **131** tools PASS, **67** PARTLY, **3** NOT RUN, **3** FAIL, **0** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
+> **Read this first.** Nothing here claims a tool works in AutoCAD. The *Live proof* line of each tool is copied from [NEEDS-CHECKING](NEEDS-CHECKING.md), the one register of what was run for real. Today: **138** tools PASS, **63** PARTLY, **3** NOT RUN, **0** FAIL, **0** have no row at all. A PASS means a real AutoCAD, in the version named, gave the result the row expects; a build or an offline test is not a proof.
 
 ## How Heron's tools work (the same for every tool)
 
@@ -70,7 +70,7 @@ Lines, circles, polylines, hatches, standard shapes, and the coordinate system t
 | [`autocad_draw_polyline`](tools/drawing-and-coordinates.md#autocad_draw_polyline) | Draw a connected multi-segment polyline, optionally closed. | Changes | PASS |
 | [`autocad_draw_rectangle`](tools/drawing-and-coordinates.md#autocad_draw_rectangle) | Draw an axis-aligned rectangle as a single closed polyline. | Changes | PASS |
 | [`autocad_draw_spline`](tools/drawing-and-coordinates.md#autocad_draw_spline) | Draw a smooth spline through the points given, or pulled by them as control points. | Changes | PASS |
-| [`autocad_drawing_setup`](tools/drawing-and-coordinates.md#autocad_drawing_setup) | Set the drawing up the way a draftsman does before starting: units, scale, snaps, precision. | Changes | PARTLY |
+| [`autocad_drawing_setup`](tools/drawing-and-coordinates.md#autocad_drawing_setup) | Set the drawing up the way a draftsman does before starting: units, scale, snaps, precision. | Changes | PASS |
 | [`autocad_get_ucs`](tools/drawing-and-coordinates.md#autocad_get_ucs) | Report the drawing's current UCS: is it moved, turned or tilted? | none | PASS |
 | [`autocad_import_pdf`](tools/drawing-and-coordinates.md#autocad_import_pdf) | Turn one page of a PDF into real lines, text and hatches in the drawing (PDF Import, -PDFIMPORT). | Changes | PASS |
 | [`autocad_make_shape`](tools/drawing-and-coordinates.md#autocad_make_shape) | Draw a shape from its name and its dimensions: flange, slot, stair, flat pattern, a 3D duct run or pipe spool. | Changes | PASS |
@@ -85,7 +85,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
 | [`autocad_array_entities`](tools/editing-and-reading-objects.md#autocad_array_entities) | Repeat entities in a rectangular grid or a polar ring. | Changes | PASS |
-| [`autocad_associative_array`](tools/editing-and-reading-objects.md#autocad_associative_array) | Array objects as ONE editable array object (AutoCAD's ARRAY): along a path, in a grid or in a ring. | Changes | FAIL |
+| [`autocad_associative_array`](tools/editing-and-reading-objects.md#autocad_associative_array) | Array objects as ONE editable array object (AutoCAD's ARRAY): along a path, in a grid or in a ring. | Changes | PASS |
 | [`autocad_break_curve`](tools/editing-and-reading-objects.md#autocad_break_curve) | Break a line, arc, circle or polyline at a point (two pieces, no gap), or take out the part between two points. | Changes | PASS |
 | [`autocad_copy_entities`](tools/editing-and-reading-objects.md#autocad_copy_entities) | Copy entities to a new position, optionally repeating in a row. | Changes | PASS |
 | [`autocad_delete_entities`](tools/editing-and-reading-objects.md#autocad_delete_entities) | Delete entities from the drawing, by handle or by a rule. | Changes | PARTLY |
@@ -221,7 +221,7 @@ Layouts, viewports, title blocks, drawing lists, page set-up, PDF.
 | [`autocad_place_title_block`](tools/sheets-and-printing.md#autocad_place_title_block) | Drop a title block in the corner of one sheet, or of every sheet, and fill it in. | Changes | PASS |
 | [`autocad_publish_pdf`](tools/sheets-and-printing.md#autocad_publish_pdf) | Publish sheets to ONE multi-page PDF, in tab order (AutoCAD's PUBLISH): of the open drawing, or of a folder or a list of drawings. | Changes + Publish | PARTLY |
 | [`autocad_save_view`](tools/sheets-and-printing.md#autocad_save_view) | Name an area of the drawing so the same location can be plotted, viewported and found again. | Changes | PARTLY |
-| [`autocad_sheet_set`](tools/sheets-and-printing.md#autocad_sheet_set) | Make a whole drawing list into sheets in one call: layouts, filled title blocks and viewports at scale. | Changes | PARTLY |
+| [`autocad_sheet_set`](tools/sheets-and-printing.md#autocad_sheet_set) | Make a whole drawing list into sheets in one call: layouts, filled title blocks and viewports at scale. | Changes | PASS |
 
 ## 3D, lights and rendering set-up
 
@@ -231,28 +231,28 @@ Solids, surfaces, meshes, 3D edits, sections, lights, materials, the sun, camera
 |---|---|---|---|
 | [`autocad_add_camera_view`](tools/3d-lights-and-rendering-set-up.md#autocad_add_camera_view) | Make a named perspective camera view at an eye point, looking at a target, through a lens. | Changes | PASS |
 | [`autocad_add_light`](tools/3d-lights-and-rendering-set-up.md#autocad_add_light) | Add a real photometric light (point, spot, web or distant) for a render. | Changes | PASS |
-| [`autocad_add_mesh`](tools/3d-lights-and-rendering-set-up.md#autocad_add_mesh) | Make a mesh: a MESH primitive (box, cylinder, sphere...) or a mesh made from a solid (MESHSMOOTH). | Changes | PARTLY |
+| [`autocad_add_mesh`](tools/3d-lights-and-rendering-set-up.md#autocad_add_mesh) | Make a mesh: a MESH primitive (box, cylinder, sphere...) or a mesh made from a solid (MESHSMOOTH). | Changes | PASS |
 | [`autocad_add_polysolid`](tools/3d-lights-and-rendering-set-up.md#autocad_add_polysolid) | Make a wall-like solid of a width and height along a path (POLYSOLID). | Changes | PASS |
 | [`autocad_add_pyramid`](tools/3d-lights-and-rendering-set-up.md#autocad_add_pyramid) | Make a solid pyramid or frustum (PYRAMID), standing on the centre of its base. | Changes | PASS |
 | [`autocad_add_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_add_solid) | Make a 3D solid primitive, placed by the centre of its base. | Changes | PARTLY |
 | [`autocad_add_surface`](tools/3d-lights-and-rendering-set-up.md#autocad_add_surface) | Make a flat surface (PLANESURF) or a surface through a net of curves (SURFNETWORK). | Changes | PASS |
 | [`autocad_apply_material`](tools/3d-lights-and-rendering-set-up.md#autocad_apply_material) | Apply a material to objects, for rendering and shaded views. | Changes | PARTLY |
 | [`autocad_chamfer_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_chamfer_solid_edges) | Bevel edges of a 3D solid (CHAMFEREDGE), measured from one face. | Changes | PASS |
-| [`autocad_change_light`](tools/3d-lights-and-rendering-set-up.md#autocad_change_light) | Change a light that is already there: brightness, colour, aim, place or shadows. | Changes | FAIL |
+| [`autocad_change_light`](tools/3d-lights-and-rendering-set-up.md#autocad_change_light) | Change a light that is already there: brightness, colour, aim, place or shadows. | Changes | PARTLY |
 | [`autocad_check_interference`](tools/3d-lights-and-rendering-set-up.md#autocad_check_interference) | Find where solids run through each other — a clash check. | Changes | PASS |
 | [`autocad_create_material`](tools/3d-lights-and-rendering-set-up.md#autocad_create_material) | Make a material in this drawing from its look: colour, texture, gloss, glass, glow. | Changes | PARTLY |
 | [`autocad_draw_3d_path`](tools/3d-lights-and-rendering-set-up.md#autocad_draw_3d_path) | Draw a 3D polyline: a pipe or cable route through a building, or a helix. | Changes | PASS |
 | [`autocad_edit_solid_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_edit_solid_faces) | Offset, taper, move or delete faces of a 3D solid (SOLIDEDIT Face). | Changes | PASS |
 | [`autocad_extrude_profile`](tools/3d-lights-and-rendering-set-up.md#autocad_extrude_profile) | Turn a closed 2D profile into a solid: extrude it, revolve it, or sweep it along a path. | Changes | PASS |
 | [`autocad_fillet_solid_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_fillet_solid_edges) | Round edges of a 3D solid (FILLETEDGE). | Changes | PARTLY |
-| [`autocad_flatten_views`](tools/3d-lights-and-rendering-set-up.md#autocad_flatten_views) | Draw plan, front and side views of 3D solids as 2D linework for a shop drawing (FLATSHOT, SOLPROF). | Changes | PARTLY |
+| [`autocad_flatten_views`](tools/3d-lights-and-rendering-set-up.md#autocad_flatten_views) | Draw plan, front and side views of 3D solids as 2D linework for a shop drawing (FLATSHOT, SOLPROF). | Changes | PASS |
 | [`autocad_geo_location`](tools/3d-lights-and-rendering-set-up.md#autocad_geo_location) | Place the drawing on the Earth (GEOGRAPHICLOCATION): a drawing point at a latitude and longitude, with north. | Changes | PASS |
 | [`autocad_get_geo_location`](tools/3d-lights-and-rendering-set-up.md#autocad_get_geo_location) | Where the drawing is on the Earth: its geographic location, and the place the sun uses. | none | PASS |
 | [`autocad_imprint_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_imprint_solid) | Imprint lines or shapes onto a solid's faces (SOLIDEDIT Imprint), splitting the faces along them. | Changes | PASS |
 | [`autocad_list_lights`](tools/3d-lights-and-rendering-set-up.md#autocad_list_lights) | Every light in the drawing with on / off and brightness, plus the sun, default lighting and exposure. | none | PARTLY |
 | [`autocad_list_materials`](tools/3d-lights-and-rendering-set-up.md#autocad_list_materials) | List the materials in this drawing, and which objects are using them. | none | PASS |
 | [`autocad_list_solid_faces_and_edges`](tools/3d-lights-and-rendering-set-up.md#autocad_list_solid_faces_and_edges) | Number a solid's faces and edges, so a fillet, chamfer, shell or press-pull can pick them. | none | PASS |
-| [`autocad_loft`](tools/3d-lights-and-rendering-set-up.md#autocad_loft) | Make a solid through closed outlines in order (LOFT), or a surface through open ones. | Changes | PARTLY |
+| [`autocad_loft`](tools/3d-lights-and-rendering-set-up.md#autocad_loft) | Make a solid through closed outlines in order (LOFT), or a surface through open ones. | Changes | PASS |
 | [`autocad_press_pull_faces`](tools/3d-lights-and-rendering-set-up.md#autocad_press_pull_faces) | Push or pull flat faces of a 3D solid (PRESSPULL on a face, SOLIDEDIT Extrude). | Changes | PASS |
 | [`autocad_section_plane`](tools/3d-lights-and-rendering-set-up.md#autocad_section_plane) | Cut a section through a 3D model and draw the 2D section as a block (SECTIONPLANE, Generate Section). | Changes | PASS |
 | [`autocad_separate_solid`](tools/3d-lights-and-rendering-set-up.md#autocad_separate_solid) | Separate a solid made of pieces that do not touch into one solid per piece (SOLIDEDIT Separate). | Changes | PASS |
@@ -290,8 +290,8 @@ Open, create, save, export, switch drawing, read a file without AutoCAD.
 | Tool | What it does | Padlocks | Live proof |
 |---|---|---|---|
 | [`autocad_create_drawing`](tools/files-and-drawings.md#autocad_create_drawing) | Create a new drawing and make it active. | none | PASS |
-| [`autocad_etransmit`](tools/files-and-drawings.md#autocad_etransmit) | Pack this drawing with everything it needs - AutoCAD's eTransmit. | Changes + Publish | FAIL |
-| [`autocad_export`](tools/files-and-drawings.md#autocad_export) | Export the active drawing to DXF, PDF, DWF or another supported format. | Changes + Publish | PARTLY |
+| [`autocad_etransmit`](tools/files-and-drawings.md#autocad_etransmit) | Pack this drawing with everything it needs - AutoCAD's eTransmit. | Changes + Publish | PARTLY |
+| [`autocad_export`](tools/files-and-drawings.md#autocad_export) | Export the active drawing to DXF, PDF, DWF or another supported format. | Changes + Publish | PASS |
 | [`autocad_list_drawings`](tools/files-and-drawings.md#autocad_list_drawings) | List every drawing currently open in AutoCAD. | none | PASS |
 | [`autocad_open_drawing`](tools/files-and-drawings.md#autocad_open_drawing) | Open an existing drawing file and make it active. | none | PASS |
 | [`autocad_read_file`](tools/files-and-drawings.md#autocad_read_file) | Read a DXF or DWG file on disk without AutoCAD: layers, blocks and counts, text, attributes, extents. | none | PARTLY |

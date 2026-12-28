@@ -379,4 +379,4 @@ Each row of the list - sheet number, title, scale, view - becomes a layout named
 - A sheet AutoCAD refuses part-way stops the run: the answer lists the sheets made and why it stopped; one Ctrl+Z takes them all back.
 - The plug-in does part of the work (`add_viewport`, `create_layout`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AF9, CD9 passed in AutoCAD 2027; the rest are NOT RUN (rows AF9, CD9, CO39).
+**Live proof.** **PASS** in AutoCAD 2027 (rows AF9, CD9, CO39).

@@ -70,7 +70,7 @@ For issuing a drawing to a consultant: the saved drawing, its xrefs (nested ones
 - Files not found are listed under 'missing', never guessed.
 - The plug-in does part of the work (`list_dependencies`, `retarget_pack_paths`), in the plug-in since **1.9.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **FAIL**: a live row failed and has not passed since (rows AD10, AD11, AD14, AD15, CM8). Do not rely on it.
+**Live proof.** **PARTLY**: rows AD10, AD11, AD14, CM8 passed in AutoCAD 2027; the rest are NOT RUN (rows AD10, AD11, AD14, AD15, CM8).
 
 ### `autocad_export`
 
@@ -106,7 +106,7 @@ The format comes from the file extension. DXF, WMF, SAT, BMP, EPS and STL are wr
 - An unknown paper_size lists the sizes the plotter does offer.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D19, D20, AF22, AQ10 passed in AutoCAD 2027; the rest are NOT RUN (rows D19, D20, AF22, AQ10, CO40).
+**Live proof.** **PASS** in AutoCAD 2027 (rows D19, D20, AF22, AQ10, CO40).
 
 ### `autocad_list_drawings`
 
