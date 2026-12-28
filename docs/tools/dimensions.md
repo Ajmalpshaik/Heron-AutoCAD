@@ -22,7 +22,7 @@ Give the handles, or a layer and every circle and arc on it is marked. ``extend`
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put centre lines on all the holes"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -53,7 +53,7 @@ The dimension takes the drawing's current dimension style, so it follows the she
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"dimension the wall from 0,0 to 5000,0"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -85,7 +85,7 @@ Each dimension gets a gap in its dimension and extension lines wherever another 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"break the dimensions where the pipes cross them"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -121,7 +121,7 @@ This is the dimensioning a drawing actually needs. Give the feature points along
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"dimension the grid lines along this wall"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -157,7 +157,7 @@ The base dimension stays put. Every other one keeps the side of it that it is on
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"space these baseline dimensions 400 apart"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 

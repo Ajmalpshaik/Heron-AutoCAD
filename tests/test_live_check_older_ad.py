@@ -17,6 +17,8 @@ import pytest
 from live_fakes import Sequence, load, seq
 from live_rows import Rows, outline, png, shots
 
+from autocad_mcp.core.releases import RELEASES
+
 checks = load("live_check_older_ad")
 lc = load("live_common")
 
@@ -326,7 +328,7 @@ BAD += [
 NOT_RUN.append(("M2", {"my._read_visible": [True] * 4, "autocad_preview": BOX}, "look at the screen"))
 
 
-def diagnosis(health="HEALTHY", plugin="1.10.0", version="26.0s (LMS Tech)", fix=()):
+def diagnosis(health="HEALTHY", plugin=RELEASES[-1][0], version="26.0s (LMS Tech)", fix=()):
     line = f"AutoCAD {version} (process 12) is connected, plug-in {plugin}."
     return json.dumps({"health": health, "server_version": "1.12.0", "to_fix": list(fix),
                        "autocads_connected": [{"pid": 12, "acad_version": version, "plugin_version": plugin}] if plugin else [],

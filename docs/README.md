@@ -25,7 +25,7 @@ New here? Read the **Start** column from top to bottom. Looking for one thing? U
 | understand a message | [Help](TROUBLESHOOTING.md) |
 
 > [!NOTE]
-> The newest release is **v1.10.0**. The code is ahead of it: what is new is under "Unreleased" in the
+> The newest release is **v1.11.0**, of 2026-12-28. What is new in it is in the
 > [CHANGELOG](../CHANGELOG.md). **Only AutoCAD 2027 has been checked live**, and only for the rows marked PASS in
 > [NEEDS-CHECKING](NEEDS-CHECKING.md). [Piece by piece](../README.md#what-has-really-been-checked)
 

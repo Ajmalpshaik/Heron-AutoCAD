@@ -49,7 +49,7 @@ Give Claude your list, with a number, a title, a scale and a view for each sheet
 
 > Make it 160 mm high and centre it on the pump.
 
-This needs the **next release**. With 1.10.0 or older, change the viewport by hand.
+This needs **1.11.0 or newer**. With 1.10.0 or older, change the viewport by hand.
 
 ## Make the PDF
 

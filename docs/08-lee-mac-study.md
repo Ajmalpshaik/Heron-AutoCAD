@@ -33,8 +33,8 @@ This repository is public and MIT-licensed, which allows resale. So:
 ## Built (all of it, 2026-10-26)
 
 Every idea on the list is now a Heron tool, written fresh and tested without AutoCAD, then checked
-live in AutoCAD 2027 on that day ([NEEDS-CHECKING](NEEDS-CHECKING.md) A26-A29, PASS). Several of them were changed since, and the newer
-rows are not run: the [tool catalogue](TOOL-CATALOGUE.md) says how each one stands today.
+live in AutoCAD 2027 on that day ([NEEDS-CHECKING](NEEDS-CHECKING.md) A26-A29, PASS). Several of them were changed
+since: the [tool catalogue](TOOL-CATALOGUE.md) says how each one stands today.
 
 | Heron tool | Idea from | What it does |
 |---|---|---|

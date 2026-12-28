@@ -19,7 +19,7 @@ There are two buttons: **Heron** and **Settings**. The small arrow under Heron o
 
 ## The three padlocks
 
-**All three are off every time AutoCAD starts.** Turn on only what the job needs, and turn it off after. **Next release:** you can save
+**All three are off every time AutoCAD starts.** Turn on only what the job needs, and turn it off after. **Since 1.11.0** you can save
 [your own start](#keep-your-switches-for-every-start).
 
 | | Padlock | When it is on, Heron may | Command |
@@ -52,7 +52,7 @@ Their commands are `HERONASKTOKEEP` and `HERONASKERASE`. What each answer does: 
 
 ## Keep your switches for every start
 
-**Next release.** Tested offline only.
+**Since 1.11.0.** Tested offline only: not tried in AutoCAD yet (rows BX10 to BX12).
 
 1. In **Settings**, set the five switches as you want them.
 2. Press **Make this my default**.

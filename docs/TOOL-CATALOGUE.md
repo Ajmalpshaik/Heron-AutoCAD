@@ -108,7 +108,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 | [`autocad_mirror_entities`](tools/editing-and-reading-objects.md#autocad_mirror_entities) | Mirror entities across a line defined by two points. | Changes | PASS |
 | [`autocad_modify_entity`](tools/editing-and-reading-objects.md#autocad_modify_entity) | Change properties of existing entities: layer, colour, linetype, lineweight, transparency, text. | Changes | PARTLY |
 | [`autocad_move_entities`](tools/editing-and-reading-objects.md#autocad_move_entities) | Move entities by a displacement, or from one point to another. | Changes | PASS |
-| [`autocad_offset_entities`](tools/editing-and-reading-objects.md#autocad_offset_entities) | Create parallel copies of lines, polylines, arcs and circles. | Changes | PASS |
+| [`autocad_offset_entities`](tools/editing-and-reading-objects.md#autocad_offset_entities) | Create parallel copies of lines, polylines, arcs, circles, ellipses and splines. | Changes | PASS |
 | [`autocad_overkill`](tools/editing-and-reading-objects.md#autocad_overkill) | Find and delete doubled and overlapping lines, arcs and circles - AutoCAD's OVERKILL. | Changes | PASS |
 | [`autocad_polyline_info`](tools/editing-and-reading-objects.md#autocad_polyline_info) | Every vertex and segment of a run: lengths, arcs (centre, radius, sweep), total, area, centroid. | none | PASS |
 | [`autocad_rotate_entities`](tools/editing-and-reading-objects.md#autocad_rotate_entities) | Rotate entities about a base point. | Changes | PASS |

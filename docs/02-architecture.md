@@ -4,8 +4,7 @@ How a request from the chat becomes work in AutoCAD, and why it is built this wa
 
 New to the code? Start with the [project map](PROJECT-MAP.md): which folder owns what.
 
-This page describes the code in `main`. What comes with a decision numbered **D-160 or higher** is not in 1.10.0, the newest release, and comes with the
-next one.
+This page describes release 1.11.0. What comes with a decision numbered **D-160 or higher** needs 1.11.0 or newer.
 
 | I want to know | Go to |
 |---|---|
@@ -37,7 +36,7 @@ flowchart TD
 | Way into the drawing | Used for | How it gets there |
 |---|---|---|
 | **Typed COM calls** | Most tools: one object, one setting, one read | pywin32, from the worker thread |
-| **AutoLISP** | Many objects at once (`autocad_batch_draw`), and `autocad_run_lisp` | A batch's expressions are typed by the plug-in with the echo off (`send_quiet`, [D-22](DECISIONS.md)). Without it, and always for `autocad_run_lisp`, they go with COM's `SendCommand` |
+| **AutoLISP** | Many objects at once (`autocad_batch_draw`), and `autocad_run_lisp` | A batch's expressions are typed by the plug-in with the echo off (`send_quiet`, [D-22](DECISIONS.md)). Without it, when AutoCAD does not start them within 3 seconds ([D-188](DECISIONS.md)), and always for `autocad_run_lisp`, they go with COM's `SendCommand` |
 | **Plug-in operations** | What COM has no call for ([D-40](DECISIONS.md)), and reads over the whole drawing that COM does one object at a time ([D-114](DECISIONS.md)) | The `run` message on the pipe. [The list](06-heron-plugin.md#6a-what-the-plug-in-does-itself-plug-in-120) |
 
 For the reads, COM stays the fall-back, and the answer is the same either way. Which tools may move into the plug-in next, and why:
@@ -113,6 +112,7 @@ The files to know first:
 | `core/diagnose.py`, `core/releases.py` | What is wrong with this installation; which plug-in and server belong together ([D-175](DECISIONS.md)) |
 | `core/shipped.py` | The files besides Python that a release must carry ([D-181](DECISIONS.md)) |
 | `core/own_thread.py` | A question to the plug-in that never holds up the server's exit ([D-184](DECISIONS.md)) |
+| `core/left_open.py` | Ends a typed command that was left waiting for a click or an answer ([D-210](DECISIONS.md)) |
 | `core/undo_trace.py` | What a drawing shows of work that is not Heron's, looked at before an undo, where an older plug-in does not see it ([D-184](DECISIONS.md)) |
 | `core/folders.py`, `core/project_notes.py`, `core/companion.py`, `core/progress.py` | Where Heron keeps its files; the project's notes; the Companion page; how far a long job is |
 | `core/audit.py` | One JSON line for each call |

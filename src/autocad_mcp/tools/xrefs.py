@@ -186,7 +186,7 @@ async def autocad_manage_xref(
         - Use when: "remove the old survey xref" — action='detach',
           confirm=true.
         - Don't use when: you want to see which xrefs there are -
-          autocad_list_blocks lists them with their paths.
+          autocad_xref_tree lists them with their paths.
         - Don't use when: the drawing is not referenced in yet - attach it
           with autocad_attach_xref.
 
@@ -438,8 +438,8 @@ async def autocad_attach_underlay(
         - Use when: "put the site photo in, 42 m wide" — width=42000.
         - Use when: "attach the DGN from the civil engineer".
         - Don't use when: the file is a .dwg - autocad_attach_xref.
-        - Don't use when: you want the PDF's lines as real objects - type
-          PDFIMPORT in AutoCAD.
+        - Don't use when: you want the PDF's lines as real objects -
+          autocad_import_pdf.
 
     Error Handling:
         - A file that is not there, or not an image or underlay type, is
@@ -545,7 +545,7 @@ async def autocad_clip_reference(
           the underlay, boundary polyline.
         - Use when: "unclip the survey image" — remove=true.
         - Don't use when: you want objects cut and erased at a line - that
-          is TRIM, not a clip.
+          is autocad_trim_extend, not a clip.
         - Don't use when: the reference is not attached yet -
           autocad_attach_xref or autocad_attach_underlay first.
 

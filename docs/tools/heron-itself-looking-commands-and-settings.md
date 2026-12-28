@@ -36,7 +36,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity** lists the sam
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BQ6 passed in AutoCAD 2027; the rest are NOT RUN (rows AX4, BO13, BQ6, CK1).
+**Live proof.** **PARTLY**: rows BQ6 passed in AutoCAD 2027; not run yet: AX4, BO13, CK1.
 
 ### `autocad_companion`
 
@@ -93,9 +93,9 @@ Works with AutoCAD closed. Reads Heron's audit log on this PC (one line per call
 - Technical shape of the answer: `JSON: {"days", "calls", "chats", "outcomes", "by_tool": [...], "failures": [{"reason", "says", "what_to_do", "count", "tools"}], "slowest": [{"tool", "seconds", "outcome", "drawing", "at"}], "log"}`
 
 **Limits and versions.**
-- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+- The work needs neither AutoCAD nor the plug-in.
 
-**Live proof.** **PARTLY**: rows AX7, CB5 passed in AutoCAD 2027; the rest are NOT RUN (rows W2, W5, W6, AX7, CB5).
+**Live proof.** **PARTLY**: rows AX7, CB5 passed in AutoCAD 2027; not run yet: W2, W5, W6.
 
 ### `autocad_get_selection`
 
@@ -118,7 +118,7 @@ This is how a request like "move what I've selected" or "what did I just pick?" 
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: {"count": int, "truncated": bool, "handles": [str], "entities": [{...}]} A count of 0 means nothing is selected. When the entities do not all fit in one answer, "entities" stops early and "size_note" says so;`
+- Technical shape of the answer: `JSON: {"count": int, "truncated": bool, "handles": [str], "entities": [{...}]} A count of 0 means nothing is selected. When the entities do not all fit in one answer, "entities" stops early and "size_note" says so.`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
@@ -168,7 +168,7 @@ Every step is checked first with nothing sent: unknown tools, unknown, missing o
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"play the prepared job in this folder"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -192,7 +192,7 @@ Every step is checked first with nothing sent: unknown tools, unknown, missing o
 ### `autocad_preview`
 
 **What it does.** See the drawing: plot it to a PNG and return the picture.
-Use after drawing something, to check it looks right before reporting it done. Plots through AutoCAD's own PNG plotter, so it shows what a plot would show; the page setup is put back afterwards and nothing is drawn. One picture has a fixed number of pixels (about 1600 across), so a whole A1 sheet at 1:1 gets about half a millimetre a pixel: 2.5 mm text and thin lines do not show, though the heavy frame does (issue #41). The answer says the area plotted and the smallest text that reads (`smallest_clear_text`);
+Use after drawing something, to check it looks right before reporting it done. Plots through AutoCAD's own PNG plotter, so it shows what a plot would show; the page setup is put back afterwards and nothing is drawn. One picture has a fixed number of pixels (about 1600 across), so a whole A1 sheet at 1:1 gets about half a millimetre a pixel: 2.5 mm text and thin lines do not show, though the heavy frame does (issue #41). The answer says the area plotted and the smallest text that reads (`smallest_clear_text`).
 
 **The problem it solves.**
 - You have drawn something and want to see it before saying it is done. Drafting rule: look at the picture, then fix it.
@@ -221,7 +221,7 @@ Use after drawing something, to check it looks right before reporting it done. P
 - Anything of the view that would not go back is in "warning".
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A13, A31, E34, J6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, BR9, CK18 passed in AutoCAD 2027; the rest are NOT RUN (rows A13, A31, D31, E34, F20, J6, M6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, BR9, CK18).
+**Live proof.** **PARTLY**: rows A13, A31, E34, J6, AF22, AF24, BD3, AM1, AM2, AM4, AM5, AM6, AM7, AM8, AM9, AH1, AR1, BL6, BL7, BO1, BR1, BR2, BR3, BR7, BR8, BR9, CK18 passed in AutoCAD 2027; not run yet: D31, F20, M6.
 
 ### `autocad_project_notes`
 
@@ -298,7 +298,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"what's the current dimension scale?"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -317,7 +317,7 @@ Unlike autocad_send_command, this gets a value back. AutoCAD's COM interface has
 - Unbalanced parentheses or quotes, or text outside a ( ... ) form, are rejected before anything is sent, since AutoCAD would otherwise sit waiting for the closing bracket.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D30, F23, J1, J4, J7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BL5, BQ6, BQ7, BQ8, CB5 passed in AutoCAD 2027; the rest are NOT RUN (rows D30, F23, J1, J4, J7, Q2, R7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BA3, BL5, BL8, BQ1, BQ6, BQ7, BQ8, BS10, CB5, CD1, CD6, CK9).
+**Live proof.** **PARTLY**: rows D30, F23, J1, J4, J7, V1, V7, Z2, Z8, AF23, AW1, AW3, AW4, AW5, AW6, AW8, AW14, S10, BL5, BQ6, BQ7, BQ8, CB5 passed in AutoCAD 2027; not run yet: Q2, R7, BA3, BL8, BQ1, BS10, CD1, CD6, CK9.
 
 ### `autocad_saved_command`
 
@@ -336,7 +336,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Saved commands** lists t
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"save that as 'pipe support' so I can do it again with another size"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -353,12 +353,12 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Saved commands** lists t
 - Running with an unknown or missing input names it; nothing is run.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BG4, CG2 passed in AutoCAD 2027; the rest are NOT RUN (rows T3, BG4, CG2).
+**Live proof.** **PARTLY**: rows BG4, CG2 passed in AutoCAD 2027; not run yet: T3.
 
 ### `autocad_send_command`
 
 **What it does.** Run any AutoCAD command by sending it to the command line.
-This is the escape hatch for anything the typed tools do not cover — BOUNDARY, MEASUREGEOM, custom LISP commands, third-party add-in commands. TRIM, EXTEND, FILLET, CHAMFER, BREAK, JOIN and STRETCH have their own tools. The command runs as if the user typed it, so it needs every argument the interactive command would ask for, separated by \n. A command left waiting for input is ended with Esc after a few seconds, and the answer names it (D-210). One that is still working is left to finish.
+This is the escape hatch for anything the typed tools do not cover — custom LISP commands, third-party add-in commands. TRIM, EXTEND, FILLET, CHAMFER, BREAK, JOIN, STRETCH, BOUNDARY (autocad_trace_boundary) and MEASUREGEOM (autocad_measure) have their own tools. The command runs as if the user typed it, so it needs every argument the interactive command would ask for, separated by \n. A command left waiting for input is ended with Esc after a few seconds, and the answer names it (D-210).
 
 **The problem it solves.**
 - Running a custom LISP command the office has loaded.
@@ -370,7 +370,7 @@ This is the escape hatch for anything the typed tools do not cover — BOUNDARY,
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Run any AutoCAD command by sending it to the command line."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -388,7 +388,7 @@ This is the escape hatch for anything the typed tools do not cover — BOUNDARY,
 - expect_box without press (or the reverse), or a plug-in older than 1.7.0, is refused before anything is sent.
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows J7, V1, V4, V7 passed in AutoCAD 2027; the rest are NOT RUN (rows J7, N4, V1, V4, V7, Z1, RV1, BA4).
+**Live proof.** **PARTLY**: rows J7, V1, V4, V7 passed in AutoCAD 2027; not run yet: N4, Z1, RV1, BA4.
 
 ### `autocad_sequence`
 
@@ -406,7 +406,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"set up sheet E-101 on A1 with our title block and the ground floor at 1:100"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -424,7 +424,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 - A step that fails while running is reported with its own error text; the steps after it are marked skipped unless stop_on_error=false.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows D27, D28, D29, D30, F23, Z5, AJ8, RV3, BP3, CC8, CG1, CK13 passed in AutoCAD 2027; the rest are NOT RUN (rows D27, D28, D29, D30, F23, N7, X24, Z5, AJ8, AX5, AZ1, AZ5, RV3, BG1, BP3, CC8, CG1, CK13, CM10).
+**Live proof.** **PARTLY**: rows D27, D28, D29, D30, F23, Z5, AJ8, RV3, BP3, CC8, CG1, CK13 passed in AutoCAD 2027; not run yet: N7, X24, AX5, AZ1, AZ5, BG1, CM10.
 
 ### `autocad_set_variable`
 
@@ -438,7 +438,7 @@ This is AutoLISP's ``progn``: the steps that only make sense together, sent toge
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Set one AutoCAD system variable on the active drawing."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -511,7 +511,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. Ask Claude, for example: *"ucs_advice"*
+2. Ask Claude, for example: *"Check the AutoCAD connection and report what is currently open."*
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
@@ -524,7 +524,7 @@ On the Heron tab: **Heron tab > Heron > Bridge Status** shows whether Heron is c
 **Limits and versions.**
 - Uses the plug-in for speed when it can; otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows D1, D33, J2, O1, O2, AC14, AF10, AJ3, AJ4, AJ5b, BL5, CB1, CB2, CB4, CG5, CG8, CK21 passed in AutoCAD 2027; the rest are NOT RUN (rows D1, D33, J2, L7, N1, N2, O1, O2, R10, AC14, AF10, AJ3, AJ4, AJ5, AJ5b, S8, BL5, BL8, BP4, CB1, CB2, CB4, CG5, CG8, CK3, CK15, CK21, CM1).
+**Live proof.** **PARTLY**: rows D1, D33, J2, O1, O2, AC14, AF10, AJ3, AJ4, AJ5b, BL5, CB1, CB2, CB4, CG5, CG8, CK21 passed in AutoCAD 2027; not run yet: L7, N1, N2, R10, AJ5, S8, BL8, BP4, CK3, CK15, CM1.
 
 ### `autocad_tiled_viewports`
 
@@ -576,7 +576,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"undo what you just did"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -592,7 +592,7 @@ On the Heron tab: **Heron tab > Heron > Heron palette > Activity**, the Undo but
 - Refused when Heron made no change in this chat, when an AutoLISP call, a raw command or a save came after it (even one that changed nothing: Heron cannot tell), when the drawing or the AutoCAD is another one, when anything changed since or ...
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows O5, O6, AQ16, BC1, BC3, BG2, BO16, BQ6, BR6 passed in AutoCAD 2027; the rest are NOT RUN (rows O5, O6, O7, X10, Z1, AQ16, AX4, AX5, AX6, AX8, BC1, BC3, BC12, BG2, BO16, BQ6, BR6).
+**Live proof.** **PARTLY**: rows O5, O6, AQ16, BC1, BC3, BG2, BO16, BQ6, BR6 passed in AutoCAD 2027; not run yet: O7, X10, Z1, AX4, AX5, AX6, AX8, BC12.
 
 ### `autocad_use_autocad`
 
@@ -611,7 +611,7 @@ On the Heron tab: **Heron tab > Heron > Free this AutoCAD** lets another chat us
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. Ask Claude, for example: *"2 AutoCADs are connected to Heron"*
+2. Ask Claude, for example: *"work in the AutoCAD 2025 one"*
 3. Read the answer Claude gives back.
 
 **What it needs from you.**
@@ -653,9 +653,9 @@ Works with AutoCAD closed. Finds the tool for the job, then checks what is in th
 - Technical shape of the answer: `JSON: {"job", "can_run": bool, "verdict", "tool": {...}, "other_tools": [...], "reasons": [{"reason", "blocks", "says", "what_to_do"}], "cannot_see"}`
 
 **Limits and versions.**
-- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+- The work needs neither AutoCAD nor the plug-in.
 
-**Live proof.** **PARTLY**: rows W3, W4 passed in AutoCAD 2027; the rest are NOT RUN (rows R9, W1, W2, W3, W4, AG15).
+**Live proof.** **PARTLY**: rows W3, W4 passed in AutoCAD 2027; not run yet: R9, W1, W2, AG15.
 
 ### `autocad_zoom`
 
@@ -686,4 +686,4 @@ Worth calling after drawing something so the user can see the result, and before
 - Inside a locked viewport of a sheet it is refused: a zoom there would change the viewport's scale.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows J1, J8, BL5 passed in AutoCAD 2027; the rest are NOT RUN (rows J1, J8, O7, BL5).
+**Live proof.** **PARTLY**: rows J1, J8, BL5 passed in AutoCAD 2027; not run yet: O7.

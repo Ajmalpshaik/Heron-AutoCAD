@@ -9,25 +9,27 @@ with it. Where this page and the code, [NEEDS-CHECKING](NEEDS-CHECKING.md) or [D
 
 ## Now - 2026-12-28
 
-**In short:** the newest plug-in from `main` is installed on the owner's PC and was run in AutoCAD 2027 on 2026-12-28. 768 rows have passed so far, 1 fail:
-CM12, which is AutoCAD's own. Nothing of it is in a release. Every row with a full script has been run, except five that need a switch off.
+**In short:** v1.11.0 is the release of everything made since v1.10.0. Its code was run in AutoCAD 2027 on 2026-12-28, as a build from `main` that still called itself 1.10.0.
+768 rows have passed so far, 1 fails: CM12, which is AutoCAD's own. 291 were never run. Every row with a full script has been run, except five that need a switch off.
 AutoCAD ended once during a check, inside its own publisher ([#487](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/487)): the cause is not known, and it has not come back.
 
 | | |
 |---|---|
-| **Newest release** | [v1.10.0](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases/tag/v1.10.0) of 2026-12-13 (plug-in 1.10.0, server 1.12.0) |
-| **Only in `main`** | Everything under "Unreleased" in the [CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-212 in [DECISIONS](DECISIONS.md) |
+| **Newest release** | [v1.11.0](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases/tag/v1.11.0) of 2026-12-28 (plug-in 1.11.0, server 1.13.0), on the owner's word. A tag publishes a *pre-release*: the owner decides when it becomes *Latest* |
+| **What is in it** | [The CHANGELOG](../CHANGELOG.md): 204 tools, and the fixes of the open issues. Why each thing is as it is: D-160 to D-212 in [DECISIONS](DECISIONS.md) |
+| **Only in `main`** | Nothing yet |
 | **Checked in AutoCAD** | 2027 only, and only the rows marked PASS: [the count](NEEDS-CHECKING.md#the-count) |
 | **Trial of a release** | On 2026-12-26 GitHub's clean Windows built the package and passed all 61 checks of install, install again, refusals and uninstall. No AutoCAD there, nothing published. The update from v1.8.0, v1.9.2 and v1.10.0 was tried there too on 2026-12-27, and worked ([#441](https://github.com/Ajmalpshaik/Heron-AutoCAD/pull/441)) |
 
 ## What is left, in this order
 
-1. **At the PC:** open AutoCAD, let it start, and press Heron.
+1. **Update the owner's PC to v1.11.0** with the setup, AutoCAD and Claude closed ([INSTALL](INSTALL.md#8-update)). Then **group CH** (Run, the update check, going back): it can
+   only be checked in an installed release.
 2. After a change in `autocad/`: build and install the plug-in again, with AutoCAD closed ([SETUP](SETUP.md)).
 3. **Look at the rows that need a hand or an eye**, in [the order below](#the-live-rows-to-run-first).
 4. **Close the issues** whose rows passed, and fix what failed.
-5. **Make a release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Both version numbers go up. The release notes say
-   plainly how many rows were never run, and that all of it was AutoCAD 2027. Group CH can only be checked after it.
+5. **The next release**, only when the owner says so ([how](../CONTRIBUTING.md#a-release)). Both version numbers go up. The release notes say
+   plainly how many rows were never run, and in which AutoCAD the others were.
 6. **Then the rest:** the small list in [#421](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/421), and the [ROADMAP](ROADMAP.md).
 
 ## What waits for the owner
@@ -39,7 +41,7 @@ AutoCAD ended once during a check, inside its own publisher ([#487](https://gith
 | **Should Heron refuse to save over another drawing**, unless you say "overwrite"? Today it replaces the file and says nothing. Recommended: yes | [#360](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/360) |
 | **Should a saved command stop at a step that only looked** (a delete without `confirm=true`)? Today the next steps still run, and the answer names that step | [D-186](DECISIONS.md), point 1 |
 | **The office's own layer list**, filled in on your PC. It never goes into this public repository | [#70](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/70) |
-| **The yes for a release** | Step 5 above |
+| **v1.11.0 as the full release** (*Latest*), or a pre-release for now | A PC with AutoCAD on it should run its setup first |
 
 ## The open issues
 
@@ -79,7 +81,7 @@ second PC: `tools/live_check.py --list` says which.
 5. **BW8** (render minutes), **CB6 and CB7** (a long render, AutoCAD closed), **CC4** (Stop Heron in a job), **CG4 and CG9**.
 6. **BX1 to BX12**: the Settings window, its place on another screen, and the default for the switches.
 
-**With the old plug-in** (1.10.0 as released) and the new server: **CK23**, **BQ9, BT9, BW9, BU7, BO9, BS11** and the second half of **CH2**. This
+**With the old plug-in** (1.10.0 as released) and the server of 1.11.0: **CK23**, **BQ9, BT9, BW9, BU7, BO9, BS11** and the second half of **CH2**. This
 needs a PC that still has the release, such as the office PC before its update.
 
 ## How to start

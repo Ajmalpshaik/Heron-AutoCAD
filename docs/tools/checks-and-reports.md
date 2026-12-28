@@ -21,7 +21,7 @@ Run this when a drawing behaves oddly — entities that will not select, command
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Check the drawing database for errors and optionally repair them."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -70,7 +70,7 @@ The same check list as autocad_checklist, with each drawing's own project change
 - The modeller's emergency stop (HERONSTOP): the rest are left out.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows Y4 passed in AutoCAD 2027; the rest are NOT RUN (rows Y4, CK12).
+**Live proof.** **PARTLY**: rows Y4 passed in AutoCAD 2027; not run yet: CK12.
 
 ### `autocad_check_standards`
 
@@ -103,7 +103,7 @@ Rules: a layer name pattern, required layers with colour and linetype, nothing o
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8 passed in AutoCAD 2027; the rest are NOT RUN (rows D31, U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8, S2, CH4).
+**Live proof.** **PARTLY**: rows U10, BI1, BI2, BI3, BI4, AG5, AT4, AT8 passed in AutoCAD 2027; not run yet: D31, S2, CH4.
 
 ### `autocad_checklist`
 
@@ -139,7 +139,7 @@ The modeller says the checks in their own words ("nothing on layer 0", "every A1
 - A check that cannot be decided (no such title block, xrefs unreadable, only part of the objects read) is NO DATA with the reason, never a silent PASS.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows O3, U1, U3 passed in AutoCAD 2027; the rest are NOT RUN (rows O3, U1, U3, AG9).
+**Live proof.** **PARTLY**: rows O3, U1, U3 passed in AutoCAD 2027; not run yet: AG9.
 
 ### `autocad_checklist_report`
 
@@ -155,7 +155,7 @@ The same run as autocad_checklist (office list plus this project's changes), sav
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"save the check list results so I can send them with the drawings"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -172,7 +172,7 @@ The same run as autocad_checklist (office list plus this project's changes), sav
 - A file that appeared between choosing the name and writing it is never replaced: the call stops and says so.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows U7 passed in AutoCAD 2027; the rest are NOT RUN (rows U6, U7).
+**Live proof.** **PARTLY**: rows U7 passed in AutoCAD 2027; not run yet: U6.
 
 ### `autocad_drawing_report`
 
@@ -204,7 +204,7 @@ The check before working on a consultant's or client's DWG: which units it is in
 - Model space is counted up to 50,000 objects; past that the answer says so and gives the total.
 - Uses the plug-in for speed when it can (from plug-in 1.8.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows I2, AS10 passed in AutoCAD 2027; the rest are NOT RUN (rows I2, I8, AS10, AS11).
+**Live proof.** **PARTLY**: rows I2, AS10 passed in AutoCAD 2027; not run yet: I8, AS11.
 
 ### `autocad_purge`
 
@@ -218,7 +218,7 @@ Purging only removes definitions nothing references, so it cannot delete visible
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Admin** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"clean this drawing up before I send it"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -233,7 +233,7 @@ Purging only removes definitions nothing references, so it cannot delete visible
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows BD2, S6 passed in AutoCAD 2027; the rest are NOT RUN (rows BD2, S6, CD4).
+**Live proof.** **PARTLY**: rows BD2, S6 passed in AutoCAD 2027; not run yet: CD4.
 
 ### `autocad_share_checklist`
 
@@ -251,7 +251,7 @@ office_list writes '<office folder>\<list>.json' (the office folder is set once 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put our 'before issue' list on the shared drive for everyone"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -270,4 +270,4 @@ office_list writes '<office folder>\<list>.json' (the office folder is set once 
 - A wrong check or change is refused naming the line; nothing written.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AG13 passed in AutoCAD 2027; the rest are NOT RUN (rows AG9, AG13, AG14).
+**Live proof.** **PARTLY**: rows AG13 passed in AutoCAD 2027; not run yet: AG9, AG14.

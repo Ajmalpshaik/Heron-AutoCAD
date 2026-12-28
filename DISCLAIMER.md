@@ -43,7 +43,7 @@ is a record of what was checked and when. It is not a certificate.
 
 - Heron is a tool for the modeller. **The modeller and the engineer remain responsible** for the drawing, for choosing the checks,
   and for what is issued.
-- Heron is an early release. Most of its tools have not been checked in a real AutoCAD yet:
+- Heron is an early release. It was checked in AutoCAD 2027 only, and not every part of it:
   [what has really been checked](README.md#what-has-really-been-checked).
 - The software is provided "as is", without warranty of any kind. See [LICENSE](LICENSE).
 

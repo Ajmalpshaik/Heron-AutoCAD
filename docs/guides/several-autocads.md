@@ -1,8 +1,8 @@
 # Several AutoCADs and several chats
 
-> [!WARNING]
-> **Not checked live yet.** Work with two or three AutoCADs open was improved after 1.10.0, and that is in no release yet. Until the
-> next release is out and checked, it is safest to work with **one AutoCAD at a time**.
+> [!NOTE]
+> **Use 1.11.0 or newer for this.** It was seen working with **two** AutoCAD 2027 open. Three at once, two different years, and closing
+> one of them while Heron is connected were not tried. With 1.10.0 or older it is safest to work with **one AutoCAD at a time**.
 
 ---
 
@@ -21,7 +21,7 @@
 4. Let Claude check that drawing first. It may have other units.
 
 > [!NOTE]
-> With 1.10.0 or older, Heron finds the second AutoCAD only when it has a **saved** drawing open.
+> With 1.10.0 or older, Heron finds the second AutoCAD only when it has a **saved** drawing open. 1.11.0 does not need that.
 
 Two AutoCADs of the same year? **Bridge Status**, under the arrow of the Heron button, shows the process number of that one.
 
@@ -31,7 +31,7 @@ Another chat holds it. Any one of these frees it:
 
 - Press **Free this AutoCAD** under the arrow of the Heron button, or type `HERONFREE`.
 - Wait 3 quiet minutes.
-- From the next release: tell the other chat *"let go of this AutoCAD"*, or close that chat.
+- Since 1.11.0: tell the other chat *"let go of this AutoCAD"*, or close that chat.
 
 It cannot be freed while Heron works in it, or while a question to you is open. Answer the question first.
 

@@ -21,7 +21,7 @@ Edit the run and the label updates on the next regen. Several objects give their
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"label that duct with its length, and keep it right if I stretch it"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -52,7 +52,7 @@ Use for every label on a drawing. Default is the TLD style: MTEXT, and a LEADER 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"point a label at that bracket saying 100x100x10 ANGLE"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -86,7 +86,7 @@ Use this for general notes, specification blocks and any text longer than a few 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put these four notes in a 3000 wide block of text"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -120,7 +120,7 @@ Use it when a single note serves several things — "4 No. M16 BOLTS" with an ar
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"label these four holes with one note"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -158,7 +158,7 @@ A table the modeller can edit, sort and restyle, with a title and headings. Text
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make a camera schedule from the CAM blocks"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -193,7 +193,7 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"write GROUND FLOOR at 0,5000, 200 high"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -224,7 +224,7 @@ Use this for short labels, tags and callouts. For paragraphs, or text that must 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"tidy that column of labels so they line up left"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -259,7 +259,7 @@ An annotative note carries one size per scale: give it 1:50 and 1:100 and it rea
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make these notes annotative"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -293,7 +293,7 @@ Use instead of calling autocad_add_label again and again — a column of 15 labe
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"label all the parts of this detail in a column on the right"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -355,7 +355,7 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make our ROMANS text style and a 1:50 dim style"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -373,7 +373,7 @@ A dimension style is built the way AutoCAD's own API requires: the DIM variables
 - The drawing's own DIM variables are put back even if a style fails.
 - The plug-in does part of the work (`multileader_style`, `table_style`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows D23, BF2, AN1, AN3, AN5, AN7, AN13, CE5 passed in AutoCAD 2027; the rest are NOT RUN (rows D23, BF2, AN1, AN3, AN5, AN7, AN13, AZ1, CE5).
+**Live proof.** **PARTLY**: rows D23, BF2, AN1, AN3, AN5, AN7, AN13, CE5 passed in AutoCAD 2027; not run yet: AZ1.
 
 ### `autocad_find_replace_text`
 
@@ -389,7 +389,7 @@ Use for revisions: a renamed room, a changed size, a new project name. Try dry_r
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"change every REV A to REV B across the whole sheet set"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -438,7 +438,7 @@ This is the fastest way to locate something described by its label — a room na
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows BB6, BV6, CI11, CI13, CL1, CL6 passed in AutoCAD 2027; the rest are NOT RUN (rows BB6, BB10, BV6, CI11, CI13, CL1, CL6).
+**Live proof.** **PARTLY**: rows BB6, BV6, CI11, CI13, CL1, CL6 passed in AutoCAD 2027; not run yet: BB10.
 
 ### `autocad_label_segment_lengths`
 
@@ -453,7 +453,7 @@ Optionally between crossings with another layer (lengths between tees and branch
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"write the length on every leg of that run"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -543,7 +543,7 @@ Sorted by rows, columns or along a run, so the numbering follows the drawing. On
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"number these cameras CAM-001 upwards, left to right"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -575,7 +575,7 @@ For a schedule on the sheet that needs a few values corrected or a row added, wi
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"in the pump schedule change P-02's flow in C4 to 12.5"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -593,7 +593,7 @@ For a schedule on the sheet that needs a few values corrected or a row added, wi
 - A handle that is not a table, a cell given twice, or a cell outside the table without grow is refused before anything changes.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AC11, AC12, CE6 passed in AutoCAD 2027; the rest are NOT RUN (rows AC11, AC12, AV2, CE6).
+**Live proof.** **PARTLY**: rows AC11, AC12, CE6 passed in AutoCAD 2027; not run yet: AV2.
 
 ### `autocad_table_from_excel`
 
@@ -610,7 +610,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put the pump schedule from the Excel file on the sheet as a table"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -628,7 +628,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 - A file, sheet or range that is not there, or a range bigger than 500 rows, 40 columns or 5,000 cells, is refused before anything is made.
 - The plug-in does part of the work (`excel_table`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AC7, AC9, BD4, CO27 passed in AutoCAD 2027; the rest are NOT RUN (rows AC5b, AC7, AC9, BD4, AV2, CO27).
+**Live proof.** **PARTLY**: rows AC7, AC9, BD4, CO27 passed in AutoCAD 2027; not run yet: AC5b, AV2.
 
 ### `autocad_text_clean`
 
@@ -642,7 +642,7 @@ The Insert > Data Link job: a schedule kept in Excel (pumps, fans, a door schedu
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Remove pasted formatting from MText (fonts, colours, heights, underline) so it follows its style."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -673,7 +673,7 @@ After the workbook behind a linked table was edited and saved, this reads it aga
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the sheet changed in Excel, update the linked table"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 

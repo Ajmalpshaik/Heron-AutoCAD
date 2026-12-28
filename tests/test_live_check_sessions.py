@@ -9,6 +9,8 @@ import pytest
 from live_fakes import load, seq
 from live_rows import Rows
 
+from autocad_mcp.core.releases import RELEASES
+
 checks = load("live_check_sessions")
 lc = load("live_common")
 
@@ -82,7 +84,8 @@ def second(circle='{"handle": "C1"}', released=(A,)):
 
 CHAT = {"lc.second_chat_runs": True, "autocad_use_autocad": {"in_use": A, "connected": [{"pid": A}]}, "lc.second_chat": second(), "lc.end_second_chat": None,
         "lc.circles": [[0.0, 0.0]], "autocad_draw_line": {"handle": "L1"}, "lc.exists": True}
-MATCH = {"heron": {"connected": True, "versions": "MATCH - plug-in 1.10.0 and server 1.12.0 were released together."}}
+PLUGIN, SERVER = RELEASES[-1]
+MATCH = {"heron": {"connected": True, "versions": f"MATCH - plug-in {PLUGIN} and server {SERVER} were released together."}}
 OTHER = {"heron": {"versions": "DIFFERENT RELEASES - plug-in 1.9.2 and server 1.12.0 did not come in one release. The plug-in is the older part."}}
 
 GOOD = {
@@ -128,7 +131,7 @@ BAD = [
     ("BS9", {"lc.second_chat": second(released=())}, "it let go of []"),
     ("BS9", {"autocad_status": seq(HELD, HELD, FREE)}, "it is still held"),
     ("CB1", {"autocad_status": OTHER}, "does not name the plug-in's version"),
-    ("CB1", {"autocad_status": {"heron": {"versions": "NOT KNOWN - plug-in 1.10.0 and server 1.12.0"}}}, "the one of this release"),
+    ("CB1", {"autocad_status": {"heron": {"versions": f"NOT KNOWN - plug-in {PLUGIN} and server {SERVER}"}}}, "the one of this release"),
     ("CB2", {"autocad_status": {"heron": {"connected": False, "message": "press Heron"}}}, "connected False"),
     ("CB2", {"autocad_status": seq({**HELD, "units": "mm"}, FREE)}, "tells about the drawing"),
     ("CD8", {"lc.addin_log_lines": seq([], [*WHOLE, "half a li" + WHOLE[0]])}, "1 line(s) are not whole"),

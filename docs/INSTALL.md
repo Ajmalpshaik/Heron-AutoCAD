@@ -4,13 +4,13 @@ This page is for a modeller who wants to **use** Heron. You need no Python, no .
 To build Heron from its source, read [SETUP](SETUP.md).
 
 > [!WARNING]
-> **This is an early release (v1.10.0), not a finished product.** Only some pieces were checked live, in AutoCAD 2027.
+> **This is an early release (v1.11.0), not a finished product.** It was checked live in AutoCAD 2027 only, and not every part of it.
 > The plug-in was never run in AutoCAD 2020 to 2026. Use it for testing, on drawings you can afford to undo.
 > [What was checked, row by row](NEEDS-CHECKING.md)
 
 **The short way**
 
-1. Download the setup from the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases).
+1. Download the setup of **v1.11.0** from the [releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases).
 2. Close AutoCAD and quit Claude.
 3. Double-click the setup and press **Next**, **Install**, **Finish**.
 4. Start AutoCAD and Claude, and press **Heron** on the Heron tab.
@@ -41,7 +41,7 @@ One download holds the plug-in for every version. AutoCAD picks its own.
 | 2020 | .NET Framework 4.7 | **No** (no PC with it: NEEDS-CHECKING group BN) |
 | 2021 to 2024 | .NET Framework 4.8 | **No** (no PC with it: group C) |
 | 2025 and 2026 | .NET 8 | **No** (group B) |
-| 2027 | .NET 10 | **Partly**: the rows marked PASS in group A and a few later ones |
+| 2027 | .NET 10 | **Partly**: 768 of the 1069 checks passed, 291 were never run |
 
 The size on disk is not measured yet.
 
@@ -51,9 +51,9 @@ The size on disk is not measured yet.
 
 ## 2. Download
 
-1. Open the **[releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases)**. Pick the release marked **Latest**.
-   One marked **Pre-release** is newer, for testing.
-2. Under **Assets**, download **`HeronAutoCAD-<version>-setup.exe`**.
+1. Open the **[releases page](https://github.com/Ajmalpshaik/Heron-AutoCAD/releases)**. Pick **v1.11.0**. It comes out as a
+   **Pre-release** first, so the mark **Latest** may still be on v1.10.0.
+2. Under **Assets**, download **`HeronAutoCAD-1.11.0-setup.exe`**.
 
 | File | What it is |
 |---|---|
@@ -137,7 +137,7 @@ Start menu > Heron AI for AutoCAD                            "Check for a newer 
 - Before it changes a Claude settings file, it saves a copy next to it as `<name>.heron-backup`. An `autocad` entry that is already
   there stays as it is.
 - The setup adds Heron to Windows' list of installed apps. There is no service, no firewall rule and no network port.
-- `Install.bat` of 1.10.0 and older stops only for an open AutoCAD, not for an open Claude. From the next release it stops for
+- `Install.bat` of 1.10.0 and older stops only for an open AutoCAD, not for an open Claude. From 1.11.0 on it stops for
   both, and puts everything back if an install fails half-way.
 - Do not unpack the zip under `AppData\Local\Packages`. The installer refuses that place, because AutoCAD would never see the files.
 - The zip also holds `READ-ME-FIRST.txt` (this page in short) and `capabilities.json` (a list of the tools for other programs;
@@ -250,8 +250,8 @@ Every other message is in **[Help](TROUBLESHOOTING.md)**. If you report a proble
 2. Close AutoCAD. Quit Claude completely, and close Claude Code.
 3. Run the setup. It replaces the plug-in **and** the server together. Never update only one of them.
 4. Start AutoCAD and Claude. Press **Heron**, then turn on the padlocks you need.
-5. Start a **new chat** and ask: *"Check the AutoCAD connection."* It gives both version numbers. From the next release it also says
-   `versions`: **MATCH** means both parts came together.
+5. Start a **new chat** and ask: *"Check the AutoCAD connection."* It gives both version numbers: plug-in 1.11.0 and
+   server 1.13.0. Since 1.11.0 it also says `versions`: **MATCH** means both parts came together.
 
 | At an update | What happens |
 |---|---|
@@ -271,10 +271,10 @@ new; its "Unreleased" part is not in any download yet.
 
 > [!NOTE]
 > **You have 1.8.0 to 1.10.0?** Then look at the releases page yourself, this one time. In those versions, **Check for a newer
-> Heron** always says that no release is out. From the next release it works: Start menu > **Heron AI for AutoCAD**, or
+> Heron** always says that no release is out. From 1.11.0 on it works: Start menu > **Heron AI for AutoCAD**, or
 > `CheckForUpdate.bat` from the zip. It never installs anything.
 >
-> **Run** in the Heron palette does not work in those versions either. Ask Claude to run the saved command.
+> **Run** in the Heron palette does not work in those versions either. Ask Claude to run the saved command, or update.
 
 ### Go back to the version before
 

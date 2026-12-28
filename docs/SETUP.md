@@ -221,7 +221,7 @@ release ([D-99](DECISIONS.md)). The zip's `Install.bat` puts the same files in t
 | The plug-in, for AutoCAD 2020 to 2027 | `%APPDATA%\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle` |
 | The server | `%LOCALAPPDATA%\Heron\autocad\autocad-mcp.exe` |
 | Claude Code (all projects) and Claude Desktop | One `autocad` entry each, written by `Install.ps1 -Connect` ([where it looks](INSTALL.md#5-connect-claude)). Each file it changes is kept first as `.heron-backup`. An `autocad` entry that is already there stays |
-| Start menu | **Heron AI for AutoCAD** > *Check for a newer Heron* ([works after 1.10.0](INSTALL.md#8-update)) and *Remove Heron AI for AutoCAD* |
+| Start menu | **Heron AI for AutoCAD** > *Check for a newer Heron* ([works since 1.11.0](INSTALL.md#8-update)) and *Remove Heron AI for AutoCAD* |
 
 - **It is for your Windows user only**, and needs no administrator password.
 - **It stops and changes nothing while your AutoCAD is open**, or while Claude uses Heron's installed server. "Your AutoCAD" means one in any of your own
@@ -232,7 +232,8 @@ release ([D-99](DECISIONS.md)). The zip's `Install.bat` puts the same files in t
   `Uninstall.bat` sends you here when the setup was used.
 - **A log of each run** is in `%TEMP%` (`Setup Log <date>.txt`).
 
-> Only part of the setup was checked on a real PC: rows AK12 and AK14 to AK16 of [NEEDS-CHECKING](NEEDS-CHECKING.md), Group AK. The zip (Group P) is NOT RUN.
+> Only part of the setup was checked on a real PC: rows AK12 and AK14 to AK16 of [NEEDS-CHECKING](NEEDS-CHECKING.md), Group AK. The zip
+> (P2 to P5, and group CH) is NOT RUN.
 
 **To make a release:** [CONTRIBUTING, A release](../CONTRIBUTING.md#a-release). **To build the setup yourself**, install Inno Setup 6 and follow
 [tools/README](../tools/README.md): first `tools/make_release.py`, then

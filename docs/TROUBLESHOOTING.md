@@ -35,7 +35,7 @@ real reason, even with AutoCAD closed.
 | "Outcome unknown" | [Look at the drawing first](#outcome-unknown) |
 | Your own save or plot is refused | [After you stop a chat](#after-you-stop-a-chat-your-own-save-or-plot-is-refused) |
 | A PDF takes very long | [More than 5 minutes](#a-pdf-that-takes-more-than-5-minutes) |
-| "NOT published: ... is still the earlier PDF" | [Close the PDF](#not-published-is-still-the-earlier-pdf) |
+| "NOT published: ... is still the earlier PDF", "NOT replaced" | [Close the PDF](#not-published-is-still-the-earlier-pdf) |
 | "DONE", but you see nothing | [Zoom, and check the layer](#a-drawing-tool-succeeded-but-nothing-appeared) |
 | A hatch fails or fills the wrong area | [Close the shape](#hatch-fails-or-fills-the-wrong-area) |
 | "Unsigned Executable File" | [Do not load it](#autocad-shows-unsigned-executable-file) |
@@ -43,7 +43,7 @@ real reason, even with AutoCAD closed.
 
 Do you build Heron from its source, or write your own steps? See [For developers](#for-developers).
 
-Some messages come only with the **next release**, the one after 1.10.0. It is not out yet.
+Some messages come only with **1.11.0 or newer**.
 
 ---
 
@@ -95,8 +95,8 @@ More: [Several AutoCADs](guides/several-autocads.md).
 
 ## "Heron could not reach the AutoCAD it works in"
 
-- **Heron 1.10.0 or older:** open or save a drawing in that AutoCAD. Windows shows a second AutoCAD only by its saved drawings. The
-  next release does not need this.
+- **Heron 1.10.0 or older:** open or save a drawing in that AutoCAD. Windows shows a second AutoCAD only by its saved drawings.
+  1.11.0 does not need this.
 - **The message says "Administrator":** close that AutoCAD and start it the normal way.
 
 ## "This AutoCAD is in use by another chat"
@@ -105,7 +105,7 @@ Another chat holds it. The message says how long ago it used it. Do one of these
 
 - Press **Free this AutoCAD** under the arrow of the Heron button, or type `HERONFREE`.
 - Wait 3 quiet minutes.
-- From the next release: tell that chat to let go of it, or close that chat.
+- Since 1.11.0: tell that chat to let go of it, or close that chat.
 
 ## Lost the COM connection, or AutoCAD did not answer
 
@@ -139,7 +139,8 @@ both: [Update](INSTALL.md#8-update).
 *"Changes is off"*, *"Publish is off"* or *"Admin is off"*. This is the guard doing its work, not a fault. Press **Settings** on the
 Heron tab, press **OFF** beside that padlock, and answer **Turn on**.
 
-- **It was on yesterday?** Every padlock is off each time AutoCAD starts. Each open AutoCAD has its own.
+- **It was on yesterday?** Every padlock is off each time AutoCAD starts, unless you saved
+  [your own start](guides/buttons-and-padlocks.md#keep-your-switches-for-every-start). Each open AutoCAD has its own.
 - **You wrote it in `heron-autocad.config`?** That file no longer turns a padlock on. Only a click in Settings does.
 
 Which padlock for which job: [Buttons and padlocks](guides/buttons-and-padlocks.md#the-three-padlocks).
@@ -174,6 +175,7 @@ Heron is not sure that only its own last change would go. Press **Ctrl+Z** in Au
 > [!IMPORTANT]
 > **With Heron 1.10.0 or older, use Ctrl+Z, not "undo that", once you have done anything in the drawing yourself.** Asked a second
 > time, it can take what you drew. And it does not see a layer, a style, a setting or a page setup of yours at all.
+> 1.11.0 refuses when it sees work of yours.
 
 More: [Keep, undo and erased objects](guides/keep-and-undo.md).
 
@@ -219,7 +221,8 @@ AutoCAD went busy half-way, or did not answer. **Part of the work may be in the 
 | **Boxes you open yourself close at once** | Ask the chat for a small job, for example *"check the AutoCAD status"* |
 | **Another chat is kept out** | Press **Free this AutoCAD**, or disconnect and connect again |
 
-**From the next release**, Heron ends such a job by itself. If the chat says a question is still open, answer it in AutoCAD.
+**From 1.11.0 on**, Heron ends such a job by itself (tested offline only, group CK). If the chat says a question is still open,
+answer it in AutoCAD.
 [The limits of this](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)
 
 ## A PDF that takes more than 5 minutes
@@ -231,11 +234,13 @@ PDF. From then on Heron watches nothing: a box may wait for you in AutoCAD, and 
 2. Wait until AutoCAD is done.
 3. **Look at every sheet** before you send it.
 
-The next release waits up to 30 minutes and watches to the end.
+1.11.0 waits up to 30 minutes and watches to the end. A PDF that takes that long was not tried in AutoCAD yet (row CK14).
 
 ## NOT published: is still the earlier PDF
 
 *"NOT published: ... is still the earlier PDF"*. The old PDF was not replaced. Close it in your PDF viewer, or give another name.
+
+Since 1.11.0 it says *"NOT replaced"* when the old PDF is open in a viewer. The new one is then beside it, as `<name> (new).pdf`.
 
 With 1.10.0 or older, Heron never replaces a PDF that is already there. Give a new name, or delete the old one first.
 
@@ -266,11 +271,11 @@ file. Press **Do Not Load**, unless you know the file. Tell the AI to send its L
 
 ## Ctrl+Z does nothing the first time after Claude reads the drawing
 
-This was corrected on 2026-10-27, and every release has the correction. It is not checked live yet (row A31). If you still see it,
-open an [Issue](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues) and say what Claude had read.
+Press **Ctrl+Z** again, one step at a time, and look. Nothing is lost.
 
-The reason was: AutoCAD notes an undo step for every selection, and Heron has to select in order to read. The first Ctrl+Z took back
-only that selection.
+The reason: AutoCAD may keep an empty undo step when Heron reads the drawing, for example for a list of objects. The first Ctrl+Z takes
+only that step. This is AutoCAD's own doing, and Heron cannot prevent all of it
+([known limit 26](05-known-limits.md#26-a-job-that-changed-nothing-may-still-leave-an-undo-step)).
 
 ## Performance is poor on a large drawing
 
@@ -375,13 +380,13 @@ AutoCAD's `entmake` refused them. The usual causes, in order:
 
 ## `autocad_run_lisp` returns `timed_out`
 
-- It waits for input: press Esc in AutoCAD. The next release does this by itself after a few seconds.
+- It waits for input: press Esc in AutoCAD. Since 1.11.0 Heron does this by itself after a few seconds.
 - It still works: look at AutoCAD and wait. Next time send the job in smaller parts.
 
 A mistake in the AutoLISP comes back at once as `lisp_error`, with AutoCAD's own words ([D-129](DECISIONS.md)). A result of `"nil"`
 is not a failure: it is LISP's empty value.
 
-An `autocad_send_command` whose text was not complete leaves its command waiting. In the next release Heron ends it by itself and names it in
+An `autocad_send_command` whose text was not complete leaves its command waiting. Since 1.11.0 Heron ends it by itself and names it in
 `cancelled_command` ([D-210](DECISIONS.md)). In 1.10.0 and older, press Esc.
 
 ## Options that help

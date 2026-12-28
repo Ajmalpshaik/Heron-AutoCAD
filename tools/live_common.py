@@ -242,7 +242,7 @@ async def read_padlocks() -> dict[str, Any] | None:
 async def plugin_kind(heron: dict[str, Any]) -> dict[str, Any]:
     """Which plug-in AutoCAD runs: its version as autocad_status gives it, and whether it is the newer one.
 
-    The newer one cannot be told by its number yet: a build from main still says
+    The number alone cannot tell: a build from main between 1.10.0 and 1.11.0 says
     1.10.0, as the released one does. Its ping says whose hold it is (D-165),
     which 1.10.0 and older do not. None for new_plugin: it could not be told.
     """

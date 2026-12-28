@@ -1,6 +1,6 @@
 # Decision log
 
-Why Heron is built the way it is: 193 decisions, D-01 to D-204, each with its date and its reason. For whoever changes Heron, and
+Why Heron is built the way it is: 201 decisions, D-01 to D-212, each with its date and its reason. For whoever changes Heron, and
 for an AI agent that wants to know why a thing is so before it "improves" it.
 
 > **Append-only.** A decision that is later reversed gets a **new** entry that supersedes the old one;
@@ -13,7 +13,7 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 | know why something is as it is | Pick the subject below, then the entry |
 | find one number | Search the page for `## D-59` |
 | know whether an entry still counts | Look for **replaced** or **partly replaced** behind it in the index. No mark: no later entry says it replaces it |
-| see what is newest | Start [right below the index](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms) |
+| see what is newest | v1.11.0 holds everything up to D-212. Start [right below the index](#d-212---an-offset-goes-to-the-side-it-says-and-every-tool-has-a-row) |
 | add a decision | See [Adding an entry](#adding-an-entry) |
 
 **Good to know:**
@@ -36,26 +36,26 @@ for an AI agent that wants to know why a thing is so before it "improves" it.
 
 | Subject | Entries |
 |---|---|
-| [The padlocks, Settings and the Windows policy](#the-padlocks-settings-and-the-windows-policy) | 10 |
-| [Keep or Discard, erasing, undo](#keep-or-discard-erasing-undo) | 19 |
+| [The padlocks, Settings and the Windows policy](#the-padlocks-settings-and-the-windows-policy) | 11 |
+| [Keep or Discard, erasing, undo](#keep-or-discard-erasing-undo) | 22 |
 | [What Heron answers, and wrong or unused options](#what-heron-answers-and-wrong-or-unused-options) | 9 |
-| [Connecting, several AutoCADs, one chat at a time](#connecting-several-autocads-one-chat-at-a-time) | 8 |
-| [A busy AutoCAD, and the boxes it opens](#a-busy-autocad-and-the-boxes-it-opens) | 12 |
+| [Connecting, several AutoCADs, one chat at a time](#connecting-several-autocads-one-chat-at-a-time) | 10 |
+| [A busy AutoCAD, and the boxes it opens](#a-busy-autocad-and-the-boxes-it-opens) | 14 |
 | [How it is built: the server, the plug-in and AutoCAD's own API](#how-it-is-built-the-server-the-plug-in-and-autocads-own-api) | 18 |
-| [Commands and AutoLISP typed into AutoCAD](#commands-and-autolisp-typed-into-autocad) | 8 |
-| [Drawing: units, the UCS, batches and shapes](#drawing-units-the-ucs-batches-and-shapes) | 18 |
-| [Editing and deleting](#editing-and-deleting) | 11 |
+| [Commands and AutoLISP typed into AutoCAD](#commands-and-autolisp-typed-into-autocad) | 10 |
+| [Drawing: units, the UCS, batches and shapes](#drawing-units-the-ucs-batches-and-shapes) | 20 |
+| [Editing and deleting](#editing-and-deleting) | 13 |
 | [Finding, counting and reading](#finding-counting-and-reading) | 8 |
 | [Layers and the office standard](#layers-and-the-office-standard) | 7 |
-| [Text, labels, tables, dimensions and blocks](#text-labels-tables-dimensions-and-blocks) | 12 |
-| [Sheets, viewports, previews and PDF](#sheets-viewports-previews-and-pdf) | 20 |
-| [3D, sections and flat views](#3d-sections-and-flat-views) | 11 |
-| [Lights, materials, camera views and render set-up](#lights-materials-camera-views-and-render-set-up) | 6 |
+| [Text, labels, tables, dimensions and blocks](#text-labels-tables-dimensions-and-blocks) | 13 |
+| [Sheets, viewports, previews and PDF](#sheets-viewports-previews-and-pdf) | 24 |
+| [3D, sections and flat views](#3d-sections-and-flat-views) | 12 |
+| [Lights, materials, camera views and render set-up](#lights-materials-camera-views-and-render-set-up) | 7 |
 | [Check lists, notes and the office's files](#check-lists-notes-and-the-offices-files) | 9 |
 | [Long jobs, sequences and saved commands](#long-jobs-sequences-and-saved-commands) | 7 |
-| [The ribbon, windows, palette and Companion page](#the-ribbon-windows-palette-and-companion-page) | 10 |
-| [The setup program, updates and releases](#the-setup-program-updates-and-releases) | 8 |
-| [The live checks and the tests](#the-live-checks-and-the-tests) | 9 |
+| [The ribbon, windows, palette and Companion page](#the-ribbon-windows-palette-and-companion-page) | 12 |
+| [The setup program, updates and releases](#the-setup-program-updates-and-releases) | 9 |
+| [The live checks and the tests](#the-live-checks-and-the-tests) | 17 |
 | [The project, its repository, other people's code](#the-project-its-repository-other-peoples-code) | 12 |
 
 An entry can stand under more than one subject. Newest first.
@@ -76,6 +76,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Keep or Discard, erasing, undo
 
+- [D-209](#d-209---a-refused-or-empty-change-job-leaves-one-empty-undo-step-it-is-autocads-own-and-there-is-no-lock-without-it): A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
 - [D-191](#d-191---a-closed-drawing-is-never-read-and-what-the-second-live-round-showed): A closed drawing is never read, and what the second live round showed
 - [D-189](#d-189---the-banner-belongs-to-autocads-window-as-in-revit-and-a-look-takes-only-a-read-lock): The banner belongs to AutoCAD's window as in Revit, and a look takes only a read lock
 - [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
@@ -125,6 +126,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### A busy AutoCAD, and the boxes it opens
 
+- [D-206](#d-206---a-message-with-only-an-ok-button-is-closed-with-it-once-esc-has-failed): A message with only an OK button is closed with it, once Esc has failed
 - [D-203](#d-203---a-box-is-looked-for-among-the-windows-when-windows-does-not-name-it): A box is looked for among the windows when Windows does not name it
 - [D-153](#d-153---a-get-of-a-member-the-object-lacks-is-asked-about-once-only-after-it-failed-and-answered-at-once-a-busy-one-is-still-asked-again): A get of a member the object lacks is asked about once, only after it failed, and answered at once; a busy one is still asked again
 - [D-149](#d-149---a-property-autocad-will-not-set-is-asked-about-once-and-answered-at-once-a-busy-one-is-still-asked-again): A property AutoCAD will not set is asked about once and answered at once; a busy one is still asked again
@@ -162,6 +164,8 @@ An entry can stand under more than one subject. Newest first.
 
 ### Commands and AutoLISP typed into AutoCAD
 
+- [D-210](#d-210---heron-ends-a-command-that-was-left-waiting-and-types-no-command-for-a-view): Heron ends a command that was left waiting, and types no command for a view
+- [D-202](#d-202---one-autolisp-form-never-goes-to-autocad-as-a-line-over-2000-characters): One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
 - [D-133](#d-133---text-typed-with-sendcommand-refuses-control-characters-run_lisp-asks-for-a-named-box-once-per-job-a-stopped-job-gets-no-expect_dialog): Text typed with SendCommand refuses control characters; run_lisp asks for a named box once per job; a stopped job gets no expect_dialog
 - [D-129](#d-129---text-sent-to-autolisp-has-every-control-character-escaped-a-lisp-error-is-answered-at-once): Text sent to AutoLISP has every control character escaped; a LISP error is answered at once
 - [D-106](#d-106---pdf-import-types--pdfimport-with-every-answer-in-one-form-through-autocad_run_lisps-sender): PDF Import types -PDFIMPORT with every answer in one form, through autocad_run_lisp's sender
@@ -173,6 +177,8 @@ An entry can stand under more than one subject. Newest first.
 
 ### Drawing: units, the UCS, batches and shapes
 
+- [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
+- [D-204](#d-204---bind-a-double-line-and-the-wipeout-frame-as-autocad-2027-measured-them): Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
 - [D-190](#d-190---the-first-run-of-the-old-check-rows-the-ucs-clash-volumes-and-copies-between-drawings): The first run of the old check rows: the UCS, clash volumes and copies between drawings
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
 - [D-160](#d-160---three-defects-from-the-fan-coil-cad-blocks-a-window-preview-in-3d-a-black-section-face-one-block-to-import): Three defects from the fan-coil CAD blocks: a window preview in 3D, a black section face, one block to import
@@ -194,6 +200,8 @@ An entry can stand under more than one subject. Newest first.
 
 ### Editing and deleting
 
+- [D-212](#d-212---an-offset-goes-to-the-side-it-says-and-every-tool-has-a-row): An offset goes to the side it says, and every tool has a row
+- [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
 - [D-183](#d-183---deleting-a-layer-touches-only-that-layer-and-an-answer-gives-the-true-reason): Deleting a layer touches only that layer, and an answer gives the true reason
 - [D-182](#d-182---a-drawing-tool-changes-the-whole-object-in-its-own-space-or-leaves-it-and-says-why): A drawing tool changes the whole object, in its own space, or leaves it and says why
 - [D-174](#d-174---erasing-by-a-rule-counted-first-and-only-at-the-count-that-was-agreed): Erasing by a rule: counted first, and only at the count that was agreed
@@ -245,6 +253,9 @@ An entry can stand under more than one subject. Newest first.
 
 ### Sheets, viewports, previews and PDF
 
+- [D-211](#d-211---what-the-older-rows-showed-small-numbers-over-com-a-sheet-left-through-mspace-no-zoom-in-a-locked-viewport-a-pdf-page-as-one-step): What the older rows showed: small numbers over COM, a sheet left through MSpace, no zoom in a locked viewport, a PDF page as one step
+- [D-200](#d-200---close-ups-are-cut-from-one-plot-when-the-plotter-has-a-size-big-enough): Close-ups are cut from one plot when the plotter has a size big enough
+- [D-199](#d-199---a-viewports-scale-is-the-one-on-paper-also-on-a-sheet-measured-in-inches): A viewport's scale is the one on paper, also on a sheet measured in inches
 - [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-167](#d-167---a-pdf-published-again-is-made-beside-the-old-one-checked-then-swapped-in): A PDF published again is made beside the old one, checked, then swapped in
 - [D-166](#d-166---sheets-a-page-setup-lands-whole-or-not-at-all-a-copied-sheet-is-a-true-copy-and-a-viewport-can-be-changed): Sheets: a page setup lands whole or not at all, a copied sheet is a true copy, and a viewport can be changed
@@ -269,6 +280,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### 3D, sections and flat views
 
+- [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
 - [D-156](#d-156---a-wipeout-is-made-by-the-plug-in-never-typed-a-section-planes-setting-autocad-refuses-is-named): A wipeout is made by the plug-in, never typed; a section plane's setting AutoCAD refuses is named
 - [D-152](#d-152---hidden-lines-in-a-flat-view-are-the-difference-of-two-passes-a-jogged-section-is-laid-out-leg-by-leg): Hidden lines in a flat view are the difference of two passes; a jogged section is laid out leg by leg
 - [D-113](#d-113---offset-taper-move-and-delete-faces-imprint-and-separate-are-plug-in-operations-one-face-tool-with-an-action): Offset, taper, move and delete faces, imprint and separate are plug-in operations; one face tool with an action
@@ -283,21 +295,7 @@ An entry can stand under more than one subject. Newest first.
 
 ### Lights, materials, camera views and render set-up
 
-- [D-212](#d-212---an-offset-goes-to-the-side-it-says-and-every-tool-has-a-row): An offset goes to the side it says, and every tool has a row
-- [D-211](#d-211---what-the-older-rows-showed-small-numbers-over-com-a-sheet-left-through-mspace-no-zoom-in-a-locked-viewport-a-pdf-page-as-one-step): What the older rows showed: small numbers over COM, a sheet left through MSpace, no zoom in a locked viewport, a PDF page as one step
-- [D-210](#d-210---heron-ends-a-command-that-was-left-waiting-and-types-no-command-for-a-view): Heron ends a command that was left waiting, and types no command for a view
-- [D-209](#d-209---a-refused-or-empty-change-job-leaves-one-empty-undo-step-it-is-autocads-own-and-there-is-no-lock-without-it): A refused or empty change job leaves one empty undo step: it is AutoCAD's own, and there is no lock without it
-- [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
-- [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
-- [D-206](#d-206---a-message-with-only-an-ok-button-is-closed-with-it-once-esc-has-failed): A message with only an OK button is closed with it, once Esc has failed
-- [D-205](#d-205---four-things-autocad-does-by-itself-measured-in-autocad-2027): Four things AutoCAD does by itself, measured in AutoCAD 2027
-- [D-204](#d-204---bind-a-double-line-and-the-wipeout-frame-as-autocad-2027-measured-them): Bind, a double line and the wipeout frame, as AutoCAD 2027 measured them
-- [D-202](#d-202---one-autolisp-form-never-goes-to-autocad-as-a-line-over-2000-characters): One AutoLISP form never goes to AutoCAD as a line over 2,000 characters
-- [D-201](#d-201---walls-the-map-location-jogged-sections-saved-views-and-split-screens-follow-what-autocad-2027-really-does): Walls, the map location, jogged sections, saved views and split screens follow what AutoCAD 2027 really does
-- [D-200](#d-200---close-ups-are-cut-from-one-plot-when-the-plotter-has-a-size-big-enough): Close-ups are cut from one plot when the plotter has a size big enough
-- [D-199](#d-199---a-viewports-scale-is-the-one-on-paper-also-on-a-sheet-measured-in-inches): A viewport's scale is the one on paper, also on a sheet measured in inches
 - [D-198](#d-198---a-camera-view-is-sized-as-autocad-sizes-its-own-and-half-hour-time-zones-get-autocads-codes): A camera view is sized as AutoCAD sizes its own, and half-hour time zones get AutoCAD's codes
-- [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-173](#d-173---inside-a-block-its-parts-listed-its-text-found-and-changed-a-material-on-a-layer): Inside a block: its parts listed, its text found and changed; a material on a layer
 - [D-169](#d-169---the-suns-angle-is-read-after-the-change-a-light-says-where-it-aims-and-can-be-changed-and-render-quality-is-one-tool): The sun's angle is read after the change, a light says where it aims and can be changed, and render quality is one tool
 - [D-87](#d-87---lights-are-listed-and-switched-by-the-plug-in-the-sun-default-lighting-and-exposure-are-variables): Lights are listed and switched by the plug-in; the sun, default lighting and exposure are variables
@@ -356,8 +354,14 @@ An entry can stand under more than one subject. Newest first.
 
 ### The live checks and the tests
 
+- [D-212](#d-212---an-offset-goes-to-the-side-it-says-and-every-tool-has-a-row): An offset goes to the side it says, and every tool has a row
+- [D-211](#d-211---what-the-older-rows-showed-small-numbers-over-com-a-sheet-left-through-mspace-no-zoom-in-a-locked-viewport-a-pdf-page-as-one-step): What the older rows showed: small numbers over COM, a sheet left through MSpace, no zoom in a locked viewport, a PDF page as one step
+- [D-208](#d-208---what-the-compare-rows-and-the-array-rows-showed-no-associative-array-ever-worked-and-an-ordinate-dimension-reaches-back-to-00): What the compare rows and the array rows showed: no associative array ever worked, and an ordinate dimension reaches back to 0,0
+- [D-207](#d-207---what-the-never-run-rows-showed-clouds-were-inside-out-wide-letters-touched-the-dash-and-a-publish-can-leave-autocad-waiting): What the never-run rows showed: clouds were inside out, wide letters touched the dash, and a publish can leave AutoCAD waiting
+- [D-205](#d-205---four-things-autocad-does-by-itself-measured-in-autocad-2027): Four things AutoCAD does by itself, measured in AutoCAD 2027
 - [D-196](#d-196---a-preview-puts-back-the-view-that-is-on-the-screen-and-a-refresh-belongs-to-the-change-it-follows): A preview puts back the view that is on the screen, and a refresh belongs to the change it follows
 - [D-195](#d-195---a-live-check-leaves-autocad-idle-between-a-save-and-a-close-and-names-the-autocad-it-works-in): A live check leaves AutoCAD idle between a save and a close, and names the AutoCAD it works in
+- [D-192](#d-192---what-autocad-measured-for-the-rows-that-failed-sizes-and-names-in-its-own-terms): What AutoCAD measured for the rows that failed: sizes and names in its own terms
 - [D-188](#d-188---what-the-first-live-run-of-the-newest-plug-in-showed-autocads-undo-list-typed-text-and-settings-are-not-what-was-assumed): What the first live run of the newest plug-in showed: AutoCAD's undo list, typed text and settings are not what was assumed
 - [D-179](#d-179---undo-and-check-in-the-drawing-with-the-mark-two-kinds-of-old-polyline-tests-kept-away-from-a-real-autocad): Undo and check in the drawing with the mark; two kinds of old polyline; tests kept away from a real AutoCAD
 - [D-157](#d-157---fixes-from-the-live-run-of-2026-12-02-where-a-batch-draws-separate-hatch-pieces-a-first-batch-that-never-starts): Fixes from the live run of 2026-12-02: where a batch draws, separate hatch pieces, a first batch that never starts

@@ -14,8 +14,9 @@ objects](guides/keep-and-undo.md) and [Several AutoCADs and several chats](guide
 For the office's IT: [a Windows policy can hold a padlock off](#a-windows-policy-can-hold-a-padlock-off).
 
 - Other pages point at the section numbers, so section 10 keeps its number though it stands with the first part.
-- **Next release** marks what is not in 1.10.0, the newest release. So does a decision numbered **D-160 or higher**.
-- What was checked in a live AutoCAD, and with what result, is only in [NEEDS-CHECKING](NEEDS-CHECKING.md).
+- **Since 1.11.0** marks what 1.10.0 and older do not have. So does a decision numbered **D-160 or higher**.
+- What was checked in a live AutoCAD, and with what result, is only in [NEEDS-CHECKING](NEEDS-CHECKING.md). Not run yet: the palette (group X), the
+  padlocks after a restart and the Windows policy (R), the Settings window as it is now (BX), and a call stopped in the chat (most of CK).
 - The code is in [`autocad/`](../autocad/README.md). The first decisions: [D-12 to D-14](DECISIONS.md).
 
 ---
@@ -53,7 +54,7 @@ opens the rest.
 - **The padlocks live only in this AutoCAD's memory** ([D-59](DECISIONS.md)). Only your click turns one on: in Settings, or in the same question that
   `HERONCHANGES`, `HERONADMIN` and `HERONPUBLISH` open. No file can turn one on, so a chat that can write files cannot unlock itself.
 - **Each open AutoCAD has its own padlocks.** Changes on in one is not on in another.
-- **Next release: your own default** ([D-193](DECISIONS.md)). **Make this my default** in Settings keeps the five switches as they are now, for your
+- **Since 1.11.0: your own default** ([D-193](DECISIONS.md)). **Make this my default** in Settings keeps the five switches as they are now, for your
   Windows user on this PC. Windows asks for an administrator's yes, because only an administrator can write that part of the registry. Every
   AutoCAD started after that has them, without asking. A policy still holds a padlock off. How to:
   [Keep your switches for every start](guides/buttons-and-padlocks.md#keep-your-switches-for-every-start).
@@ -66,11 +67,11 @@ Each switch has its padlock picture, its name, one line, and a button:
 |---|---|
 | **ON**, red | A padlock is on |
 | **ON**, green | One of the two questions is on |
-| **ON**, amber | Admin or Publish is on while Changes is off, so it does nothing. **Next release** |
+| **ON**, amber | Admin or Publish is on while Changes is off, so it does nothing. **Since 1.11.0** |
 | **OFF** | Off |
 | **HELD** | A [Windows policy](#a-windows-policy-can-hold-a-padlock-off) holds it off |
 
-The line under Ask to Keep says **Keeping the rest of this job without asking.** while that answer holds. **Next release** ([D-170](DECISIONS.md)): the
+The line under Ask to Keep says **Keeping the rest of this job without asking.** while that answer holds. **Since 1.11.0** ([D-170](DECISIONS.md)) the
 window opens where you left it, always whole on a screen. That place is the only thing it keeps in a file, never a switch. Tab moves an orange ring, Alt with
 an underlined letter presses that switch, and Esc closes.
 
@@ -113,7 +114,7 @@ An example to copy, and how to undo it: [Buttons and padlocks](guides/buttons-an
 | State | Lamp and headline | Says | Buttons |
 |---|---|---|---|
 | Connected | orange, **Connected** | A chat can reach this AutoCAD session. Nothing in your drawings changes unless Changes is on. | Disconnect, **Close** (default) |
-| Stopped, by Stop Heron now (**next release**) | amber, **Stopped** | You stopped Heron, so no chat can work in this AutoCAD. Pick Stop Heron now again to let it go on. | Disconnect, **Close** (default) |
+| Stopped, by Stop Heron now (**since 1.11.0**) | amber, **Stopped** | You stopped Heron, so no chat can work in this AutoCAD. Pick Stop Heron now again to let it go on. | Disconnect, **Close** (default) |
 | Not connected | grey, **Not connected** | This AutoCAD is private. No chat can read your drawings or change them until you connect. | Close, **Connect this session** (default) |
 | Did not start | red, **Heron did not start** | the error | Open log folder, **Close** (default) |
 
@@ -122,7 +123,7 @@ or of the logs. **Copy details** copies it all, for a report. Enter presses the 
 
 ### 3. The activity banner
 
-A dark card slides down near the top of the AutoCAD window the moment a job is accepted ([D-45](DECISIONS.md)).
+A dark card slides down at the top of the AutoCAD window the moment a job is accepted ([D-45](DECISIONS.md)).
 
 | Top line | Colour | Second line |
 |---|---|---|
@@ -182,8 +183,8 @@ line under the list says how many and why.
 **Undo is yours**, like Ctrl+Z: it needs no padlock and works on any chat's job. But it never takes your own work with it ([D-54](DECISIONS.md)).
 
 > [!IMPORTANT]
-> A plug-in of 1.10.0 or older sees only drawn objects of yours. Use **Ctrl+Z** after you changed a layer, a style or a setting yourself
-> ([what stays unseen](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)).
+> A plug-in of 1.10.0 or older sees only drawn objects of yours. With it, use **Ctrl+Z** after you changed a layer, a style or a setting yourself.
+> 1.11.0 sees those too ([what stays unseen](05-known-limits.md#46-a-call-you-stop-in-the-chat-has-its-own-limits)).
 
 <details>
 <summary><b>When Undo is not shown, and when the press is refused</b></summary>
@@ -203,7 +204,7 @@ line under the list says how many and why.
 - a job is running, or another palette Undo is waiting;
 - another drawing is in front;
 - anything changed in a drawing outside Heron's jobs since it ended (your own work, or another program), or Heron cannot tell;
-- Heron put no UNDO mark down before it, and there was a zoom, a save or another command since (**next release**);
+- Heron put no UNDO mark down before it, and there was a zoom, a save or another command since (**since 1.11.0**);
 - UNDO is off, or keeps one step only (`UNDOCTL`).
 
 **How it undoes.** With a mark: `UNDO Back` to it. Without: one `UNDO 1`. There is a mark only when the server says so at `end`
@@ -222,8 +223,8 @@ After a palette Undo, a chat's `autocad_undo_last` is refused: the drawing chang
 #### Saved commands
 
 > [!WARNING]
-> **Run does not work in an installed Heron up to 1.10.0.** It is mended for the next release ([D-181](DECISIONS.md)). Until you have that one, ask Claude in
-> the chat to run the saved command.
+> **Run does not work in an installed Heron up to 1.10.0.** There, ask Claude in the chat to run the saved command. 1.11.0 mends it
+> ([D-181](DECISIONS.md)); that was tested without AutoCAD only.
 
 The commands saved in a chat (`autocad_saved_command`, [D-55](DECISIONS.md)). A new one shows here within about 2 seconds.
 
@@ -238,7 +239,7 @@ box takes yes or no. A wrong value is named, and nothing is sent.
 
 - Heron must be connected, and any chat must have used Heron once on this PC.
 - While a chat holds this AutoCAD, Run is refused with "in use by another chat". Press **Free this AutoCAD**, or wait 3 quiet minutes.
-- The answer is one line under the header: *Done: 'plinth', 2 of 2 step(s).*, or why it was refused. **Next release:** Run stops at a step that did not
+- The answer is one line under the header: *Done: 'plinth', 2 of 2 step(s).*, or why it was refused. **Since 1.11.0** Run stops at a step that did not
   finish, and says in red when a step did only part of its work ([D-180](DECISIONS.md)) or only said what it would do
   ([D-186](DECISIONS.md)).
 
@@ -275,7 +276,7 @@ If the plug-in cannot be asked at all, because the connection broke, the change 
 
 While a Change, Admin or Publish job runs, the plug-in counts every object that is added, changed or erased, whoever did it: a tool, a command,
 AutoLISP or a purge. **Whoever did it includes you.** An object you move by hand while a job runs is in the count, and so is what AutoCAD updates by
-itself. AutoCAD does not say whose a change is. So the box speaks of what was erased **while this job ran** ([D-162](DECISIONS.md), **next release**). In 1.10.0 it
+itself. AutoCAD does not say whose a change is. So the box speaks of what was erased **while this job ran** ([D-162](DECISIONS.md), **since 1.11.0**). In 1.10.0 it
 says "Heron erased 3 objects", also when one of them was yours.
 
 **Anything erased is asked about**, whether Ask to Keep is on or off:
@@ -295,7 +296,7 @@ intersect, an associative array, a block made in place of its objects, and regio
 [D-140](DECISIONS.md)). They write the new shape and erase the old one, so bringing back only the old one would leave both on top of each other. That is why the
 answer goes back to an UNDO mark. These tools always get the mark, and are refused before anything is sent when AutoCAD cannot take one (UNDO off).
 
-The count comes back to the chat as `heron_changes`. **Next release:** `heron_objects` beside it names the changed and erased ones by type, up to ten handles each,
+The count comes back to the chat as `heron_changes`. **Since 1.11.0** `heron_objects` beside it names the changed and erased ones by type, up to ten handles each,
 and the command AutoCAD was in.
 
 ### The plain line a change job answers with ([D-62](DECISIONS.md))
@@ -323,7 +324,7 @@ are gone. Nothing is asked and nothing is kept. The answer starts `NOTHING CHANG
 
 ### 5. One chat at a time
 
-One chat holds an AutoCAD at a time. Another one is refused with *"This AutoCAD is in use by another chat."* **Next release:** the refusal also says
+One chat holds an AutoCAD at a time. Another one is refused with *"This AutoCAD is in use by another chat."* **Since 1.11.0** the refusal also says
 how long ago that chat used it, and how to free it. `autocad_status` still answers, with `in_use_by_another_chat: true`.
 
 "Chat" here means one server. In Claude Code each chat starts its own server. Claude Desktop, and a server over the network, serve several chats from one
@@ -334,7 +335,7 @@ server, and those count as one.
 | when that chat lets go | `autocad_use_autocad` with `release`, or it picks another AutoCAD |
 | after 3 quiet minutes | Not counted while its job runs or a question to you is open |
 | when you say so | **Free this AutoCAD** (`HERONFREE`), or disconnect. Free is refused while Heron is working for that chat |
-| at once when that chat is closed | **Next release** ([D-165](DECISIONS.md)). Until then, after the 3 minutes |
+| at once when that chat is closed | **Since 1.11.0** ([D-165](DECISIONS.md)). With an older Heron, after the 3 minutes |
 
 **You disconnect in the middle of a job.** Heron ends the job by itself, once AutoCAD has been in no command for 3 seconds. The banner goes, and your own
 Ctrl+S saves again ([D-177](DECISIONS.md)).
@@ -342,7 +343,7 @@ Ctrl+S saves again ([D-177](DECISIONS.md)).
 **You stop a call in the chat** (Esc or Stop). Its job ends too, once what AutoCAD had begun is finished. A question that is open stays yours to answer
 ([D-184](DECISIONS.md)).
 
-**Both are in the next release.** With 1.10.0 or older:
+**Both came with 1.11.0.** With 1.10.0 or older:
 
 - your own save or plot can stay refused: [what helps](TROUBLESHOOTING.md#after-you-stop-a-chat-your-own-save-or-plot-is-refused);
 - a PDF of more than 5 minutes is not watched to its end: publish it to a new file name and
@@ -365,14 +366,14 @@ For developers and AI agents. The server is a Python program outside AutoCAD; th
 |---|---|
 | Pipe | `\\.\pipe\heron.autocad.<AutoCAD pid>`, current Windows user only |
 | Address file | `%LOCALAPPDATA%\Heron\autocad\bridges\<pid>.json`: pid, pipe, versions, token, start time, when the process was created, whether it runs as Administrator, its name in Windows' list. Written on connect, deleted on disconnect. The server deletes a file whose AutoCAD is gone, or whose number now belongs to another program |
-| Windows' list | `Heron.AutoCAD.<AutoCAD pid>` in the running objects, on connect only: how the server reaches exactly this AutoCAD ([D-164](DECISIONS.md)). **Next release** |
+| Windows' list | `Heron.AutoCAD.<AutoCAD pid>` in the running objects, on connect only: how the server reaches exactly this AutoCAD ([D-164](DECISIONS.md)). **Since 1.11.0** |
 | Token | 24 random bytes, new on every connect, compared in constant time |
 | Message | One JSON line each way: `{op, token, client, conversation, ...}` |
 
 **Units first ([D-19](DECISIONS.md)).** Nothing is changed in a drawing until Heron has run `autocad_status` on it, which reports its units. A switch to another
 drawing needs a new status check before the next change. So does the same drawing closed and opened again, or a restarted AutoCAD. A Save As of it does
 not ([section 6b](#6b-drawing-events-plug-in-d-98-48)). A drawing Heron itself made or opened is ready when the answer says so: `autocad_open_drawing`
-reads its units and gives `checked: true` ([D-175](DECISIONS.md), **next release**).
+reads its units and gives `checked: true` ([D-175](DECISIONS.md), **since 1.11.0**).
 
 For each tool call the server ([`core/gate.py`](../src/autocad_mcp/core/gate.py)):
 
@@ -427,8 +428,8 @@ AutoCAD's .NET API ([D-40](DECISIONS.md)). The server sends `run {job, operation
    changed."**
 
 **No answer in 300 seconds** (30 minutes for `publish_pdf`; 5 minutes in 1.10.0) gives "Outcome unknown": the operation may still have run. The plug-in keeps the job's
-`end` until the operation is back, so its guard holds that long, and refuses every `begin` until then (`refusedBy: Busy`, [D-184](DECISIONS.md), **next
-release**). A plug-in too old for `run` says so, and the tool then says to update the plug-in.
+`end` until the operation is back, so its guard holds that long, and refuses every `begin` until then (`refusedBy: Busy`, [D-184](DECISIONS.md), **since
+1.11.0**). A plug-in too old for `run` says so, and the tool then says to update the plug-in.
 
 <details>
 <summary><b>Every operation, with its tool and its AutoCAD call</b></summary>
@@ -464,6 +465,7 @@ release**). A plug-in too old for `run` says so, and the tool then says to updat
 | `associative_array` | `autocad_associative_array` | `AssocArray.CreateArray` ([D-110](DECISIONS.md)) |
 | `geo_location` (Read), `set_geo_location` | `autocad_get_geo_location`, `autocad_geo_location` | `GeoLocationData` ([D-111](DECISIONS.md), [D-201](DECISIONS.md)) |
 | `view_space` (Read) | `autocad_save_view(replace=true)` | A saved view's own paper space mark ([D-201](DECISIONS.md)) |
+| `save_screen_view` | `autocad_save_view(from_screen=true)` | the view on screen as a named `ViewTableRecord` ([D-210](DECISIONS.md)) |
 | `publish_pdf` (Publish) | `autocad_publish_pdf` | `Publisher.PublishExecute`; an old PDF is swapped by `Bridge/PdfSwap.cs` ([D-41](DECISIONS.md), [D-91](DECISIONS.md), [D-167](DECISIONS.md)) |
 | `show` (View) | the palette's Select and Zoom, `autocad_show` | `Editor.SetImpliedSelection`, the current view |
 | `layer_state_names` (Read) | `autocad_list_layers`, `autocad_isolate_layers` | `LayerStateManager.GetLayerStateNames`, its mask and description ([D-81](DECISIONS.md)) |
@@ -525,7 +527,7 @@ AutoCAD's memory only.
 | Who reads them | What for |
 |---|---|
 | The server, op `drawings {since}` | `autocad_status` notes where the list stands, and a later change asks for what came after. The checked drawing **closed**, the drawing in front **opened** since, or **another AutoCAD session** means "call autocad_status first". The opening `autocad_open_drawing` did itself does not ([D-175](DECISIONS.md)). A **Save As** is followed with no new check |
-| `send_quiet` | Once another drawing came to the front during the job, or its drawing closed, the batch input is refused and not typed: "The drawing in front changed while this job ran ... so Heron typed none of this input." The server never types it over COM instead. The plug-in waits up to 10 seconds for AutoCAD to get to the input, checks the drawing in front once more, and only then answers: typed, refused, or not started in time (never typed later) |
+| `send_quiet` | Once another drawing came to the front during the job, or its drawing closed, the batch input is refused and not typed: "The drawing in front changed while this job ran ... so Heron typed none of this input." The server never types it over COM instead. The plug-in waits up to 10 seconds for AutoCAD to get to the input, checks the drawing in front once more, and only then answers: typed, refused, or not started in time (never typed later). A batch that was typed but does not start within 3 seconds is called off and sent once more over COM ([D-188](DECISIONS.md)) |
 | The palette's Activity tab | Drawn again at every event |
 
 A plug-in built before this has no `drawings` op. The guard then compares names only.
@@ -535,7 +537,7 @@ A plug-in built before this has no `drawings` op. The guard then compares names 
 | What | Where |
 |---|---|
 | The plug-in | `%APPDATA%\Autodesk\ApplicationPlugins\HeronAutoCAD.bundle` |
-| Padlocks | Nowhere on disk: this AutoCAD's memory only ([D-59](DECISIONS.md)) |
+| Padlocks | Nowhere on disk: this AutoCAD's memory only ([D-59](DECISIONS.md)). Your own default, if you saved one: the part of the registry that only an administrator can write ([D-193](DECISIONS.md), **since 1.11.0**) |
 | The banner on or off | `%APPDATA%\Heron\autocad\heron-autocad.config`: only `ui.activityBanner` counts. Lines an older plug-in wrote there (`write.enabled`, `publish.enabled`, `admin.enabled`, `write.askBeforeKeeping`, `bridge.autoConnect`) are **ignored**, and you may delete them ([D-59](DECISIONS.md), [D-73](DECISIONS.md)) |
 | Padlock policy (administrator) | `HKLM\SOFTWARE\Policies\Heron\AutoCAD` ([D-60](DECISIONS.md)) |
 | Address files | `%LOCALAPPDATA%\Heron\autocad\bridges\` |
@@ -543,7 +545,7 @@ A plug-in built before this has no `drawings` op. The guard then compares names 
 | Audit (server) | `%LOCALAPPDATA%\Heron\autocad\audit\audit-YYYYMM.jsonl` |
 | Saved commands (server) | `%LOCALAPPDATA%\Heron\autocad\commands\*.json` |
 | Where the server runs from (for the palette) | `%LOCALAPPDATA%\Heron\autocad\server.json` |
-| Where the Settings window was left (two numbers, no switch; delete it to open over AutoCAD again). **Next release** | `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json` |
+| Where the Settings window was left (two numbers, no switch; delete it to open over AutoCAD again). **Since 1.11.0** | `%LOCALAPPDATA%\Heron\autocad\settings-window-place.json` |
 | A palette Run's request, deleted after | `%LOCALAPPDATA%\Heron\autocad\palette\` |
 
 ### 8. Versions
@@ -561,7 +563,8 @@ A plug-in built before this has no `drawings` op. The guard then compares names 
 Discard. The wrong-drawing guard and the audit still run. `autocad_status` then says Heron is off. Never use it for real work.
 
 **The guard for Claude Code in this repository.** `.claude/settings.json` runs `.claude/hooks/guard_padlocks.py` before every edit and shell command Claude Code
-makes here. It refuses one that would write `heron-autocad.config` or the policy key. It is a second guard: the first is that no file can turn a padlock on.
+makes here. It refuses one that would write `heron-autocad.config` or the registry keys of the policy and of your own default. It is a
+second guard: the first is that no file can turn a padlock on.
 
 ---
 

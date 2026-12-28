@@ -22,7 +22,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make a layer M-HVAC-DUCT, cyan, dashed"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -39,7 +39,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 - A linetype, lineweight or material AutoCAD does not have is refused before the layer is made. A later refusal takes back what was written, or says what it could not take back.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T2, T4, BD2, BF1, BF2, BM1, CA1, CJ5, CK10, CO12 passed in AutoCAD 2027; the rest are NOT RUN (rows Q1, T2, T4, BD2, BF1, BF2, AL5, BM1, CA1, CJ5, CK10, CO12).
+**Live proof.** **PARTLY**: rows T2, T4, BD2, BF1, BF2, BM1, CA1, CJ5, CK10, CO12 passed in AutoCAD 2027; not run yet: Q1, AL5.
 
 ### `autocad_create_linetype`
 
@@ -55,7 +55,7 @@ Safe to call repeatedly: an existing layer is updated with whatever properties y
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** and **Publish** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make a CHWS linetype with the text in the line"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -89,7 +89,7 @@ AutoCAD will not delete layer 0, the current layer, an xref's layer, or a layer 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Delete a layer, optionally deleting the geometry on it."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -123,7 +123,7 @@ AutoCAD's LAYISO and LAYUNISO. Before the first isolate, Heron saves the layers 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"show me only the duct layers"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -156,10 +156,10 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 - *Not for:* checking a drawing against the standard - autocad_check_standards(layer_standard='office'); putting objects on its layers - autocad_remap_layers(layer_standard='office').
 - *Not for:* the standard is an office .dws or template drawing - autocad_check_standards(reference=...).
 
-**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed: it only reads the drawing. Heron must be pressed (connected).
+**Where to find it.** Ask Claude in the chat, in plain words; there is no ribbon button. No padlock needed, and it answers even with AutoCAD closed.
 
 **How to use it.**
-1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
+1. Nothing to prepare: AutoCAD may be closed. (With AutoCAD open, the drawing it names is the one Heron reads.)
 2. Ask Claude, for example: *"set up our office layer standard"*
 3. Read the answer Claude gives back.
 
@@ -168,12 +168,12 @@ A layer standard is one row per layer: name (or a pattern with * and ?), colour,
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON: show {"in_force", "file", "folder", "office_standard", "standard" {"name", "example", "counts", "layers"}, "next"}; template {"template", "next"}; import {"imported", "imported_from", "standard", "previous"};`
+- Technical shape of the answer: `JSON: show {"in_force", "file", "folder", "office_standard", "standard" {"name", "example", "counts", "layers"}, "next"}; template {"template", "next"}; import {"imported", "imported_from", "standard", "previous"}.`
 
 **Limits and versions.**
-- The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
+- The work needs neither AutoCAD nor the plug-in.
 
-**Live proof.** **PARTLY**: rows AT5 passed in AutoCAD 2027; the rest are NOT RUN (rows AT1, AT5, CH4).
+**Live proof.** **PARTLY**: rows AT5 passed in AutoCAD 2027; not run yet: AT1, CH4.
 
 ### `autocad_layer_states`
 
@@ -190,7 +190,7 @@ A layer state remembers which layers are on, frozen and locked (and, unless you 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"save the layers as they are now as COORDINATION"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -239,7 +239,7 @@ Reading the layer list first is the reliable way to use the drawing's own naming
 **Limits and versions.**
 - The plug-in does part of the work (`layer_state_names`), in the plug-in since **1.8.0**. A plug-in that does not have it refuses it, and nothing is sent.
 
-**Live proof.** **PARTLY**: rows AB5, BD5, AZ6, BC11, BM1, BP1, BP3, CA1, CA2, CG11, CJ1 passed in AutoCAD 2027; the rest are NOT RUN (rows Q3, V2, AB5, BD5, AZ6, AL1, BC11, BM1, BP1, BP3, CA1, CA2, CB6, CB7, CG11, CJ1).
+**Live proof.** **PARTLY**: rows AB5, BD5, AZ6, BC11, BM1, BP1, BP3, CA1, CA2, CG11, CJ1 passed in AutoCAD 2027; not run yet: Q3, V2, AL1, CB6, CB7.
 
 ### `autocad_merge_layers`
 
@@ -255,7 +255,7 @@ AutoCAD's LAYMERGE. Objects move from the old layers in model space, on every la
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"merge DUCT and M-DUCT-OLD into M-DUCT-SUPPLY"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -267,7 +267,7 @@ AutoCAD's LAYMERGE. Objects move from the old layers in model space, on every la
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: {"into", "moved": int, "counts": {layer: {"drawing", "blocks", "attributes"}}, "removed": [str], "kept": [{"layer", "why"}], "failed": [{"handle", "reason"}], "before_after": [...]} With confirm=false: the counts and a next step;`
+- Technical shape of the answer: `JSON: {"into", "moved": int, "counts": {layer: {"drawing", "blocks", "attributes"}}, "removed": [str], "kept": [{"layer", "why"}], "failed": [{"handle", "reason"}], "before_after": [...]} With confirm=false: the counts and a next step.`
 
 **Limits and versions.**
 - Layer 0, an xref's layer, a layer that is not there, or merging a layer into itself is refused before anything changes.
@@ -291,7 +291,7 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"this IFC came in on IfcWall, IfcDoor... make it a shop drawing"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -300,7 +300,7 @@ This is the first half of turning an IFC or Revit export into a shop drawing. Ru
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
-- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
+- It is one undo step. It only reports at first: `dry_run` is on by itself, and `dry_run=false` does the work.
 - Technical shape of the answer: `JSON: { "dry_run": bool, "counts": {"read", "to_move", "already_right", "unmatched", "layers_wanted"}, "by_rule": {"*duct* -> M-HVAC-DUCT": 412, ...}, "layers": [{name, color, linetype, lineweight, plottable, created}], "moved": int ...`
 
 **Limits and versions.**
@@ -323,7 +323,7 @@ Only needed when drawing several things onto one layer — the drawing tools all
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"Set the layer that new geometry goes on by default."*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -353,7 +353,7 @@ Only the states you pass are changed. Wildcards let one call cover a whole disci
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"hide all the MEP layers"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 

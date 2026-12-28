@@ -72,7 +72,7 @@ Press **Ctrl+Z** in AutoCAD. One Heron change is one step. A job of several step
 ## 7. Finish
 
 Press **Heron** again: the heron turns black, and no chat can reach your drawing. The next time you start AutoCAD, Heron and the
-padlocks are off again.
+padlocks are off again. (Since 1.11.0 the padlocks can have [your own start](buttons-and-padlocks.md#keep-your-switches-for-every-start).)
 
 ---
 

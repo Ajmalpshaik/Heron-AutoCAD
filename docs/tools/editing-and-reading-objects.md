@@ -21,7 +21,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"5 columns of holes 200 apart, 3 rows 150 apart"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -43,7 +43,7 @@ Move, copy, trim, fillet, change properties, and the tools that find and measure
 ### `autocad_associative_array`
 
 **What it does.** Array objects as ONE editable array object (AutoCAD's ARRAY): along a path, in a grid or in a ring.
-The array stays associative: in AutoCAD the modeller clicks it and edits the count, the spacing or the path with its grips or ARRAYEDIT, and the items follow. A path array that follows a duct or pipe line moves with the line when the line is stretched. AutoCAD takes the original objects into the array, as ARRAY does; ARRAYCLASSIC / EXPLODE give loose copies. Before it is kept, the plug-in checks where AutoCAD put the items against the asked spacing and centre;
+The array stays associative: in AutoCAD the modeller clicks it and edits the count, the spacing or the path with its grips or ARRAYEDIT, and the items follow. A path array that follows a duct or pipe line moves with the line when the line is stretched. AutoCAD takes the original objects into the array, as ARRAY does; ARRAYCLASSIC / EXPLODE give loose copies. Before it is kept, the plug-in checks where AutoCAD put the items against the asked spacing and centre.
 
 **The problem it solves.**
 - "put a hanger every 1500 along this duct line" — pattern='path', handles=[the hanger block], path=the line, spacing=1500.
@@ -57,7 +57,7 @@ The array stays associative: in AutoCAD the modeller clicks it and edits the cou
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put a hanger every 1500 along this duct line"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -94,7 +94,7 @@ A closed polyline broken at one point opens there; a circle needs two points and
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"split that pipe at the tee so I can put it on another layer"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -126,7 +126,7 @@ A closed polyline broken at one point opens there; a circle needs two points and
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put a copy 600 below"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -161,7 +161,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"delete all the pipe size texts"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -176,7 +176,7 @@ This removes geometry. The whole call lands as one undo step, so the user can re
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows N11, BC7, BP2, BQ3, BQ8, CA7, CL10 passed in AutoCAD 2027; the rest are NOT RUN (rows N6, N11, AX4, BC7, BP2, BQ2, BQ3, BQ8, BQ9, CA7, CJ15, CL10).
+**Live proof.** **PARTLY**: rows N11, BC7, BP2, BQ3, BQ8, CA7, CL10 passed in AutoCAD 2027; not run yet: N6, AX4, BQ2, BQ9, CJ15.
 
 ### `autocad_draw_order`
 
@@ -192,7 +192,7 @@ Written to the space's draw order table (ACAD_SORTENTS), as DRAWORDER does. The 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"send the hatch behind the pipes"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -227,13 +227,13 @@ SPLINEDIT's Fit data: the spline keeps its handle, layer and end tangents and is
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"move the third point of that duct spline to 4200,1800"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handle`: The spline to change.
-- Needs `edits`: The changes, in order. Each is one of: {"move": 2, "to": [x, y]} - fit point 2 goes to that place;
+- Needs `edits`: The changes, in order. Each is one of: {"move": 2, "to": [x, y]} - fit point 2 goes to that place.
 - Optional: `coords`.
 
 **The result to expect.**
@@ -264,7 +264,7 @@ An arc next to a moved vertex stays an arc (its bulge is kept, as when you drag 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"that box is drawn 200 too tall, pull its top corners down"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -296,7 +296,7 @@ The pieces are new objects; the original is erased, so Heron asks the modeller "
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"explode that imported block so I can fix one line in it"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -312,7 +312,7 @@ The pieces are new objects; the original is erased, so Heron asks the modeller "
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AA13, BC4 passed in AutoCAD 2027; the rest are NOT RUN (rows AA13, BC4, CF1).
+**Live proof.** **PARTLY**: rows AA13, BC4 passed in AutoCAD 2027; not run yet: CF1.
 
 ### `autocad_fillet_chamfer`
 
@@ -330,7 +330,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put a 150 radius on that duct corner"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -342,7 +342,7 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
 - It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
-- Technical shape of the answer: `JSON: two lines: {"operation", "lines": [h1, h2], "arc" | "chamfer_line": handle | null, "corner", "tangent_points"?, "distances"?};`
+- Technical shape of the answer: `JSON: two lines: {"operation", "lines": [h1, h2], "arc" | "chamfer_line": handle | null, "corner", "tangent_points"?, "distances"?}.`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
@@ -370,12 +370,12 @@ Two lines: each is trimmed or extended to the arc's tangent point (or the chamfe
 
 **The result to expect.**
 - Claude reads the answer back to you in words; nothing in the drawing changes.
-- Technical shape of the answer: `JSON with the common properties (handle, type, layer, color, linetype), the type-specific geometry (for a circle: center, radius, area; for text: text, height, rotation_degrees; for a block: block_name, insertion_point, scale, attributes;`
+- Technical shape of the answer: `JSON with the common properties (handle, type, layer, color, linetype), the type-specific geometry (for a circle: center, radius, area; for text: text, height, rotation_degrees; for a block: block_name, insertion_point, scale, attributes.`
 
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AW11, AI12, BL7, BV3, BV4, CI9 passed in AutoCAD 2027; the rest are NOT RUN (rows AW11, AI12, AL1, AL11, BL7, BV3, BV4, CI9).
+**Live proof.** **PARTLY**: rows AW11, AI12, BL7, BV3, BV4, CI9 passed in AutoCAD 2027; not run yet: AL1, AL11.
 
 ### `autocad_get_extents`
 
@@ -422,7 +422,7 @@ A group is a set of objects picked together; unlike a block, each stays its own 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"group the pump, its valves and its base so I can move them together"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -456,7 +456,7 @@ In AutoCAD, Ctrl+click on the object opens the link: a supplier's data sheet on 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"link the AHU block to its data sheet"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -491,7 +491,7 @@ Lines in one straight line become one line; arcs of one circle one arc; anything
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make that pipe run one polyline so I can measure it"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -507,7 +507,7 @@ Lines in one straight line become one line; arcs of one circle one arc; anything
 **Limits and versions.**
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows AA10, BC1, BC8, CO31 passed in AutoCAD 2027; the rest are NOT RUN (rows AA10, BC1, BC6, BC8, BC9, BG1, CO31).
+**Live proof.** **PARTLY**: rows AA10, BC1, BC8, CO31 passed in AutoCAD 2027; not run yet: BC6, BC9, BG1.
 
 ### `autocad_lengthen`
 
@@ -525,13 +525,13 @@ The end runs on along its own line (a straight end) or round its own circle (an 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make that pipe 500 longer at the north end"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: The lines, arcs or open polylines to make longer or shorter.
-- Needs `mode`: 'delta' adds 'value' to the length (a negative value shortens it); 'total' makes the whole object 'value' long;
+- Needs `mode`: 'delta' adds 'value' to the length (a negative value shortens it); 'total' makes the whole object 'value' long.
 - Needs `value`: The distance, the total length or the percent, as 'mode' says.
 - Optional: `end`, `points`, `coords`.
 
@@ -574,7 +574,7 @@ Filtering happens inside AutoCAD rather than in Python, so this stays fast on dr
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A31, AF24, AS1, AS3, AN13, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL10 passed in AutoCAD 2027; the rest are NOT RUN (rows A31, AF24, AS1, AS3, AN13, AL1, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL7, CL10).
+**Live proof.** **PARTLY**: rows A31, AF24, AS1, AS3, AN13, BL1, BL2, BL5, BT8, BV1, BV2, BV5, CF4, CL10 passed in AutoCAD 2027; not run yet: AL1, CL7.
 
 ### `autocad_list_groups`
 
@@ -651,7 +651,7 @@ AutoCAD's MATCHPROP, with the properties named. Only values that differ are writ
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"make these pipes look like that one"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -710,7 +710,7 @@ Three modes, picked by which arguments you pass: - point1 + point2: straight-lin
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"mirror this about the vertical centreline at x=5000"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -745,7 +745,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"put those on layer A-WALL and make them red"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -762,7 +762,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 - Reports a locked layer explicitly, and can work around it when layer_lock_override is true.
 - The plug-in only guards it (padlocks, Keep or Discard); the work itself is done over COM.
 
-**Live proof.** **PARTLY**: rows T4, T6, AA16, CJ6, CO7 passed in AutoCAD 2027; the rest are NOT RUN (rows T4, T6, AA16, AL6, AL9, CJ6, CO7).
+**Live proof.** **PARTLY**: rows T4, T6, AA16, CJ6, CO7 passed in AutoCAD 2027; not run yet: AL6, AL9.
 
 ### `autocad_move_entities`
 
@@ -777,7 +777,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"shift those 3 m to the right"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -797,7 +797,7 @@ Only the arguments you pass are changed; everything else is left alone. Properti
 
 ### `autocad_offset_entities`
 
-**What it does.** Create parallel copies of lines, polylines, arcs and circles.
+**What it does.** Create parallel copies of lines, polylines, arcs, circles, ellipses and splines.
 This is how wall thicknesses, kerbs, setbacks and pipe runs get drawn from a single centreline.
 
 **The problem it solves.**
@@ -808,13 +808,13 @@ This is how wall thicknesses, kerbs, setbacks and pipe runs get drawn from a sin
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"give me the inside face of that room outline, 200 in"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
 **What it needs from you.**
 - Needs `handles`: Handles of the entities to act on, e.g. ['1A4', '1A5']. Get them from autocad_list_entities, autocad_get_selection, or from the tool that created the ...
-- Needs `distance`: Offset distance. Positive makes a closed outline, a circle or an arc bigger, and goes to the left of the way a line or an open polyline was drawn;
+- Needs `distance`: Offset distance. Positive makes a closed outline, a circle or an arc bigger, and goes to the left of the way a line or an open polyline was drawn.
 - Optional: `both_sides`.
 
 **The result to expect.**
@@ -845,7 +845,7 @@ An import from Revit or IFC often draws every wall line twice, or in pieces lyin
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"the architect's import has doubled lines, clean them up"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -904,7 +904,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"turn that 90 degrees about the origin"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -936,7 +936,7 @@ The centroid (closed shapes) is the place for a room or zone tag.
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"this detail came in at 1:10, make it full size"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -999,7 +999,7 @@ Lines and polylines are reshaped (arcs in a polyline keep their bulge). A circle
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"that box is drawn 200 too tall"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1034,7 +1034,7 @@ The second half of turning an export into a shop drawing. An IFC or Revit drawin
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"I changed the layer colour and nothing happened"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 
@@ -1043,7 +1043,7 @@ The second half of turning an export into a shop drawing. An IFC or Revit drawin
 
 **The result to expect.**
 - One line first (DONE, NOTHING CHANGED, REFUSED or OUTCOME UNKNOWN), then what was made or changed.
-- It is one undo step. Add `dry_run=true` to try it first: it runs, reports, and Heron goes back to its UNDO mark.
+- It is one undo step. It only reports at first: `dry_run` is on by itself, and `dry_run=false` does the work.
 - Technical shape of the answer: `JSON: { "dry_run": bool, "read": int, "counts": {"color_bylayer": 1240, "flatten_z": 980, ...}, "done": {...}, "failed": [{"handle", "do", "reason"}], "deleted": int, "sample": [{...}], "not_flattened": {"count", "by_reason", "first" ...`
 
 **Limits and versions.**
@@ -1079,7 +1079,7 @@ Lengths are in drawing units (check autocad_status). Splines and ellipses are me
 **Limits and versions.**
 - Uses the plug-in for speed when it can (from plug-in 1.9.0); otherwise it does the same job over COM.
 
-**Live proof.** **PARTLY**: rows A26, BB1, BB2, BB3, CF5, CL9, CL10 passed in AutoCAD 2027; the rest are NOT RUN (rows A26, BB1, BB2, BB3, BB10, CF5, CL9, CL10).
+**Live proof.** **PARTLY**: rows A26, BB1, BB2, BB3, CF5, CL9, CL10 passed in AutoCAD 2027; not run yet: BB10.
 
 ### `autocad_trim_extend`
 
@@ -1096,7 +1096,7 @@ Works in plan on lines, arcs and polylines (a polyline arc is cut on its arc; a 
 
 **How to use it.**
 1. Open the drawing and press **Heron** on the Heron tab (or type `HERON`): the heron turns orange.
-2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts.
+2. In **Settings**, turn **Changes** ON (each asks first). They are all OFF when AutoCAD starts, unless you saved your own default.
 3. Ask Claude, for example: *"trim the pipe back to the wall"*
 4. Read the first line of the answer, then ask for a preview to look at the result.
 

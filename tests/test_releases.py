@@ -101,7 +101,7 @@ def test_an_older_server_is_the_part_to_update():
     assert "The server is the older part" in said and "reopen the chat" in said
 
 
-@pytest.mark.parametrize("pair", [("1.11.0", "1.12.0"), ("1.5.0", "1.12.0"), ("1.10.0", "2.0.0"), ("9.9.9-dev", "1.0.0")])
+@pytest.mark.parametrize("pair", [("1.12.0", "1.12.0"), ("1.5.0", "1.12.0"), ("1.10.0", "2.0.0"), ("9.9.9-dev", "1.0.0")])
 def test_a_version_it_does_not_have_is_not_known_never_a_mismatch(pair):
     said = releases.pairing(*pair)
     assert said.startswith("NOT KNOWN - ") and "older part" not in said and "numbered separately" in said

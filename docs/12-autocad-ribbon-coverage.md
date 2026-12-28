@@ -5,7 +5,7 @@ could do it. For a modeller who asks "can Heron do this button?", and for whoeve
 
 | | |
 |---|---|
-| **Is it current?** | Yes: each "missing" was checked against the code of `main` on **2026-12-26** (204 tools). Some tools are in no release yet |
+| **Is it current?** | Yes: each "missing" was checked against the code of `main` on **2026-12-26**. All 204 tools are in 1.11.0; an older Heron has fewer |
 | **Is it proof?** | No. "Yes" means a tool is built. Whether it was seen working in AutoCAD is in the [tool catalogue](TOOL-CATALOGUE.md), last column |
 | **First written** | 2026-11-21 ([#94](https://github.com/Ajmalpshaik/Heron-AutoCAD/issues/94)). The order of work is the owner's, in the [ROADMAP](ROADMAP.md) |
 
@@ -177,7 +177,7 @@ It opens in front when a sheet tab is active.
 | Panel | Main commands | Heron | Missing | Could be done by | Priority |
 |---|---|---|---|---|---|
 | Views / Visual Styles | Views, visual style, X-ray, shadows | **Yes**: `save_view`, `set_3d_view` (x-ray is one of its styles) | Shadows on the screen | COM | low |
-| Lights | Point, Spot, Distant, Web; Default lighting; Exposure | **Yes**: `add_light`, `list_lights`, `switch_lights`, `change_light`, `set_render_exposure` | Exposure, if 2027 no longer has its variable: row AE14 tells | .NET | low |
+| Lights | Point, Spot, Distant, Web; Default lighting; Exposure | **Yes**: `add_light`, `list_lights`, `switch_lights`, `change_light`, `set_render_exposure` | - | - | - |
 | Sun & Location | Sun status, date, time, place | **Yes**: `set_sun`, `list_lights` reads it | Sky and shadow settings | .NET | low |
 | Materials | Browser, Editor, Mapping | **Part**: `list_materials`, `create_material` (with the texture's real size), `apply_material`, `create_layer(material=...)` | Autodesk's own library ([why](03-tools-reference.md#materials-change-listing-is-read)); mapping on one object | Library: No. Mapping: .NET (unsure) | low |
 | Camera | Create Camera, Show Cameras | **Yes**: `add_camera_view` | The camera picture in the drawing | .NET | low |

@@ -190,6 +190,7 @@ tool does for the modeller is in the [tool catalogue](../../docs/TOOL-CATALOGUE.
 | `audit.py` | One line for each call, kept for good |
 | `sessions.py`, `processes.py` | Which AutoCAD Heron works in (D-49), and what Windows says about a process (D-164) |
 | `drawing_events.py`, `undo_trace.py` | What happened to the drawing Heron checked (D-98); signs of work that is not Heron's, before an undo (D-184) |
+| `left_open.py` | A command left waiting for a click or an answer is ended by Heron itself (D-210) |
 | `own_thread.py` | A question that never holds up the server's exit (D-184) |
 | `project_notes.py`, `companion.py` | The answers kept for each project (D-53); the Companion page (D-71) |
 | `diagnose.py` | "Is Heron set up right on this PC?", without AutoCAD |

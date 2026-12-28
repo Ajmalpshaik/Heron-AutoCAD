@@ -7,7 +7,7 @@ whoever works on Heron's code: some files name an item number of this page.
 |---|---|
 | **What it is** | The record of a study of **2026-11-04**, made on the owner's request. Decision: [D-41](DECISIONS.md) |
 | **Is it current?** | The licences and the reasons: as read on that day. What was built since is marked in the tables (checked 2026-12-26) |
-| **Proven?** | Not in AutoCAD: [NEEDS-CHECKING](NEEDS-CHECKING.md) group I is NOT RUN |
+| **Proven?** | Partly, in AutoCAD 2027: [NEEDS-CHECKING](NEEDS-CHECKING.md) rows I1 to I4 are PASS. I5 to I8 were not run |
 
 ## Licences
 
