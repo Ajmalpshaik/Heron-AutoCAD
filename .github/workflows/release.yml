@@ -169,7 +169,7 @@ jobs:
           python-version: "3.12"
       - name: Install Heron (the Python the saved things are written and read with)
         run: python -m pip install .
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: heron-autocad-release
           path: dist
